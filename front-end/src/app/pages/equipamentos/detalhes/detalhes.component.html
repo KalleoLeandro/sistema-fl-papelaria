@@ -1,0 +1,139 @@
+<!-- Begin Page Content -->
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="card h-100 mb-4">
+        <div class="card-header py-3 mb-2">
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Equipamento</h6>
+        </div>
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home"
+                        type="button" role="tab" aria-controls="home" aria-selected="true">Dados da Máquina</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile"
+                        type="button" role="tab" aria-controls="profile" aria-selected="false">Histórico</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#obs" type="button"
+                        role="tab" aria-controls="contact" aria-selected="false">Observações</button>
+                </li>
+            </ul>
+            <div class="mt-2 p-4">
+                <div class="tab-content" id="myTabContent">
+                    <div class="tab-pane fade show active" id="home" role="tabpanel" aria-labelledby="home-tab">
+
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.nome_maquina}}">
+                            <label for="floatingPlaintextInput">Nome da Máquina</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.setor}}">
+                            <label for="floatingPlaintextInput">Setor</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.placa_mae}}">
+                            <label for="floatingPlaintextInput">Placa Mãe</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.processador}}">
+                            <label for="floatingPlaintextInput">Processador</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.memoria}}">
+                            <label for="floatingPlaintextInput">Memória</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.hd_ssd}}">
+                            <label for="floatingPlaintextInput">HD/SSD</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.fonte}}">
+                            <label for="floatingPlaintextInput">Fonte</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{equipamento?.gabinete}}">
+                            <label for="floatingPlaintextInput">Gabinete</label>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-start p-2 gap-2">
+                                
+                                <button type="button" class="btn btn-primary">
+                                    Cadastrar Novo Atendimento
+                                </button>                                
+                            </div>
+                            <table class="table">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th scope="col">Data do Atendimento</th>
+                                        <th scope="col">Usuário que realizou</th>
+                                        <th scope="col">Tipo de Serviço</th>                                                                               
+                                        <th scope="col">Excluir</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for(item of listaAtendimentos().lista; track item){
+                                    <tr>
+                                        <td><a [routerLink]="['/atedimentos/detalhes', item.id]"
+                                                [routerLinkActive]="['active']">{{item?.data_atendimento}}</a></td>                                        
+                                        <td>{{item?.usuario}}</td>
+                                        <td>{{item?.tipoServico}}</td>
+                                        <td></td>
+                                        <td><button (click)="modalExcluirAtendimento(item.id)"><i
+                                                    class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    }
+                                </tbody>
+                            </table>
+                            <div class="d-flex flex-column justify-content-between w-100 p-4">
+                                <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limitHistorico"
+                                    name="limitHistorico" (change)="mudarTamanhoHistorico()">
+                                    <option *ngFor="let item of paginacaoHistorico; let i = index" [value]="item.numero">
+                                        {{item.descricao}}</option>
+                                </select>
+                                <nav aria-label="Paginacao" class="mt-5">
+                                    <small class="text-secondary">
+                                        Exibindo {{ limitHistorico }} itens de {{ listaAtendimentos().total }}
+                                    </small>
+                                    <ul class="pagination justify-content-center mt-2">
+                                        <li class="page-item" [class.disabled]="pageHistorico === 1">
+                                            <button class="page-link text-secondary"
+                                                (click)="paginaAnteriorHistorico()">Anterior</button>
+                                        </li>
+                                        <li class="page-item"
+                                            *ngFor="let p of [].constructor(totalPagesHistorico); let i = index"
+                                            [class.active]="pageHistorico === (i + 1)">
+                                            <button class="page-link text-secondary" (click)="irParaPaginaHistorico(i + 1)">
+                                                {{ i + 1 }}
+                                            </button>
+                                        </li>
+                                        <li class="page-item" [class.disabled]="pageHistorico === totalPagesHistorico">
+                                            <button class="page-link text-secondary"
+                                                (click)="proximaPaginaHistorico()">Próximo</button>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>                            
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="obs" role="tabpanel" aria-labelledby="contact-tab">
+                            <textarea class="form-control texto-infra" rows="10" placeholder="Digita suas observações"
+                                id="texto-infra"></textarea>
+                            <button type="button" class="btn btn-success mt-2">Salvar Dados Observações</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- End of Main Content -->

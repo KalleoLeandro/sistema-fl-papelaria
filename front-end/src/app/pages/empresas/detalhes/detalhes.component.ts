@@ -1,0 +1,140 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import { Empresa } from '@models/empresa';
+import { ListaEquipamementoResponse } from '@models/listaEquipamentoResponse';
+import { EmpresasService } from '@services/empresas.service';
+import { EquipamentoService } from '@services/equipamento.service';
+
+@Component({
+  selector: 'app-detalhes',
+  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
+  templateUrl: './detalhes.component.html',
+  styleUrl: './detalhes.component.css'
+})
+export class DetalhesComponent {
+
+  private router = inject(Router);
+  private equipamentoService = inject(EquipamentoService);
+  private activatedRoute = inject(ActivatedRoute);
+  private empresaService = inject(EmpresasService);
+  public excluir: boolean = true;
+  public resposta: string = "";
+  public empresa: Empresa | undefined;
+  public dadosInfra: string | undefined;
+  public dadosObs: string | undefined;
+  public page: number = 1;
+  public listaEquipamentos = signal<ListaEquipamementoResponse>({ lista: [], total: 0 });
+  public paginacao = [{
+    numero: 10, descricao: '10 por página'
+  },
+  {
+    numero: 25, descricao: '25 por página'
+  },
+  {
+    numero: 50, descricao: '50 por página'
+  }];
+  public limit = 10;
+  public totalPages: number = 0;
+
+
+  private id: number = 0;
+
+  constructor() {
+    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
+    if (this.id != null && this.id != undefined) {
+      this.carregarEmpresa();
+      this.carregarEquipamentos();
+    }
+  }
+
+  public carregarEmpresa() {
+    this.empresaService.buscarPorId(this.id).subscribe({
+      next: (response) => {
+        this.dadosInfra = response.infraestrutura;
+        this.empresa = response;
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    })
+  }
+
+  public carregarEquipamentos() {
+    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id).subscribe({
+      next: (response: ListaEquipamementoResponse) => {
+        this.listaEquipamentos.set(response);
+        this.totalPages = Math.ceil(response.total / this.limit);
+      },
+      error: (error: any) => {
+        console.log(error);
+      },
+    })
+  }
+
+  public salvarDadosInfra() {
+    if (this.dadosInfra) {
+      this.empresaService.salvarDadosInfra(this.dadosInfra, this.id).subscribe({
+        next: (response) => {
+                    
+        },
+        error: (error) => {
+          console.log(error);
+        }
+      });
+    }
+  }
+
+  public salvarDadosObs() {
+
+  }
+
+  public alterarEquipamento(id: number) {
+
+  }
+
+  public modalExcluirequipamento(id: number) {
+
+  }
+
+  public cadastrarNovoEquipamento() {
+    this.router.navigate(
+      ['/equipamentos/cadastrar'],
+      { queryParams: { id_empresa: this.id } }
+    );
+  }
+
+  public irParaPagina(pagina: number): void {
+    if (pagina >= 1 && pagina <= this.totalPages) {
+      this.page = pagina;
+      this.carregarEquipamentos();
+    }
+  }
+
+  public paginaAnterior(): void {
+    if (this.page > 1) {
+      this.page--;
+      this.carregarEquipamentos();
+    }
+  }
+
+  public proximaPagina(): void {
+    if (this.page < this.totalPages) {
+      this.page++;
+      this.carregarEquipamentos();
+    }
+  }
+
+  public mudarTamanho() {
+    this.page = 1;
+    this.carregarEquipamentos();
+  }
+
+  public modalExcluirEquipamento(id: number) {
+    this.excluir = true;
+    this.id = id;
+    this.resposta = "Tem certeza que deseja excluir essa empresa(Essa operação é irreversível)?";
+    document.getElementById("botaoModal")?.click();
+  }
+}

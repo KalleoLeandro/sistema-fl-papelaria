@@ -1,0 +1,119 @@
+<!-- Begin Page Content -->
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="card mb-4">
+        <div class="card-header py-3 mb-2">
+            <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Equipamentos</h6>
+        </div>
+        <div class="col-12">
+            <form [formGroup]="cadastroForm">
+                <input type="text" name="id" id="id" formControlName="id">
+                <div class="card-header py-3 mb-2">
+                    <h6 class="m-0 font-weight-bold text-secondary">Dados do Equipamento</h6>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Nome da Máquina
+                    </label>
+                    <input type="text" formControlName="nome_maquina" class="form-control" name="nome_maquina">
+                    <small *ngIf="cadastroForm.controls['nome_maquina'].touched && cadastroForm.controls['nome_maquina'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Setor
+                    </label>
+                    <input type="text" formControlName="setor" class="form-control" name="setor">
+                    <small *ngIf="cadastroForm.controls['setor'].touched && cadastroForm.controls['setor'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Placa Mãe
+                    </label>
+                    <input type="text" formControlName="placa_mae" class="form-control" name="placa_mae">
+                    <small *ngIf="cadastroForm.controls['placa_mae'].touched && cadastroForm.controls['placa_mae'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Processador
+                    </label>
+                    <input type="text" formControlName="processador" class="form-control" name="processador">
+                    <small *ngIf="cadastroForm.controls['processador'].touched && cadastroForm.controls['processador'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Memória
+                    </label>
+                    <input type="text" formControlName="memoria" class="form-control" name="memoria">
+                    <small *ngIf="cadastroForm.controls['memoria'].touched && cadastroForm.controls['memoria'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        HD/SSD
+                    </label>
+                    <input type="text" formControlName="hd_ssd" class="form-control" name="hd_ssd">
+                    <small *ngIf="cadastroForm.controls['hd_ssd'].touched && cadastroForm.controls['hd_ssd'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Fonte
+                    </label>
+                    <input type="text" formControlName="fonte" class="form-control" name="fonte">
+                    <small *ngIf="cadastroForm.controls['fonte'].touched && cadastroForm.controls['fonte'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        Gabinete
+                    </label>
+                    <input type="text" formControlName="gabinete" class="form-control" name="gabinete">
+                    <small *ngIf="cadastroForm.controls['gabinete'].touched && cadastroForm.controls['gabinete'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>
+                <div class="botoes mt-5 mb-3">
+                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
+                        (click)="$event.preventDefault();cadastrarAtualizarEquipamento()">
+                        Cadastrar</button>
+                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">Limpar
+                        Formulário</button>
+                </div>
+                <div id="modal">
+                    <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<!-- Button trigger modal -->
+
+<!-- Modal -->
+<div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <span>{{resposta}}</span>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                    (click)="redirecionar()">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- /.container-fluid -->
+
+<!-- End of Main Content -->

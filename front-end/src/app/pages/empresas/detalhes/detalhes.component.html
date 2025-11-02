@@ -1,0 +1,128 @@
+<!-- Begin Page Content -->
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="card h-100 mb-4">
+        <div class="card-header py-3 mb-2">
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Empresa</h6>
+        </div>
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home"
+                        type="button" role="tab" aria-controls="home" aria-selected="true">Dados básicos</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile"
+                        type="button" role="tab" aria-controls="profile" aria-selected="false">Equipamentos</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#obs" type="button"
+                        role="tab" aria-controls="contact" aria-selected="false">Observações</button>
+                </li>
+            </ul>
+            <div class="mt-2 p-4">
+                <div class="tab-content" id="myTabContent">
+                    <div class="tab-pane fade show active" id="home" role="tabpanel" aria-labelledby="home-tab">
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{empresa?.nome}}">
+                            <label for="floatingPlaintextInput">Nome</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{empresa?.cnpj}}">
+                            <label for="floatingPlaintextInput">CNPJ</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                placeholder="name@example.com" value="{{empresa?.inscricao}}">
+                            <label for="floatingPlaintextInput">Inscrição</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <textarea class="form-control texto-infra" rows="10" placeholder="Descreva a Infraestrutura"
+                                [(ngModel)]="dadosInfra" id="texto-infra"></textarea>
+                            <label for="floatingPlaintextInput">Informações Gerais Infraestrutura</label>
+                            <button type="button" class="btn btn-success mt-2" (click)="$event.preventDefault(); salvarDadosInfra()"
+                                [disabled]="!dadosInfra">Salvar Dados Infraestrutura</button>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">                     
+
+                        <!--
+                                    Área dos equipamentos
+                                -->
+                        <div class="col-12">
+                            <div class="d-flex justify-content-start p-2 gap-2">
+                                <button type="button" class="btn btn-primary" (click)="cadastrarNovoEquipamento()">
+                                    Cadastrar
+                                </button>
+                            </div>
+                            <table class="table">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th scope="col">Nome</th>
+                                        <th scope="col">Alterar</th>
+                                        <th scope="col">Excluir</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for(item of listaEquipamentos().lista; track item){
+                                    <tr>
+                                        <td><a [routerLink]="['/equipamentos/detalhes', item.id]"
+                                                [routerLinkActive]="['active']">{{item?.nome_maquina}}</a></td>
+                                        <td><button *ngIf="item?.id" (click)="alterarEquipamento(item.id)"><i
+                                                    class="fa-solid fa-pen"></i></button></td>
+                                        <td><button (click)="modalExcluirEquipamento(item.id)"><i
+                                                    class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    }
+                                </tbody>
+                            </table>
+                            <div class="d-flex flex-column justify-content-between w-100 p-4">
+                                <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limit"
+                                    name="limit" (change)="mudarTamanho()">
+                                    <option *ngFor="let item of paginacao; let i = index" [value]="item.numero">
+                                        {{item.descricao}}</option>
+                                </select>
+                                <nav aria-label="Paginacao" class="mt-5">
+                                    <small class="text-secondary">
+                                        Exibindo {{ limit }} itens de {{ listaEquipamentos().total }}
+                                    </small>
+                                    <ul class="pagination justify-content-center mt-2">
+                                        <li class="page-item" [class.disabled]="page === 1">
+                                            <button class="page-link text-secondary"
+                                                (click)="paginaAnterior()">Anterior</button>
+                                        </li>
+                                        <li class="page-item"
+                                            *ngFor="let p of [].constructor(totalPages); let i = index"
+                                            [class.active]="page === (i + 1)">
+                                            <button class="page-link text-secondary" (click)="irParaPagina(i + 1)">
+                                                {{ i + 1 }}
+                                            </button>
+                                        </li>
+                                        <li class="page-item" [class.disabled]="page === totalPages">
+                                            <button class="page-link text-secondary"
+                                                (click)="proximaPagina()">Próximo</button>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <div id="modal">
+                            <button type="button" id="botaoModal" data-bs-toggle="modal"
+                                data-bs-target="#modalConfirmacao">
+                            </button>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="obs" role="tabpanel" aria-labelledby="contact-tab">
+                        <textarea class="form-control texto-infra" rows="10" placeholder="Digita suas observações"
+                            [(ngModel)]="dadosObs" id="texto-infra"></textarea>
+                        <button type="button" class="btn btn-success mt-2" (click)="salvarDadosObs()"
+                            [disabled]="!dadosObs">Salvar Dados Observações</button>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- End of Main Content -->

@@ -1,0 +1,28 @@
+package br.com.flinformatica.sistema_controle_equipamentos.models.response;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@Builder
+public class EquipamentoResponse {
+	
+	private int id;
+	private String nome_maquina;
+	private String setor;
+	private String placa_mae;
+	private String processador;
+	private String memoria;
+	private String hd_ssd;
+	private String fonte;
+	private String gabinete;
+	private int id_empresa;
+}

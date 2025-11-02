@@ -1,0 +1,103 @@
+package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.jdbc.core.RowMapper;
+
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEquipamentoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
+import lombok.RequiredArgsConstructor;
+
+@Repository
+@RequiredArgsConstructor
+public class EquipamentoRepository {
+	
+	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+	
+	final RowMapper<EquipamentoResponse> equipamentoMapper = (rs, rowNum) -> EquipamentoResponse.builder()
+			.id(rs.getInt("id"))
+			.nome_maquina(rs.getString("nome_maquina"))
+			.setor(rs.getString("setor"))
+			.placa_mae(rs.getString("placa_mae"))
+			.processador(rs.getString("processador"))
+			.memoria(rs.getString("memoria"))
+			.hd_ssd(rs.getString("hd_ssd"))
+			.fonte(rs.getString("fonte"))
+			.gabinete(rs.getString("gabinete"))						
+			.id_empresa(rs.getInt("id_empresa"))
+			.build();
+
+	public void cadastrarEquipamento(CadastrarEquipamentoRequest request) {
+		String sql = "INSERT INTO equipamentos(nome_maquina, setor, placa_mae, processador, memoria, hd_ssd, fonte, gabinete, id_empresa) values("
+				+ ":nome_maquina, :setor, :placa_mae, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa)";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_maquina", request.getNome_maquina())
+				.addValue("setor", request.getSetor())
+				.addValue("placa_mae", request.getPlaca_mae())
+				.addValue("processador", request.getProcessador())
+				.addValue("memoria", request.getMemoria())
+				.addValue("hd_ssd", request.getHd_ssd())
+				.addValue("fonte", request.getFonte())
+				.addValue("gabinete", request.getGabinete())
+				.addValue("id_empresa", request.getId_empresa());
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id_empresa) {
+		String sqlList = "SELECT * FROM equipamentos WHERE id_empresa = :id_empresa ORDER BY nome_maquina ASC LIMIT :limit OFFSET :offset";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_empresa", id_empresa)
+				.addValue("limit", limit)
+				.addValue("offset", (page - 1) * limit);
+
+		try {
+			List<EquipamentoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, equipamentoMapper);
+
+			String sqlCount = "SELECT COUNT(id) FROM equipamentos";
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, new MapSqlParameterSource(),
+					Integer.class);
+
+			Map<String, Object> resultado = new HashMap<>();
+			resultado.put("lista", lista);
+			resultado.put("total", total);
+
+			return resultado;
+
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum equipamento encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar os equipamentos na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public EquipamentoResponse buscarPorId(int id) {
+		String sql = "SELECT * FROM equipamentos WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+		try {
+			return namedParameterJdbcTemplate.<EquipamentoResponse>queryForObject(sql, params, equipamentoMapper);
+
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum equipamento encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar o equipamento na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+
+}
