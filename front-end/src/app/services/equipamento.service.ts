@@ -12,7 +12,7 @@ export class EquipamentoService {
   
    
   private httpClient = inject(HttpClient);
-  private url = 'http://localhost:8080/api';
+  private url = 'http://10.10.10.250:8080/api';
 
   constructor() { }
   
