@@ -23,7 +23,13 @@ export const routes: Routes = [
                     { path: 'cadastrar', loadComponent: () => import("@pages/equipamentos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent)},                   
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/equipamentos/detalhes/detalhes.component").then(c => c.DetalhesComponent)},
                 ]
-            }  
+            },
+            {
+                path: 'atendimentos', children: [
+                    { path: 'cadastrar/:id', loadComponent: () => import("@pages/atendimentos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent)},
+                    { path: 'detalhes/:id', loadComponent: () => import("@pages/atendimentos/detalhes/detalhes.component").then(c => c.DetalhesComponent)},                   
+                ]
+            }
         ]
     },
 ];

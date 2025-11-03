@@ -24,36 +24,14 @@ create table equipamentos (
 
 alter table equipamentos add foreign key (id_empresa) references empresas(id);
 
-CREATE TABLE historico_manutencao (
+CREATE TABLE historico_atendimentos (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    id_equipamento INT NOT NULL,
+    id_equipamento int not null,   
     descricao TEXT NOT NULL,
-    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
-    tipo_servico int not null,
+    data_inicio DATETIME,
+    data_fim DATETIME,
+    tipo_servico varchar(50) not null,
     usuario_chave int
 );
 
-alter table historico_manutencao add foreign key (id_equipamento) references equipamentos(id);
-
-CREATE table historico_observacoes_empresa(
-
-    id int PRIMARY key AUTO_INCREMENT,
-    descricao text not null,
-    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
-    usuario_chave int,
-    id_empresa int not null
-);
-
-alter table historico_observacoes_empresa add foreign key (id_empresa) references empresas(id);
-
-CREATE table historico_observacoes_equipamento(
-
-    id int PRIMARY key AUTO_INCREMENT,
-    descricao text not null,
-    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
-    usuario_chave int not null,
-    id_equipamento int not null
-);
-
-alter table historico_observacoes_equipamento add foreign key (id_equipamento) references equipamentos(id);
-
+alter table historico_atendimentos add foreign key (id_equipamento) references equipamentos(id);

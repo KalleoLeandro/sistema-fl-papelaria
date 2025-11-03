@@ -3,14 +3,16 @@ import id from '@angular/common/locales/id';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Atendimento } from '@models/atendimento';
 import { Equipamento } from '@models/equipamento';
-import { ListaEmpresaResponse } from '@models/listaEmpresaResponse';
+import { ListaAtendimentoResponse } from '@models/listaAtendimentoResponse';
+import { AtendimentosService } from '@services/atendimentos.service';
 import { EquipamentoService } from '@services/equipamento.service';
 
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -18,9 +20,10 @@ export class DetalhesComponent {
 
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
+  private atendimentosService = inject(AtendimentosService);
   private activatedRoute = inject(ActivatedRoute);
   public equipamento: Equipamento | undefined;
-  public listaAtendimentos =  signal<any>({ lista: [], total: 0 });
+  public listaAtendimentos = signal<ListaAtendimentoResponse>({ lista: [], total: 0 });
 
   public pageHistorico: number = 1;
   public resposta: string = "";
@@ -43,9 +46,8 @@ export class DetalhesComponent {
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
     if (this.id != null && this.id != undefined) {
-      ;
       this.carregarEquipamento();
-      //this.carregarHistoricoEquipamento(this.id);
+      this.carregarHistoricoEquipamento(this.id);
     }
   }
 
@@ -60,34 +62,56 @@ export class DetalhesComponent {
     })
   }
 
+  public carregarHistoricoEquipamento(id: number) {
+    this.atendimentosService.buscarAtendimentosPorPagina(this.pageHistorico, this.limitHistorico, id).subscribe({
+      next: (response: ListaAtendimentoResponse) => {
+        this.listaAtendimentos.set(response);
+        this.totalPagesHistorico = Math.ceil(response.total / this.limitHistorico);
+      },
+      error: (error: any) => {
+        console.log(error);
+      },
+    })
+  }
+
   public modalExcluirAtendimento(id: number) {
+
+  }
+
+  public detalharAtendimento(id: number) {
+    this.router.navigate([`/atendimentos/detalhes/${id}`]);
 
   }
 
   public mudarTamanhoHistorico() {
     this.pageHistorico = 1;
-    //this.carregarEmpresas();
+    this.carregarHistoricoEquipamento(this.id);
   }
 
   public irParaPaginaHistorico(pagina: number): void {
     if (pagina >= 1 && pagina <= this.totalPagesHistorico) {
       this.pageHistorico = pagina;
-      //this.carregarEmpresas();
+      this.carregarHistoricoEquipamento(this.id);
     }
   }
 
   public paginaAnteriorHistorico(): void {
     if (this.pageHistorico > 1) {
       this.pageHistorico--;
-      //this.carregarEmpresas();
+      this.carregarHistoricoEquipamento(this.id);
     }
   }
 
   public proximaPaginaHistorico(): void {
     if (this.pageHistorico < this.totalPagesHistorico) {
       this.pageHistorico++;
-      //this.carregarEmpresas();
+      this.carregarHistoricoEquipamento(this.id);
     }
+  }
+
+  public cadastrarNovoAtendimento() {
+    this.router.navigate([`/atendimentos/cadastrar/${this.id}`]);
+
   }
 
 }

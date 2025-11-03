@@ -15,10 +15,6 @@
                     <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile"
                         type="button" role="tab" aria-controls="profile" aria-selected="false">Histórico</button>
                 </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#obs" type="button"
-                        role="tab" aria-controls="contact" aria-selected="false">Observações</button>
-                </li>
             </ul>
             <div class="mt-2 p-4">
                 <div class="tab-content" id="myTabContent">
@@ -68,28 +64,28 @@
                     <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">
                         <div class="col-12">
                             <div class="d-flex justify-content-start p-2 gap-2">
-                                
-                                <button type="button" class="btn btn-primary">
+
+                                <button type="button" class="btn btn-primary" (click)="cadastrarNovoAtendimento()">
                                     Cadastrar Novo Atendimento
-                                </button>                                
+                                </button>
                             </div>
                             <table class="table">
                                 <thead class="thead-dark">
                                     <tr>
-                                        <th scope="col">Data do Atendimento</th>
-                                        <th scope="col">Usuário que realizou</th>
-                                        <th scope="col">Tipo de Serviço</th>                                                                               
+                                        <th scope="col">Detalhar</th>
+                                        <th scope="col">Início do Atendimento</th>
+                                        <th scope="col">Fim do Atendimento</th>
+                                        <th scope="col">Tipo de Serviço</th>
                                         <th scope="col">Excluir</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @for(item of listaAtendimentos().lista; track item){
                                     <tr>
-                                        <td><a [routerLink]="['/atedimentos/detalhes', item.id]"
-                                                [routerLinkActive]="['active']">{{item?.data_atendimento}}</a></td>                                        
-                                        <td>{{item?.usuario}}</td>
-                                        <td>{{item?.tipoServico}}</td>
-                                        <td></td>
+                                        <td><button (click)="detalharAtendimento(item.id)"><i class="fa-solid fa-box-archive"></i></button></td>
+                                        <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
+                                        <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
+                                        <td>{{item?.tipo_servico}}</td>
                                         <td><button (click)="modalExcluirAtendimento(item.id)"><i
                                                     class="fa-solid fa-trash"></i></button></td>
                                     </tr>
@@ -97,9 +93,11 @@
                                 </tbody>
                             </table>
                             <div class="d-flex flex-column justify-content-between w-100 p-4">
-                                <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limitHistorico"
-                                    name="limitHistorico" (change)="mudarTamanhoHistorico()">
-                                    <option *ngFor="let item of paginacaoHistorico; let i = index" [value]="item.numero">
+                                <select class="form-control" style="height: 50px; width: 265px;"
+                                    [(ngModel)]="limitHistorico" name="limitHistorico"
+                                    (change)="mudarTamanhoHistorico()">
+                                    <option *ngFor="let item of paginacaoHistorico; let i = index"
+                                        [value]="item.numero">
                                         {{item.descricao}}</option>
                                 </select>
                                 <nav aria-label="Paginacao" class="mt-5">
@@ -114,7 +112,8 @@
                                         <li class="page-item"
                                             *ngFor="let p of [].constructor(totalPagesHistorico); let i = index"
                                             [class.active]="pageHistorico === (i + 1)">
-                                            <button class="page-link text-secondary" (click)="irParaPaginaHistorico(i + 1)">
+                                            <button class="page-link text-secondary"
+                                                (click)="irParaPaginaHistorico(i + 1)">
                                                 {{ i + 1 }}
                                             </button>
                                         </li>
@@ -124,16 +123,11 @@
                                         </li>
                                     </ul>
                                 </nav>
-                            </div>                            
                             </div>
-                        </div>
-                        <div class="tab-pane fade" id="obs" role="tabpanel" aria-labelledby="contact-tab">
-                            <textarea class="form-control texto-infra" rows="10" placeholder="Digita suas observações"
-                                id="texto-infra"></textarea>
-                            <button type="button" class="btn btn-success mt-2">Salvar Dados Observações</button>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <!-- End of Main Content -->
+    </div>
+    <!-- End of Main Content -->

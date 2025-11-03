@@ -23,9 +23,10 @@ export class DetalhesComponent {
   public resposta: string = "";
   public empresa: Empresa | undefined;
   public dadosInfra: string | undefined;
-  public dadosObs: string | undefined;
   public page: number = 1;
+  public pageHistorico: number = 1;
   public listaEquipamentos = signal<ListaEquipamementoResponse>({ lista: [], total: 0 });
+  public listaHistorico = signal<any>({ lista: [], total: 0 });
   public paginacao = [{
     numero: 10, descricao: '10 por página'
   },
@@ -35,8 +36,19 @@ export class DetalhesComponent {
   {
     numero: 50, descricao: '50 por página'
   }];
+  public paginacaoHistorico = [{
+    numero: 10, descricao: '10 por página'
+  },
+  {
+    numero: 25, descricao: '25 por página'
+  },
+  {
+    numero: 50, descricao: '50 por página'
+  }];
   public limit = 10;
+  public limitHistorico = 10;
   public totalPages: number = 0;
+  public totalPagesHistorico: number = 0;
 
 
   private id: number = 0;
@@ -77,17 +89,13 @@ export class DetalhesComponent {
     if (this.dadosInfra) {
       this.empresaService.salvarDadosInfra(this.dadosInfra, this.id).subscribe({
         next: (response) => {
-                    
+
         },
         error: (error) => {
           console.log(error);
         }
       });
     }
-  }
-
-  public salvarDadosObs() {
-
   }
 
   public alterarEquipamento(id: number) {
@@ -136,5 +144,34 @@ export class DetalhesComponent {
     this.id = id;
     this.resposta = "Tem certeza que deseja excluir essa empresa(Essa operação é irreversível)?";
     document.getElementById("botaoModal")?.click();
+  }
+  public mudarTamanhoHistorico() {
+    this.pageHistorico = 1;
+    //this.carregarEmpresas();
+  }
+
+  public irParaPaginaHistorico(pagina: number): void {
+    if (pagina >= 1 && pagina <= this.totalPagesHistorico) {
+      this.pageHistorico = pagina;
+      //this.carregarEmpresas();
+    }
+  }
+
+  public paginaAnteriorHistorico(): void {
+    if (this.pageHistorico > 1) {
+      this.pageHistorico--;
+      //this.carregarEmpresas();
+    }
+  }
+
+  public proximaPaginaHistorico(): void {
+    if (this.pageHistorico < this.totalPagesHistorico) {
+      this.pageHistorico++;
+      //this.carregarEmpresas();
+    }
+  }
+
+  public modalExcluirHistorico(id: number) {
+
   }
 }

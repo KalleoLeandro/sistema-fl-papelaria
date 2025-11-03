@@ -1,0 +1,104 @@
+package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoAtendimento;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoAtendimentoResponse;
+import lombok.RequiredArgsConstructor;
+
+@Repository
+@RequiredArgsConstructor
+public class HistoricoAtendimentoRepository {
+	
+	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+	
+	final RowMapper<HistoricoAtendimentoResponse> historicoMapper = (rs, rowNum) ->
+    HistoricoAtendimentoResponse.builder()
+        .id(rs.getInt("id"))
+        .data_inicio(rs.getTimestamp("data_inicio") != null ? 
+            rs.getTimestamp("data_inicio").toLocalDateTime() : null)
+        .data_fim(rs.getTimestamp("data_fim") != null ? 
+            rs.getTimestamp("data_fim").toLocalDateTime() : null)
+        .tipo_servico(rs.getString("tipo_servico"))
+        .descricao(rs.getString("descricao"))
+        .build();
+    
+	public void cadastrarAtendimento(CadastrarHistoricoAtendimento request) {
+		String sql = "INSERT INTO historico_atendimentos(data_inicio, data_fim, tipo_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_servico, :descricao, :id_equipamento)";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("data_inicio", request.getData_inicio())
+				.addValue("data_fim", request.getData_fim())
+				.addValue("tipo_servico", request.getTipo_servico())
+				.addValue("descricao", request.getDescricao())
+				.addValue("id_equipamento", request.getId_equipamento());
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
+		String sqlList = "SELECT * FROM historico_atendimentos WHERE id_equipamento = :id_equipamento ORDER BY data_inicio DESC LIMIT :limit OFFSET :offset";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_equipamento", id)
+				.addValue("limit", limit)
+				.addValue("offset", (page - 1) * limit);
+
+		try {
+			
+			System.out.printf("SQL: %s%n", sqlList);
+			System.out.printf("Params: id=%d, limit=%d, offset=%d%n", id, limit, (page - 1) * limit);
+			
+			List<HistoricoAtendimentoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
+
+			String sqlCount = "SELECT COUNT(id_equipamento) FROM historico_atendimentos WHERE id_equipamento = :id_equipamento";
+			params = new MapSqlParameterSource()
+					.addValue("id_equipamento", id);
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params, Integer.class);
+
+			Map<String, Object> resultado = new HashMap<>();
+			resultado.put("lista", lista);
+			resultado.put("total", total);
+
+			return resultado;
+
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar o histórico do equipamento na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public HistoricoAtendimentoResponse buscarPorId(int id) {
+		String sql = "SELECT * FROM historico_atendimentos WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+		try {
+			return namedParameterJdbcTemplate.<HistoricoAtendimentoResponse>queryForObject(sql, params, historicoMapper);
+
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar o histórico na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	
+
+}
