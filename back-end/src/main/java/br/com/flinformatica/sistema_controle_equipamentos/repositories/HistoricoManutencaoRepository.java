@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
 import lombok.RequiredArgsConstructor;
 
