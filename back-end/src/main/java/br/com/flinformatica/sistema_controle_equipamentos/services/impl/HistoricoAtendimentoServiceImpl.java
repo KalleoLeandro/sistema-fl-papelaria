@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoAtendimento;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoAtendimentoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.HistoricoAtendimentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoAtendimentoService;
 import lombok.RequiredArgsConstructor;
