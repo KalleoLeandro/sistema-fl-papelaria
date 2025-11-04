@@ -58,13 +58,13 @@ export class CadastrarComponent {
       next: (res) => {
         this.resposta = "Dados cadastrados com sucesso!";
         document.getElementById("botaoModal")?.click();
+        this.limparFormulario();
       },
       error: (err) => {
         this.resposta = "Erro ao cadastrar a empresa!";
         document.getElementById("botaoModal")?.click();
       }
     })
-    this.redirecionar();
     /*(this.id !== null && this.id !== undefined ?
       this.loginService.atualizarUsuario(this.cadastroForm)
       : this.loginService.cadastrarUsuario(this.cadastroForm)).subscribe({
@@ -84,9 +84,4 @@ export class CadastrarComponent {
     this.cadastroForm.reset();    
   }
 
-  public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate(['/']);
-    }
-  }
 }

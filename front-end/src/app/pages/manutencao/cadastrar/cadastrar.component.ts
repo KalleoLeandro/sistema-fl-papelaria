@@ -19,7 +19,7 @@ export class CadastrarComponent {
   private manutencaoService = inject(ManutencaoService);
 
   public cadastroForm: FormGroup = this.formBuilder.group({
-    id_equipamento: ['', ],
+    id_equipamento: ['',],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     tipo_servico: [''],
@@ -53,11 +53,6 @@ export class CadastrarComponent {
 
   public limparFormulario() {
     this.cadastroForm.reset();
-  }
-
-  public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate(['/']);
-    }
+    this.cadastroForm.controls['id_equipamento'].patchValue(this.id);
   }
 }

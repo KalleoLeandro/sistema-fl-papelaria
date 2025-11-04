@@ -55,11 +55,6 @@ export class CadastrarComponent {
 
   public limparFormulario() {
     this.cadastroForm.reset();
-  }
-
-  public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate(['/']);
-    }
+    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
   }
 }

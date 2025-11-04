@@ -17,18 +17,18 @@ export class CadastrarComponent {
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private equipamentoService = inject(EquipamentoService);
-  public id_empresa:number | undefined;
+  public id_empresa: number | undefined;
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_maquina: ['', Validators.required],
     setor: ['', Validators.required],
-    placa_mae:['', Validators.required],
+    placa_mae: ['', Validators.required],
     processador: ['', Validators.required],
-    memoria: ['', Validators.required],    
-    hd_ssd:['', Validators.required] ,    
+    memoria: ['', Validators.required],
+    hd_ssd: ['', Validators.required],
     fonte: ['', Validators.required],
-    gabinete: [''],    
+    gabinete: [''],
     id_empresa: ['', Validators.required]
   });
 
@@ -39,7 +39,7 @@ export class CadastrarComponent {
 
   constructor() {
     this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
-    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);    
+    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
   }
 
 
@@ -87,12 +87,7 @@ export class CadastrarComponent {
   }
 
   public limparFormulario() {
-    this.cadastroForm.reset();    
-  }
-
-  public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate(['/']);
-    }
+    this.cadastroForm.reset();
+    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
   }
 }
