@@ -3,7 +3,9 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { Empresa } from '@models/empresa';
+import { ListaAtendimentoResponse } from '@models/listaAtendimentoResponse';
 import { ListaEquipamementoResponse } from '@models/listaEquipamentoResponse';
+import { AtendimentoService } from '@services/atendimento.service';
 import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
 
@@ -19,6 +21,7 @@ export class DetalhesComponent {
   private equipamentoService = inject(EquipamentoService);
   private activatedRoute = inject(ActivatedRoute);
   private empresaService = inject(EmpresasService);
+  private atendimentoService = inject(AtendimentoService);
   public excluir: boolean = true;
   public resposta: string = "";
   public empresa: Empresa | undefined;
@@ -26,6 +29,7 @@ export class DetalhesComponent {
   public page: number = 1;
   public pageHistorico: number = 1;
   public listaEquipamentos = signal<ListaEquipamementoResponse>({ lista: [], total: 0 });
+  public listaAtendimentos = signal<ListaAtendimentoResponse>({ lista: [], total: 0 });
   public listaHistorico = signal<any>({ lista: [], total: 0 });
   public paginacao = [{
     numero: 10, descricao: '10 por página'
@@ -58,6 +62,7 @@ export class DetalhesComponent {
     if (this.id != null && this.id != undefined) {
       this.carregarEmpresa();
       this.carregarEquipamentos();
+      this.carregarHistoricoAtendimentos();
     }
   }
 
@@ -85,11 +90,24 @@ export class DetalhesComponent {
     })
   }
 
+  public carregarHistoricoAtendimentos() {
+    this.atendimentoService.buscarAtendimentosPorPagina(this.page, this.limit, this.id).subscribe({
+      next: (response: ListaAtendimentoResponse) => {
+        this.listaAtendimentos.set(response);
+        this.totalPagesHistorico = Math.ceil(response.total / this.limit);
+      },
+      error: (error: any) => {
+        console.log(error);
+      },
+    })
+  }
+
   public salvarDadosInfra() {
     if (this.dadosInfra) {
       this.empresaService.salvarDadosInfra(this.dadosInfra, this.id).subscribe({
         next: (response) => {
-
+          this.resposta = "Dados salvos com sucesso!";
+          document.getElementById("botaoModal")?.click();
         },
         error: (error) => {
           console.log(error);
@@ -103,12 +121,19 @@ export class DetalhesComponent {
   }
 
   public modalExcluirequipamento(id: number) {
-
+    this.excluir = false;
   }
 
   public cadastrarNovoEquipamento() {
     this.router.navigate(
       ['/equipamentos/cadastrar'],
+      { queryParams: { id_empresa: this.id } }
+    );
+  }
+
+  public cadastrarNovoAtendimento() {
+    this.router.navigate(
+      ['/atendimentos/cadastrar'],
       { queryParams: { id_empresa: this.id } }
     );
   }
@@ -145,6 +170,11 @@ export class DetalhesComponent {
     this.resposta = "Tem certeza que deseja excluir essa empresa(Essa operação é irreversível)?";
     document.getElementById("botaoModal")?.click();
   }
+
+  public detalharAtendimento(id: number) {
+     this.router.navigate([`/atendimentos/detalhes/${id}`]);
+  }
+
   public mudarTamanhoHistorico() {
     this.pageHistorico = 1;
     //this.carregarEmpresas();
@@ -172,6 +202,6 @@ export class DetalhesComponent {
   }
 
   public modalExcluirHistorico(id: number) {
-
+    this.excluir = false;
   }
 }

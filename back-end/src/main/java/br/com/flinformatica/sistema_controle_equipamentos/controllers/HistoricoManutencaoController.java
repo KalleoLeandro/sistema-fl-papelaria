@@ -12,32 +12,32 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoAtendimentoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoAtendimentoService;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoManutencaoService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/historico-atendimento")
+@RequestMapping("/historico-manutencao")
 @RequiredArgsConstructor
-public class HistoricoAtendimentoController {
+public class HistoricoManutencaoController {
 	
-	private final HistoricoAtendimentoService atendimentoService;
+	private final HistoricoManutencaoService manutencaoService;
 
 	
 	@PostMapping("/cadastrar")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarHistoricoAtendimento request) {
-		atendimentoService.cadastrar(request);
+	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarHistoricoManutencao request) {
+		manutencaoService.cadastrar(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	
 	@GetMapping("/listar")	
 	public ResponseEntity<Map<String, Object>> listarTodasPorPagina(@RequestParam int limit, @RequestParam int page, @RequestParam int id){		
-		return ResponseEntity.status(HttpStatus.OK).body(atendimentoService.listarPorPagina(limit, page, id));
+		return ResponseEntity.status(HttpStatus.OK).body(manutencaoService.listarPorPagina(limit, page, id));
 	} 
 	
 	@GetMapping("/buscar-por-id/{id}")
-	public ResponseEntity<HistoricoAtendimentoResponse> buscarPorId(@PathVariable int id){
-		return ResponseEntity.status(HttpStatus.OK).body(atendimentoService.buscarPorId(id));
+	public ResponseEntity<HistoricoManutencaoResponse> buscarPorId(@PathVariable int id){
+		return ResponseEntity.status(HttpStatus.OK).body(manutencaoService.buscarPorId(id));
 	}
 }

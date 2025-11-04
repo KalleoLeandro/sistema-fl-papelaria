@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Atendimento } from '@models/atendimento';
-import { AtendimentosService } from '@services/atendimentos.service';
+import { AtendimentoService } from '@services/atendimento.service';
 
 @Component({
   selector: 'app-detalhes',
@@ -12,26 +12,27 @@ import { AtendimentosService } from '@services/atendimentos.service';
 })
 export class DetalhesComponent {
 
-  private atendimentosService = inject(AtendimentosService);
+  public atendimentoService = inject(AtendimentoService);
   private activatedRoute = inject(ActivatedRoute);
   public atendimento: Atendimento | undefined;
-  private id: number;
-
-  constructor() {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
-    if (this.id != null && this.id != undefined) {
-      this.carregarAtendimentoPorId(this.id);
+   private id: number;
+  
+    constructor() {
+      this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
+      if (this.id != null && this.id != undefined) {
+        this.carregarManutencaoPorId(this.id);
+      }
     }
-  }
+  
+    public carregarManutencaoPorId(id: number) {
+      this.atendimentoService.buscarPorId(id).subscribe({
+        next: (response: Atendimento) => {
+          this.atendimento = response;
+        },
+        error: (error: any) => {
+          console.log(error);
+        },
+      })
+    }
 
-  public carregarAtendimentoPorId(id: number) {
-    this.atendimentosService.buscarPorId(id).subscribe({
-      next: (response: Atendimento) => {
-        this.atendimento = response;
-      },
-      error: (error: any) => {
-        console.log(error);
-      },
-    })
-  }
 }

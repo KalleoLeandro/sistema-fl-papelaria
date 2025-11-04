@@ -8,11 +8,12 @@ import { Observable, catchError, throwError } from 'rxjs';
   providedIn: 'root'
 })
 export class EmpresasService {
- 
- 
-  private httpClient = inject(HttpClient);
-  private url = 'http://10.10.10.250:8080/api';
 
+
+  private httpClient = inject(HttpClient);
+  //private url = 'http://10.10.10.250:8080/api';
+  //private url = 'http://192.168.10.28:8080/api';
+  private url = 'http://localhost:8080/api';
   constructor() { }
 
   public cadastrarEmpresa(formulario: FormGroup<any>): Observable<any> {
@@ -45,7 +46,7 @@ export class EmpresasService {
     );
   }
 
-   public buscarEmpresasPorPaginaENome(page: number, limit: number, dadosPesquisa: string): Observable<any> {
+  public buscarEmpresasPorPaginaENome(page: number, limit: number, dadosPesquisa: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',

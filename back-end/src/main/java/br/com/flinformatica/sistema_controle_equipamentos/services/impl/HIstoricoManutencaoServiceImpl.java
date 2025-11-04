@@ -4,20 +4,20 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoAtendimentoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.repositories.HistoricoAtendimentoRepository;
-import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoAtendimentoService;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.HistoricoManutencaoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoManutencaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class HIstoricoAtendimentoServiceImpl implements HistoricoAtendimentoService {
+public class HIstoricoManutencaoServiceImpl implements HistoricoManutencaoService {
 	
-	private final HistoricoAtendimentoRepository repository;
+	private final HistoricoManutencaoRepository repository;
 	
-	public void cadastrar(CadastrarHistoricoAtendimento request) {
-		repository.cadastrarAtendimento(request);		
+	public void cadastrar(CadastrarHistoricoManutencao request) {
+		repository.cadastrarManutencao(request);		
 	}
 
 	@Override
@@ -26,7 +26,7 @@ public class HIstoricoAtendimentoServiceImpl implements HistoricoAtendimentoServ
 	}
 
 	@Override
-	public HistoricoAtendimentoResponse buscarPorId(int id) {		
+	public HistoricoManutencaoResponse buscarPorId(int id) {		
 		return repository.buscarPorId(id);
 	}
 

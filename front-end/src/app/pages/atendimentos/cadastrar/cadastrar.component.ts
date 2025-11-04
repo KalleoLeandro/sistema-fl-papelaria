@@ -1,10 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AtendimentosService } from '@services/atendimentos.service';
+import { AtendimentoService } from '@services/atendimento.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
-
 
 @Component({
   selector: 'app-cadastrar',
@@ -13,31 +12,33 @@ import { FlatpickrModule } from 'angularx-flatpickr';
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent {
+
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
-  private atendimentoService = inject(AtendimentosService);
+  private atendimentoService = inject(AtendimentoService);
 
   public cadastroForm: FormGroup = this.formBuilder.group({
-    id_equipamento: ['', ],
+    id_empresa: ['', Validators.required],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
-    tipo_servico: [''],
+    solicitante: ['', Validators.required],
+    executor: ['', Validators.required],
     descricao: ['', Validators.required]
   });
 
+  public id_empresa:number | undefined;
   public resposta: string = "";
   public id: number | null = null;
 
 
 
   constructor() {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
-    this.cadastroForm.controls['id_equipamento'].patchValue(this.id);
+    this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
+    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
   }
 
-
-  public cadastrarAtendimento() {
+   public cadastrarNovoAtendimento() {
     this.atendimentoService.cadastrarAtendimento(this.cadastroForm).subscribe({
       next: (res) => {
         this.resposta = "Dados cadastrados com sucesso!";
@@ -50,6 +51,7 @@ export class CadastrarComponent {
       }
     })
   }
+
 
   public limparFormulario() {
     this.cadastroForm.reset();

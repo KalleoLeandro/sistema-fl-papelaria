@@ -80,7 +80,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @for(item of listaAtendimentos().lista; track item){
+                                    @for(item of listaManutencao().lista; track item){
                                     <tr>
                                         <td><button (click)="detalharAtendimento(item.id)"><i class="fa-solid fa-box-archive"></i></button></td>
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
@@ -102,7 +102,7 @@
                                 </select>
                                 <nav aria-label="Paginacao" class="mt-5">
                                     <small class="text-secondary">
-                                        Exibindo {{ limitHistorico }} itens de {{ listaAtendimentos().total }}
+                                        Exibindo {{ limitHistorico }} itens de {{ listaManutencao().total }}
                                     </small>
                                     <ul class="pagination justify-content-center mt-2">
                                         <li class="page-item" [class.disabled]="pageHistorico === 1">

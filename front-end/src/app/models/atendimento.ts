@@ -3,6 +3,7 @@ export interface Atendimento {
     id_equipamento: number;
     data_inicio: Date;
     data_fim: Date;
-    tipo_servico: string;
+    solicitante: string;
+    executor: string;
     descricao: string;
 }

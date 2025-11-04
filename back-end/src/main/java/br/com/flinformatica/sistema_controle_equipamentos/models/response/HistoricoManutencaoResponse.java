@@ -15,7 +15,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Builder
-public class HistoricoAtendimentoResponse {
+public class HistoricoManutencaoResponse {
 	
 	private int id;
 	private LocalDateTime data_inicio;

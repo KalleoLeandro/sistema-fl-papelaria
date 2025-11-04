@@ -7,6 +7,7 @@
         </div>
         <div class="col-12">
             <form [formGroup]="cadastroForm">
+                <input type="text" name="id" id="id" formControlName="id">
                 <div class="card-header py-3 mb-2">
                     <h6 class="m-0 font-weight-bold text-secondary">Dados do Atendimento</h6>
                 </div>
@@ -34,13 +35,22 @@
                 </div>
                 <div class="form-group col-3">
                     <label>
-                        Tipo de Serviço
+                        Solicitante
                     </label>
-                    <input type="text" formControlName="tipo_servico" class="form-control" name="tipo_servico">
+                    <input type="text" formControlName="solicitante" class="form-control" name="solicitante">
                     <small
-                        *ngIf="cadastroForm.controls['tipo_servico'].touched && cadastroForm.controls['tipo_servico'].invalid"
+                        *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid"
                         class="text-danger">Campo obrigatório</small>
                 </div>
+                 <div class="form-group col-3">
+                    <label>
+                        Executor
+                    </label>
+                    <input type="text" formControlName="executor" class="form-control" name="executor">
+                    <small
+                        *ngIf="cadastroForm.controls['executor'].touched && cadastroForm.controls['executor'].invalid"
+                        class="text-danger">Campo obrigatório</small>
+                </div>               
                 <div class="form-group">
                     <label>
                         Descrição
@@ -55,8 +65,7 @@
                         class="text-danger">Campo obrigatório</small>
                 </div>
                 <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
-                        (click)="$event.preventDefault();cadastrarAtendimento()">
+                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid" (click)="$event.preventDefault(); cadastrarNovoAtendimento()">
                         Cadastrar</button>
                     <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">Limpar
                         Formulário</button>
@@ -78,7 +87,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
+                <h5 class="modal-title" id="modalConfirmacao">Cadastro de Atendimentos</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

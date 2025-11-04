@@ -1,12 +1,10 @@
 import { CommonModule } from '@angular/common';
-import id from '@angular/common/locales/id';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { Atendimento } from '@models/atendimento';
 import { Equipamento } from '@models/equipamento';
-import { ListaAtendimentoResponse } from '@models/listaAtendimentoResponse';
-import { AtendimentosService } from '@services/atendimentos.service';
+import { ListaManutencaoResponse } from '@models/listaManutencaoResponse';
+import { ManutencaoService } from '@services/manutencao.service';
 import { EquipamentoService } from '@services/equipamento.service';
 
 
@@ -20,10 +18,10 @@ export class DetalhesComponent {
 
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
-  private atendimentosService = inject(AtendimentosService);
+  private manutencaoService = inject(ManutencaoService);
   private activatedRoute = inject(ActivatedRoute);
   public equipamento: Equipamento | undefined;
-  public listaAtendimentos = signal<ListaAtendimentoResponse>({ lista: [], total: 0 });
+  public listaManutencao = signal<ListaManutencaoResponse>({ lista: [], total: 0 });
 
   public pageHistorico: number = 1;
   public resposta: string = "";
@@ -63,9 +61,9 @@ export class DetalhesComponent {
   }
 
   public carregarHistoricoEquipamento(id: number) {
-    this.atendimentosService.buscarAtendimentosPorPagina(this.pageHistorico, this.limitHistorico, id).subscribe({
-      next: (response: ListaAtendimentoResponse) => {
-        this.listaAtendimentos.set(response);
+    this.manutencaoService.buscarManutencoesPorPagina(this.pageHistorico, this.limitHistorico, id).subscribe({
+      next: (response: ListaManutencaoResponse) => {
+        this.listaManutencao.set(response);
         this.totalPagesHistorico = Math.ceil(response.total / this.limitHistorico);
       },
       error: (error: any) => {
@@ -79,7 +77,7 @@ export class DetalhesComponent {
   }
 
   public detalharAtendimento(id: number) {
-    this.router.navigate([`/atendimentos/detalhes/${id}`]);
+    this.router.navigate([`/manutencao/detalhes/${id}`]);
 
   }
 
@@ -110,7 +108,7 @@ export class DetalhesComponent {
   }
 
   public cadastrarNovoAtendimento() {
-    this.router.navigate([`/atendimentos/cadastrar/${this.id}`]);
+    this.router.navigate([`/manutencao/cadastrar/${this.id}`]);
 
   }
 
