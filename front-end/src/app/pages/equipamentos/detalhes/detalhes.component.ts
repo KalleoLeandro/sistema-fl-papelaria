@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Equipamento } from '@models/equipamento';
 import { ListaManutencaoResponse } from '@models/listaManutencaoResponse';
 import { ManutencaoService } from '@services/manutencao.service';
 import { EquipamentoService } from '@services/equipamento.service';
+import * as  bootstrap from 'bootstrap';
 
 
 @Component({
@@ -14,7 +15,7 @@ import { EquipamentoService } from '@services/equipamento.service';
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
-export class DetalhesComponent {
+export class DetalhesComponent implements OnInit {
 
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
@@ -22,6 +23,7 @@ export class DetalhesComponent {
   private activatedRoute = inject(ActivatedRoute);
   public equipamento: Equipamento | undefined;
   public listaManutencao = signal<ListaManutencaoResponse>({ lista: [], total: 0 });
+  public idEquipamento: number = 0;
 
   public pageHistorico: number = 1;
   public resposta: string = "";
@@ -40,12 +42,30 @@ export class DetalhesComponent {
   public totalPagesHistorico: number = 0;
 
   private id: number = 0;
+  private idExcluir: number = 0;
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
     if (this.id != null && this.id != undefined) {
       this.carregarEquipamento();
       this.carregarHistoricoEquipamento(this.id);
+    }
+  }
+
+  ngOnInit() {
+    this.activatedRoute.queryParams.subscribe(params => {
+      const aba = Number(params['aba']) || 1;
+      this.ativarAba(aba);
+    });
+  }
+
+  public ativarAba(numero: number) {
+    const abaId = `tab${numero}`;
+    const abaEl = document.getElementById(abaId);
+
+    if (abaEl) {
+      const tab = new bootstrap.Tab(abaEl);
+      tab.show();
     }
   }
 
@@ -61,6 +81,7 @@ export class DetalhesComponent {
   }
 
   public carregarHistoricoEquipamento(id: number) {
+    this.idEquipamento = id;
     this.manutencaoService.buscarManutencoesPorPagina(this.pageHistorico, this.limitHistorico, id).subscribe({
       next: (response: ListaManutencaoResponse) => {
         this.listaManutencao.set(response);
@@ -72,11 +93,36 @@ export class DetalhesComponent {
     })
   }
 
-  public modalExcluirAtendimento(id: number) {
+  public modalExcluirManutencao(id: number) {
+    this.excluir = true;
+    this.idExcluir = id;
+    this.resposta = "Tem certeza que deseja excluir essa equipamento(Essa operação é irreversível)?";
+    document.getElementById("botaoModal")?.click();
 
   }
 
-  public detalharAtendimento(id: number) {
+  public excluirManutencao() {
+    this.excluir = false;
+    this.manutencaoService.excluirManutencao(this.idExcluir).subscribe({
+      next: () => {
+        this.resposta = "Manutenção excluída com sucesso.";
+        this.carregarHistoricoEquipamento(this.idEquipamento);
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao excluir a manutenção!";
+      },
+    });
+  }
+
+  public alterarHistoricoManutencao(id: number) {
+    this.router.navigate(
+      ['/manutencao/cadastrar'],
+      { queryParams: { id_equipamento: this.id, id_manutencao: id } }
+    );
+  }
+
+  public detalharManutencao(id: number) {
     this.router.navigate([`/manutencao/detalhes/${id}`]);
 
   }
@@ -107,8 +153,8 @@ export class DetalhesComponent {
     }
   }
 
-  public cadastrarNovoAtendimento() {
-    this.router.navigate([`/manutencao/cadastrar/${this.id}`]);
+  public cadastrarNovaManutencao() {
+    this.router.navigate([`/manutencao/cadastrar`], { queryParams: { id_equipamento: this.id } });
 
   }
 

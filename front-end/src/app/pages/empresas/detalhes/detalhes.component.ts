@@ -8,6 +8,7 @@ import { ListaEquipamementoResponse } from '@models/listaEquipamentoResponse';
 import { AtendimentoService } from '@services/atendimento.service';
 import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
+import * as bootstrap from 'bootstrap';
 
 @Component({
   selector: 'app-detalhes',
@@ -54,8 +55,10 @@ export class DetalhesComponent {
   public totalPages: number = 0;
   public totalPagesHistorico: number = 0;
 
-
+  public idExcluir: number = 0;
   private id: number = 0;
+
+  private tipoExclusao: number = 0;
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
@@ -63,6 +66,23 @@ export class DetalhesComponent {
       this.carregarEmpresa();
       this.carregarEquipamentos();
       this.carregarHistoricoAtendimentos();
+    }
+  }
+
+  ngOnInit() {
+    this.activatedRoute.queryParams.subscribe(params => {
+      const aba = Number(params['aba']) || 1;      
+      this.ativarAba(aba);
+    });
+  }
+
+  public ativarAba(numero: number) {
+    const abaId = `tab${numero}`;    
+    const abaEl = document.getElementById(abaId);
+
+    if (abaEl) {
+      const tab = new bootstrap.Tab(abaEl);
+      tab.show();
     }
   }
 
@@ -117,11 +137,10 @@ export class DetalhesComponent {
   }
 
   public alterarEquipamento(id: number) {
-
-  }
-
-  public modalExcluirequipamento(id: number) {
-    this.excluir = false;
+    this.router.navigate(
+      ['/equipamentos/cadastrar'],
+      { queryParams: { id_empresa: this.id, id: id } }
+    );
   }
 
   public cadastrarNovoEquipamento() {
@@ -135,6 +154,13 @@ export class DetalhesComponent {
     this.router.navigate(
       ['/atendimentos/cadastrar'],
       { queryParams: { id_empresa: this.id } }
+    );
+  }
+
+  public alterarHistoricoAtendimento(id: number) {
+    this.router.navigate(
+      ['/atendimentos/cadastrar/'],
+      { queryParams: { id_manutencao: id } }
     );
   }
 
@@ -166,13 +192,55 @@ export class DetalhesComponent {
 
   public modalExcluirEquipamento(id: number) {
     this.excluir = true;
-    this.id = id;
-    this.resposta = "Tem certeza que deseja excluir essa empresa(Essa operação é irreversível)?";
+    this.idExcluir = id;
+    this.tipoExclusao = 1;
+    this.resposta = "Tem certeza que deseja excluir essa equipamento(Essa operação é irreversível)?";
     document.getElementById("botaoModal")?.click();
   }
 
+  public excluirPorTipo() {
+    switch (this.tipoExclusao) {
+      case 1:
+        this.excluirEquipamento();
+        break;
+      case 2:
+        break;
+      case 3:
+        this.excluirHistoricoAtendimento();
+        break;
+    }
+  }
+
+  public excluirEquipamento() {
+    this.excluir = false;
+    this.equipamentoService.excluirEquipamento(this.idExcluir).subscribe({
+      next: (response: any) => {
+        this.resposta = "Equipamento excluído com sucesso.";
+        this.carregarEquipamentos();
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao excluir o equipamento!";
+      },
+    });
+  }
+
+  public excluirHistoricoAtendimento() {
+    this.excluir = false;
+    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir).subscribe({
+      next: (response: any) => {
+        this.resposta = "Atendimento excluído com sucesso.";
+        this.carregarHistoricoAtendimentos();
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao excluir o atendimento!";
+      },
+    });
+  }
+
   public detalharAtendimento(id: number) {
-     this.router.navigate([`/atendimentos/detalhes/${id}`]);
+    this.router.navigate([`/atendimentos/detalhes/${id}`]);
   }
 
   public mudarTamanhoHistorico() {
@@ -201,7 +269,11 @@ export class DetalhesComponent {
     }
   }
 
-  public modalExcluirHistorico(id: number) {
-    this.excluir = false;
+  public modalExcluirHistoricoAtendimento(id: number) {
+    this.excluir = true;
+    this.tipoExclusao = 3;
+    this.idExcluir = id;
+    this.resposta = "Tem certeza que deseja excluir essa atendimento(Essa operação é irreversível)?";
+    document.getElementById("botaoModal")?.click();
   }
 }

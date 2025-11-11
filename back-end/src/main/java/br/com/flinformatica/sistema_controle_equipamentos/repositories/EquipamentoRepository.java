@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.jdbc.core.RowMapper;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEmpresaRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
 import lombok.RequiredArgsConstructor;
@@ -98,6 +100,37 @@ public class EquipamentoRepository {
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
-
-
+	
+	public void atualizar(AtualizarEquipamentoRequest request) {
+		String sql = "UPDATE equipamentos set id_empresa = :id_empresa, nome_maquina = :nome_maquina, setor = :setor, "
+				+ "placa_mae = :placa_mae, processador = :processador, memoria = :memoria, hd_ssd = :hd_ssd, fonte = :fonte, gabinete = :gabinete WHERE id = :id";
+		
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
+				.addValue("nome_maquina", request.getNome_maquina())
+				.addValue("setor", request.getSetor())
+				.addValue("placa_mae", request.getPlaca_mae())
+				.addValue("processador", request.getProcessador())
+				.addValue("memoria", request.getMemoria())
+				.addValue("hd_ssd", request.getHd_ssd())
+				.addValue("fonte", request.getFonte())
+				.addValue("gabinete", request.getGabinete())				
+				.addValue("id", request.getId());
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public void excluir(Integer id) {
+		String sql = "DELETE FROM equipamentos WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {		
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 }

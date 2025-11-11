@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EquipamentoRepository;
@@ -29,6 +30,16 @@ public class EquipamentoServiceImpl implements EquipamentoService{
 	@Override
 	public EquipamentoResponse buscarPorId(int id) {		
 		return equipamentoRepository.buscarPorId(id);
+	}
+
+	@Override
+	public void atualizar(AtualizarEquipamentoRequest request) {		
+		equipamentoRepository.atualizar(request);
+	}
+
+	@Override
+	public void excluir(int id) {
+		equipamentoRepository.excluir(id);
 	}
 
 }

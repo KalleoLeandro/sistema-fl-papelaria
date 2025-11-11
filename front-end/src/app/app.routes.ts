@@ -26,7 +26,7 @@ export const routes: Routes = [
             },
             {
                 path: 'manutencao', children: [
-                    { path: 'cadastrar/:id', loadComponent: () => import("@pages/manutencao/cadastrar/cadastrar.component").then(c => c.CadastrarComponent)},
+                    { path: 'cadastrar', loadComponent: () => import("@pages/manutencao/cadastrar/cadastrar.component").then(c => c.CadastrarComponent)},
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/manutencao/detalhes/detalhes.component").then(c => c.DetalhesComponent)},                   
                 ]
             },

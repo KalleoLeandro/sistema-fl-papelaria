@@ -15,6 +15,8 @@ public interface EmpresaService {
 	
 	public void atualizar(AtualizarEmpresaRequest request);
 	
+	public void excluir(int id);
+	
 	public EmpresaResponse buscarPorId(int id);
 	
 	public void salvarInfraestrutura(String texto, int id);

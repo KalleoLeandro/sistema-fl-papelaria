@@ -18,6 +18,7 @@
                     <input class="form-control" type="text" [enableTime]="true" [time24hr]="true" [altInput]="true"
                         [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr formControlName="data_inicio"
                         placeholder="Selecione a data e hora" />
+                        
                     <small
                         *ngIf="cadastroForm.controls['data_inicio'].touched && cadastroForm.controls['data_inicio'].invalid"
                         class="text-danger">Campo obrigatório</small>
@@ -65,7 +66,7 @@
                         class="text-danger">Campo obrigatório</small>
                 </div>
                 <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid" (click)="$event.preventDefault(); cadastrarNovoAtendimento()">
+                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid" (click)="$event.preventDefault(); cadastrarAtualizarNovoAtendimento()">
                         Cadastrar</button>
                     <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">Limpar
                         Formulário</button>
@@ -95,7 +96,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                    (click)="limparFormulario()">Fechar</button>
+                    (click)="redirecionar()">Fechar</button>
             </div>
         </div>
     </div>

@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ManutencaoService } from '@services/manutencao.service';
+import { UtilsService } from '@utils/utils.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
+import * as bootstrap from 'bootstrap';
 
 
 @Component({
@@ -17,9 +19,12 @@ export class CadastrarComponent {
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private manutencaoService = inject(ManutencaoService);
+  private utilsService = inject(UtilsService);
+  private idManutencao: number = 0;
 
   public cadastroForm: FormGroup = this.formBuilder.group({
-    id_equipamento: ['',],
+    id: [''],
+    id_equipamento: [''],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     tipo_servico: [''],
@@ -32,23 +37,79 @@ export class CadastrarComponent {
 
 
   constructor() {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
-    this.cadastroForm.controls['id_equipamento'].patchValue(this.id);
+    this.id = this.activatedRoute.snapshot.queryParamMap.get('id_equipamento') as unknown as number;
+    this.idManutencao = this.activatedRoute.snapshot.queryParamMap.get('id_manutencao') as unknown as number;
+    this.cadastroForm.controls['id'].patchValue(this.idManutencao);
+    this.cadastroForm.controls['id_equipamento'].patchValue(this.id);    
+     if (this.idManutencao != null && this.idManutencao != undefined) {
+      this.carregarManutencao();
+    }
   }
 
 
-  public cadastrarAtendimento() {
+  public cadastrar() {
     this.manutencaoService.cadastrarManutencao(this.cadastroForm).subscribe({
       next: (res) => {
         this.resposta = "Dados cadastrados com sucesso!";
-        document.getElementById("botaoModal")?.click();
-        this.limparFormulario();
+        document.getElementById("botaoModal")?.click();        
       },
       error: (err) => {
-        this.resposta = "Erro ao cadastrar o atendimento!";
+        this.resposta = "Erro ao cadastrar a manutenção!";
         document.getElementById("botaoModal")?.click();
       }
     })
+  }
+
+  public atualizar() {
+    this.verificarDatas();
+    this.manutencaoService.atualizarManutencao(this.cadastroForm).subscribe({
+      next: (res) => {
+        this.resposta = "Dados atualizados com sucesso!";
+        document.getElementById("botaoModal")?.click();        
+      },
+      error: (err) => {
+        this.resposta = "Erro ao atualizar a manutenção!";
+        document.getElementById("botaoModal")?.click();
+      }
+    })
+  }
+
+  public cadastrarAtualizarManutencao() {
+    this.idManutencao !== null && this.idManutencao !== undefined ?
+      this.atualizar() : this.cadastrar();
+  }
+
+  public carregarManutencao() {
+     this.manutencaoService.buscarPorId(this.idManutencao).subscribe({
+      next: (response) => {
+        this.cadastroForm.controls['id'].patchValue(response.id);
+        this.cadastroForm.controls['id_equipamento'].patchValue(response.id_equipamento);        
+        this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
+        this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
+        this.cadastroForm.controls['tipo_servico'].patchValue(response.tipo_servico);     
+        this.cadastroForm.controls['descricao'].patchValue(response.descricao);
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    })
+  }
+
+   public verificarDatas() {
+    const dataInicio = this.cadastroForm.controls['data_inicio'].value;
+    if (dataInicio instanceof  Date) {
+      this.cadastroForm.controls['data_inicio'].patchValue(this.utilsService.formatarDatas(dataInicio));
+    }
+    const dataFim = this.cadastroForm.controls['data_fim'].value;
+    if (dataFim instanceof Date) {
+      this.cadastroForm.controls['data_fim'].patchValue(this.utilsService.formatarDatas(dataFim));
+    }
+  }
+
+  public redirecionar() {
+    this.router.navigate([`/equipamentos/detalhes/${this.id}`],
+      { queryParams: { aba: 2 } }
+    )
   }
 
   public limparFormulario() {

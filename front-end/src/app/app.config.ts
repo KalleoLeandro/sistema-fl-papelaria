@@ -6,6 +6,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideEnvironmentNgxMask } from 'ngx-mask';
 import { FlatpickrModule, provideFlatpickrDefaults } from 'angularx-flatpickr';
 import { Portuguese } from 'flatpickr/dist/l10n/pt.js';
+import confirmDate from "flatpickr/dist/plugins/confirmDate/confirmDate.js";
+
 
 
 export const appConfig: ApplicationConfig = {
@@ -14,18 +16,21 @@ export const appConfig: ApplicationConfig = {
   provideEnvironmentNgxMask({
     dropSpecialCharacters: false
   }),
-  importProvidersFrom(FlatpickrModule.forRoot({
-    enableTime: true,
-    time24hr: true,
-    dateFormat: 'd/m/Y H:i',
-    locale: Portuguese
-  })),
   provideFlatpickrDefaults({
     enableTime: true,
     time24hr: true,
-    altInput: true,    
-    dateFormat: 'd/m/Y H:i',
-    locale: Portuguese
+    altInput: true, 
+    altFormat: 'd/m/Y H:i',   
+    dateFormat: 'Y-m-d\\TH:i:00',
+    locale: Portuguese,
+    utc: false,
+    plugins: [
+        confirmDate({
+          showAlways: true,
+          theme: 'light',
+          confirmText: 'Selecionar'             
+        })
+      ]
   }),
   provideRouter(routes)]
 };

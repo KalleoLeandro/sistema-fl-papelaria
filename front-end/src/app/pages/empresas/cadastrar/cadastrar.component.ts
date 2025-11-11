@@ -42,7 +42,7 @@ export class CadastrarComponent {
     this.empresaService.buscarPorId(this.id).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
-        this.cadastroForm.controls['nome'].patchValue(response.nome);        
+        this.cadastroForm.controls['nome'].patchValue(response.nome);
         this.cadastroForm.controls['cnpj'].patchValue(response.cnpj);
         this.cadastroForm.controls['inscricao'].patchValue(response.inscricao);
       },
@@ -53,7 +53,21 @@ export class CadastrarComponent {
   }
 
 
-  public cadastrarAtualizarEmpresa() {
+  public cadastrarAtualizarEmpresa() {    
+    this.id !== null && this.id !== undefined ? 
+        this.empresaService.atualizarEmpresa(this.cadastroForm).subscribe({
+      next: (res) => {
+        this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
+        document.getElementById("botaoModal")?.click();        
+      },
+      error: (err) => {
+        this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
+        document.getElementById("botaoModal")?.click();
+      }
+    })
+
+    :
+
     this.empresaService.cadastrarEmpresa(this.cadastroForm).subscribe({
       next: (res) => {
         this.resposta = "Dados cadastrados com sucesso!";
@@ -65,23 +79,13 @@ export class CadastrarComponent {
         document.getElementById("botaoModal")?.click();
       }
     })
-    /*(this.id !== null && this.id !== undefined ?
-      this.loginService.atualizarUsuario(this.cadastroForm)
-      : this.loginService.cadastrarUsuario(this.cadastroForm)).subscribe({
-        next: (res) => {
-          this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
-          document.getElementById("botaoModal")?.click();
-        },
-        error: (err) => {
-          this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
-          document.getElementById("botaoModal")?.click();
-        }
-      });
-    */
   }
 
   public limparFormulario() {
-    this.cadastroForm.reset();    
+    if(this.id) {
+      this.router.navigate([`/empresas/listar`]);
+    }
+    this.cadastroForm.reset();
   }
 
 }

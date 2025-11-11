@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Atendimento } from '@models/atendimento';
+import { environment } from 'environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
 
 @Injectable({
@@ -10,9 +11,7 @@ import { Observable, catchError, throwError } from 'rxjs';
 export class AtendimentoService {
 
   private httpClient = inject(HttpClient);
-  //private url = 'http://10.10.10.250:8080/api';
-  //private url = 'http://192.168.10.28:8080/api';
-  private url = 'http://localhost:8080/api';
+  private url = `${environment.apiUrl}`;
 
   constructor() { }
 
@@ -25,6 +24,21 @@ export class AtendimentoService {
     }
 
     return this.httpClient.post<any>(`${this.url}/historico-atendimento/cadastrar`, formulario.getRawValue(), httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+
+   public atualizarAtendimento(formulario: FormGroup<any>): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+      }),
+      withCredentials: true
+    }   
+
+    return this.httpClient.put<any>(`${this.url}/historico-atendimento/atualizar`, formulario.getRawValue(), httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )
@@ -60,4 +74,19 @@ export class AtendimentoService {
         )
       );
     }
+
+    public excluirHistoricoAtendimento(id: number | null): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.delete<any>(`${this.url}/historico-atendimento/excluir/${id}`, httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
 }

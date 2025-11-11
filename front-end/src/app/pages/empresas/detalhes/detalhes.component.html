@@ -8,15 +8,15 @@
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home"
+                    <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home"
                         type="button" role="tab" aria-controls="home" aria-selected="true">Dados Básicos</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile"
+                    <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile"
                         type="button" role="tab" aria-controls="profile" aria-selected="false">Equipamentos</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="historico-atendimento-tab" data-bs-toggle="tab"
+                    <button class="nav-link" id="tab3" data-bs-toggle="tab"
                         data-bs-target="#historico-atendimento" type="button" role="tab" aria-controls="profile"
                         aria-selected="false">Atendimentos</button>
                 </li>
@@ -25,15 +25,18 @@
                 <div class="tab-content" id="myTabContent">
                     <div class="tab-pane fade show active" id="home" role="tabpanel" aria-labelledby="home-tab">
                         <div class="form-floating mb-3">
-                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput" value="{{empresa?.nome}}">
+                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                value="{{empresa?.nome}}">
                             <label for="floatingPlaintextInput">Nome</label>
                         </div>
                         <div class="form-floating mb-3">
-                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"value="{{empresa?.cnpj}}">
+                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                value="{{empresa?.cnpj}}">
                             <label for="floatingPlaintextInput">CNPJ</label>
                         </div>
                         <div class="form-floating mb-3">
-                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"value="{{empresa?.inscricao}}">
+                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"
+                                value="{{empresa?.inscricao}}">
                             <label for="floatingPlaintextInput">Inscrição</label>
                         </div>
                         <div class="form-floating mb-3">
@@ -125,18 +128,22 @@
                                         <th scope="col">Data Fim</th>
                                         <th scope="col">Solicitante</th>
                                         <th scope="col">Executor</th>
+                                        <th scope="col">Alterar</th>
                                         <th scope="col">Excluir</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @for(item of listaAtendimentos().lista; track item){
                                     <tr>
-                                        <td><button (click)="detalharAtendimento(item.id)"><i class="fa-solid fa-box-archive"></i></button></td>
+                                        <td><button (click)="detalharAtendimento(item.id)"><i
+                                                    class="fa-solid fa-box-archive"></i></button></td>
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{item?.solicitante}}</td>
                                         <td>{{item?.executor}}</td>
-                                        <td><button (click)="modalExcluirHistorico(item.id)"><i
+                                        <td><button (click)="alterarHistoricoAtendimento(item.id)"><i
+                                                    class="fa-solid fa-pen"></i></button></td>
+                                        <td><button (click)="modalExcluirHistoricoAtendimento(item.id)"><i
                                                     class="fa-solid fa-trash"></i></button></td>
                                     </tr>
                                     }
@@ -178,4 +185,25 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal -->
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <span>{{resposta}}</span>
+                </div>
+                <div class="modal-footer">
+                    <button *ngIf="excluir" type="button" class="btn btn-danger"
+                        (click)="excluirPorTipo()">Excluir</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- End of Main Content -->

@@ -20,11 +20,11 @@ export class DetalhesComponent {
     constructor() {
       this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
       if (this.id != null && this.id != undefined) {
-        this.carregarManutencaoPorId(this.id);
+        this.carregarAtendimentoPorId(this.id);
       }
     }
   
-    public carregarManutencaoPorId(id: number) {
+    public carregarAtendimentoPorId(id: number) {
       this.atendimentoService.buscarPorId(id).subscribe({
         next: (response: Atendimento) => {
           this.atendimento = response;

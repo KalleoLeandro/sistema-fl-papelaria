@@ -49,28 +49,25 @@ export class ListarComponent {
   }
 
   public excluirEmpresa() {
-    /*  this.excluir = false;
-      this.loginService.excluirUsuario(this.id).subscribe({
-        next: (response: ListaUsuariosResponse) => {
-          this.resposta = "Usuário excluído com sucesso.";        
-          this.listaUsuarios.set({
-            ...this.listaUsuarios(),
-            lista: this.listaUsuarios().lista.filter(item => item.id !== this.id)
-          });
+   this.excluir = false;
+      this.empresaService.excluirEmpresa(this.id).subscribe({
+        next: (response: any) => {
+          this.resposta = "Empresa excluída com sucesso.";        
+          this.carregarEmpresas();          
         },
         error: (error: any) => {
           console.log(error);
           this.resposta = "Erro ao excluir o usuário!";
         },
       });
-      */
+  
   }
 
   public carregarEmpresas(): void {
     !this.dadosPesquisa ? this.empresaService.buscarEmpresasPorPagina(this.page, this.limit).subscribe({
       next: (response: ListaEmpresaResponse) => {
-        this.listaEmpresas.set(response);
-        this.totalPages = Math.ceil(response.total / this.limit);
+        this.listaEmpresas.set(response);        
+        this.totalPages = Math.ceil(response.total / this.limit);        
       },
       error: (error: any) => {
         console.log(error);
@@ -79,8 +76,8 @@ export class ListarComponent {
       this.empresaService.buscarEmpresasPorPaginaENome(this.page, this.limit, this.dadosPesquisa || '').subscribe({
         next: (response: ListaEmpresaResponse) => {
           this.listaEmpresas.set(response);
-          this.totalPages = Math.ceil(response.total / this.limit);
-        },
+          this.totalPages = Math.ceil(response.total / this.limit);          
+        },        
         error: (error: any) => {
           console.log(error);
         }

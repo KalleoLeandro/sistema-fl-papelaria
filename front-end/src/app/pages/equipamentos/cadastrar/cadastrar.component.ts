@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
+import * as bootstrap from 'bootstrap';
+
 
 @Component({
   selector: 'app-cadastrar',
@@ -39,51 +40,64 @@ export class CadastrarComponent {
 
   constructor() {
     this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
+    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
+    if (this.id != null && this.id != undefined) {
+      this.carregarEquipamento();
+    }
     this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
+    this.cadastroForm.controls['id'].patchValue(this.id_empresa);
   }
 
-
   public carregarEquipamento() {
-    /*
-    this.empresaService.buscarPorId(this.id).subscribe({
+    this.equipamentoService.buscarEquipamentoPorId(this.id!).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
-        this.cadastroForm.controls['nome'].patchValue(response.nome);        
-        this.cadastroForm.controls['cnpj'].patchValue(response.cnpj);
-        this.cadastroForm.controls['inscricao'].patchValue(response.inscricao);
+        this.cadastroForm.controls['id_empresa'].patchValue(response.id_empresa);
+        this.cadastroForm.controls['nome_maquina'].patchValue(response.nome_maquina);
+        this.cadastroForm.controls['setor'].patchValue(response.setor);
+        this.cadastroForm.controls['placa_mae'].patchValue(response.placa_mae);
+        this.cadastroForm.controls['processador'].patchValue(response.processador);
+        this.cadastroForm.controls['memoria'].patchValue(response.memoria);
+        this.cadastroForm.controls['hd_ssd'].patchValue(response.hd_ssd);
+        this.cadastroForm.controls['fonte'].patchValue(response.fonte);
+        this.cadastroForm.controls['gabinete'].patchValue(response.gabinete);
       },
       error: (error) => {
         console.log(error);
       }
-    })*/
+    })
   }
 
 
   public cadastrarAtualizarEquipamento() {
-    this.equipamentoService.cadastrarEquipamento(this.cadastroForm).subscribe({
-      next: (res) => {
-        this.resposta = "Dados cadastrados com sucesso!";
-        document.getElementById("botaoModal")?.click();
-      },
-      error: (err) => {
-        this.resposta = "Erro ao cadastrar o equipamento!";
-        document.getElementById("botaoModal")?.click();
-      }
-    })
-    //this.redirecionar();
-    /*(this.id !== null && this.id !== undefined ?
-      this.loginService.atualizarUsuario(this.cadastroForm)
-      : this.loginService.cadastrarUsuario(this.cadastroForm)).subscribe({
+    this.id !== null && this.id !== undefined ?
+      this.equipamentoService.atualizarEquipamento(this.cadastroForm).subscribe({
         next: (res) => {
-          this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
+          this.resposta = "Dados atualizados com sucesso!";
           document.getElementById("botaoModal")?.click();
         },
         error: (err) => {
-          this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
+          this.resposta = "Erro ao atualizar o equipamento!";
           document.getElementById("botaoModal")?.click();
         }
-      });
-    */
+      }) :
+      this.equipamentoService.cadastrarEquipamento(this.cadastroForm).subscribe({
+        next: (res) => {
+          this.resposta = "Dados cadastrados com sucesso!";
+          document.getElementById("botaoModal")?.click();
+        },
+        error: (err) => {
+          this.resposta = "Erro ao cadastrar o equipamento!";
+          document.getElementById("botaoModal")?.click();
+        }
+      })
+  }
+
+  public redirecionar() {
+    this.router.navigate(
+      [`/empresas/detalhes/${this.id_empresa}`],
+      { queryParams: { aba: 2 } }
+    );
   }
 
   public limparFormulario() {

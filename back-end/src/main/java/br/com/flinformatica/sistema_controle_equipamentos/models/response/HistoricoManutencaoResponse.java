@@ -18,6 +18,7 @@ import lombok.Setter;
 public class HistoricoManutencaoResponse {
 	
 	private int id;
+	private int id_equipamento;
 	private LocalDateTime data_inicio;
 	private LocalDateTime data_fim;
 	private String tipo_servico;

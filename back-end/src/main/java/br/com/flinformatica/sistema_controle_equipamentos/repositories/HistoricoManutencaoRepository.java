@@ -13,6 +13,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoAtendimento;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoManutencao;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ public class HistoricoManutencaoRepository {
 	final RowMapper<HistoricoManutencaoResponse> historicoMapper = (rs, rowNum) ->
     HistoricoManutencaoResponse.builder()
         .id(rs.getInt("id"))
+        .id_equipamento(rs.getInt("id_equipamento"))
         .data_inicio(rs.getTimestamp("data_inicio") != null ? 
             rs.getTimestamp("data_inicio").toLocalDateTime() : null)
         .data_fim(rs.getTimestamp("data_fim") != null ? 
@@ -98,6 +101,32 @@ public class HistoricoManutencaoRepository {
 		}
 	}
 	
+	public void atualizar(AtualizarHistoricoManutencao request) {
+		String sql = "UPDATE historico_manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_servico = :tipo_servico, descricao = :descricao WHERE id = :id";
+		
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_equipamento", request.getId_equipamento())
+				.addValue("data_inicio", request.getData_inicio())
+				.addValue("data_fim", request.getData_fim())
+				.addValue("tipo_servico", request.getTipo_servico())				
+				.addValue("descricao", request.getDescricao())							
+				.addValue("id", request.getId());
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 	
-
+	public void excluir(Integer id) {
+		String sql = "DELETE FROM historico_manutencao WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {		
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 }

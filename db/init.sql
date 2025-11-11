@@ -34,7 +34,11 @@ CREATE TABLE historico_manutencao (
     usuario_chave int
 );
 
-alter table historico_manutencao add foreign key (id_equipamento) references equipamentos(id);
+ALTER TABLE historico_manutencao 
+ADD CONSTRAINT fk_historico_manutencao_equipamento
+FOREIGN KEY (id_equipamento) REFERENCES equipamentos(id)
+ON DELETE CASCADE;
+
 
 CREATE TABLE historico_atendimento (
     id INT PRIMARY KEY AUTO_INCREMENT,

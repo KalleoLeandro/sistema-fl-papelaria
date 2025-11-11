@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Empresa } from '@models/empresa';
+import { environment } from 'environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
 
 @Injectable({
@@ -9,11 +10,8 @@ import { Observable, catchError, throwError } from 'rxjs';
 })
 export class EmpresasService {
 
-
   private httpClient = inject(HttpClient);
-  //private url = 'http://10.10.10.250:8080/api';
-  //private url = 'http://192.168.10.28:8080/api';
-  private url = 'http://localhost:8080/api';
+  private url = `${environment.apiUrl}`;
   constructor() { }
 
   public cadastrarEmpresa(formulario: FormGroup<any>): Observable<any> {
@@ -25,6 +23,21 @@ export class EmpresasService {
     }
 
     return this.httpClient.post<any>(`${this.url}/empresa/cadastrar`, formulario.getRawValue(), httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+
+  public atualizarEmpresa(formulario: FormGroup<any>): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.put<any>(`${this.url}/empresa/atualizar`, formulario.getRawValue(), httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )
@@ -70,6 +83,21 @@ export class EmpresasService {
     }
 
     return this.httpClient.get<Empresa>(`${this.url}/empresa/buscar-por-id/${id}`, httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+
+    public excluirEmpresa(id: number | null): Observable<Empresa> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.delete<any>(`${this.url}/empresa/excluir/${id}`, httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )

@@ -53,4 +53,10 @@ public class EmpresaServiceImpl implements EmpresaService {
 		return repository.listarPorPaginaENome(limit, page, nome);
 	}
 
+
+	@Override
+	public void excluir(int id) {
+		repository.excluir(id);		
+	}
+
 }

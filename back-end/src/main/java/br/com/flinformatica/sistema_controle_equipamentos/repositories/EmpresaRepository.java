@@ -144,5 +144,15 @@ public class EmpresaRepository {
 	                HttpStatus.INTERNAL_SERVER_ERROR);
 	    }
 	}
+	
+	public void excluir(Integer id) {
+		String sql = "DELETE FROM empresas WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {			
+			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 
 }
