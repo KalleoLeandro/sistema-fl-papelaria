@@ -30,7 +30,7 @@ services:
     depends_on:
       - mysql
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/sistema_vendas
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/sistema_controle_equipamentos
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=root
 
