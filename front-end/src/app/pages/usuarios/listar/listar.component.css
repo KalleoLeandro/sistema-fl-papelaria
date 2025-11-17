@@ -1,0 +1,8 @@
+#botaoModal{
+    display: none;
+    visibility: hidden;
+}
+
+a {    
+    text-decoration: none;
+}

@@ -15,7 +15,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Getter
 @Setter
-public class CadastrarHistoricoAtendimento {
+public class CadastrarAtendimentoRequest {
 	
 	private int id_empresa;
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")

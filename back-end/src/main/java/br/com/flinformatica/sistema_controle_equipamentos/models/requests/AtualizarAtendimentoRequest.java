@@ -15,7 +15,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Getter
 @Setter
-public class AtualizarHistoricoAtendimento {
+public class AtualizarAtendimentoRequest {
 	
 	private int id;
 	private int id_empresa;

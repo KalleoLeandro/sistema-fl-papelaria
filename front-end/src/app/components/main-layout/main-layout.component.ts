@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, Renderer2 } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { AfterViewInit, Component, ElementRef, inject, OnInit, Renderer2 } from '@angular/core';
+import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
+import { LoginService } from '@services/login.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -8,9 +9,26 @@ import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css'
 })
-export class MainLayoutComponent implements AfterViewInit {
+export class MainLayoutComponent implements OnInit, AfterViewInit {
 
+  public route = inject(Router);
+  public userName: string = sessionStorage.getItem('userName') || '';
+  public token: string = sessionStorage.getItem('token') || '';
+  public perfil: string = '';
+  public loginService = inject(LoginService);
+  
   constructor(private el: ElementRef, private renderer: Renderer2) { }
+  
+  ngOnInit(): void {
+    this.loginService.getPerfil(this.token).subscribe({
+      next: (response) => {        
+        this.perfil = response.role;
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    })
+  }
 
   ngAfterViewInit(): void {
     const sidebarToggle = this.el.nativeElement.querySelector('#sidebarToggle');
@@ -25,5 +43,10 @@ export class MainLayoutComponent implements AfterViewInit {
         localStorage.setItem('sb|sidebar-toggle', String(document.body.classList.contains('sb-sidenav-toggled')));
       });
     }
+  }
+
+  public sair() {
+    sessionStorage.clear();
+    this.route.navigate(['/login']);
   }
 }

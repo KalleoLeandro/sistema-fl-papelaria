@@ -28,6 +28,7 @@ public class EmpresaRepository {
 			.nome(rs.getString("nome")).cnpj(rs.getString("cnpj")).inscricao(rs.getString("inscricao"))
 			.infraestrutura(rs.getString("infraestrutura")).build();
 
+	
 	public void cadastrarEmpresa(CadastrarEmpresaRequest request) {
 		String sql = "INSERT INTO empresas(nome, cnpj, inscricao) values(:nome, :cnpj, :inscricao)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
@@ -40,6 +41,7 @@ public class EmpresaRepository {
 		}
 	}
 
+	
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
 		String sqlList = "SELECT * FROM empresas ORDER BY nome ASC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
@@ -66,6 +68,7 @@ public class EmpresaRepository {
 		}
 	}
 
+	
 	public void atualizar(AtualizarEmpresaRequest request) {
 		String sql = "UPDATE empresas set nome = :nome, cnpj = :cnpj, inscricao = :inscricao WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
@@ -79,6 +82,7 @@ public class EmpresaRepository {
 		}
 	}
 
+	
 	public EmpresaResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM empresas WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -91,8 +95,9 @@ public class EmpresaRepository {
 			throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
-	}
-
+	}	
+	
+	
 	public void salvarInfraEstrutura(String texto, int id) {
 		String sql = "UPDATE empresas set infraestrutura = :texto";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("texto", texto).addValue("id", id);
@@ -104,6 +109,7 @@ public class EmpresaRepository {
 		}
 	}
 
+	
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome) {
 	    String sqlList = """
 	        SELECT * FROM empresas 
@@ -143,7 +149,7 @@ public class EmpresaRepository {
 	        throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
 	                HttpStatus.INTERNAL_SERVER_ERROR);
 	    }
-	}
+	}	
 	
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM empresas WHERE id = :id";

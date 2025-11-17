@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ListaEmpresaResponse } from '@models/listaEmpresaResponse';
 import { EmpresasService } from '@services/empresas.service';
+import { LoginService } from '@services/login.service';
 
 @Component({
   selector: 'app-listar',
@@ -14,7 +15,9 @@ import { EmpresasService } from '@services/empresas.service';
 export class ListarComponent {
   private router = inject(Router);
   private empresaService = inject(EmpresasService);
-
+  public perfil: string = '';
+  private loginService = inject(LoginService);
+  private token: string = sessionStorage.getItem('token') || '';
   public listaEmpresas = signal<ListaEmpresaResponse>({ lista: [], total: 0 });
   public page: number = 1;
   public resposta: string = "";
@@ -34,6 +37,14 @@ export class ListarComponent {
   public totalPages: number = 0;
 
   ngOnInit(): void {
+    this.loginService.getPerfil(this.token).subscribe({
+      next: (response) => {
+        this.perfil = response.role;
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    })
     this.carregarEmpresas();
   }
 
@@ -49,35 +60,35 @@ export class ListarComponent {
   }
 
   public excluirEmpresa() {
-   this.excluir = false;
-      this.empresaService.excluirEmpresa(this.id).subscribe({
-        next: (response: any) => {
-          this.resposta = "Empresa excluída com sucesso.";        
-          this.carregarEmpresas();          
-        },
-        error: (error: any) => {
-          console.log(error);
-          this.resposta = "Erro ao excluir o usuário!";
-        },
-      });
-  
+    this.excluir = false;
+    this.empresaService.excluirEmpresa(this.id, this.token).subscribe({
+      next: (response: any) => {
+        this.resposta = "Empresa excluída com sucesso.";
+        this.carregarEmpresas();
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao excluir o usuário!";
+      },
+    });
+
   }
 
   public carregarEmpresas(): void {
-    !this.dadosPesquisa ? this.empresaService.buscarEmpresasPorPagina(this.page, this.limit).subscribe({
+    !this.dadosPesquisa ? this.empresaService.buscarEmpresasPorPagina(this.page, this.limit, this.token).subscribe({
       next: (response: ListaEmpresaResponse) => {
-        this.listaEmpresas.set(response);        
-        this.totalPages = Math.ceil(response.total / this.limit);        
+        this.listaEmpresas.set(response);
+        this.totalPages = Math.ceil(response.total / this.limit);
       },
       error: (error: any) => {
         console.log(error);
       },
     }) :
-      this.empresaService.buscarEmpresasPorPaginaENome(this.page, this.limit, this.dadosPesquisa || '').subscribe({
+      this.empresaService.buscarEmpresasPorPaginaENome(this.page, this.limit, this.dadosPesquisa || '', this.token).subscribe({
         next: (response: ListaEmpresaResponse) => {
           this.listaEmpresas.set(response);
-          this.totalPages = Math.ceil(response.total / this.limit);          
-        },        
+          this.totalPages = Math.ceil(response.total / this.limit);
+        },
         error: (error: any) => {
           console.log(error);
         }
@@ -89,8 +100,8 @@ export class ListarComponent {
     this.router.navigate([`/empresas/cadastrar`]);
   }
 
-  public verificarVazio() {    
-    if(!this.dadosPesquisa) {
+  public verificarVazio() {
+    if (!this.dadosPesquisa) {
       this.carregarEmpresas();
     }
   }

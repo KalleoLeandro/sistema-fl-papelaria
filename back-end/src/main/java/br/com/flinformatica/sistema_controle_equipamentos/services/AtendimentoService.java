@@ -2,19 +2,19 @@ package br.com.flinformatica.sistema_controle_equipamentos.services;
 
 import java.util.Map;
 
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoAtendimentoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarAtendimentoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarAtendimentoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.AtendimentoResponse;
 
-public interface HistoricoAtendimentoService {
+public interface AtendimentoService {
 
-	public void cadastrar(CadastrarHistoricoAtendimento request);
+	public void cadastrar(CadastrarAtendimentoRequest request, String token);
 
 	public Map<String, Object> listarPorPagina(int limit, int page, int id);
 
-	public HistoricoAtendimentoResponse buscarPorId(int id);
+	public AtendimentoResponse buscarPorId(int id);
 	
-	public void atualizar(AtualizarHistoricoAtendimento request);
+	public void atualizar(AtualizarAtendimentoRequest request, String token);
 	
-	public void excluir(int id);
+	public void excluir(int id, String token);
 }

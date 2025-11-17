@@ -1,0 +1,129 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, ActivatedRoute } from '@angular/router';
+import { AtendimentoService } from '@services/atendimento.service';
+import { UtilsService } from '@utils/utils.service';
+import { FlatpickrDirective } from 'angularx-flatpickr';
+
+@Component({
+  selector: 'app-cadastrar',
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrDirective],
+  templateUrl: './cadastrar.component.html',
+  styleUrl: './cadastrar.component.css'
+})
+export class CadastrarComponent {
+
+  private formBuilder = inject(FormBuilder);
+  private router = inject(Router);
+  private activatedRoute = inject(ActivatedRoute);
+  private atendimentoService = inject(AtendimentoService);
+  private utilsService = inject(UtilsService);
+  private token: string = sessionStorage.getItem('token') || '';
+
+  public cadastroForm: FormGroup = this.formBuilder.group({
+    id: [''],
+    id_empresa: ['', Validators.required],
+    data_inicio: ['', Validators.required],
+    data_fim: ['', Validators.required],
+    solicitante: ['', Validators.required],
+    executor: ['', Validators.required],
+    descricao: ['', Validators.required]
+  });
+
+  public id_empresa: number | undefined;
+  public resposta: string = "";
+  public id: number | null = null;
+
+
+
+  constructor() {
+    this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
+    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
+    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
+    this.cadastroForm.controls['id'].patchValue(this.id);
+    this.carregarAtendimento();
+  }
+
+  public verificarDatas() {
+    const dataInicio = this.cadastroForm.controls['data_inicio'].value;
+    if (dataInicio instanceof  Date) {
+      this.cadastroForm.controls['data_inicio'].patchValue(this.utilsService.formatarDatas(dataInicio));
+    }
+    const dataFim = this.cadastroForm.controls['data_fim'].value;
+    if (dataFim instanceof Date) {
+      this.cadastroForm.controls['data_fim'].patchValue(this.utilsService.formatarDatas(dataFim));
+    }
+  }
+
+  public cadastrar() {
+    this.atendimentoService.cadastrarAtendimento(this.cadastroForm, this.token).subscribe({
+      next: (res) => {
+        this.resposta = "Dados cadastrados com sucesso!";
+        document.getElementById("botaoModal")?.click();
+        this.limparFormulario();
+      },
+      error: (err) => {
+        this.resposta = "Erro ao cadastrar o atendimento!";
+        document.getElementById("botaoModal")?.click();
+      }
+    })
+  }
+
+  public atualizar() {
+    this.verificarDatas();
+    this.atendimentoService.atualizarAtendimento(this.cadastroForm, this.token).subscribe({
+      next: (res) => {
+        this.resposta = "Dados atualizados com sucesso!";
+        document.getElementById("botaoModal")?.click();
+        this.limparFormulario();
+      },
+      error: (err) => {
+        this.resposta = "Erro ao atualizar o atendimento!";
+        document.getElementById("botaoModal")?.click();
+      }
+    })
+  }
+
+
+
+  public cadastrarAtualizarNovoAtendimento() {
+    this.id !== null && this.id !== undefined ?
+      this.atualizar() : this.cadastrar();
+  }
+
+
+  public carregarAtendimento() {
+    this.atendimentoService.buscarPorId(this.id, this.token).subscribe({
+      next: (res) => {
+        this.cadastroForm.controls['id'].patchValue(res.id);
+        this.cadastroForm.controls['id_empresa'].patchValue(res.id_empresa);
+        this.id_empresa = res.id_empresa;
+        this.cadastroForm.controls['data_inicio'].patchValue(new Date(res.data_inicio));
+        this.cadastroForm.controls['data_fim'].patchValue(new Date(res.data_fim));
+        this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
+        this.cadastroForm.controls['executor'].patchValue(res.executor);
+        this.cadastroForm.controls['descricao'].patchValue(res.descricao)
+      },
+      error: (err) => {
+        console.log(err);
+      }
+    })
+  }
+
+  public redirecionar() {
+    this.router.navigate([`/equipamento/detalhes/${this.id}`],
+      { queryParams: { aba: 3 } }
+    )
+  }
+
+
+  public limparFormulario() {
+    if(this.id !== null && this.id !== undefined){
+      this.carregarAtendimento();
+    } else {
+      this.cadastroForm.reset();            
+      this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);   
+    }
+  }
+}

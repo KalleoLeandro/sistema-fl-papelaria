@@ -10,27 +10,27 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEquipamentoRequest;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoAtendimentoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoAtendimentoService;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarAtendimentoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarAtendimentoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.AtendimentoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.services.AtendimentoService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/historico-atendimento")
+@RequestMapping("/atendimento")
 @RequiredArgsConstructor
-public class HistoricoAntendimentoController {
+public class AntendimentoController {
 	
-	private final HistoricoAtendimentoService atendimentoService;
+	private final AtendimentoService atendimentoService;
 	
 	@PostMapping("/cadastrar")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarHistoricoAtendimento request) {
-		atendimentoService.cadastrar(request);
+	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAtendimentoRequest request, @RequestHeader ("Authorization") String token) {
+		atendimentoService.cadastrar(request, token);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	
@@ -40,19 +40,19 @@ public class HistoricoAntendimentoController {
 	} 
 	
 	@GetMapping("/buscar-por-id/{id}")
-	public ResponseEntity<HistoricoAtendimentoResponse> buscarPorId(@PathVariable int id){
+	public ResponseEntity<AtendimentoResponse> buscarPorId(@PathVariable int id){
 		return ResponseEntity.status(HttpStatus.OK).body(atendimentoService.buscarPorId(id));
 	}
 	
 	@PutMapping("/atualizar")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarHistoricoAtendimento request){
-		atendimentoService.atualizar(request);
+	public ResponseEntity<Void> atualizar(@RequestBody AtualizarAtendimentoRequest request, @RequestHeader ("Authorization") String token){
+		atendimentoService.atualizar(request, token);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();		
 	}
 	
 	@DeleteMapping("/excluir/{id}")
-	public ResponseEntity<Void> excluirPorId(@PathVariable int id){
-		atendimentoService.excluir(id);
+	public ResponseEntity<Void> excluirPorId(@PathVariable int id, @RequestHeader ("Authorization") String token){
+		atendimentoService.excluir(id, token);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 }

@@ -3,40 +3,45 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.repositories.HistoricoManutencaoRepository;
-import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoManutencaoService;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ManutencaoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.ManutencaoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.ManutencaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class HistoricoManutencaoServiceImpl implements HistoricoManutencaoService {
+public class ManutencaoServiceImpl implements ManutencaoService {
 
-	private final HistoricoManutencaoRepository repository;
+	private final ManutencaoRepository repository;
 
-	public void cadastrar(CadastrarHistoricoManutencao request) {
+	public void cadastrar(CadastrarManutencaoRequest request) {
 		repository.cadastrarManutencao(request);
 	}
 
 	@Override
+	@Transactional
 	public Map<String, Object> listarPorPagina(int limit, int page, int id) {
 		return repository.listarPorPagina(limit, page, id);
 	}
 
 	@Override
-	public HistoricoManutencaoResponse buscarPorId(int id) {
+	@Transactional
+	public ManutencaoResponse buscarPorId(int id) {
 		return repository.buscarPorId(id);
 	}
 
 	@Override
-	public void atualizar(AtualizarHistoricoManutencao request) {
+	@Transactional
+	public void atualizar(AtualizarManutencaoRequest request) {
 		repository.atualizar(request);
 	}
 
 	@Override
+	@Transactional
 	public void excluir(int id) {
 		repository.excluir(id);
 

@@ -15,10 +15,11 @@ export class EquipamentoService {
 
   constructor() { }
 
-  public cadastrarEquipamento(formulario: FormGroup<any>): Observable<any> {
+  public cadastrarEquipamento(formulario: FormGroup<any>, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -30,10 +31,11 @@ export class EquipamentoService {
     );
   }
 
-  public buscarEquipamentosPorPagina(page: number, limit: number, id_empresa: number): Observable<any> {
+  public buscarEquipamentosPorPagina(page: number, limit: number, id_empresa: number, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -45,10 +47,11 @@ export class EquipamentoService {
     );
   }
 
-  public buscarEquipamentoPorId(id: number): Observable<Equipamento> {
+  public buscarEquipamentoPorId(id: number, token: string): Observable<Equipamento> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -60,10 +63,11 @@ export class EquipamentoService {
     );
   }
 
-  public atualizarEquipamento(formulario: FormGroup<any>): Observable<any> {
+  public atualizarEquipamento(formulario: FormGroup<any>, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -74,10 +78,11 @@ export class EquipamentoService {
       )
     );
   }
-  public excluirEquipamento(id: number | null): Observable<any> {
+  public excluirEquipamento(id: number | null, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }

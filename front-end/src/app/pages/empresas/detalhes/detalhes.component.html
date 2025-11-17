@@ -41,10 +41,10 @@
                         </div>
                         <div class="form-floating mb-3">
                             <textarea class="form-control texto-infra" rows="10" placeholder="Descreva a Infraestrutura"
-                                [(ngModel)]="dadosInfra" id="texto-infra"></textarea>
+                                [(ngModel)]="dadosInfra" id="texto-infra" [disabled]="perfil === 'USER'"></textarea>
                             <label for="floatingPlaintextInput">Informações Gerais Infraestrutura</label>
                             <button type="button" class="btn btn-success mt-2"
-                                (click)="$event.preventDefault(); salvarDadosInfra()" [disabled]="!dadosInfra">Salvar
+                                (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'" [disabled]="!dadosInfra">Salvar
                                 Dados Infraestrutura</button>
                         </div>
                     </div>

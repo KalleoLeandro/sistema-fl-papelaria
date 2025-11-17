@@ -15,7 +15,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Builder
-public class HistoricoManutencaoResponse {
+public class ManutencaoResponse {
 	
 	private int id;
 	private int id_equipamento;

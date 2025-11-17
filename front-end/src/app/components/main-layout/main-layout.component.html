@@ -3,22 +3,20 @@
         <!-- Navbar Brand-->
         <a class="navbar-brand ps-3" href="index.html"><img src="icon.png" style="margin-top:20px; width: 140px; height: 140px;"/></a>
         <!-- Sidebar Toggle-->
-        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0" id="sidebarToggle"><i
+        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0 gold" id="sidebarToggle"><i
                 class="fas fa-bars"></i></button>
         <!-- Navbar Search-->
         <form class="d-none d-md-inline-block form-inline ms-auto me-0 me-md-3 my-2 my-md-0">            
         </form>
+        <div class="d-flex flex-col align-middle"><span style="color: #C9C9CB;">Bem vindo {{userName}}</span></div>
         <!-- Navbar-->
         <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4 bg-dark">
+            
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" id="navbarDropdown" role="button" data-bs-toggle="dropdown"
-                    aria-expanded="false"><i class="fas fa-user fa-fw"></i></a>
+                    aria-expanded="false"><i class="fas fa-arrow-down fa-fw"></i></a>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-                    <li><a class="dropdown-item" href="#!">Perfil</a></li>
-                    <li>
-                        <hr class="dropdown-divider" />
-                    </li>
-                    <li><a class="dropdown-item" href="#!">Sair</a></li>
+                    <li><a class="dropdown-item" (click)="sair()">Sair</a></li>
                 </ul>
             </li>
         </ul>
@@ -28,20 +26,28 @@
             <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
                 <div class="sb-sidenav-menu">
                     <div class="nav">
-                        <div class="sb-sidenav-menu-heading">Principal</div>
+                        <div class="sb-sidenav-menu-heading gold">Principal</div>
                         <a class="nav-link" routerLink="home" [routerLinkActive]="['active']">
-                            <div class="sb-nav-link-icon"><i class="fas fa-chart-area"></i></div>
+                            <div class="sb-nav-link-icon"><i class="fas fa-chart-area gold"></i></div>
                             Dashboard
                         </a>
-                        <div class="sb-sidenav-menu-heading">Cadastros</div>
+                        <div class="sb-sidenav-menu-heading gold">Cadastros</div>
                         <a class="nav-link" aria-expanded="false" routerLink="empresas/listar" [routerLinkActive]="['active']">
-                            <div class="sb-nav-link-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="sb-nav-link-icon"><i class="fa-solid fa-user gold"></i></div>
                             Empresas                            
-                        </a>                                              
+                        </a> 
+                        <a class="nav-link" aria-expanded="false" routerLink="avulsos/listar" [routerLinkActive]="['active']">
+                            <div class="sb-nav-link-icon"><i class="fa-solid fa-user gold"></i></div>
+                            Atendimentos Avulsos                            
+                        </a>
+                        <a class="nav-link" aria-expanded="false" routerLink="usuarios/listar" [routerLinkActive]="['active']" *ngIf="perfil != 'USER'">
+                            <div class="sb-nav-link-icon"><i class="fa-solid fa-user gold"></i></div>
+                            Usuários                            
+                        </a>                                                         
                     </div>
                 </div>
                 <div class="sb-sidenav-footer">
-                    <div class="small">Sistema Controle Equipamentos</div>
+                    <div class="small gold">Sistema Controle Equipamentos</div>
                     Versão: 1.0.0
                 </div>
             </nav>
@@ -52,10 +58,10 @@
                     <router-outlet></router-outlet>
                 </div>
             </main>
-            <footer class="py-4 bg-light mt-auto">
+            <footer class="py-4 bg-light mt-auto footer">
                 <div class="container-fluid px-4">
                     <div class="d-flex align-items-center justify-content-center small">
-                        <div class="text-muted">&copy; Todos os direitos reservados</div>
+                        <div class="text-muted gold">&copy; Todos os direitos reservados</div>
                     </div>
                 </div>
             </footer>

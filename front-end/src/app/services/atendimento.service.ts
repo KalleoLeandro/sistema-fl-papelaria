@@ -15,75 +15,80 @@ export class AtendimentoService {
 
   constructor() { }
 
-  public cadastrarAtendimento(formulario: FormGroup<any>): Observable<any> {
+  public cadastrarAtendimento(formulario: FormGroup<any>, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
 
-    return this.httpClient.post<any>(`${this.url}/historico-atendimento/cadastrar`, formulario.getRawValue(), httpOptions).pipe(
+    return this.httpClient.post<any>(`${this.url}/atendimento/cadastrar`, formulario.getRawValue(), httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )
     );
   }
 
-   public atualizarAtendimento(formulario: FormGroup<any>): Observable<any> {
+   public atualizarAtendimento(formulario: FormGroup<any>, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }   
 
-    return this.httpClient.put<any>(`${this.url}/historico-atendimento/atualizar`, formulario.getRawValue(), httpOptions).pipe(
+    return this.httpClient.put<any>(`${this.url}/atendimento/atualizar`, formulario.getRawValue(), httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )
     );
   }
 
-  public buscarAtendimentosPorPagina(page: number, limit: number, id: number): Observable<any> {
+  public buscarAtendimentosPorPagina(page: number, limit: number, id: number, token: string): Observable<any> {
       const httpOptions = {
         headers: new HttpHeaders({
           'Content-Type': 'application/json',
+          'Authorization': token
         }),
         withCredentials: true
       }
   
-      return this.httpClient.get<any>(`${this.url}/historico-atendimento/listar?page=${page}&limit=${limit}&id=${id}`, httpOptions).pipe(
+      return this.httpClient.get<any>(`${this.url}/atendimento/listar?page=${page}&limit=${limit}&id=${id}`, httpOptions).pipe(
         catchError((error: HttpErrorResponse) =>
           throwError(() => error)
         )
       );
     }
   
-    public buscarPorId(id: number | null): Observable<Atendimento> {
+    public buscarPorId(id: number | null, token: string): Observable<Atendimento> {
       const httpOptions = {
         headers: new HttpHeaders({
           'Content-Type': 'application/json',
+          'Authorization': token
         }),
         withCredentials: true
       }
   
-      return this.httpClient.get<Atendimento>(`${this.url}/historico-atendimento/buscar-por-id/${id}`, httpOptions).pipe(
+      return this.httpClient.get<Atendimento>(`${this.url}/atendimento/buscar-por-id/${id}`, httpOptions).pipe(
         catchError((error: HttpErrorResponse) =>
           throwError(() => error)
         )
       );
     }
 
-    public excluirHistoricoAtendimento(id: number | null): Observable<any> {
+    public excluirHistoricoAtendimento(id: number | null, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
 
-    return this.httpClient.delete<any>(`${this.url}/historico-atendimento/excluir/${id}`, httpOptions).pipe(
+    return this.httpClient.delete<any>(`${this.url}/atendimento/excluir/${id}`, httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )

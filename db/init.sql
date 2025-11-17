@@ -24,12 +24,12 @@ create table equipamentos (
 
 alter table equipamentos add foreign key (id_empresa) references empresas(id);
 
-CREATE TABLE historico_manutencao (
+CREATE TABLE manutencao (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_equipamento int not null,   
     descricao TEXT NOT NULL,
-    data_inicio DATETIME,
-    data_fim DATETIME,
+    data_inicio DATETIME not null,
+    data_fim DATETIME not null,
     tipo_servico varchar(50) not null,
     usuario_chave int
 );
@@ -40,17 +40,46 @@ FOREIGN KEY (id_equipamento) REFERENCES equipamentos(id)
 ON DELETE CASCADE;
 
 
-CREATE TABLE historico_atendimento (
+CREATE TABLE atendimentos (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_empresa int not null,   
     descricao TEXT NOT NULL,
-    data_inicio DATETIME,
-    data_fim DATETIME,
+    data_inicio DATETIME not null,
+    data_fim DATETIME not null,
     solicitante varchar(50) not null,
     executor varchar(50) not null,
     usuario_chave int
 );
 
 alter table historico_atendimento add foreign key (id_empresa) references empresas(id);
+
+CREATE TABLE avulsos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nome_cliente varchar(100) not null,
+    data_inicio DATETIME null,
+    data_fim DATETIME null,
+    tipo_pessoa char not null,
+    cpf_cnpj varchar(20) not null,
+    executor varchar(50) not null,
+    descricao TEXT not null,
+    valor_servico decimal(10,2) not null
+);
+
+CREATE TABLE login (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nome varchar(100) not null,
+    login varchar(64) unique not null,
+    senha varchar(64) not null,
+    perfil varchar(20) not null
+);
+
+create table historico_alteracoes(
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    tabela varchar(50) not null,
+    nome_usuario varchar(100) not null,
+    tipo_alteracao varchar(50) not null,
+    data_alteracao DATETIME not null,
+    objeto text not null
+);
 
 

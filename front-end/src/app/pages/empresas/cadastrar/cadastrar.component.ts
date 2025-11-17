@@ -17,6 +17,7 @@ export class CadastrarComponent {
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private empresaService = inject(EmpresasService);
+  private token: string = sessionStorage.getItem('token') || '';
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
@@ -37,9 +38,8 @@ export class CadastrarComponent {
     }
   }
 
-
   public carregarEmpresa() {
-    this.empresaService.buscarPorId(this.id).subscribe({
+    this.empresaService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome'].patchValue(response.nome);
@@ -53,39 +53,44 @@ export class CadastrarComponent {
   }
 
 
-  public cadastrarAtualizarEmpresa() {    
-    this.id !== null && this.id !== undefined ? 
-        this.empresaService.atualizarEmpresa(this.cadastroForm).subscribe({
-      next: (res) => {
-        this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
-        document.getElementById("botaoModal")?.click();        
-      },
-      error: (err) => {
-        this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
-        document.getElementById("botaoModal")?.click();
-      }
-    })
+  public cadastrarAtualizarEmpresa() {
+    this.id !== null && this.id !== undefined ?
+      this.empresaService.atualizarEmpresa(this.cadastroForm, this.token).subscribe({
+        next: (res) => {
+          this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
+          document.getElementById("botaoModal")?.click();
+        },
+        error: (err) => {
+          this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
+          document.getElementById("botaoModal")?.click();
+        }
+      })
 
-    :
+      :
 
-    this.empresaService.cadastrarEmpresa(this.cadastroForm).subscribe({
-      next: (res) => {
-        this.resposta = "Dados cadastrados com sucesso!";
-        document.getElementById("botaoModal")?.click();
-        this.limparFormulario();
-      },
-      error: (err) => {
-        this.resposta = "Erro ao cadastrar a empresa!";
-        document.getElementById("botaoModal")?.click();
-      }
-    })
+      this.empresaService.cadastrarEmpresa(this.cadastroForm, this.token).subscribe({
+        next: (res) => {
+          this.resposta = "Dados cadastrados com sucesso!";
+          document.getElementById("botaoModal")?.click();
+          this.limparFormulario();
+        },
+        error: (err) => {
+          this.resposta = "Erro ao cadastrar a empresa!";
+          document.getElementById("botaoModal")?.click();
+        }
+      })
   }
 
   public limparFormulario() {
-    if(this.id) {
-      this.router.navigate([`/empresas/listar`]);
+    if (this.id !== null && this.id !== undefined) {
+      this.carregarEmpresa();
+    } else {
+      this.cadastroForm.reset();
     }
-    this.cadastroForm.reset();
+  }
+
+  public redirecionar() {
+    this.router.navigate([`/empresas/listar`]);
   }
 
 }

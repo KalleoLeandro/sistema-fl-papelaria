@@ -8,6 +8,7 @@ import { ListaEquipamementoResponse } from '@models/listaEquipamentoResponse';
 import { AtendimentoService } from '@services/atendimento.service';
 import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
+import { LoginService } from '@services/login.service';
 import * as bootstrap from 'bootstrap';
 
 @Component({
@@ -23,7 +24,10 @@ export class DetalhesComponent {
   private activatedRoute = inject(ActivatedRoute);
   private empresaService = inject(EmpresasService);
   private atendimentoService = inject(AtendimentoService);
-  public excluir: boolean = true;
+  private loginService = inject(LoginService);
+  private token: string = sessionStorage.getItem('token') || "";
+  public perfil: string = "";
+  public excluir: boolean = false;
   public resposta: string = "";
   public empresa: Empresa | undefined;
   public dadosInfra: string | undefined;
@@ -70,6 +74,14 @@ export class DetalhesComponent {
   }
 
   ngOnInit() {
+     this.loginService.getPerfil(this.token).subscribe({
+      next: (response) => {        
+        this.perfil = response.role;
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    })
     this.activatedRoute.queryParams.subscribe(params => {
       const aba = Number(params['aba']) || 1;      
       this.ativarAba(aba);
@@ -87,7 +99,7 @@ export class DetalhesComponent {
   }
 
   public carregarEmpresa() {
-    this.empresaService.buscarPorId(this.id).subscribe({
+    this.empresaService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
         this.dadosInfra = response.infraestrutura;
         this.empresa = response;
@@ -99,7 +111,7 @@ export class DetalhesComponent {
   }
 
   public carregarEquipamentos() {
-    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id).subscribe({
+    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id, this.token).subscribe({
       next: (response: ListaEquipamementoResponse) => {
         this.listaEquipamentos.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);
@@ -111,7 +123,7 @@ export class DetalhesComponent {
   }
 
   public carregarHistoricoAtendimentos() {
-    this.atendimentoService.buscarAtendimentosPorPagina(this.page, this.limit, this.id).subscribe({
+    this.atendimentoService.buscarAtendimentosPorPagina(this.page, this.limit, this.id, this.token).subscribe({
       next: (response: ListaAtendimentoResponse) => {
         this.listaAtendimentos.set(response);
         this.totalPagesHistorico = Math.ceil(response.total / this.limit);
@@ -122,9 +134,9 @@ export class DetalhesComponent {
     })
   }
 
-  public salvarDadosInfra() {
+  public salvarDadosInfra() {    
     if (this.dadosInfra) {
-      this.empresaService.salvarDadosInfra(this.dadosInfra, this.id).subscribe({
+      this.empresaService.salvarDadosInfra(this.dadosInfra, this.id, this.token).subscribe({
         next: (response) => {
           this.resposta = "Dados salvos com sucesso!";
           document.getElementById("botaoModal")?.click();
@@ -160,7 +172,7 @@ export class DetalhesComponent {
   public alterarHistoricoAtendimento(id: number) {
     this.router.navigate(
       ['/atendimentos/cadastrar/'],
-      { queryParams: { id_manutencao: id } }
+      { queryParams: { id: id, id_empresa: this.id } }
     );
   }
 
@@ -213,7 +225,7 @@ export class DetalhesComponent {
 
   public excluirEquipamento() {
     this.excluir = false;
-    this.equipamentoService.excluirEquipamento(this.idExcluir).subscribe({
+    this.equipamentoService.excluirEquipamento(this.idExcluir, this.token).subscribe({
       next: (response: any) => {
         this.resposta = "Equipamento excluído com sucesso.";
         this.carregarEquipamentos();
@@ -227,7 +239,7 @@ export class DetalhesComponent {
 
   public excluirHistoricoAtendimento() {
     this.excluir = false;
-    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir).subscribe({
+    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir, this.token).subscribe({
       next: (response: any) => {
         this.resposta = "Atendimento excluído com sucesso.";
         this.carregarHistoricoAtendimentos();
@@ -245,27 +257,27 @@ export class DetalhesComponent {
 
   public mudarTamanhoHistorico() {
     this.pageHistorico = 1;
-    //this.carregarEmpresas();
+    this.carregarHistoricoAtendimentos();
   }
 
   public irParaPaginaHistorico(pagina: number): void {
     if (pagina >= 1 && pagina <= this.totalPagesHistorico) {
       this.pageHistorico = pagina;
-      //this.carregarEmpresas();
+      this.carregarHistoricoAtendimentos();
     }
   }
 
   public paginaAnteriorHistorico(): void {
     if (this.pageHistorico > 1) {
       this.pageHistorico--;
-      //this.carregarEmpresas();
+      this.carregarHistoricoAtendimentos();
     }
   }
 
   public proximaPaginaHistorico(): void {
     if (this.pageHistorico < this.totalPagesHistorico) {
       this.pageHistorico++;
-      //this.carregarEmpresas();
+      this.carregarHistoricoAtendimentos();
     }
   }
 

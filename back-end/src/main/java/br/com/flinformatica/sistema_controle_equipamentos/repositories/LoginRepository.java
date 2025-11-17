@@ -1,0 +1,150 @@
+package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LoginDTO;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LoginListaDTO;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarLoginRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastroLoginRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginAtualizacaoResponse;
+import lombok.RequiredArgsConstructor;
+
+@Repository
+@RequiredArgsConstructor
+public class LoginRepository {
+
+	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+
+	final RowMapper<LoginDTO> loginMapper = (rs, rowNum) -> LoginDTO.builder().nome(rs.getString("nome"))
+			.login(rs.getString("login")).senha(rs.getString("senha")).perfil(rs.getString("perfil")).build();
+	
+	final RowMapper<LoginAtualizacaoResponse> loginAtualizacaoMapper = (rs, rowNum) -> LoginAtualizacaoResponse
+			.builder().nome(rs.getString("nome"))
+			.login(rs.getString("login"))			
+			.perfil(rs.getString("perfil")).build();
+	
+	final RowMapper<LoginListaDTO> loginListaMapper = (rs, rowNum) -> LoginListaDTO.builder()
+		.id(rs.getInt("id"))
+		.nome(rs.getString("nome"))
+		.login(rs.getString("login")).build();
+
+	
+	public LoginDTO buscarPorLoginESenha(String login, String senha) {
+
+		String sql = "SELECT nome, login, senha, perfil FROM login WHERE login = :login AND senha = :senha";
+
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("login", login).addValue("senha", senha);
+
+		try {
+			return namedParameterJdbcTemplate.<LoginDTO>queryForObject(sql, params, loginMapper);
+		} catch (EmptyResultDataAccessException e) {
+			return null;
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	
+	public LoginAtualizacaoResponse buscarPorId(int id) {
+
+		String sql = "SELECT id, nome, login, perfil FROM login WHERE id = :id";
+
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+
+		try {
+			return namedParameterJdbcTemplate.<LoginAtualizacaoResponse>queryForObject(sql, params, loginAtualizacaoMapper);
+		} catch (EmptyResultDataAccessException e) {			
+			throw new DefaultErrorException("Nenhum login encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	
+	public int cadastrarLogin(CadastroLoginRequest request) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
+		String sql = "INSERT INTO login(nome,login, senha, perfil) values(:nome, :login, :senha, :perfil)";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
+				.addValue("login", request.getLogin()).addValue("senha", request.getSenha())
+				.addValue("perfil", request.getPerfil());
+		try {
+			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
+			return keyHolder.getKey().intValue();
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	
+	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
+		String sqlList = "SELECT * FROM login WHERE id <> 1 ORDER BY nome DESC LIMIT :limit OFFSET :offset";
+		MapSqlParameterSource params = new MapSqlParameterSource()				
+				.addValue("limit", limit)
+				.addValue("offset", (page - 1) * limit);
+
+		try {
+			List<LoginListaDTO> lista = namedParameterJdbcTemplate.query(sqlList, params, loginListaMapper);
+
+			String sqlCount = "SELECT COUNT(id) FROM login";			
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, new MapSqlParameterSource(),
+					Integer.class) - 1;
+
+			Map<String, Object> resultado = new HashMap<>();
+			resultado.put("lista", lista);
+			resultado.put("total", total);
+
+			return resultado;
+
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar o histórico do equipamento na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	
+	public void atualizar(AtualizarLoginRequest request) {
+		String sql = "UPDATE login set nome = :nome, login = :login, senha = :senha, perfil = :perfil WHERE id = :id";
+		
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("nome", request.getNome())
+				.addValue("login", request.getLogin())
+				.addValue("senha", request.getSenha())							
+				.addValue("perfil", request.getPerfil())
+				.addValue("id", request.getId());
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	
+	public void excluir(Integer id) {
+		String sql = "DELETE FROM login WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {		
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+}

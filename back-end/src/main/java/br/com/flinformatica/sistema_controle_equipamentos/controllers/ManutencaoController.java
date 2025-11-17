@@ -14,23 +14,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.services.HistoricoManutencaoService;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ManutencaoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.services.ManutencaoService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/historico-manutencao")
+@RequestMapping("/manutencao")
 @RequiredArgsConstructor
-public class HistoricoManutencaoController {
+public class ManutencaoController {
 	
-	private final HistoricoManutencaoService manutencaoService;
+	private final ManutencaoService manutencaoService;
 
 	
 	@PostMapping("/cadastrar")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarHistoricoManutencao request) {
+	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarManutencaoRequest request) {
 		manutencaoService.cadastrar(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
@@ -41,12 +40,12 @@ public class HistoricoManutencaoController {
 	} 
 	
 	@GetMapping("/buscar-por-id/{id}")
-	public ResponseEntity<HistoricoManutencaoResponse> buscarPorId(@PathVariable int id){
+	public ResponseEntity<ManutencaoResponse> buscarPorId(@PathVariable int id){
 		return ResponseEntity.status(HttpStatus.OK).body(manutencaoService.buscarPorId(id));
 	}
 	
 	@PutMapping("/atualizar")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarHistoricoManutencao request){
+	public ResponseEntity<Void> atualizar(@RequestBody AtualizarManutencaoRequest request){
 		manutencaoService.atualizar(request);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();		
 	}

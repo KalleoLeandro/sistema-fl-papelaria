@@ -7,7 +7,7 @@
     </div>
     <div class="col-12">
       <div class="d-flex justify-content-start p-2 gap-2">
-        <button type="button" class="btn btn-primary" (click)="cadastrarNovo()">
+        <button type="button" class="btn btn-primary" (click)="cadastrarNovo()" *ngIf="perfil != 'USER'">
           Cadastrar
         </button>
         <input type="search" class="form-control" placeholder="Digite parte do nome da empresa" aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()"/>
@@ -74,7 +74,7 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="modalConfirmacao">Cadastro de Usuário</h5>
+        <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">

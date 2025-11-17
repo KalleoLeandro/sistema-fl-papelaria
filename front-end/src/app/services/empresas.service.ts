@@ -14,10 +14,11 @@ export class EmpresasService {
   private url = `${environment.apiUrl}`;
   constructor() { }
 
-  public cadastrarEmpresa(formulario: FormGroup<any>): Observable<any> {
+  public cadastrarEmpresa(formulario: FormGroup<any>, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -29,10 +30,11 @@ export class EmpresasService {
     );
   }
 
-  public atualizarEmpresa(formulario: FormGroup<any>): Observable<any> {
+  public atualizarEmpresa(formulario: FormGroup<any>, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -44,10 +46,11 @@ export class EmpresasService {
     );
   }
 
-  public buscarEmpresasPorPagina(page: number, limit: number): Observable<any> {
+  public buscarEmpresasPorPagina(page: number, limit: number, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -59,10 +62,11 @@ export class EmpresasService {
     );
   }
 
-  public buscarEmpresasPorPaginaENome(page: number, limit: number, dadosPesquisa: string): Observable<any> {
+  public buscarEmpresasPorPaginaENome(page: number, limit: number, dadosPesquisa: string, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -74,10 +78,11 @@ export class EmpresasService {
     );
   }
 
-  public buscarPorId(id: number | null): Observable<Empresa> {
+  public buscarPorId(id: number | null, token: string): Observable<Empresa> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -89,10 +94,11 @@ export class EmpresasService {
     );
   }
 
-    public excluirEmpresa(id: number | null): Observable<Empresa> {
+    public excluirEmpresa(id: number | null, token: string): Observable<Empresa> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }
@@ -104,10 +110,11 @@ export class EmpresasService {
     );
   }
 
-  public salvarDadosInfra(dadosInfra: string, id: number): Observable<any> {
+  public salvarDadosInfra(dadosInfra: string, id: number, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
         'Content-Type': 'application/json',
+        'Authorization': token
       }),
       withCredentials: true
     }

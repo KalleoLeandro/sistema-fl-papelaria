@@ -13,20 +13,19 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoAtendimento;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarHistoricoManutencao;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoManutencaoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ManutencaoResponse;
 import lombok.RequiredArgsConstructor;
 
 @Repository
 @RequiredArgsConstructor
-public class HistoricoManutencaoRepository {
+public class ManutencaoRepository {
 	
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 	
-	final RowMapper<HistoricoManutencaoResponse> historicoMapper = (rs, rowNum) ->
-    HistoricoManutencaoResponse.builder()
+	final RowMapper<ManutencaoResponse> historicoMapper = (rs, rowNum) ->
+    ManutencaoResponse.builder()
         .id(rs.getInt("id"))
         .id_equipamento(rs.getInt("id_equipamento"))
         .data_inicio(rs.getTimestamp("data_inicio") != null ? 
@@ -37,8 +36,9 @@ public class HistoricoManutencaoRepository {
         .descricao(rs.getString("descricao"))
         .build();
     
-	public void cadastrarManutencao(CadastrarHistoricoManutencao request) {
-		String sql = "INSERT INTO historico_manutencao(data_inicio, data_fim, tipo_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_servico, :descricao, :id_equipamento)";
+    
+	public void cadastrarManutencao(CadastrarManutencaoRequest request) {
+		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_servico, :descricao, :id_equipamento)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
@@ -53,8 +53,9 @@ public class HistoricoManutencaoRepository {
 		}
 	}
 	
+    
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
-		String sqlList = "SELECT * FROM historico_manutencao WHERE id_equipamento = :id_equipamento ORDER BY data_inicio DESC LIMIT :limit OFFSET :offset";
+		String sqlList = "SELECT * FROM manutencao WHERE id_equipamento = :id_equipamento ORDER BY data_inicio DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", id)
 				.addValue("limit", limit)
@@ -65,9 +66,9 @@ public class HistoricoManutencaoRepository {
 			System.out.printf("SQL: %s%n", sqlList);
 			System.out.printf("Params: id=%d, limit=%d, offset=%d%n", id, limit, (page - 1) * limit);
 			
-			List<HistoricoManutencaoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
+			List<ManutencaoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
 
-			String sqlCount = "SELECT COUNT(id_equipamento) FROM historico_manutencao WHERE id_equipamento = :id_equipamento";
+			String sqlCount = "SELECT COUNT(id_equipamento) FROM manutencao WHERE id_equipamento = :id_equipamento";
 			params = new MapSqlParameterSource()
 					.addValue("id_equipamento", id);
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params, Integer.class);
@@ -87,11 +88,12 @@ public class HistoricoManutencaoRepository {
 		}
 	}
 	
-	public HistoricoManutencaoResponse buscarPorId(int id) {
-		String sql = "SELECT * FROM historico_manutencao WHERE id = :id";
+    
+	public ManutencaoResponse buscarPorId(int id) {
+		String sql = "SELECT * FROM manutencao WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
-			return namedParameterJdbcTemplate.<HistoricoManutencaoResponse>queryForObject(sql, params, historicoMapper);
+			return namedParameterJdbcTemplate.<ManutencaoResponse>queryForObject(sql, params, historicoMapper);
 
 		} catch (EmptyResultDataAccessException e) {
 			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
@@ -101,8 +103,9 @@ public class HistoricoManutencaoRepository {
 		}
 	}
 	
-	public void atualizar(AtualizarHistoricoManutencao request) {
-		String sql = "UPDATE historico_manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_servico = :tipo_servico, descricao = :descricao WHERE id = :id";
+    
+	public void atualizar(AtualizarManutencaoRequest request) {
+		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_servico = :tipo_servico, descricao = :descricao WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", request.getId_equipamento())
@@ -119,8 +122,9 @@ public class HistoricoManutencaoRepository {
 		}
 	}
 	
+    
 	public void excluir(Integer id) {
-		String sql = "DELETE FROM historico_manutencao WHERE id = :id";
+		String sql = "DELETE FROM manutencao WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
 			namedParameterJdbcTemplate.update(sql, params);

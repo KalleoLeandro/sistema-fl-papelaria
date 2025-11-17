@@ -13,7 +13,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.jdbc.core.RowMapper;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
-import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEmpresaRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
@@ -38,6 +37,7 @@ public class EquipamentoRepository {
 			.id_empresa(rs.getInt("id_empresa"))
 			.build();
 
+	
 	public void cadastrarEquipamento(CadastrarEquipamentoRequest request) {
 		String sql = "INSERT INTO equipamentos(nome_maquina, setor, placa_mae, processador, memoria, hd_ssd, fonte, gabinete, id_empresa) values("
 				+ ":nome_maquina, :setor, :placa_mae, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa)";
@@ -57,6 +57,7 @@ public class EquipamentoRepository {
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+	
 	
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id_empresa) {
 		String sqlList = "SELECT * FROM equipamentos WHERE id_empresa = :id_empresa ORDER BY nome_maquina ASC LIMIT :limit OFFSET :offset";
@@ -87,6 +88,7 @@ public class EquipamentoRepository {
 		}
 	}
 	
+	
 	public EquipamentoResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM equipamentos WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -100,6 +102,7 @@ public class EquipamentoRepository {
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+	
 	
 	public void atualizar(AtualizarEquipamentoRequest request) {
 		String sql = "UPDATE equipamentos set id_empresa = :id_empresa, nome_maquina = :nome_maquina, setor = :setor, "
@@ -122,6 +125,7 @@ public class EquipamentoRepository {
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+	
 	
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM equipamentos WHERE id = :id";
