@@ -11,6 +11,7 @@ public interface AvulsoService {
 	public void cadastrar(CadastrarAvulsoRequest request, String token);
 	
 	public Map<String, Object> listarPorPagina(int limit, int page);
+	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa);
 	
 	public AvulsoResponse buscarPorId(int id);
 	

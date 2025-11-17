@@ -37,6 +37,11 @@ public class AvulsoController {
 	@GetMapping("/listar")	
 	public ResponseEntity<Map<String, Object>> listarTodasPorPagina(@RequestParam int limit, @RequestParam int page){		
 		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorPagina(limit, page));
+	}
+	
+	@GetMapping("/listar-com-pesquisa")	
+	public ResponseEntity<Map<String, Object>> listarTodasPorAtributoEPagina(@RequestParam int limit, @RequestParam int page, @RequestParam String pesquisa){		
+		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorAtributoEPagina(limit, page, pesquisa));
 	} 
 	
 	@GetMapping("/buscar-por-id/{id}")

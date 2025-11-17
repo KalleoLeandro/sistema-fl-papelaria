@@ -4,10 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ListaAvulsoResponse } from '@models/listaAvulsoResponse';
 import { AvulsoService } from '@services/avulso.service';
+import { FlatpickrModule } from 'angularx-flatpickr';
+import { CurrencyMaskModule } from 'ng2-currency-mask';
+import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
   selector: 'app-listar',
-  imports: [CommonModule, FormsModule, CurrencyPipe],
+  imports: [CommonModule, FormsModule, CurrencyPipe, NgxMaskDirective, FlatpickrModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -23,6 +26,23 @@ export class ListarComponent implements OnInit {
   public limit = 10;
   public page: number = 1;
   public totalPages: number = 0;
+  public atributo = [{
+    nome: 'nome', descricao: 'Nome'
+  },
+  {
+    nome: 'cpf', descricao: 'CPF'
+  },
+  {
+    nome: 'cnpj', descricao: 'CNPJ'
+  },
+  {
+    nome: 'data_inicio', descricao: 'Data Início'
+  },
+  {
+    nome: 'executor', descricao: 'Executor'
+  },
+  ];
+  public tipo_consulta: string = this.atributo[0]?.nome || '';
   public paginacao = [{
     numero: 10, descricao: '10 por página'
   },
@@ -40,31 +60,34 @@ export class ListarComponent implements OnInit {
   }
 
   public carregarHistoricoAvulsos() {
-    /*!this.dadosPesquisa ? */
-    this.avulsoService.buscarAvulsosPorPagina(this.page, this.limit, this.token).subscribe({
-      next: (response: ListaAvulsoResponse) => {
-        this.listaAvulsos.set(response);
-        this.totalPages = Math.ceil(response.total / this.limit);
-      },
-      error: (error: any) => {
-        console.log(error);
-      },
-    })/* :
-          this.empresaService.buscarEmpresasPorPaginaENome(this.page, this.limit, this.dadosPesquisa || '').subscribe({
-            next: (response: ListaEmpresaResponse) => {
-              this.listaEmpresas.set(response);
-              this.totalPages = Math.ceil(response.total / this.limit);          
-            },        
-            error: (error: any) => {
-              console.log(error);
-            }
-          })
-            */
+    !this.dadosPesquisa ?
+      this.avulsoService.buscarAvulsosPorPagina(this.page, this.limit, this.token).subscribe({
+        next: (response: ListaAvulsoResponse) => {
+          this.listaAvulsos.set(response);
+          this.totalPages = Math.ceil(response.total / this.limit);
+        },
+        error: (error: any) => {
+          console.log(error);
+        },
+      }) :
+      this.avulsoService.buscarAvulsosAtributoEPorPagina(this.page, this.limit, this.dadosPesquisa, this.token).subscribe({
+        next: (response: ListaAvulsoResponse) => {
+          this.listaAvulsos.set(response);
+          this.totalPages = Math.ceil(response.total / this.limit);
+        },
+        error: (error: any) => {
+          console.log(error);
+        },
+      })
   }
 
   public verificarVazio() {
     if (!this.dadosPesquisa) {
     }
+  }
+
+  public limparPesquisa() {
+    this.dadosPesquisa = '';
   }
 
   public mudarTamanho() {
@@ -112,7 +135,7 @@ export class ListarComponent implements OnInit {
 
   public excluirAvulso() {
     this.excluir = false;
-    this.avulsoService.excluirAvulso(this.id,this.token).subscribe({
+    this.avulsoService.excluirAvulso(this.id, this.token).subscribe({
       next: (response: any) => {
         this.resposta = "Atendimento avulso excluído com sucesso.";
         this.carregarHistoricoAvulsos();

@@ -92,6 +92,44 @@ public class AvulsoRepository {
 		}
 	}
 	
+	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa) {
+		String sqlList = 
+			    "SELECT * FROM avulsos " +
+			    "WHERE 1=1 " +
+			    "AND ( " +
+			    "    nome_cliente LIKE CONCAT('%', :pesquisa, '%') " +
+			    " OR cpf_cnpj LIKE CONCAT('%', :pesquisa, '%') " +
+			    " OR executor LIKE CONCAT('%', :pesquisa, '%') " +
+			    " OR DATE_FORMAT(data_inicio,'%d/%m/%Y') LIKE CONCAT('%', :pesquisa, '%') " +
+			    ") " +
+			    "ORDER BY data_inicio ASC LIMIT :limit OFFSET :offset";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
+				(page - 1) * limit)
+				.addValue("pesquisa", pesquisa);
+
+		try {
+			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
+
+			String sqlCount = "SELECT COUNT(id) FROM avulsos";
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, new MapSqlParameterSource(),
+					Integer.class);
+
+			Map<String, Object> resultado = new HashMap<>();
+			resultado.put("lista", lista);
+			resultado.put("total", total);
+
+			return resultado;
+
+		} catch (EmptyResultDataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Nenhum atendimento avulso encontrada.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar os atendimentos avulsos na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
 	
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM avulsos WHERE id = :id";

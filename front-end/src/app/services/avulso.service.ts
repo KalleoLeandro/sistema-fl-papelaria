@@ -47,6 +47,22 @@ export class AvulsoService {
     );
   }
 
+  public buscarAvulsosAtributoEPorPagina(page: number, limit: number, pesquisa: string, token: string): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': token
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.get<any>(`${this.url}/avulso/listar-com-pesquisa?page=${page}&limit=${limit}&pesquisa=${pesquisa}`, httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+
   public buscarPorId(id: number | null, token: string): Observable<Avulso> {
     const httpOptions = {
       headers: new HttpHeaders({

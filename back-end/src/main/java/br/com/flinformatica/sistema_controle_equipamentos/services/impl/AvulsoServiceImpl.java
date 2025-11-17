@@ -48,4 +48,9 @@ public class AvulsoServiceImpl implements AvulsoService {
 		repository.excluir(id);		
 	}
 
+	@Override
+	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa) {
+		return repository.listarPorAtributoEPagina(limit, page, pesquisa);		
+	}
+
 }
