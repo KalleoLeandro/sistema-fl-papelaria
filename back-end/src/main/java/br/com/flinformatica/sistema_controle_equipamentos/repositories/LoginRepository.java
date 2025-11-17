@@ -32,7 +32,9 @@ public class LoginRepository {
 			.login(rs.getString("login")).senha(rs.getString("senha")).perfil(rs.getString("perfil")).build();
 	
 	final RowMapper<LoginAtualizacaoResponse> loginAtualizacaoMapper = (rs, rowNum) -> LoginAtualizacaoResponse
-			.builder().nome(rs.getString("nome"))
+			.builder()
+			.id(rs.getInt("id"))
+			.nome(rs.getString("nome"))
 			.login(rs.getString("login"))			
 			.perfil(rs.getString("perfil")).build();
 	
