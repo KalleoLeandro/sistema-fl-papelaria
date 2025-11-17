@@ -7,10 +7,12 @@ import java.util.Map;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
-import org.springframework.jdbc.core.RowMapper;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEquipamentoRequest;
@@ -38,7 +40,8 @@ public class EquipamentoRepository {
 			.build();
 
 	
-	public void cadastrarEquipamento(CadastrarEquipamentoRequest request) {
+	public int cadastrar(CadastrarEquipamentoRequest request) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO equipamentos(nome_maquina, setor, placa_mae, processador, memoria, hd_ssd, fonte, gabinete, id_empresa) values("
 				+ ":nome_maquina, :setor, :placa_mae, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_maquina", request.getNome_maquina())
@@ -51,7 +54,8 @@ public class EquipamentoRepository {
 				.addValue("gabinete", request.getGabinete())
 				.addValue("id_empresa", request.getId_empresa());
 		try {
-			namedParameterJdbcTemplate.update(sql, params);
+			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
+			return keyHolder.getKey().intValue();
 		} catch (DataAccessException e) {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);

@@ -58,7 +58,7 @@ public class AtendimentoServiceImpl implements AtendimentoService{
 		CadastroHistoricoAlteracaoDTO cadastro;
 		try {
 			repository.atualizar(request);			
-			cadastro = geralUtils.retornaObjeto(token, "atendimentos", "cadastro");		
+			cadastro = geralUtils.retornaObjeto(token, "atendimentos", "atualização");		
 			cadastro.setId_tabela(request.getId());
 		}
 		catch (Exception e) {
@@ -73,7 +73,7 @@ public class AtendimentoServiceImpl implements AtendimentoService{
 		CadastroHistoricoAlteracaoDTO cadastro;
 		try {
 			repository.excluir(id);			
-			cadastro = geralUtils.retornaObjeto(token, "atendimentos", "cadastro");		
+			cadastro = geralUtils.retornaObjeto(token, "atendimentos", "exclusão");		
 			cadastro.setId_tabela(id);
 		}
 		catch (Exception e) {

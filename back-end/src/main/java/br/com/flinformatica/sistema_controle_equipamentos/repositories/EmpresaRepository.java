@@ -9,6 +9,8 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.jdbc.core.RowMapper;
 
@@ -29,12 +31,14 @@ public class EmpresaRepository {
 			.infraestrutura(rs.getString("infraestrutura")).build();
 
 	
-	public void cadastrarEmpresa(CadastrarEmpresaRequest request) {
+	public int cadastrar(CadastrarEmpresaRequest request) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO empresas(nome, cnpj, inscricao) values(:nome, :cnpj, :inscricao)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao());
 		try {
-			namedParameterJdbcTemplate.update(sql, params);
+			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
+			return keyHolder.getKey().intValue();		
 		} catch (DataAccessException e) {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);

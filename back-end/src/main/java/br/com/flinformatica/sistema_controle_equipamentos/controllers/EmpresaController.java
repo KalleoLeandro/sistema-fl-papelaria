@@ -33,7 +33,7 @@ public class EmpresaController {
 	@PostMapping("/cadastrar")
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV', 'COMERCIAL')")
 	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarEmpresaRequest request, @RequestHeader("Authorization") String token){
-		empresaService.cadastrar(request);
+		empresaService.cadastrar(request, token);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	
@@ -49,8 +49,8 @@ public class EmpresaController {
 	
 	@PutMapping("/atualizar")
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV', 'COMERCIAL')")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarEmpresaRequest request){
-		empresaService.atualizar(request);
+	public ResponseEntity<Void> atualizar(@RequestBody AtualizarEmpresaRequest request, @RequestHeader("Authorization") String token){
+		empresaService.atualizar(request, token);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 	
@@ -61,15 +61,15 @@ public class EmpresaController {
 	
 	@DeleteMapping("/excluir/{id}")
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV', 'COMERCIAL')")
-	public ResponseEntity<Void> excluirPorId(@PathVariable int id){		
-		empresaService.excluir(id);
+	public ResponseEntity<Void> excluirPorId(@PathVariable int id, @RequestHeader("Authorization") String token){		
+		empresaService.excluir(id, token);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 	
 	@PostMapping("salvar-infra/{id}") 
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV', 'COMERCIAL')")
-	ResponseEntity<Void> salvarInfra(@RequestBody String texto, @PathVariable int id){		
-		empresaService.salvarInfraestrutura(texto, id);
+	ResponseEntity<Void> salvarInfra(@RequestBody String texto, @PathVariable int id, @RequestHeader("Authorization") String token){		
+		empresaService.salvarInfraestrutura(texto, id, token);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	} 
 

@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
@@ -37,7 +39,8 @@ public class ManutencaoRepository {
         .build();
     
     
-	public void cadastrarManutencao(CadastrarManutencaoRequest request) {
+	public int cadastrar(CadastrarManutencaoRequest request) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_servico, :descricao, :id_equipamento)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
@@ -46,7 +49,8 @@ public class ManutencaoRepository {
 				.addValue("descricao", request.getDescricao())
 				.addValue("id_equipamento", request.getId_equipamento());
 		try {
-			namedParameterJdbcTemplate.update(sql, params);
+			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
+			return keyHolder.getKey().intValue();
 		} catch (DataAccessException e) {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
