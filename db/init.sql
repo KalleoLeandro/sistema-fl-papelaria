@@ -51,7 +51,7 @@ CREATE TABLE atendimentos (
     usuario_chave int
 );
 
-alter table atendimento add foreign key (id_empresa) references empresas(id);
+alter table atendimentos add foreign key (id_empresa) references empresas(id);
 
 CREATE TABLE avulsos (
     id INT PRIMARY KEY AUTO_INCREMENT,
