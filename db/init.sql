@@ -79,7 +79,7 @@ create table historico_alteracoes(
     nome_usuario varchar(100) not null,
     tipo_alteracao varchar(50) not null,
     data_alteracao DATETIME not null,
-    objeto text not null
+    id_tabela int not null
 );
 
 
