@@ -13,19 +13,23 @@
             [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
         </div>
         <div class="col-7 from-control" *ngIf="tipo_consulta == 'cpf'">
+          <label>Pesquisa</label>
           <input type="search" class="form-control" placeholder="Digite parte do cpf do cliente" aria-label="Pesquisar"
             mask="000.000.000-00" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
         </div>
         <div class="col-7 from-control" *ngIf="tipo_consulta == 'cnpj'">
+          <label>Pesquisa</label>
           <input type="search" class="form-control" placeholder="Digite parte do cnpj do cliente" aria-label="Pesquisar"
             mask="00.000.000/0000-00" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
         </div>
         <div class="col-7 from-control" *ngIf="tipo_consulta == 'data_inicio'">
+          <label>Pesquisa</label>
           <input type="search" class="form-control" [enableTime]="false" [time24hr]="true" [altInput]="true"
             [altFormat]="'d/m/Y'" [dateFormat]="'d/m/Y'" mwlFlatpickr placeholder="Selecione a data do atendimento"
             aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
         </div>
         <div class="col-7 from-control" *ngIf="tipo_consulta == 'executor'">
+          <label>Pesquisa</label>
           <input type="search" class="form-control" placeholder="Digite parte do nome do executor do serviço"
             aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
         </div>
