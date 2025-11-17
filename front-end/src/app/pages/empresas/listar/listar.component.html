@@ -7,13 +7,16 @@
     </div>
     <div class="col-12">
       <div class="d-flex justify-content-start p-2 gap-2">
-        <button type="button" class="btn btn-primary" (click)="cadastrarNovo()" *ngIf="perfil != 'USER'">
-          Cadastrar
-        </button>
-        <input type="search" class="form-control" placeholder="Digite parte do nome da empresa" aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()"/>
-        <button type="button" class="btn btn-success" (click)="page = 1 ;carregarEmpresas()">
-          Pesquisar
-        </button>
+        <div class="col-7 from-control">
+          <label>Pesquisa</label>
+          <input type="search" class="form-control" placeholder="Digite parte do nome da empresa" aria-label="Pesquisar"
+            [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        </div>
+        <div class="col-1 d-flex flex-column justify-content-end">
+          <button type="button" class="btn btn-success" (click)="page = 1 ;carregarEmpresas()">
+            Pesquisar
+          </button>
+        </div>
       </div>
       <table class="table">
         <thead class="thead-dark">
@@ -32,6 +35,9 @@
           </tr>
           }
         </tbody>
+        <button type="button" class="btn btn-primary mx-1 my-3" (click)="cadastrarNovo()" *ngIf="perfil != 'USER'">
+          Cadastrar
+        </button>
       </table>
       <div class="d-flex flex-column justify-content-between w-100 p-4">
         <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limit" name="limit"

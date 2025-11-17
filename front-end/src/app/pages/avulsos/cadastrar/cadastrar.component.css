@@ -50,3 +50,7 @@ span, .modal-title {
   background-color: #0d6efd !important;
   border-color: #0d6efd !important;
 }
+
+label {
+    font-weight: bold;
+}

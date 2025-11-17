@@ -45,3 +45,7 @@ span, .modal-title {
     display: none;
     visibility: hidden;
 }
+
+label {
+    font-weight: bold;
+}

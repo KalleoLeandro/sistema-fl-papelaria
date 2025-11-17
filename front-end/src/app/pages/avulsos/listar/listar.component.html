@@ -7,39 +7,41 @@
     </div>
     <div class="col-12">
       <div class="d-flex justify-content-start p-2 gap-2">
-        <button type="button" class="btn btn-primary" (click)="cadastrarNovo()">
-          Cadastrar
-        </button>
-        <div class="col-3">
+        <div class="col-7 from-control" *ngIf="tipo_consulta == 'nome'">
+          <label>Pesquisa</label>
+          <input type="search" class="form-control" placeholder="Digite parte do nome do cliente" aria-label="Pesquisar"
+            [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        </div>
+        <div class="col-7 from-control" *ngIf="tipo_consulta == 'cpf'">
+          <input type="search" class="form-control" placeholder="Digite parte do cpf do cliente" aria-label="Pesquisar"
+            mask="000.000.000-00" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        </div>
+        <div class="col-7 from-control" *ngIf="tipo_consulta == 'cnpj'">
+          <input type="search" class="form-control" placeholder="Digite parte do cnpj do cliente" aria-label="Pesquisar"
+            mask="00.000.000/0000-00" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        </div>
+        <div class="col-7 from-control" *ngIf="tipo_consulta == 'data_inicio'">
+          <input type="search" class="form-control" [enableTime]="false" [time24hr]="true" [altInput]="true"
+            [altFormat]="'d/m/Y'" [dateFormat]="'d/m/Y'" mwlFlatpickr placeholder="Selecione a data do atendimento"
+            aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        </div>
+        <div class="col-7 from-control" *ngIf="tipo_consulta == 'executor'">
+          <input type="search" class="form-control" placeholder="Digite parte do nome do executor do serviço"
+            aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        </div>
+        <div class="col-3 from-control">
+          <label>Tipo de pesquisa</label>
           <select class="form-control" [(ngModel)]="tipo_consulta" (change)="limparPesquisa()">
             <option *ngFor="let item of atributo; let i = index" [value]="item.nome">{{item.descricao}}</option>
           </select>
         </div>
-        <div class="col-7" *ngIf="tipo_consulta == 'nome'">
-          <input type="search" class="form-control" placeholder="Digite parte do nome do cliente" aria-label="Pesquisar"
-            [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
+        <div class="col-1 d-flex flex-column justify-content-end">
+          <button type="button" class="btn btn-success" (click)="carregarHistoricoAvulsos()">
+            Pesquisar
+          </button>
         </div>
-        <div class="col-7" *ngIf="tipo_consulta == 'cpf'">
-          <input type="search" class="form-control" placeholder="Digite parte do cpf do cliente" aria-label="Pesquisar"
-          mask="000.000.000-00" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
-        </div>
-        <div class="col-7" *ngIf="tipo_consulta == 'cnpj'">
-          <input type="search" class="form-control" placeholder="Digite parte do cnpj do cliente" aria-label="Pesquisar"
-          mask="00.000.000/0000-00" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
-        </div>
-        <div class="col-7" *ngIf="tipo_consulta == 'data_inicio'">
-          <input type="search" class="form-control" [enableTime]="false" [time24hr]="true" [altInput]="true"
-                        [altFormat]="'d/m/Y'" [dateFormat]="'d/m/Y'" mwlFlatpickr placeholder="Selecione a data do atendimento" aria-label="Pesquisar"
-            [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
-        </div>
-         <div class="col-7" *ngIf="tipo_consulta == 'executor'">
-          <input type="search" class="form-control" placeholder="Digite parte do nome do executor do serviço" aria-label="Pesquisar"
-            [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
-        </div>
-        <button type="button" class="btn btn-success" (click)="carregarHistoricoAvulsos()">
-          Pesquisar
-        </button>
       </div>
+
       <table class="table">
         <thead class="thead-dark">
           <tr>
@@ -67,6 +69,11 @@
           </tr>
           }
         </tbody>
+        <div class="col-5 my-3">
+          <button type="button" class="btn btn-primary mx-1" (click)="cadastrarNovo()">
+            Cadastrar
+          </button>
+        </div>
       </table>
       <div class="d-flex flex-column justify-content-between w-100 p-4">
         <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limit" name="limit"
