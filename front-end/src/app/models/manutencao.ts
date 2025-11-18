@@ -4,5 +4,6 @@ export interface Manutencao {
     data_inicio: Date;
     data_fim: Date;
     tipo_servico: string;
+    valor_servico: number;
     descricao: string;
 }

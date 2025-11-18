@@ -23,5 +23,6 @@ public class CadastrarManutencaoRequest {
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")
     private LocalDateTime data_fim;
     private String tipo_servico;
+    private double valor_servico;
     private String descricao;
 }

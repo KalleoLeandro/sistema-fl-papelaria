@@ -31,7 +31,8 @@ CREATE TABLE manutencao (
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
     tipo_servico varchar(50) not null,
-    usuario_chave int
+    valor_servico decimal(10,2) not null
+    executor varchar(50) not null
 );
 
 ALTER TABLE manutencao 
@@ -46,9 +47,9 @@ CREATE TABLE atendimentos (
     descricao TEXT NOT NULL,
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
-    solicitante varchar(50) not null,
-    executor varchar(50) not null,
-    usuario_chave int
+    solicitante varchar(50) not null,    
+    executor varchar(50) not null
+    valor_servico decimal(10,2) not null
 );
 
 alter table atendimentos add foreign key (id_empresa) references empresas(id);

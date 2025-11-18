@@ -24,5 +24,6 @@ public class CadastrarAtendimentoRequest {
     private LocalDateTime data_fim;
     private String solicitante;
     private String executor;
+    private double valor_servico;
     private String descricao;
 }

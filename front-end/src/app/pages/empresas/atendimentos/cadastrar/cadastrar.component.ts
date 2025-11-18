@@ -5,10 +5,11 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AtendimentoService } from '@services/atendimento.service';
 import { UtilsService } from '@utils/utils.service';
 import { FlatpickrDirective } from 'angularx-flatpickr';
+import { CurrencyMaskModule } from 'ng2-currency-mask';
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrDirective],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrDirective, CurrencyMaskModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -28,6 +29,7 @@ export class CadastrarComponent {
     data_fim: ['', Validators.required],
     solicitante: ['', Validators.required],
     executor: ['', Validators.required],
+    valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
   });
 
@@ -35,6 +37,25 @@ export class CadastrarComponent {
   public resposta: string = "";
   public id: number | null = null;
 
+  
+
+  readonly MAX_VALUE = 10000;
+
+  private lastValidValues: Record<string, number> = {
+    valor_servico: 0,
+  };
+
+   onChangePreco(event: any) {
+    const field = event.target.name;
+    const control = this.cadastroForm.get(field);
+    const value = control?.value ?? 0;
+
+    if (value <= this.MAX_VALUE) {
+      this.lastValidValues[field] = value;
+    } else {
+      control?.setValue(this.lastValidValues[field]);
+    }
+  }
 
 
   constructor() {
@@ -103,6 +124,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_fim'].patchValue(new Date(res.data_fim));
         this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
         this.cadastroForm.controls['executor'].patchValue(res.executor);
+        this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(res.descricao)
       },
       error: (err) => {

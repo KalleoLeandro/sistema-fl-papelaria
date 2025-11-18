@@ -34,6 +34,10 @@
                             <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"value="{{atendimento?.executor}}">
                             <label for="floatingPlaintextInput">Executor</label>
                         </div>
+                         <div class="form-floating mb-3">                            
+                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput" value="{{ atendimento?.valor_servico | currency:'BRL':'symbol':'1.2-2' }}">
+                            <label for="floatingPlaintextInput">Valor do Serviço</label>
+                        </div>  
                         <div class="form-floating mb-3">
                             <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"value="{{atendimento?.descricao}}">
                             <label for="floatingPlaintextInput">Descrição</label>

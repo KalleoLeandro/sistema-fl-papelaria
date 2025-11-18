@@ -30,6 +30,10 @@
                                 [value]="manutencao?.tipo_servico">
                             <label for="floatingPlaintextInput">Tipo Serviço</label>
                         </div>
+                         <div class="form-floating mb-3">
+                            <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"value="{{manutencao?.valor_servico}}">
+                            <label for="floatingPlaintextInput">Descrição</label>
+                        </div>  
                         <div class="form-floating mb-3">
                             <input type="text" readonly class="form-control-plaintext" id="floatingPlaintextInput"                                
                                 [value]="manutencao?.descricao">

@@ -5,5 +5,6 @@ export interface Atendimento {
     data_fim: Date;
     solicitante: string;
     executor: string;
+    valor_servico: number;
     descricao: string;
 }

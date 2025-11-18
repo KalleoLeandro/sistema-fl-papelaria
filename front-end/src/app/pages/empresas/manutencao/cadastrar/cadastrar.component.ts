@@ -5,11 +5,12 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { ManutencaoService } from '@services/manutencao.service';
 import { UtilsService } from '@utils/utils.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
+import { CurrencyMaskModule } from 'ng2-currency-mask';
 
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrModule, CurrencyMaskModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -28,6 +29,7 @@ export class CadastrarComponent {
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     tipo_servico: [''],
+    valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
   });
 
@@ -35,6 +37,13 @@ export class CadastrarComponent {
   public id: number | null = null;
 
 
+  
+
+  readonly MAX_VALUE = 10000;
+
+  private lastValidValues: Record<string, number> = {
+    valor_servico: 0,
+  };
 
   constructor() {
     this.id = this.activatedRoute.snapshot.queryParamMap.get('id_equipamento') as unknown as number;
@@ -43,6 +52,18 @@ export class CadastrarComponent {
     this.cadastroForm.controls['id_equipamento'].patchValue(this.id);
     if (this.idManutencao != null && this.idManutencao != undefined) {
       this.carregarManutencao();
+    }
+  }
+
+   onChangePreco(event: any) {
+    const field = event.target.name;
+    const control = this.cadastroForm.get(field);
+    const value = control?.value ?? 0;
+
+    if (value <= this.MAX_VALUE) {
+      this.lastValidValues[field] = value;
+    } else {
+      control?.setValue(this.lastValidValues[field]);
     }
   }
 

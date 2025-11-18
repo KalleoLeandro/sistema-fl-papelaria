@@ -36,18 +36,20 @@ public class AtendimentoRepository {
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
         .solicitante(rs.getString("solicitante"))
         .executor(rs.getString("executor"))
+        .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
         .build();
 
 	
 	public int cadastrarAtendimento(CadastrarAtendimentoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, executor, descricao, id_empresa) values(:data_inicio, :data_fim, :solicitante, :executor, :descricao, :id_empresa)";
+		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, executor, valor_servico, descricao, id_empresa) values(:data_inicio, :data_fim, :solicitante, :executor, :valor_servico, :descricao, :id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
 				.addValue("executor", request.getExecutor())
+				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("id_empresa", request.getId_empresa());
 		try {
@@ -108,7 +110,7 @@ public class AtendimentoRepository {
 	
 	
 	public void atualizar(AtualizarAtendimentoRequest request) {
-		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, executor = :executor, descricao = :descricao WHERE id = :id";
+		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, executor = :executor, valor_servico = :valor_servico, descricao = :descricao WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
 				.addValue("id_empresa", request.getId_empresa())
@@ -116,6 +118,7 @@ public class AtendimentoRepository {
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
 				.addValue("executor", request.getExecutor())
+				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())							
 				.addValue("id", request.getId());
 		try {

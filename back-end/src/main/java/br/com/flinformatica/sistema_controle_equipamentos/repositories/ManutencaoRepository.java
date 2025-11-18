@@ -35,17 +35,19 @@ public class ManutencaoRepository {
         .data_fim(rs.getTimestamp("data_fim") != null ? 
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
         .tipo_servico(rs.getString("tipo_servico"))
+        .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
         .build();
     
     
 	public int cadastrar(CadastrarManutencaoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_servico, :descricao, :id_equipamento)";
+		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_servico, valor_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_servico, :valor_servico, :descricao, :id_equipamento)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("tipo_servico", request.getTipo_servico())
+				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("id_equipamento", request.getId_equipamento());
 		try {
@@ -109,13 +111,14 @@ public class ManutencaoRepository {
 	
     
 	public void atualizar(AtualizarManutencaoRequest request) {
-		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_servico = :tipo_servico, descricao = :descricao WHERE id = :id";
+		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", request.getId_equipamento())
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
-				.addValue("tipo_servico", request.getTipo_servico())				
+				.addValue("tipo_servico", request.getTipo_servico())	
+				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())							
 				.addValue("id", request.getId());
 		try {
