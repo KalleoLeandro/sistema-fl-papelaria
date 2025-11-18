@@ -112,7 +112,7 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    this.router.navigate([`/equipamento/detalhes/${this.id}`],
+    this.router.navigate([`/empresas/detalhes/${this.id}`],
       { queryParams: { aba: 3 } }
     )
   }
