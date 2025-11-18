@@ -11251,6 +11251,11 @@ body {
   border-radius: 0.375rem !important;
 }
 
+.tab-content {
+  overflow-y: auto;
+  max-height: calc(100vh - 350px);
+}
+
 .editor-250 .ql-container .ql-editor {
   height: 250px !important;
   max-height: 250px !important;
