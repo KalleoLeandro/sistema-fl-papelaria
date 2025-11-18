@@ -1,5 +1,9 @@
 @charset "UTF-8";
 
+@import "quill/dist/quill.core.css";
+@import "quill/dist/quill.snow.css";
+
+
 @import "flatpickr/dist/flatpickr.min.css";
 /* Tema opcional — escolha um */
 @import "flatpickr/dist/themes/material_blue.css";
@@ -11245,6 +11249,42 @@ body {
   width: 20px !important;
   font-size: 0.75rem;
   border-radius: 0.375rem !important;
+}
+
+.editor-250 .ql-container .ql-editor {
+  height: 250px !important;
+  max-height: 250px !important;
+  min-height: 250px !important;
+  overflow-y: auto !important;
+}
+
+/* fundo cinza do editor */
+.ql-container.ql-disabled {
+  background: #e9ecef !important; 
+  border-color: #ced4da !important;
+}
+
+/* texto fica visível mesmo se houver estilos inline */
+.ql-container.ql-disabled .ql-editor * {
+  color: #495057 !important;
+  -webkit-text-fill-color: #495057 !important;
+}
+
+/* remove fundo inline */
+.ql-container.ql-disabled .ql-editor * {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* remove bordas/blocos */
+.ql-container.ql-disabled .ql-editor * {
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* impede highlight */
+.ql-container.ql-disabled .ql-editor {
+  cursor: not-allowed !important;
 }
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

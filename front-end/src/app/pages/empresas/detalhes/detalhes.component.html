@@ -8,17 +8,16 @@
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home"
-                        type="button" role="tab" aria-controls="home" aria-selected="true">Dados Básicos</button>
+                    <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home" type="button"
+                        role="tab" aria-controls="home" aria-selected="true">Dados Básicos</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile"
-                        type="button" role="tab" aria-controls="profile" aria-selected="false">Equipamentos</button>
+                    <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile" type="button"
+                        role="tab" aria-controls="profile" aria-selected="false">Equipamentos</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="tab3" data-bs-toggle="tab"
-                        data-bs-target="#historico-atendimento" type="button" role="tab" aria-controls="profile"
-                        aria-selected="false">Atendimentos</button>
+                    <button class="nav-link" id="tab3" data-bs-toggle="tab" data-bs-target="#historico-atendimento"
+                        type="button" role="tab" aria-controls="profile" aria-selected="false">Atendimentos</button>
                 </li>
             </ul>
             <div class="mt-2 p-4">
@@ -39,12 +38,12 @@
                                 value="{{empresa?.inscricao}}">
                             <label for="floatingPlaintextInput">Inscrição</label>
                         </div>
-                        <div class="form-floating mb-3">
-                            <textarea class="form-control texto-infra" rows="10" placeholder="Descreva a Infraestrutura"
-                                [(ngModel)]="dadosInfra" id="texto-infra" [disabled]="perfil === 'USER'"></textarea>
-                            <label for="floatingPlaintextInput">Informações Gerais Infraestrutura</label>
+                        <div>
+                            <label>Informações Gerais Infraestrutura</label>
+                            <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="editor-250" [readOnly]="perfil === 'USER'"></quill-editor>
                             <button type="button" class="btn btn-success mt-2"
-                                (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'" [disabled]="!dadosInfra">Salvar
+                                (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'"
+                                [disabled]="!dadosInfra">Salvar
                                 Dados Infraestrutura</button>
                         </div>
                     </div>

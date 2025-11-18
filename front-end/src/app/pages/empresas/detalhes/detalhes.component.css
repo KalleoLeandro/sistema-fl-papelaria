@@ -17,3 +17,21 @@ a {
 label {
     font-weight: bold;
 }
+
+quill-editor {
+  display: block !important;
+  width: 100% !important;
+}
+
+.ql-toolbar,
+.ql-container {
+  width: 100% !important;
+}
+.ql-container {
+  height: calc(100% - 42px); 
+}
+
+.quill-wrapper {
+  display: block;
+  width: 100%;
+}

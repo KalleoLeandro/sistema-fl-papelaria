@@ -10,10 +10,11 @@ import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
 import { LoginService } from '@services/login.service';
 import * as bootstrap from 'bootstrap';
+import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, QuillModule],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -73,9 +74,20 @@ export class DetalhesComponent {
     }
   }
 
+  public quillConfig = {
+    toolbar: [
+      ['bold', 'italic', 'underline'],
+      [{ 'size': ['small', false, 'large', 'huge'] }],
+      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+      [{ 'align': [] }],
+      ['clean']
+    ]
+  };
+
+
   ngOnInit() {
-     this.loginService.getPerfil(this.token).subscribe({
-      next: (response) => {        
+    this.loginService.getPerfil(this.token).subscribe({
+      next: (response) => {
         this.perfil = response.role;
       },
       error: (error) => {
@@ -83,13 +95,13 @@ export class DetalhesComponent {
       }
     })
     this.activatedRoute.queryParams.subscribe(params => {
-      const aba = Number(params['aba']) || 1;      
+      const aba = Number(params['aba']) || 1;
       this.ativarAba(aba);
     });
   }
 
   public ativarAba(numero: number) {
-    const abaId = `tab${numero}`;    
+    const abaId = `tab${numero}`;
     const abaEl = document.getElementById(abaId);
 
     if (abaEl) {
