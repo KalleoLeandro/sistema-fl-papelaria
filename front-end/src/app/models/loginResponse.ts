@@ -4,4 +4,5 @@ export interface LoginReponse {
     status: number,
     message?: string,
     userName?: string
+    perfil?: string   
 }

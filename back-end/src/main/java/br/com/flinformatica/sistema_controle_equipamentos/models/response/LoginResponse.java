@@ -17,6 +17,7 @@ public class LoginResponse {
 	
 	private HttpStatus status;
 	private String token;
+	private String perfil;
 	private String expiration;
 	private String userName;
 }

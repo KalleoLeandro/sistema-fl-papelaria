@@ -40,6 +40,7 @@ public class LoginServiceImpl implements LoginService {
 		if (dto != null) {
 			response.setStatus(HttpStatus.OK);
 			response.setUserName(dto.getNome());
+			response.setPerfil(dto.getPerfil());
 			response.setToken(jwtUtils.generateToken(response.getUserName(), request.getLogin(), dto.getPerfil()));
 			try {
 				response.setExpiration(

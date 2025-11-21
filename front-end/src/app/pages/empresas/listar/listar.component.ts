@@ -14,10 +14,10 @@ import { LoginService } from '@services/login.service';
 })
 export class ListarComponent {
   private router = inject(Router);
-  private empresaService = inject(EmpresasService);
-  public perfil: string = '';
+  private empresaService = inject(EmpresasService);  
   private loginService = inject(LoginService);
   private token: string = sessionStorage.getItem('token') || '';
+  public perfil: string = sessionStorage.getItem('perfil') || '';
   public listaEmpresas = signal<ListaEmpresaResponse>({ lista: [], total: 0 });
   public page: number = 1;
   public resposta: string = "";

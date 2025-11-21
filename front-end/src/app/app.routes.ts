@@ -19,10 +19,10 @@ export const routes: Routes = [
                 path: 'empresas',
                 children: [
                     {
-                        path: 'cadastrar', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV'] }, loadComponent: () => import('@pages/empresas/cadastrar/cadastrar.component').then(c => c.CadastrarComponent)
+                        path: 'cadastrar', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] }, loadComponent: () => import('@pages/empresas/cadastrar/cadastrar.component').then(c => c.CadastrarComponent)
                     },
                     {
-                        path: 'cadastrar/:id', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV'] }, loadComponent: () => import('@pages/empresas/cadastrar/cadastrar.component').then(c => c.CadastrarComponent)
+                        path: 'cadastrar/:id', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] }, loadComponent: () => import('@pages/empresas/cadastrar/cadastrar.component').then(c => c.CadastrarComponent)
                     },
                     {
                         path: 'listar', loadComponent: () => import('@pages/empresas/listar/listar.component').then(c => c.ListarComponent)

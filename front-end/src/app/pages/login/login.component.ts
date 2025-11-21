@@ -50,6 +50,7 @@ export class LoginComponent {
       next: (res) => {        
         sessionStorage.setItem('token', res.token || "");
         sessionStorage.setItem('userName', res.userName || "");
+        sessionStorage.setItem('perfil', res.perfil || "");
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
