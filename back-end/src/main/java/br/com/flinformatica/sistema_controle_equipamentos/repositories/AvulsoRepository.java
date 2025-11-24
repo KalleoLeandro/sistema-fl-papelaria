@@ -32,6 +32,7 @@ public class AvulsoRepository {
         .nome_cliente(rs.getString("nome_cliente"))
         .tipo_pessoa(rs.getString("tipo_pessoa"))
         .cpf_cnpj(rs.getString("cpf_cnpj"))
+        .ie(rs.getString("ie"))
         .data_inicio(rs.getTimestamp("data_inicio") != null ? 
             rs.getTimestamp("data_inicio").toLocalDateTime() : null)
         .data_fim(rs.getTimestamp("data_fim") != null ? 
@@ -39,21 +40,47 @@ public class AvulsoRepository {
         .executor(rs.getString("executor"))
         .descricao(rs.getString("descricao"))
         .valor_servico(rs.getDouble("valor_servico"))
+        .cep(rs.getString("cep"))
+        .endereco(rs.getString("endereco"))
+        .numero(rs.getInt("numero"))
+        .complemento(rs.getString("complemento"))
+        .bairro(rs.getString("bairro"))
+        .cidade(rs.getString("cidade"))
+        .uf(rs.getString("uf"))
+        .telefone(rs.getString("telefone"))
+        .celular(rs.getString("celular"))
+        .email(rs.getString("email"))
+        .contato(rs.getString("contato"))
         .build();
 
 	
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, data_inicio, data_fim, executor, descricao, valor_servico) values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :data_inicio, :data_fim, :executor, :descricao, :valor_servico)";
+		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, data_inicio, data_fim, executor, descricao, valor_servico, "
+				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato) "
+				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :data_inicio, :data_fim, :executor, :descricao, :valor_servico, "
+				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa())
 				.addValue("cpf_cnpj", request.getCpf_cnpj())
+				.addValue("ie", request.getIe())
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("executor", request.getExecutor())
 				.addValue("descricao", request.getDescricao())
-				.addValue("valor_servico", request.getValor_servico());
+				.addValue("valor_servico", request.getValor_servico())
+				.addValue("cep", request.getCep())
+				.addValue("endereco", request.getEndereco())
+				.addValue("numero", request.getNumero())
+				.addValue("complemento", request.getComplemento())
+				.addValue("bairro", request.getBairro())
+				.addValue("cidade", request.getCidade())
+				.addValue("uf", request.getUf())
+				.addValue("telefone", request.getTelefone())
+				.addValue("celular", request.getCelular())
+				.addValue("contato", request.getContato())
+				.addValue("email", request.getEmail());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -147,17 +174,31 @@ public class AvulsoRepository {
 	
 	
 	public void atualizar(AtualizarAvulsoRequest request) {
-		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, data_inicio = :data_inicio, data_fim = :data_fim,"
-				+ " executor = :executor, descricao = :descricao, valor_servico = :valor_servico WHERE id = :id";
+		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, data_inicio = :data_inicio, data_fim = :data_fim,"
+				+ " executor = :executor, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
+				+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato"				
+				+ " WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa())
 				.addValue("cpf_cnpj", request.getCpf_cnpj())
+				.addValue("ie", request.getIe())
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("executor", request.getExecutor())
 				.addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico())
+				.addValue("cep", request.getCep())
+				.addValue("endereco", request.getEndereco())
+				.addValue("numero", request.getNumero())
+				.addValue("complemento", request.getComplemento())
+				.addValue("bairro", request.getBairro())
+				.addValue("cidade", request.getCidade())
+				.addValue("uf", request.getUf())
+				.addValue("telefone", request.getTelefone())
+				.addValue("celular", request.getCelular())
+				.addValue("email", request.getEmail())
+				.addValue("contato", request.getContato())
 				.addValue("id", request.getId());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);			

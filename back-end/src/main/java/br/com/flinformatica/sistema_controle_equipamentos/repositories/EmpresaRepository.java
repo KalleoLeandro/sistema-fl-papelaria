@@ -28,24 +28,40 @@ public class EmpresaRepository {
 
 	final RowMapper<EmpresaResponse> empresaMapper = (rs, rowNum) -> EmpresaResponse.builder().id(rs.getInt("id"))
 			.nome(rs.getString("nome")).cnpj(rs.getString("cnpj")).inscricao(rs.getString("inscricao"))
-			.infraestrutura(rs.getString("infraestrutura")).build();
+			.data_inicio(
+					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
+			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)			
+			.cep(rs.getString("cep")).endereco(rs.getString("endereco"))
+			.numero(rs.getInt("numero")).complemento(rs.getString("complemento")).bairro(rs.getString("bairro"))
+			.cidade(rs.getString("cidade")).uf(rs.getString("uf")).telefone(rs.getString("telefone"))
+			.celular(rs.getString("celular")).email(rs.getString("email")).contato(rs.getString("contato"))
+			.infraestrutura(rs.getString("infraestrutura"))
+			.build();
 
-	
 	public int cadastrar(CadastrarEmpresaRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO empresas(nome, cnpj, inscricao) values(:nome, :cnpj, :inscricao)";
+		String sql = "INSERT INTO empresas(nome, cnpj, inscricao, data_inicio, data_fim, "
+				+ " cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato)"
+				+ " values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :inscricao, :data_inicio, :data_fim,"
+				+ " :cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
-				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao());
+				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())
+				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
+				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
+				.addValue("numero", request.getNumero()).addValue("complemento", request.getComplemento())
+				.addValue("bairro", request.getBairro()).addValue("cidade", request.getCidade())
+				.addValue("uf", request.getUf()).addValue("telefone", request.getTelefone())
+				.addValue("celular", request.getCelular()).addValue("contato", request.getContato())
+				.addValue("email", request.getEmail());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
-			return keyHolder.getKey().intValue();		
+			return keyHolder.getKey().intValue();
 		} catch (DataAccessException e) {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 
-	
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
 		String sqlList = "SELECT * FROM empresas ORDER BY nome ASC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
@@ -72,11 +88,19 @@ public class EmpresaRepository {
 		}
 	}
 
-	
 	public void atualizar(AtualizarEmpresaRequest request) {
-		String sql = "UPDATE empresas set nome = :nome, cnpj = :cnpj, inscricao = :inscricao WHERE id = :id";
+		String sql = "UPDATE empresas set nome = :nome, cnpj = :cnpj, inscricao = :inscricao, data_inicio = :data_inicio, data_fim = :data_fim,"
+				+ " cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento, bairro = :bairro, cidade = :cidade, uf = :uf,"
+				+ " telefone = :telefone, celular = :celular, email = :email, contato = :contato WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())
+				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
+				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
+				.addValue("numero", request.getNumero()).addValue("complemento", request.getComplemento())
+				.addValue("bairro", request.getBairro()).addValue("cidade", request.getCidade())
+				.addValue("uf", request.getUf()).addValue("telefone", request.getTelefone())
+				.addValue("celular", request.getCelular()).addValue("contato", request.getContato())
+				.addValue("email", request.getEmail())
 				.addValue("id", request.getId());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);
@@ -86,7 +110,6 @@ public class EmpresaRepository {
 		}
 	}
 
-	
 	public EmpresaResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM empresas WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -99,9 +122,8 @@ public class EmpresaRepository {
 			throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
-	}	
-	
-	
+	}
+
 	public void salvarInfraEstrutura(String texto, int id) {
 		String sql = "UPDATE empresas set infraestrutura = :texto";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("texto", texto).addValue("id", id);
@@ -113,54 +135,51 @@ public class EmpresaRepository {
 		}
 	}
 
-	
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome) {
-	    String sqlList = """
-	        SELECT * FROM empresas 
-	        WHERE LOWER(nome) LIKE LOWER(:nome)
-	        ORDER BY nome ASC 
-	        LIMIT :limit OFFSET :offset
-	    """;
+		String sqlList = """
+				    SELECT * FROM empresas
+				    WHERE LOWER(nome) LIKE LOWER(:nome)
+				    ORDER BY nome ASC
+				    LIMIT :limit OFFSET :offset
+				""";
 
-	    MapSqlParameterSource params = new MapSqlParameterSource()
-	            .addValue("nome", "%" + nome + "%")
-	            .addValue("limit", limit)
-	            .addValue("offset", (page - 1) * limit);
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", "%" + nome + "%")
+				.addValue("limit", limit).addValue("offset", (page - 1) * limit);
 
-	    try {
-	        List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, empresaMapper);
+		try {
+			List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, empresaMapper);
 
-	        String sqlCount = """
-	            SELECT COUNT(id) 
-	            FROM empresas 
-	            WHERE LOWER(nome) LIKE LOWER(:nome)
-	        """;
+			String sqlCount = """
+					    SELECT COUNT(id)
+					    FROM empresas
+					    WHERE LOWER(nome) LIKE LOWER(:nome)
+					""";
 
-	        MapSqlParameterSource countParams = new MapSqlParameterSource()
-	                .addValue("nome", nome + "%");
+			MapSqlParameterSource countParams = new MapSqlParameterSource().addValue("nome", nome + "%");
 
-	        Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, countParams, Integer.class);
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, countParams, Integer.class);
 
-	        Map<String, Object> resultado = new HashMap<>();
-	        resultado.put("lista", lista);
-	        resultado.put("total", total);
+			Map<String, Object> resultado = new HashMap<>();
+			resultado.put("lista", lista);
+			resultado.put("total", total);
 
-	        return resultado;
+			return resultado;
 
-	    } catch (EmptyResultDataAccessException e) {
-	        throw new DefaultErrorException("Nenhuma empresa encontrada.", HttpStatus.NO_CONTENT);
-	    } catch (DataAccessException e) {
-	        throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
-	                HttpStatus.INTERNAL_SERVER_ERROR);
-	    }
-	}	
-	
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhuma empresa encontrada.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM empresas WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
 			namedParameterJdbcTemplate.update(sql, params);
-		} catch (DataAccessException e) {			
+		} catch (DataAccessException e) {
 			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}

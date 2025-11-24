@@ -3,7 +3,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ManutencaoService } from '@services/manutencao.service';
-import { UtilsService } from '@utils/utils.service';
+import { UtilsService } from '@services/utils.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 
@@ -21,7 +21,7 @@ export class CadastrarComponent {
   private manutencaoService = inject(ManutencaoService);
   private utilsService = inject(UtilsService);
   private idManutencao: number = 0;
-   private token: string = sessionStorage.getItem('token') || '';
+  private token: string = sessionStorage.getItem('token') || '';
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
@@ -37,7 +37,7 @@ export class CadastrarComponent {
   public id: number | null = null;
 
 
-  
+
 
   readonly MAX_VALUE = 10000;
 
@@ -55,7 +55,7 @@ export class CadastrarComponent {
     }
   }
 
-   onChangePreco(event: any) {
+  onChangePreco(event: any) {
     const field = event.target.name;
     const control = this.cadastroForm.get(field);
     const value = control?.value ?? 0;
@@ -128,9 +128,11 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    this.router.navigate([`/equipamentos/detalhes/${this.id}`],
-      { queryParams: { aba: 2 } }
-    )
+    if (!this.resposta.includes("Erro")) {
+      this.router.navigate([`/equipamentos/detalhes/${this.id}`],
+        { queryParams: { aba: 2 } }
+      )
+    }
   }
 
   public limparFormulario() {

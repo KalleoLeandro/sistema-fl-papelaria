@@ -4,7 +4,7 @@ import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } 
 import { Router, ActivatedRoute } from '@angular/router';
 import { TiposLogin } from '@models/tipoLogin';
 import { LoginService } from '@services/login.service';
-import { UtilsService } from '@utils/utils.service';
+import { UtilsService } from '@services/utils.service';
 import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
@@ -93,6 +93,8 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    this.router.navigate([`/usuarios/listar`]);
+    if (!this.resposta.includes("Erro")) {
+      this.router.navigate([`/usuarios/listar`]);
+    }
   }
 }

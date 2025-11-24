@@ -5,8 +5,22 @@ CREATE TABLE empresas (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
     cnpj VARCHAR(20),
+    ie varchar(20),
     inscricao VARCHAR(10),
-    infraestrutura TEXT    
+    infraestrutura TEXT,
+    data_inicio DATETIME null,
+    data_fim DATETIME null,
+    endereco varchar(100),
+    numero int,
+    complemento varchar(50),
+    bairro varchar(100),
+    cidade varchar(100),
+    uf varchar(2),
+    cep varchar(15),    
+    telefone varchar(20),
+    celular varchar(20),
+    email varchar(64),
+    contato varchar(100)
 );
 
 create table equipamentos (
@@ -61,9 +75,21 @@ CREATE TABLE avulsos (
     data_fim DATETIME null,
     tipo_pessoa char not null,
     cpf_cnpj varchar(20) not null,
+    ie varchar(20),
     executor varchar(50) not null,
     descricao TEXT not null,
-    valor_servico decimal(10,2) not null
+    valor_servico decimal(10,2) not null,
+    endereco varchar(100),
+    numero int,
+    complemento varchar(50),
+    bairro varchar(100),
+    cidade varchar(100),
+    uf varchar(2),
+    cep varchar(15),
+    telefone varchar(20),
+    celular varchar(20),
+    email varchar(64),
+    contato varchar(100)
 );
 
 CREATE TABLE login (

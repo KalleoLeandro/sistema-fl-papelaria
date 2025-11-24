@@ -3,7 +3,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AvulsoService } from '@services/avulso.service';
-import { UtilsService } from '@utils/utils.service';
+import { UtilsService } from '@services/utils.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
@@ -29,11 +29,23 @@ export class CadastrarComponent {
     nome_cliente: ['', Validators.required],
     tipo_pessoa: ['', Validators.required],
     cpf_cnpj: ['', Validators.required],
+    ie: [''],
+    contato: [''],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     executor: ['', Validators.required],
     descricao: ['', Validators.required],
     valor_servico: [null, Validators.required],
+    cep: [''],
+    rua: [{ value: '', disabled: true }],
+    numero: [null, Validators.min(0)],
+    complemento: [''],
+    bairro: [{ value: '', disabled: true }],
+    cidade: [{ value: '', disabled: true }],
+    uf: [{ value: '', disabled: true }],
+    telefone: [''],
+    celular: [''],
+    email: ['']
   });
 
   readonly MAX_VALUE = 10000;
@@ -74,18 +86,47 @@ export class CadastrarComponent {
     }
   }
 
+  public buscarCep() {
+    const cep = this.cadastroForm.controls['cep'].value.replace(/\D/g, '');    
+    if (cep.length === 8) {
+      this.utilsService.buscarEnderecoPorCep(cep).subscribe({
+        next: (response) => {          
+          this.cadastroForm.controls['endereco'].patchValue(response.logradouro);
+          this.cadastroForm.controls['bairro'].patchValue(response.bairro);
+          this.cadastroForm.controls['cidade'].patchValue(response.localidade);
+          this.cadastroForm.controls['uf'].patchValue(response.uf);
+        },
+        error: (error) => {
+          console.log(error);
+        }
+      })
+    }
+  }
+
   public carregarAtendimentoAvulso() {
-    this.avulsoService.buscarPorId(this.id,this.token).subscribe({
+    this.avulsoService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome_cliente'].patchValue(response.nome_cliente);
         this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);
         this.cadastroForm.controls['cpf_cnpj'].patchValue(response.cpf_cnpj);
+        this.cadastroForm.controls['ie'].patchValue(response.ie);
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
         this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
         this.cadastroForm.controls['executor'].patchValue(response.executor);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
+        this.cadastroForm.controls['cep'].patchValue(response.cep);
+        this.cadastroForm.controls['endereco'].patchValue(response.endereco);
+        this.cadastroForm.controls['numero'].patchValue(response.numero || null);
+        this.cadastroForm.controls['complemento'].patchValue(response.complemento);
+        this.cadastroForm.controls['bairro'].patchValue(response.bairro);
+        this.cadastroForm.controls['cidade'].patchValue(response.cidade);
+        this.cadastroForm.controls['uf'].patchValue(response.uf);
+        this.cadastroForm.controls['telefone'].patchValue(response.telefone);
+        this.cadastroForm.controls['celular'].patchValue(response.celular);
+        this.cadastroForm.controls['contato'].patchValue(response.contato);
+        this.cadastroForm.controls['email'].patchValue(response.email);
       },
       error: (error) => {
         console.log(error);
@@ -130,14 +171,16 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    this.router.navigate(['/avulsos/listar'])
+    if (!this.resposta.includes("Erro")) {
+      this.router.navigate(['/avulsos/listar'])
+    }
   }
 
   public limparFormulario() {
     if (this.id !== null && this.id !== undefined) {
       this.carregarAtendimentoAvulso();
     } else {
-      this.cadastroForm.reset();   
+      this.cadastroForm.reset();
     }
   }
 

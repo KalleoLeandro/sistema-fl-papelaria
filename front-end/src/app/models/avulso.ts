@@ -3,9 +3,21 @@ export interface Avulso {
     nome_cliente: string;
     tipo_pessoa: string;
     cpf_cnpj: string;
+    ie?: string;
+    contato?: string;
     data_inicio: Date;
     data_fim: Date;    
     executor: string;
-    descricao: string;
-    valor_servico: number;
+    descricao?: string;
+    valor_servico?: number;
+    cep?: string;
+    endereco?: string;
+    numero?: number;
+    complemento?: string;
+    bairro?: string;
+    cidade?: string;
+    uf?: string;
+    telefone?: string;
+    celular?: string;
+    email?: string;
 }

@@ -54,3 +54,9 @@ span, .modal-title {
 label {
     font-weight: bold;
 }
+
+textarea {
+  height: 250px;
+  resize: none;
+  overflow-y: auto;
+}

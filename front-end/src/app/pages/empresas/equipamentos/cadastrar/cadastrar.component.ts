@@ -18,7 +18,7 @@ export class CadastrarComponent {
   private activatedRoute = inject(ActivatedRoute);
   private equipamentoService = inject(EquipamentoService);
   public id_empresa: number | undefined;
-   private token: string = sessionStorage.getItem('token') || '';
+  private token: string = sessionStorage.getItem('token') || '';
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
@@ -94,10 +94,13 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    this.router.navigate(
-      [`/empresas/detalhes/${this.id_empresa}`],
-      { queryParams: { aba: 2 } }
-    );
+    if (!this.resposta.includes("Erro")) {
+      this.router.navigate(
+        [`/empresas/detalhes/${this.id_empresa}`],
+        { queryParams: { aba: 2 } }
+      );
+    }
+
   }
 
   public limparFormulario() {

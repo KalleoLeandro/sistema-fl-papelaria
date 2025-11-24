@@ -22,7 +22,19 @@ public class AvulsoResponse {
     private LocalDateTime data_fim;
 	private String tipo_pessoa;
     private String cpf_cnpj;
+    private String ie;
     private String executor;
     private String descricao;
     private double valor_servico;
+    private String cep;
+    private String endereco;
+    private int numero;
+    private String complemento;
+    private String bairro;
+    private String cidade;
+    private String uf;
+    private String telefone;
+    private String celular;
+    private String email;
+    private String contato;
 }

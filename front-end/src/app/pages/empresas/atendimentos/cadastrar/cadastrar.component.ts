@@ -3,7 +3,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AtendimentoService } from '@services/atendimento.service';
-import { UtilsService } from '@utils/utils.service';
+import { UtilsService } from '@services/utils.service';
 import { FlatpickrDirective } from 'angularx-flatpickr';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 
@@ -37,7 +37,7 @@ export class CadastrarComponent {
   public resposta: string = "";
   public id: number | null = null;
 
-  
+
 
   readonly MAX_VALUE = 10000;
 
@@ -45,7 +45,7 @@ export class CadastrarComponent {
     valor_servico: 0,
   };
 
-   onChangePreco(event: any) {
+  onChangePreco(event: any) {
     const field = event.target.name;
     const control = this.cadastroForm.get(field);
     const value = control?.value ?? 0;
@@ -68,7 +68,7 @@ export class CadastrarComponent {
 
   public verificarDatas() {
     const dataInicio = this.cadastroForm.controls['data_inicio'].value;
-    if (dataInicio instanceof  Date) {
+    if (dataInicio instanceof Date) {
       this.cadastroForm.controls['data_inicio'].patchValue(this.utilsService.formatarDatas(dataInicio));
     }
     const dataFim = this.cadastroForm.controls['data_fim'].value;
@@ -134,18 +134,20 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    this.router.navigate([`/empresas/detalhes/${this.id_empresa}`],
-      { queryParams: { aba: 3 } }
-    )
+    if (!this.resposta.includes("Erro")) {
+      this.router.navigate([`/empresas/detalhes/${this.id_empresa}`],
+        { queryParams: { aba: 3 } }
+      )
+    }
   }
 
 
   public limparFormulario() {
-    if(this.id !== null && this.id !== undefined){
+    if (this.id !== null && this.id !== undefined) {
       this.carregarAtendimento();
     } else {
-      this.cadastroForm.reset();            
-      this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);   
+      this.cadastroForm.reset();
+      this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
     }
   }
 }
