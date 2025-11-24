@@ -37,7 +37,7 @@ export class CadastrarComponent {
     descricao: ['', Validators.required],
     valor_servico: [null, Validators.required],
     cep: [''],
-    rua: [{ value: '', disabled: true }],
+    endereco: [{ value: '', disabled: true }],
     numero: [null, Validators.min(0)],
     complemento: [''],
     bairro: [{ value: '', disabled: true }],
