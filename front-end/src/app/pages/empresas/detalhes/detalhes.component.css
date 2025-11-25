@@ -6,7 +6,7 @@
   overflow-y: hidden;
 }
 
-#botaoModal{
+#botaoModal, #botaoModalEmpresa{
     display: none;
     visibility: hidden;
 }
