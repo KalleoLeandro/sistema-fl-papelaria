@@ -28,6 +28,12 @@ quill-editor {
   width: 100% !important;
 }
 
+.ql-save:before {
+    content: '\f0c7';
+    font-family: "Font Awesome 5 Free";
+    font-weight: 900;
+  }
+
 h6 {
   font-size: medium;
   color: rgba(33, 37, 41, 0.65);

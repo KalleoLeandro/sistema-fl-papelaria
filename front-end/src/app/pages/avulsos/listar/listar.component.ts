@@ -1,7 +1,7 @@
 import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ListaAvulsoResponse } from '@models/listaAvulsoResponse';
 import { AvulsoService } from '@services/avulso.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
@@ -10,7 +10,7 @@ import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
   selector: 'app-listar',
-  imports: [CommonModule, FormsModule, CurrencyPipe, NgxMaskDirective, FlatpickrModule],
+  imports: [CommonModule, FormsModule, CurrencyPipe,RouterLink, RouterLinkActive, NgxMaskDirective, FlatpickrModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })

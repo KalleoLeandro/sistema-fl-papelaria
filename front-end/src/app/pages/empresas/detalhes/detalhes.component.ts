@@ -75,13 +75,19 @@ export class DetalhesComponent {
   }
 
   public quillConfig = {
-    toolbar: [
-      ['bold', 'italic', 'underline'],
-      [{ 'size': ['small', false, 'large', 'huge'] }],
-      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-      [{ 'align': [] }],
-      ['clean']
-    ]
+    toolbar: {
+      container: [
+        ['bold', 'italic', 'underline'],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        [{ 'align': [] }],
+        ['clean'],
+        ...(this.perfil !== 'USER' ? [['save']] : [])
+      ],
+      handlers: {
+        save: () => this.salvarDadosInfra()
+      }
+    }
   };
 
 
@@ -146,7 +152,7 @@ export class DetalhesComponent {
     })
   }
 
-  public salvarDadosInfra() {    
+  public salvarDadosInfra() {
     if (this.dadosInfra) {
       this.empresaService.salvarDadosInfra(this.dadosInfra, this.id, this.token).subscribe({
         next: (response) => {
@@ -325,7 +331,7 @@ export class DetalhesComponent {
     document.getElementById("botaoModal")?.click();
   }
 
-   public redirecionar() {
+  public redirecionar() {
     if (!this.resposta.includes("Erro") && this.excluir === false) {
       this.router.navigate(['/empresas/listar'])
     }

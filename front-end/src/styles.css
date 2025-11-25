@@ -11291,5 +11291,12 @@ body {
 .ql-container.ql-disabled .ql-editor {
   cursor: not-allowed !important;
 }
+
+.ql-save:before {
+    content: '\f0c7';
+    font-family: "Font Awesome 5 Free";
+    font-weight: 900;
+  }
+
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

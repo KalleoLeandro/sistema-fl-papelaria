@@ -55,21 +55,17 @@
             <th scope="col">CPF/CNPJ</th>
             <th scope="col">Executor</th>
             <th scope="col">Valor do Serviço</th>
-            <th scope="col">Alterar</th>
-            <th scope="col">Excluir</th>
           </tr>
         </thead>
         <tbody>
           @for(item of listaAvulsos().lista; track item){
           <tr>
-            <td>{{item.nome_cliente}}</td>
+            <td><a [routerLink]="['/avulsos/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_cliente}}</a></td>            
             <td>{{item.data_inicio | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.data_fim | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.cpf_cnpj}}</td>
             <td>{{item.executor}}</td>
             <td>{{ item.valor_servico | currency:'BRL':'symbol':'1.2-2' }}</td>
-            <td><button (click)="alterarAvulso(item.id)"><i class="fa-solid fa-pen"></i></button></td>
-            <td><button (click)="modalExcluirAvulso(item.id)"><i class="fa-solid fa-trash"></i></button></td>
           </tr>
           }
         </tbody>

@@ -1,1 +1,148 @@
-<p>detalhes works!</p>
+<!-- Begin Page Content -->
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="card h-100 mb-4">
+        <div class="card-header py-3 mb-2">
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Atendimento Avulso</h6>
+        </div>
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home" type="button"
+                        role="tab" aria-controls="home" aria-selected="true">Dados Básicos</button>
+                </li>
+            </ul>
+            <div class="mt-2 p-4">
+                <div class="tab-content" id="myTabContent">
+                    <div class="tab-pane fade show active position-relative overflow-x-hidden" id="home" role="tabpanel"
+                        aria-labelledby="home-tab">
+                        <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
+                            <button class="btn btn-info btn-sm me-2" (click)="alterarAvulso()" *ngIf="perfil !== 'USER'">Alterar</button>
+                            <button class="btn btn-danger btn-sm" (click)="modalExcluirAvulso()" *ngIf="perfil !== 'USER'">Excluir</button>
+                        </div>
+                        <div class="row g-4 mt-1">
+                            <!-- Nome -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Nome</label>
+                                <h6>{{ avulso?.nome_cliente }}</h6>
+                            </div>
+
+                            <!-- CNPJ -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>CPF/CNPJ</label>
+                                <h6>{{ avulso?.cpf_cnpj }}</h6>
+                            </div>
+
+                            <!-- Inscrição -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12"  *ngIf="avulso?.ie">
+                                <label>Inscrição</label>
+                                <h6>{{ avulso?.ie }}</h6>
+                            </div>
+
+                            <!-- CEP -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>CEP</label>
+                                <h6>{{ avulso?.cep }}</h6>
+                            </div>
+
+                            <!-- Endereço -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Endereço</label>
+                                <h6>{{ avulso?.endereco }}</h6>
+                            </div>
+
+                            <!-- Número -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Número</label>
+                                <h6>{{ avulso?.numero }}</h6>
+                            </div>
+
+                            <!-- Bairro -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Bairro</label>
+                                <h6>{{ avulso?.bairro }}</h6>
+                            </div>
+
+                            <!-- Cidade -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Cidade</label>
+                                <h6>{{ avulso?.cidade }}</h6>
+                            </div>
+
+                            <!-- UF -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>UF</label>
+                                <h6>{{ avulso?.uf }}</h6>
+                            </div>
+
+                            <!-- Telefone -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Telefone</label>
+                                <h6>{{ avulso?.telefone }}</h6>
+                            </div>
+
+                            <!-- Celular -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Celular</label>
+                                <h6>{{ avulso?.celular }}</h6>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Email</label>
+                                <h6>{{ avulso?.email }}</h6>
+                            </div>
+
+                            <!-- Contato -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12"  *ngIf="avulso?.contato">
+                                <label>Contato</label>
+                                <h6>{{ avulso?.contato }}</h6>
+                            </div>
+
+                            <!-- Início do Contrato -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Início do Contrato</label>
+                                <h6>{{ avulso?.data_inicio | date:'dd/MM/yyyy' }}</h6>
+                            </div>
+
+                            <!-- Fim do Contrato -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Fim do Contrato</label>
+                                <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy' }}</h6>
+                            </div>
+                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Executor</label>
+                                <h6>{{ avulso?.executor}}</h6>
+                            </div>
+                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Valor do Serviço</label>
+                                <h6>{{ avulso?.valor_servico | currency:'BRL':'symbol':'1.2-2'}}</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalConfirmacao">Cadastro de Atendimentos</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <span>{{resposta}}</span>
+                </div>
+                <div class="modal-footer">
+                    <button *ngIf="excluir" type="button" class="btn btn-danger"
+                        (click)="excluirAvulso()">Excluir</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- End of Main Content -->

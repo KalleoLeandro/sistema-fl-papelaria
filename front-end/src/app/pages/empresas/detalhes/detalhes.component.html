@@ -22,71 +22,105 @@
             </ul>
             <div class="mt-2 p-4">
                 <div class="tab-content" id="myTabContent">
-                    <div class="tab-pane fade show active position-relative" id="home" role="tabpanel" aria-labelledby="home-tab">
+                    <div class="tab-pane fade show active position-relative" id="home" role="tabpanel"
+                        aria-labelledby="home-tab">
                         <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
                             <button class="btn btn-info btn-sm me-2" (click)="alterarEmpresa()">Alterar</button>
                             <button class="btn btn-danger btn-sm" (click)="modalExcluirEmpresa()">Excluir</button>
                         </div>
-                        <div>
-                            <div class="row">
-                                <div class="col-4">
-                                    <label>Nome</label>
-                                    <h6>{{empresa?.nome}}</h6>
-                                </div>
-                                <div class="col-4">
-                                    <label>CNPJ</label>
-                                    <h6>{{empresa?.cnpj}}</h6>
-                                </div>
-                                <div class="col-4">
-                                    <label>Inscrição</label>
-                                    <h6>{{empresa?.inscricao}}</h6>
-                                </div>
+                        <div class="row g-4">
+                            <!-- Nome -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Nome</label>
+                                <h6>{{ empresa?.nome }}</h6>
                             </div>
-                            <div class="row mt-4">
-                                <div class="col-1">
-                                    <label>Cep</label>
-                                    <h6>{{empresa?.cep}}</h6>
-                                </div>
-                                <div class="col-3">
-                                    <label>Endereço</label>
-                                    <h6>{{empresa?.endereco}}</h6>
-                                </div>
-                                <div class="col-1">
-                                    <label>Número</label>
-                                    <h6>{{empresa?.numero}}</h6>
-                                </div>
-                                <div class="col-1">
-                                    <label>Bairro</label>
-                                    <h6>{{empresa?.bairro}}</h6>
-                                </div>
-                                <div class="col-2">
-                                    <label>Cidade</label>
-                                    <h6>{{empresa?.cidade}}</h6>
-                                </div>
-                                <div class="col-1">
-                                    <label>UF</label>
-                                    <h6>{{empresa?.uf}}</h6>
-                                </div>
+
+                            <!-- CNPJ -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>CNPJ</label>
+                                <h6>{{ empresa?.cnpj }}</h6>
                             </div>
-                            <div class="row mt-4">
-                                <div class="col-1">
-                                    <label>Telefone</label>
-                                    <h6>{{empresa?.telefone}}</h6>
-                                </div>
-                                <div class="col-1">
-                                    <label>Celular</label>
-                                    <h6>{{empresa?.celular}}</h6>
-                                </div>
-                                <div class="col-2">
-                                    <label>email</label>
-                                    <h6>{{empresa?.email}}</h6>
-                                </div>
-                                <div class="col-1">
-                                    <label>Contato</label>
-                                    <h6>{{empresa?.contato}}</h6>
-                                </div>
+
+                            <!-- Inscrição -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Inscrição</label>
+                                <h6>{{ empresa?.inscricao }}</h6>
                             </div>
+
+                            <!-- CEP -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>CEP</label>
+                                <h6>{{ empresa?.cep }}</h6>
+                            </div>
+
+                            <!-- Endereço -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Endereço</label>
+                                <h6>{{ empresa?.endereco }}</h6>
+                            </div>
+
+                            <!-- Número -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Número</label>
+                                <h6>{{ empresa?.numero }}</h6>
+                            </div>
+
+                            <!-- Bairro -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Bairro</label>
+                                <h6>{{ empresa?.bairro }}</h6>
+                            </div>
+
+                            <!-- Cidade -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Cidade</label>
+                                <h6>{{ empresa?.cidade }}</h6>
+                            </div>
+
+                            <!-- UF -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>UF</label>
+                                <h6>{{ empresa?.uf }}</h6>
+                            </div>
+
+                            <!-- Telefone -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Telefone</label>
+                                <h6>{{ empresa?.telefone }}</h6>
+                            </div>
+
+                            <!-- Celular -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Celular</label>
+                                <h6>{{ empresa?.celular }}</h6>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Email</label>
+                                <h6>{{ empresa?.email }}</h6>
+                            </div>
+
+                            <!-- Contato -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Contato</label>
+                                <h6>{{ empresa?.contato }}</h6>
+                            </div>
+
+                            <!-- Início do Contrato -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Início do Contrato</label>
+                                <h6>{{ empresa?.data_inicio | date:'dd/MM/yyyy' }}</h6>
+                            </div>
+
+                            <!-- Fim do Contrato -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Fim do Contrato</label>
+                                <h6>{{ empresa?.data_fim | date:'dd/MM/yyyy' }}</h6>
+                            </div>
+
                         </div>
+
                         <div>
                             <label>Informações Gerais Infraestrutura</label>
                             <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="editor-250"
