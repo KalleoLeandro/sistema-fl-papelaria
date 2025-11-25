@@ -81,8 +81,7 @@ export class DetalhesComponent {
         [{ 'size': ['small', false, 'large', 'huge'] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'align': [] }],
-        ['clean'],
-        ...(this.perfil !== 'USER' ? [['save']] : [])
+        ['clean']        
       ],
       handlers: {
         save: () => this.salvarDadosInfra()
