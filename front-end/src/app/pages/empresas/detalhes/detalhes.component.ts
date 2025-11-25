@@ -160,6 +160,30 @@ export class DetalhesComponent {
     }
   }
 
+  public alterarEmpresa() {
+    this.router.navigate([`/empresas/cadastrar/${this.id}`]);
+  }
+
+  public modalExcluirEmpresa() {
+    this.excluir = true;
+    this.idExcluir = this.id;
+    this.resposta = "Tem certeza que deseja excluir essa empresa(Essa operação é irreversível)?";
+    document.getElementById("botaoModalEmpresa")?.click();
+  }
+
+  public excluirEmpresa() {
+    this.excluir = false;
+    this.empresaService.excluirEmpresa(this.idExcluir, this.token).subscribe({
+      next: (response: any) => {
+        this.resposta = "Empresa excluída com sucesso.";
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao excluir a empresa!";
+      },
+    });
+  }
+
   public alterarEquipamento(id: number) {
     this.router.navigate(
       ['/equipamentos/cadastrar'],
@@ -299,5 +323,11 @@ export class DetalhesComponent {
     this.idExcluir = id;
     this.resposta = "Tem certeza que deseja excluir essa atendimento(Essa operação é irreversível)?";
     document.getElementById("botaoModal")?.click();
+  }
+
+   public redirecionar() {
+    if (!this.resposta.includes("Erro") && this.excluir === false) {
+      this.router.navigate(['/empresas/listar'])
+    }
   }
 }

@@ -75,11 +75,11 @@ export class CadastrarComponent {
 
   public imprimir() {
     Object.keys(this.cadastroForm.controls).forEach(key => {
-  const control = this.cadastroForm.get(key);
-  if (control?.invalid) {
-    console.log('Campo inválido:', key, control.errors);
-  }
-});
+      const control = this.cadastroForm.get(key);
+      if (control?.invalid) {
+        console.log('Campo inválido:', key, control.errors);
+      }
+    });
   }
 
   public carregarEmpresa() {
@@ -89,8 +89,8 @@ export class CadastrarComponent {
         this.cadastroForm.controls['nome'].patchValue(response.nome);
         this.cadastroForm.controls['cnpj'].patchValue(response.cnpj);
         this.cadastroForm.controls['inscricao'].patchValue(response.inscricao);
-         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
-        this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));        
+        this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
+        this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
         this.cadastroForm.controls['cep'].patchValue(response.cep);
         this.cadastroForm.controls['endereco'].patchValue(response.endereco);
         this.cadastroForm.controls['numero'].patchValue(response.numero || null);
@@ -101,7 +101,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['telefone'].patchValue(response.telefone);
         this.cadastroForm.controls['celular'].patchValue(response.celular);
         this.cadastroForm.controls['contato'].patchValue(response.contato);
-        this.cadastroForm.controls['email'].patchValue(response.email);      
+        this.cadastroForm.controls['email'].patchValue(response.email);
       },
       error: (error) => {
         console.log(error);
@@ -109,8 +109,20 @@ export class CadastrarComponent {
     })
   }
 
+  public verificarDatas() {
+    const dataInicio = this.cadastroForm.controls['data_inicio'].value;
+    if (dataInicio instanceof Date) {
+      this.cadastroForm.controls['data_inicio'].patchValue(this.utilsService.formatarDatas(dataInicio));
+    }
+    const dataFim = this.cadastroForm.controls['data_fim'].value;
+    if (dataFim instanceof Date) {
+      this.cadastroForm.controls['data_fim'].patchValue(this.utilsService.formatarDatas(dataFim));
+    }
+  }
+
 
   public cadastrarAtualizarEmpresa() {
+    this.verificarDatas();
     this.id !== null && this.id !== undefined ?
       this.empresaService.atualizarEmpresa(this.cadastroForm, this.token).subscribe({
         next: (res) => {

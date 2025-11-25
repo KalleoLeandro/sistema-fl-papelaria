@@ -11257,7 +11257,7 @@ body {
 }
 
 .editor-250 .ql-container .ql-editor {
-  height: 250px !important;
+  height: 150px !important;
   max-height: 250px !important;
   min-height: 250px !important;
   overflow-y: auto !important;

@@ -42,7 +42,7 @@ public class EmpresaRepository {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO empresas(nome, cnpj, inscricao, data_inicio, data_fim, "
 				+ " cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato)"
-				+ " values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :inscricao, :data_inicio, :data_fim,"
+				+ " values(:nome, :cnpj, :inscricao, :data_inicio, :data_fim,"
 				+ " :cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())

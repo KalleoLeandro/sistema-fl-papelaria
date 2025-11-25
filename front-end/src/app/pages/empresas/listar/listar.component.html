@@ -21,17 +21,13 @@
       <table class="table">
         <thead class="thead-dark">
           <tr>
-            <th scope="col">Nome</th>
-            <th scope="col" *ngIf="perfil && perfil !== '' && perfil !== 'USER'">Alterar</th>
-            <th scope="col" *ngIf="perfil && perfil !== '' && perfil !== 'USER'">Excluir</th>
+            <th scope="col">Nome</th>            
           </tr>
         </thead>
         <tbody>
           @for(item of listaEmpresas().lista; track item){
           <tr>
-            <td><a [routerLink]="['/empresas/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome}}</a></td>
-            <td *ngIf="perfil && perfil !== '' && perfil !== 'USER'"><button (click)="alterarEmpresa(item.id)"><i class="fa-solid fa-pen"></i></button></td>
-            <td *ngIf="perfil && perfil !== '' && perfil !== 'USER'"><button (click)="modalExcluirEmpresa(item.id)"><i class="fa-solid fa-trash"></i></button></td>
+            <td><a [routerLink]="['/empresas/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome}}</a></td>            
           </tr>
           }
         </tbody>
