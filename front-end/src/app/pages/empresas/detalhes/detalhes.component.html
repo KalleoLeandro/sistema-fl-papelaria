@@ -108,209 +108,210 @@
                             </div>
                         </div>
                         <hr>
-                        <div class="row g-4">
-                            <!-- Início do Contrato -->
+                        <div class="row g-4 mt-2 mb-4">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Início do Contrato</label>
                                 <h6>{{ empresa?.data_inicio | date:'dd/MM/yyyy' }}</h6>
                             </div>
 
-                            <!-- Fim do Contrato -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Fim do Contrato</label>
                                 <h6>{{ empresa?.data_fim | date:'dd/MM/yyyy' }}</h6>
                             </div>
                         </div>
+                        <div>
+                            <label>Informações Gerais Infraestrutura</label>
+                            <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="editor-250"
+                                [readOnly]="perfil === 'USER'"></quill-editor>
+                            <button type="button" class="btn btn-success mt-2"
+                                (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'"
+                                [disabled]="!dadosInfra">Salvar
+                                Dados Infraestrutura</button>
+                        </div>
                     </div>
-
-                    <div class="mt-5">
-                        <label>Informações Gerais Infraestrutura</label>
-                        <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="editor-250"
-                            [readOnly]="perfil === 'USER'"></quill-editor>
-                        <button type="button" class="btn btn-success mt-2"
-                            (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'"
-                            [disabled]="!dadosInfra">Salvar
-                            Dados Infraestrutura</button>
-                    </div>
-                </div>
-                <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">
-                    <div class="col-12">
-                        <div class="d-flex justify-content-start p-2 gap-2">
-                            <button type="button" class="btn btn-primary" (click)="cadastrarNovoEquipamento()">
-                                Cadastrar Novo Equipamento
+                    <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-start p-2 gap-2">
+                                <button type="button" class="btn btn-primary" (click)="cadastrarNovoEquipamento()">
+                                    Cadastrar Novo Equipamento
+                                </button>
+                            </div>
+                            <table class="table">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th scope="col">Nome</th>
+                                        <th scope="col">Alterar</th>
+                                        <th scope="col">Excluir</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for(item of listaEquipamentos().lista; track item){
+                                    <tr>
+                                        <td><a [routerLink]="['/equipamentos/detalhes', item.id]"
+                                                [routerLinkActive]="['active']">{{item?.nome_maquina}}</a></td>
+                                        <td><button *ngIf="item?.id" (click)="alterarEquipamento(item.id)"><i
+                                                    class="fa-solid fa-pen"></i></button></td>
+                                        <td><button (click)="modalExcluirEquipamento(item.id)"><i
+                                                    class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    }
+                                </tbody>
+                            </table>
+                            <div class="d-flex flex-column justify-content-between w-100 p-4">
+                                <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limit"
+                                    name="limit" (change)="mudarTamanho()">
+                                    <option *ngFor="let item of paginacao; let i = index" [value]="item.numero">
+                                        {{item.descricao}}</option>
+                                </select>
+                                <nav aria-label="Paginacao" class="mt-5">
+                                    <small class="text-secondary">
+                                        Exibindo {{ limit }} itens de {{ listaEquipamentos().total }}
+                                    </small>
+                                    <ul class="pagination justify-content-center mt-2">
+                                        <li class="page-item" [class.disabled]="page === 1">
+                                            <button class="page-link text-secondary"
+                                                (click)="paginaAnterior()">Anterior</button>
+                                        </li>
+                                        <li class="page-item"
+                                            *ngFor="let p of [].constructor(totalPages); let i = index"
+                                            [class.active]="page === (i + 1)">
+                                            <button class="page-link text-secondary" (click)="irParaPagina(i + 1)">
+                                                {{ i + 1 }}
+                                            </button>
+                                        </li>
+                                        <li class="page-item" [class.disabled]="page === totalPages">
+                                            <button class="page-link text-secondary"
+                                                (click)="proximaPagina()">Próximo</button>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <div id="modal">
+                            <button type="button" id="botaoModal" data-bs-toggle="modal"
+                                data-bs-target="#modalConfirmacao">
                             </button>
                         </div>
-                        <table class="table">
-                            <thead class="thead-dark">
-                                <tr>
-                                    <th scope="col">Nome</th>
-                                    <th scope="col">Alterar</th>
-                                    <th scope="col">Excluir</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for(item of listaEquipamentos().lista; track item){
-                                <tr>
-                                    <td><a [routerLink]="['/equipamentos/detalhes', item.id]"
-                                            [routerLinkActive]="['active']">{{item?.nome_maquina}}</a></td>
-                                    <td><button *ngIf="item?.id" (click)="alterarEquipamento(item.id)"><i
-                                                class="fa-solid fa-pen"></i></button></td>
-                                    <td><button (click)="modalExcluirEquipamento(item.id)"><i
-                                                class="fa-solid fa-trash"></i></button></td>
-                                </tr>
-                                }
-                            </tbody>
-                        </table>
-                        <div class="d-flex flex-column justify-content-between w-100 p-4">
-                            <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limit"
-                                name="limit" (change)="mudarTamanho()">
-                                <option *ngFor="let item of paginacao; let i = index" [value]="item.numero">
-                                    {{item.descricao}}</option>
-                            </select>
-                            <nav aria-label="Paginacao" class="mt-5">
-                                <small class="text-secondary">
-                                    Exibindo {{ limit }} itens de {{ listaEquipamentos().total }}
-                                </small>
-                                <ul class="pagination justify-content-center mt-2">
-                                    <li class="page-item" [class.disabled]="page === 1">
-                                        <button class="page-link text-secondary"
-                                            (click)="paginaAnterior()">Anterior</button>
-                                    </li>
-                                    <li class="page-item" *ngFor="let p of [].constructor(totalPages); let i = index"
-                                        [class.active]="page === (i + 1)">
-                                        <button class="page-link text-secondary" (click)="irParaPagina(i + 1)">
-                                            {{ i + 1 }}
-                                        </button>
-                                    </li>
-                                    <li class="page-item" [class.disabled]="page === totalPages">
-                                        <button class="page-link text-secondary"
-                                            (click)="proximaPagina()">Próximo</button>
-                                    </li>
-                                </ul>
-                            </nav>
-                        </div>
-                    </div>
-                    <div id="modal">
-                        <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
-                        </button>
-                    </div>
-                    <div id="modal">
-                        <button type="button" id="botaoModalEmpresa" data-bs-toggle="modal"
-                            data-bs-target="#modalConfirmacaoEmpresa">
-                        </button>
-                    </div>
-                </div>
-                <div class="tab-pane fade" id="historico-atendimento" role="tabpanel"
-                    aria-labelledby="historico-atendimento-tab">
-                    <div class="col-12">
-                        <div class="d-flex justify-content-start p-2 gap-2">
-                            <button type="button" class="btn btn-primary" (click)="cadastrarNovoAtendimento()">
-                                Cadastrar Novo Atendimento
+                        <div id="modal">
+                            <button type="button" id="botaoModalEmpresa" data-bs-toggle="modal"
+                                data-bs-target="#modalConfirmacaoEmpresa">
                             </button>
                         </div>
-                        <table class="table">
-                            <thead class="thead-dark">
-                                <tr>
-                                    <th scope="col">Detalhar</th>
-                                    <th scope="col">Data Início</th>
-                                    <th scope="col">Data Fim</th>
-                                    <th scope="col">Solicitante</th>
-                                    <th scope="col">Executor</th>
-                                    <th scope="col">Alterar</th>
-                                    <th scope="col">Excluir</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for(item of listaAtendimentos().lista; track item){
-                                <tr>
-                                    <td><button (click)="detalharAtendimento(item.id)"><i
-                                                class="fa-solid fa-box-archive"></i></button></td>
-                                    <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
-                                    <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
-                                    <td>{{item?.solicitante}}</td>
-                                    <td>{{item?.executor}}</td>
-                                    <td><button (click)="alterarHistoricoAtendimento(item.id)"><i
-                                                class="fa-solid fa-pen"></i></button></td>
-                                    <td><button (click)="modalExcluirHistoricoAtendimento(item.id)"><i
-                                                class="fa-solid fa-trash"></i></button></td>
-                                </tr>
-                                }
-                            </tbody>
-                        </table>
-                        <div class="d-flex flex-column justify-content-between w-100 p-4">
-                            <select class="form-control" style="height: 50px; width: 265px;"
-                                [(ngModel)]="limitHistorico" name="limit" (change)="mudarTamanhoHistorico()">
-                                <option *ngFor="let item of paginacao; let i = index" [value]="item.numero">
-                                    {{item.descricao}}</option>
-                            </select>
-                            <nav aria-label="Paginacao" class="mt-5">
-                                <small class="text-secondary">
-                                    Exibindo {{ limit }} itens de {{ listaAtendimentos().total }}
-                                </small>
-                                <ul class="pagination justify-content-center mt-2">
-                                    <li class="page-item" [class.disabled]="page === 1">
-                                        <button class="page-link text-secondary"
-                                            (click)="paginaAnteriorHistorico()">Anterior</button>
-                                    </li>
-                                    <li class="page-item"
-                                        *ngFor="let p of [].constructor(totalPagesHistorico); let i = index"
-                                        [class.active]="page === (i + 1)">
-                                        <button class="page-link text-secondary" (click)="irParaPaginaHistorico(i + 1)">
-                                            {{ i + 1 }}
-                                        </button>
-                                    </li>
-                                    <li class="page-item" [class.disabled]="pageHistorico === totalPagesHistorico">
-                                        <button class="page-link text-secondary"
-                                            (click)="proximaPaginaHistorico()">Próximo</button>
-                                    </li>
-                                </ul>
-                            </nav>
+                    </div>
+                    <div class="tab-pane fade" id="historico-atendimento" role="tabpanel"
+                        aria-labelledby="historico-atendimento-tab">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-start p-2 gap-2">
+                                <button type="button" class="btn btn-primary" (click)="cadastrarNovoAtendimento()">
+                                    Cadastrar Novo Atendimento
+                                </button>
+                            </div>
+                            <table class="table">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th scope="col">Detalhar</th>
+                                        <th scope="col">Data Início</th>
+                                        <th scope="col">Data Fim</th>
+                                        <th scope="col">Solicitante</th>
+                                        <th scope="col">Executor</th>
+                                        <th scope="col">Alterar</th>
+                                        <th scope="col">Excluir</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for(item of listaAtendimentos().lista; track item){
+                                    <tr>
+                                        <td><button (click)="detalharAtendimento(item.id)"><i
+                                                    class="fa-solid fa-box-archive"></i></button></td>
+                                        <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
+                                        <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
+                                        <td>{{item?.solicitante}}</td>
+                                        <td>{{item?.executor}}</td>
+                                        <td><button (click)="alterarHistoricoAtendimento(item.id)"><i
+                                                    class="fa-solid fa-pen"></i></button></td>
+                                        <td><button (click)="modalExcluirHistoricoAtendimento(item.id)"><i
+                                                    class="fa-solid fa-trash"></i></button></td>
+                                    </tr>
+                                    }
+                                </tbody>
+                            </table>
+                            <div class="d-flex flex-column justify-content-between w-100 p-4">
+                                <select class="form-control" style="height: 50px; width: 265px;"
+                                    [(ngModel)]="limitHistorico" name="limit" (change)="mudarTamanhoHistorico()">
+                                    <option *ngFor="let item of paginacao; let i = index" [value]="item.numero">
+                                        {{item.descricao}}</option>
+                                </select>
+                                <nav aria-label="Paginacao" class="mt-5">
+                                    <small class="text-secondary">
+                                        Exibindo {{ limit }} itens de {{ listaAtendimentos().total }}
+                                    </small>
+                                    <ul class="pagination justify-content-center mt-2">
+                                        <li class="page-item" [class.disabled]="page === 1">
+                                            <button class="page-link text-secondary"
+                                                (click)="paginaAnteriorHistorico()">Anterior</button>
+                                        </li>
+                                        <li class="page-item"
+                                            *ngFor="let p of [].constructor(totalPagesHistorico); let i = index"
+                                            [class.active]="page === (i + 1)">
+                                            <button class="page-link text-secondary"
+                                                (click)="irParaPaginaHistorico(i + 1)">
+                                                {{ i + 1 }}
+                                            </button>
+                                        </li>
+                                        <li class="page-item" [class.disabled]="pageHistorico === totalPagesHistorico">
+                                            <button class="page-link text-secondary"
+                                                (click)="proximaPaginaHistorico()">Próximo</button>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Modal -->
-<div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <span>{{resposta}}</span>
-            </div>
-            <div class="modal-footer">
-                <button *ngIf="excluir" type="button" class="btn btn-danger" (click)="excluirEmpresa()">Excluir</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+    <!-- Modal -->
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <span>{{resposta}}</span>
+                </div>
+                <div class="modal-footer">
+                    <button *ngIf="excluir" type="button" class="btn btn-danger"
+                        (click)="excluirEmpresa()">Excluir</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Modal -->
-<div class="modal fade" id="modalConfirmacaoEmpresa" tabindex="-1" aria-labelledby="modalConfirmacaoEmpresa"
-    aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalConfirmacaoEmpresa">Cadastro de Empresas</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <span>{{resposta}}</span>
-            </div>
-            <div class="modal-footer">
-                <button *ngIf="excluir" type="button" class="btn btn-danger" (click)="excluirEmpresa()">Excluir</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                    (click)="redirecionar()">Fechar</button>
+    <!-- Modal -->
+    <div class="modal fade" id="modalConfirmacaoEmpresa" tabindex="-1" aria-labelledby="modalConfirmacaoEmpresa"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalConfirmacaoEmpresa">Cadastro de Empresas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <span>{{resposta}}</span>
+                </div>
+                <div class="modal-footer">
+                    <button *ngIf="excluir" type="button" class="btn btn-danger"
+                        (click)="excluirEmpresa()">Excluir</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        (click)="redirecionar()">Fechar</button>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- End of Main Content -->
+    <!-- End of Main Content -->
