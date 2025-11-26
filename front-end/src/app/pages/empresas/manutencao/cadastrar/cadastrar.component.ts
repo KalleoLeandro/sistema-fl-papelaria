@@ -108,6 +108,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
         this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
         this.cadastroForm.controls['tipo_servico'].patchValue(response.tipo_servico);
+        this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
       },
       error: (error) => {

@@ -140,19 +140,14 @@
                                 <thead class="thead-dark">
                                     <tr>
                                         <th scope="col">Nome</th>
-                                        <th scope="col">Alterar</th>
-                                        <th scope="col">Excluir</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @for(item of listaEquipamentos().lista; track item){
                                     <tr>
                                         <td><a [routerLink]="['/equipamentos/detalhes', item.id]"
+                                                [queryParams]="{ id_empresa: empresa?.id }"
                                                 [routerLinkActive]="['active']">{{item?.nome_maquina}}</a></td>
-                                        <td><button *ngIf="item?.id" (click)="alterarEquipamento(item.id)"><i
-                                                    class="fa-solid fa-pen"></i></button></td>
-                                        <td><button (click)="modalExcluirEquipamento(item.id)"><i
-                                                    class="fa-solid fa-trash"></i></button></td>
                                     </tr>
                                     }
                                 </tbody>
@@ -209,28 +204,22 @@
                             <table class="table">
                                 <thead class="thead-dark">
                                     <tr>
-                                        <th scope="col">Detalhar</th>
                                         <th scope="col">Data Início</th>
                                         <th scope="col">Data Fim</th>
                                         <th scope="col">Solicitante</th>
                                         <th scope="col">Executor</th>
-                                        <th scope="col">Alterar</th>
-                                        <th scope="col">Excluir</th>
+                                        <th scope="col">Detalhar</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @for(item of listaAtendimentos().lista; track item){
                                     <tr>
-                                        <td><button (click)="detalharAtendimento(item.id)"><i
-                                                    class="fa-solid fa-box-archive"></i></button></td>
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{item?.solicitante}}</td>
                                         <td>{{item?.executor}}</td>
-                                        <td><button (click)="alterarHistoricoAtendimento(item.id)"><i
-                                                    class="fa-solid fa-pen"></i></button></td>
-                                        <td><button (click)="modalExcluirHistoricoAtendimento(item.id)"><i
-                                                    class="fa-solid fa-trash"></i></button></td>
+                                        <td><button (click)="detalharAtendimento(item.id)"><i
+                                                    class="fa-solid fa-search"></i></button></td>
                                     </tr>
                                     }
                                 </tbody>

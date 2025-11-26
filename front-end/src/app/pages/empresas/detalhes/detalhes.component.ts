@@ -208,14 +208,7 @@ export class DetalhesComponent {
       ['/atendimentos/cadastrar'],
       { queryParams: { id_empresa: this.id } }
     );
-  }
-
-  public alterarHistoricoAtendimento(id: number) {
-    this.router.navigate(
-      ['/atendimentos/cadastrar/'],
-      { queryParams: { id: id, id_empresa: this.id } }
-    );
-  }
+  }  
 
   public irParaPagina(pagina: number): void {
     if (pagina >= 1 && pagina <= this.totalPages) {
@@ -293,7 +286,9 @@ export class DetalhesComponent {
   }
 
   public detalharAtendimento(id: number) {
-    this.router.navigate([`/atendimentos/detalhes/${id}`]);
+    this.router.navigate([`/atendimentos/detalhes/${id}`],
+      { queryParams: { id_empresa: this.id }}
+    );
   }
 
   public mudarTamanhoHistorico() {

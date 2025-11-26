@@ -27,6 +27,7 @@ export class DetalhesComponent implements OnInit {
   public pageHistorico: number = 1;
   public resposta: string = "";
   private token: string = sessionStorage.getItem('token') || '';
+  private id_empresa: number = 0;
   public excluir: boolean = true;
   public dadosPesquisa: string | undefined;
   public paginacaoHistorico = [{
@@ -46,6 +47,7 @@ export class DetalhesComponent implements OnInit {
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
+    this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
     if (this.id != null && this.id != undefined) {
       this.carregarEquipamento();
       this.carregarHistoricoEquipamento(this.id);
@@ -93,6 +95,33 @@ export class DetalhesComponent implements OnInit {
     })
   }
 
+  public alterarEquipamento() {
+    this.router.navigate(
+      ['/equipamentos/cadastrar'],
+      { queryParams: { id_empresa: this.equipamento?.id_empresa, id: this.id } }
+    );
+  }
+
+  public modalExcluirEquipamento() {
+    this.excluir = true;
+    this.idExcluir = this.id;
+    this.resposta = "Tem certeza que deseja excluir essa equipamento(Essa operação é irreversível)?";
+    document.getElementById("botaoModal")?.click();
+  }
+
+  public excluirEquipamento() {
+    this.excluir = false;
+    this.equipamentoService.excluirEquipamento(this.idExcluir, this.token).subscribe({
+      next: (response: any) => {
+        this.resposta = "Equipamento excluído com sucesso.";
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao excluir o equipamento!";
+      },
+    });
+  }
+
   public modalExcluirManutencao(id: number) {
     this.excluir = true;
     this.idExcluir = id;
@@ -123,7 +152,9 @@ export class DetalhesComponent implements OnInit {
   }
 
   public detalharManutencao(id: number) {
-    this.router.navigate([`/manutencao/detalhes/${id}`]);
+    this.router.navigate([`/manutencao/detalhes/${id}`],
+      { queryParams: {id_equipamento: this.id, id_empresa: this.id_empresa}}
+    );
 
   }
 
@@ -155,7 +186,15 @@ export class DetalhesComponent implements OnInit {
 
   public cadastrarNovaManutencao() {
     this.router.navigate([`/manutencao/cadastrar`], { queryParams: { id_equipamento: this.id } });
+  }
 
+  public redirecionar() {
+    if (!this.resposta.includes("Erro")) {
+      this.router.navigate(
+        [`/empresas/detalhes/${this.id_empresa}`],
+        { queryParams: { aba: 2 } }
+      );
+    }
   }
 
 }

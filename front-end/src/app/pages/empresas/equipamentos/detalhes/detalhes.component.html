@@ -8,56 +8,70 @@
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home"
-                        type="button" role="tab" aria-controls="home" aria-selected="true">Dados da Máquina</button>
+                    <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home" type="button"
+                        role="tab" aria-controls="home" aria-selected="true">Dados da Máquina</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile"
-                        type="button" role="tab" aria-controls="profile" aria-selected="false">Manutenções</button>
+                    <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile" type="button"
+                        role="tab" aria-controls="profile" aria-selected="false">Manutenções</button>
                 </li>
             </ul>
             <div class="mt-2 p-4">
                 <div class="tab-content" id="myTabContent">
-                    <div class="tab-pane fade show active" id="home" role="tabpanel" aria-labelledby="home-tab">
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.nome_maquina}}">
-                            <label for="floatingPlaintextInput">Nome da Máquina</label>
+                    <div class="tab-pane fade show active position-relative overflow-x-hidden" id="home" role="tabpanel"
+                        aria-labelledby="home-tab">
+                        <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
+                            <button class="btn btn-info btn-sm me-2" (click)="alterarEquipamento()">Alterar</button>
+                            <button class="btn btn-danger btn-sm" (click)="modalExcluirEquipamento()">Excluir</button>
                         </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.setor}}">
-                            <label for="floatingPlaintextInput">Setor</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.placa_mae}}">
-                            <label for="floatingPlaintextInput">Placa Mãe</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.processador}}">
-                            <label for="floatingPlaintextInput">Processador</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.memoria}}">
-                            <label for="floatingPlaintextInput">Memória</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.hd_ssd}}">
-                            <label for="floatingPlaintextInput">HD/SSD</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.fonte}}">
-                            <label for="floatingPlaintextInput">Fonte</label>
-                        </div>
-                        <div class="form-floating mb-3">
-                            <input type="email" readonly class="form-control-plaintext" id="floatingPlaintextInput"
-                                placeholder="name@example.com" value="{{equipamento?.gabinete}}">
-                            <label for="floatingPlaintextInput">Gabinete</label>
+                        <div class="row g-4">
+                            <!-- Nome da Máquina -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Nome da Máquina</label>
+                                <h6>{{ equipamento?.nome_maquina }}</h6>
+                            </div>
+
+                            <!-- Setor -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Setor</label>
+                                <h6>{{ equipamento?.setor }}</h6>
+                            </div>
+
+                            <!-- Placa Mãe -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Placa Mãe</label>
+                                <h6>{{ equipamento?.placa_mae }}</h6>
+                            </div>
+
+                            <!-- Processador -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Processador</label>
+                                <h6>{{ equipamento?.processador }}</h6>
+                            </div>
+
+                            <!-- Memória -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Memória</label>
+                                <h6>{{ equipamento?.memoria }}</h6>
+                            </div>
+
+                            <!-- HD/SSD -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>HD/SSD</label>
+                                <h6>{{ equipamento?.hd_ssd }}</h6>
+                            </div>
+
+                            <!-- Fonte -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Fonte</label>
+                                <h6>{{ equipamento?.fonte }}</h6>
+                            </div>
+
+                            <!-- Gabinete -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Gabinete</label>
+                                <h6>{{ equipamento?.gabinete }}</h6>
+                            </div>
                         </div>
                     </div>
                     <div id="modal">
@@ -78,8 +92,6 @@
                                         <th scope="col">Início da Manutenção</th>
                                         <th scope="col">Fim da Manutenção</th>
                                         <th scope="col">Tipo de Serviço</th>
-                                        <th scope="col">Alterar</th>
-                                        <th scope="col">Excluir</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -89,11 +101,7 @@
                                                     class="fa-solid fa-box-archive"></i></button></td>
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
-                                        <td>{{item?.tipo_servico}}</td>
-                                        <td><button (click)="alterarHistoricoManutencao(item.id)"><i
-                                                    class="fa-solid fa-pen"></i></button></td>
-                                        <td><button (click)="modalExcluirManutencao(item.id)"><i
-                                                    class="fa-solid fa-trash"></i></button></td>
+                                        <td>{{item?.tipo_servico}}</td>                                        
                                     </tr>
                                     }
                                 </tbody>
@@ -136,6 +144,7 @@
             </div>
         </div>
     </div>
+    
 
     <!-- Modal -->
     <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
@@ -150,8 +159,8 @@
                 </div>
                 <div class="modal-footer">
                     <button *ngIf="excluir" type="button" class="btn btn-danger"
-                        (click)="excluirManutencao()">Excluir</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                        (click)="excluirEquipamento()">Excluir</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="redirecionar()">Fechar</button>
                 </div>
             </div>
         </div>
