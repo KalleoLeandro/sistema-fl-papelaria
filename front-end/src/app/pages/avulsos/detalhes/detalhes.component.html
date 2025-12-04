@@ -125,9 +125,10 @@
                         </div>
                         <hr>
                         <div class="row g-4 mt-1">
+                            <!-- Descrição -->
                             <div class="col-12">
                                 <label>Descrição</label>
-                                <h6>{{ avulso?.descricao}}</h6>
+                                <div class="ql-editor" style="margin: 0; padding: 0" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
                             </div>
                         </div>
                         <div id="modal">

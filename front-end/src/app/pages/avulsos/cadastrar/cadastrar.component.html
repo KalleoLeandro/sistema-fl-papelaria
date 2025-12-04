@@ -241,10 +241,11 @@
                         <label>
                             Descrição
                         </label>
-                        <textarea type="text" formControlName="descricao" class="form-control" name="descricao"
-                            id="descricao">
-
-                        </textarea>
+                         <div class="row">
+                        <label>Descrição</label>
+                        <quill-editor formControlName="descricao" [modules]="quillConfig"
+                            class="editor-250"></quill-editor>
+                    </div>
                         <small
                             *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
                             class="text-danger">Campo obrigatório</small>

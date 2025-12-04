@@ -53,9 +53,10 @@
                         <hr>
                         <div class="row g-4 mt-2 mb-4">
                             <!-- Descrição -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                            <div class="col-12">
                                 <label>Descrição</label>
-                                <span class="ql-editor" [innerHTML]="atendimento?.descricao">{{ atendimento?.descricao }}</span>
+                                <br>
+                                <div class="ql-editor" style="margin: 0; padding: 0" [innerHTML]="atendimento?.descricao">{{ atendimento?.descricao }}</div>
                             </div>
                         </div>
                     </div>
