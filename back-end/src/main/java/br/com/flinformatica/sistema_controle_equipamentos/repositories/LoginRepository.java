@@ -19,6 +19,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LoginDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LoginListaDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarLoginRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastroLoginRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ExecutorResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginAtualizacaoResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +31,10 @@ public class LoginRepository {
 
 	final RowMapper<LoginDTO> loginMapper = (rs, rowNum) -> LoginDTO.builder().nome(rs.getString("nome"))
 			.login(rs.getString("login")).senha(rs.getString("senha")).perfil(rs.getString("perfil")).build();
+	
+	final RowMapper<ExecutorResponse> executorMapper = (rs, rowNum) -> ExecutorResponse.builder()
+			.id(rs.getInt("id"))
+			.nome(rs.getString("nome")).build();
 	
 	final RowMapper<LoginAtualizacaoResponse> loginAtualizacaoMapper = (rs, rowNum) -> LoginAtualizacaoResponse
 			.builder()
@@ -68,6 +73,20 @@ public class LoginRepository {
 
 		try {
 			return namedParameterJdbcTemplate.<LoginAtualizacaoResponse>queryForObject(sql, params, loginAtualizacaoMapper);
+		} catch (EmptyResultDataAccessException e) {			
+			throw new DefaultErrorException("Nenhum login encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public List<ExecutorResponse> buscarPorNome(String nome) {
+
+		String sql = "SELECT id, nome FROM login WHERE nome like :nome";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", "%" + nome + "%");
+
+		try {
+			return namedParameterJdbcTemplate.<ExecutorResponse>query(sql, params, executorMapper);
 		} catch (EmptyResultDataAccessException e) {			
 			throw new DefaultErrorException("Nenhum login encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {

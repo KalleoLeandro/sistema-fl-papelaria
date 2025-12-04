@@ -45,3 +45,35 @@ span, .modal-title {
     display: none;
     visibility: hidden;
 }
+
+textarea {
+  resize: none;
+}
+
+.input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem; /* distância entre input e item */
+}
+
+/* Input mantém 100% da largura que já tinha no layout */
+.input-wrapper .form-control {
+  flex: none;     /* NÃO deixa o input encolher */
+  width: 100%;    /* mantém exatamente a largura original */
+}
+
+/* Estilo opcional do item ao lado */
+.item-lateral {
+  display: flex;
+  align-items: center;
+  font-size: 1.2rem;
+}
+
+.hidden {
+    display: none;
+}
+
+.selecao {
+    color: blue;
+    cursor: pointer;
+}

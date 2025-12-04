@@ -87,21 +87,21 @@
                             </div>
                             <table class="table">
                                 <thead class="thead-dark">
-                                    <tr>
-                                        <th scope="col">Detalhar</th>
+                                    <tr>                                        
                                         <th scope="col">Início da Manutenção</th>
                                         <th scope="col">Fim da Manutenção</th>
                                         <th scope="col">Tipo de Serviço</th>
+                                        <th scope="col">Detalhar</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @for(item of listaManutencao().lista; track item){
-                                    <tr>
-                                        <td><button (click)="detalharManutencao(item.id)"><i
-                                                    class="fa-solid fa-box-archive"></i></button></td>
+                                    <tr>                                        
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{item?.tipo_servico}}</td>                                        
+                                        <td><button (click)="detalharManutencao(item.id)"><i
+                                                    class="fa-solid fa-search"></i></button></td>
                                     </tr>
                                     }
                                 </tbody>

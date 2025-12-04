@@ -35,6 +35,7 @@ public class AtendimentoRepository {
         .data_fim(rs.getTimestamp("data_fim") != null ? 
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
         .solicitante(rs.getString("solicitante"))
+        .id_executor(rs.getInt("id_executor"))
         .executor(rs.getString("executor"))
         .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
@@ -43,12 +44,12 @@ public class AtendimentoRepository {
 	
 	public int cadastrarAtendimento(CadastrarAtendimentoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, executor, valor_servico, descricao, id_empresa) values(:data_inicio, :data_fim, :solicitante, :executor, :valor_servico, :descricao, :id_empresa)";
+		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, id_executor, valor_servico, descricao, id_empresa) values(:data_inicio, :data_fim, :solicitante, :id_executor, :valor_servico, :descricao, :id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
-				.addValue("executor", request.getExecutor())
+				.addValue("id_executor", request.getId_executor())
 				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("id_empresa", request.getId_empresa());
@@ -63,7 +64,12 @@ public class AtendimentoRepository {
 	
 	
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
-		String sqlList = "SELECT * FROM atendimentos WHERE id_empresa = :id_empresa ORDER BY data_inicio DESC LIMIT :limit OFFSET :offset";
+		String sqlList = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
+				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.id_executor as id_executor,"
+				+ "login.nome as executor, atendimentos.valor_servico as valor_servico, atendimentos.descricao as descricao "
+				+ "FROM atendimentos inner join login "
+				+ "on login.id = atendimentos.id_executor "
+				+ "WHERE id_empresa = :id_empresa ORDER BY data_inicio DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_empresa", id)
 				.addValue("limit", limit)
@@ -95,7 +101,10 @@ public class AtendimentoRepository {
 	
 	
 	public AtendimentoResponse buscarPorId(int id) {
-		String sql = "SELECT * FROM atendimentos WHERE id = :id";
+		String sql = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
+				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.id_executor as id_executor,"
+				+ " login.nome as executor, atendimentos.valor_servico as valor_servico, atendimentos.descricao as descricao "				
+				+ "FROM atendimentos inner join login on login.id = atendimentos.id_executor WHERE atendimentos.id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
 			return namedParameterJdbcTemplate.<AtendimentoResponse>queryForObject(sql, params, historicoMapper);
@@ -103,6 +112,7 @@ public class AtendimentoRepository {
 		} catch (EmptyResultDataAccessException e) {
 			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
+			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao consultar o histórico na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
@@ -110,14 +120,14 @@ public class AtendimentoRepository {
 	
 	
 	public void atualizar(AtualizarAtendimentoRequest request) {
-		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, executor = :executor, valor_servico = :valor_servico, descricao = :descricao WHERE id = :id";
+		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, id_executor = :id_executor, valor_servico = :valor_servico, descricao = :descricao WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
 				.addValue("id_empresa", request.getId_empresa())
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
-				.addValue("executor", request.getExecutor())
+				.addValue("id_executor", request.getId_executor())
 				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())							
 				.addValue("id", request.getId());

@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AtendimentoService } from '@services/atendimento.service';
+import { LoginService } from '@services/login.service';
 import { UtilsService } from '@services/utils.service';
 import { FlatpickrDirective } from 'angularx-flatpickr';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
@@ -19,8 +20,11 @@ export class CadastrarComponent {
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private atendimentoService = inject(AtendimentoService);
+  private loginService = inject(LoginService);
   private utilsService = inject(UtilsService);
   private token: string = sessionStorage.getItem('token') || '';
+  public listaExecutores = signal<any[]>([]);
+  public nomeExecutor: string = "";
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
@@ -28,9 +32,13 @@ export class CadastrarComponent {
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     solicitante: ['', Validators.required],
-    executor: ['', Validators.required],
+    id_executor: [null, Validators.required],
     valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
+  });
+
+  public consultaForm: FormGroup = this.formBuilder.group({
+    nome: ['', Validators.required]
   });
 
   public id_empresa: number | undefined;
@@ -106,6 +114,23 @@ export class CadastrarComponent {
     })
   }
 
+  public consultarExecutores() {
+    this.loginService.buscarPorNome(this.consultaForm.controls['nome'].value, this.token).subscribe({
+      next: (response) => {
+        this.listaExecutores.set(response);
+      },
+      error: (error) => {
+        console.log(error)
+      }
+    })
+  }
+
+  public setExecutor(id: number, nome: string) {
+    this.cadastroForm.controls['id_executor'].patchValue(id);
+    this.nomeExecutor = nome;
+    document.getElementById("close-modal-escolha")?.click();
+  }
+
 
 
   public cadastrarAtualizarNovoAtendimento() {
@@ -123,9 +148,10 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(res.data_inicio));
         this.cadastroForm.controls['data_fim'].patchValue(new Date(res.data_fim));
         this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
-        this.cadastroForm.controls['executor'].patchValue(res.executor);
+        this.cadastroForm.controls['id_executor'].patchValue(res.id_executor);        
         this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico);
-        this.cadastroForm.controls['descricao'].patchValue(res.descricao)
+        this.cadastroForm.controls['descricao'].patchValue(res.descricao);
+        this.nomeExecutor = res.executor;
       },
       error: (err) => {
         console.log(err);

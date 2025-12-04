@@ -27,4 +27,4 @@ secret:
 
 jwt:
   token:
-    validity: 1200000		  
+    validity: 12000000		  

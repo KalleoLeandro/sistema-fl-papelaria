@@ -1,5 +1,6 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarLoginRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastroLoginRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.LoginRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ExecutorResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginAtualizacaoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.services.LoginService;
@@ -58,6 +60,11 @@ public class LoginController {
 	@GetMapping("/buscar-por-id/{id}")
 	public ResponseEntity<LoginAtualizacaoResponse> buscarPorId(@PathVariable int id){
 		return ResponseEntity.status(HttpStatus.OK).body(loginService.buscarPorId(id));
+	}	
+	
+	@GetMapping("/buscar-por-nome")
+	public ResponseEntity<List<ExecutorResponse>> buscarPorId(@RequestParam String nome){
+		return ResponseEntity.status(HttpStatus.OK).body(loginService.buscarPorNome(nome));
 	}
 	
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV')")

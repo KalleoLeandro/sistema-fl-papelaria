@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LoginDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarLoginRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastroLoginRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.LoginRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ExecutorResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginAtualizacaoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.HistoricoAlteracoesRepository;
@@ -107,6 +109,11 @@ public class LoginServiceImpl implements LoginService {
 	@Transactional
 	public LoginAtualizacaoResponse buscarPorId(int id) {
 		return repository.buscarPorId(id);
+	}
+	
+	@Override
+	public List<ExecutorResponse> buscarPorNome(String nome) {		
+		return repository.buscarPorNome(nome);
 	}
 
 	@Override

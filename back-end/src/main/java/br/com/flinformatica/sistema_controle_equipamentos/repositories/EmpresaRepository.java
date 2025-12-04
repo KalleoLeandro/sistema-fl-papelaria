@@ -125,7 +125,7 @@ public class EmpresaRepository {
 	}
 
 	public void salvarInfraEstrutura(String texto, int id) {
-		String sql = "UPDATE empresas set infraestrutura = :texto";
+		String sql = "UPDATE empresas set infraestrutura = :texto where id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("texto", texto).addValue("id", id);
 		try {
 			namedParameterJdbcTemplate.update(sql, params);

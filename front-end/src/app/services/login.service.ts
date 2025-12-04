@@ -112,6 +112,22 @@ export class LoginService {
     );
   }
 
+   public buscarPorNome(nome: string | null, token: string): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': token
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.get<any>(`${this.url}/login/buscar-por-nome?nome=${nome}`, httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+
   public buscarLoginsPorPagina(limit: number, page: number, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({

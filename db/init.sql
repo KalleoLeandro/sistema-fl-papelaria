@@ -46,7 +46,7 @@ CREATE TABLE manutencao (
     data_fim DATETIME not null,
     tipo_servico varchar(50) not null,
     valor_servico decimal(10,2) not null
-    executor varchar(50) not null
+    executor int not null
 );
 
 ALTER TABLE manutencao 
@@ -62,7 +62,7 @@ CREATE TABLE atendimentos (
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
     solicitante varchar(50) not null,    
-    executor varchar(50) not null
+    id_executor int not null
     valor_servico decimal(10,2) not null
 );
 
@@ -76,7 +76,7 @@ CREATE TABLE avulsos (
     tipo_pessoa char not null,
     cpf_cnpj varchar(20) not null,
     ie varchar(20),
-    executor varchar(50) not null,
+    id_executor varchar(50) not null,
     descricao TEXT not null,
     valor_servico decimal(10,2) not null,
     endereco varchar(100),
