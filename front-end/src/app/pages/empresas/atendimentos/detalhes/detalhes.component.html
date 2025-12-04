@@ -55,7 +55,7 @@
                             <!-- Descrição -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Descrição</label>
-                                <h6>{{ atendimento?.descricao }}</h6>
+                                <span class="ql-editor" [innerHTML]="atendimento?.descricao">{{ atendimento?.descricao }}</span>
                             </div>
                         </div>
                     </div>

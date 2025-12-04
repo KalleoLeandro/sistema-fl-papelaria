@@ -11,3 +11,8 @@ h6 {
 textarea {
   resize: none;
 }
+
+#botaoModal{
+    display: none;
+    visibility: hidden;
+}

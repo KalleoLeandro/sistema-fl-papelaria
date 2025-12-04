@@ -7,10 +7,11 @@ import { LoginService } from '@services/login.service';
 import { UtilsService } from '@services/utils.service';
 import { FlatpickrDirective } from 'angularx-flatpickr';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
+import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrDirective, CurrencyMaskModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrDirective, CurrencyMaskModule, QuillModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -40,6 +41,18 @@ export class CadastrarComponent {
   public consultaForm: FormGroup = this.formBuilder.group({
     nome: ['', Validators.required]
   });
+
+  public quillConfig = {
+    toolbar: {
+      container: [
+        ['bold', 'italic', 'underline'],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        [{ 'align': [] }],
+        ['clean']        
+      ]      
+    }
+  };
 
   public id_empresa: number | undefined;
   public resposta: string = "";

@@ -72,8 +72,7 @@
                                 Inscrição Estadual
                             </label>
                             <input type="text" formControlName="ie" class="form-control" name="ie" maxlength="10">
-                            <small
-                                *ngIf="cadastroForm.controls['ie'].touched && cadastroForm.controls['ie'].invalid"
+                            <small *ngIf="cadastroForm.controls['ie'].touched && cadastroForm.controls['ie'].invalid"
                                 class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
@@ -82,8 +81,8 @@
                     <div class="col-2">
                         <div class="form-group">
                             <label>Cep</label>
-                            <input type="text" formControlName="cep" class="form-control" name="cep"
-                                mask="00.000-000" (input)="buscarCep()">
+                            <input type="text" formControlName="cep" class="form-control" name="cep" mask="00.000-000"
+                                (input)="buscarCep()">
                         </div>
                     </div>
                     <div class="col-5">
@@ -203,17 +202,27 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-3">
-                        <div class="form-group">
-                            <label>
-                                Executor
-                            </label>
-                            <input type="text" formControlName="executor" class="form-control" name="executor">
-                            <small
-                                *ngIf="cadastroForm.controls['executor'].touched && cadastroForm.controls['executor'].invalid"
-                                class="text-danger">Campo obrigatório</small>
+                    <div class="form-group col-3">
+                        <label>Executor</label>
+                        <div class="input-wrapper">
+                            <input type="text" class="form-control" [(ngModel)]="nomeExecutor"
+                                [ngModelOptions]="{standalone: true}" [disabled]="true" />
+                            <input type="text" class="form-control hidden" formControlName="id_executor"
+                                name="id_executor" />
+                            <span class="item-lateral">
+                                <button type="button" id="botaoModalBusca" data-bs-toggle="modal"
+                                    data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
+                            </span>
                         </div>
-                    </div>
+
+                        <small
+                            *ngIf="cadastroForm.controls['id_executor'].touched && cadastroForm.controls['id_executor'].invalid"
+                            class="text-danger">
+                            Campo obrigatório
+                        </small>
+                    </div>                    
+                </div>
+                <div class="row">
                     <div class="col-3">
                         <div class="form-group">
                             <label>
@@ -228,8 +237,6 @@
                                 class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
-                </div>
-                <div class="row">
                     <div class="form-group">
                         <label>
                             Descrição
@@ -248,7 +255,7 @@
                         (click)="cadastrarAtualizarAvulso()">
                         Cadastrar</button>
                     <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">Limpar
-                        Formulário</button>                        
+                        Formulário</button>
                 </div>
                 <div id="modal">
                     <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
@@ -280,6 +287,57 @@
         </div>
     </div>
 </div>
+
+<!-- Modal -->
+<div class="modal fade" id="modalBusca" tabindex="-1" aria-labelledby="modalBusca" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalBusca">Cadastro de Atendimentos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="col-12">
+                    <form [formGroup]="consultaForm">
+                        <div class="form-group col-3">
+                            <label>
+                                Nome
+                            </label>
+                            <input type="text" formControlName="nome" class="form-control" name="nome">
+                            <small
+                                *ngIf="consultaForm.controls['nome'].touched && consultaForm.controls['nome'].invalid"
+                                class="text-danger">Campo obrigatório</small>
+                        </div>
+                        <button class="btn btn-primary col-3" [disabled]="consultaForm.invalid"
+                            (click)="$event.preventDefault(); consultarExecutores()">
+                            Consultar</button>
+
+                    </form>
+                    <table class="table" *ngIf="listaExecutores">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th scope="col">Nome</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for(item of listaExecutores(); track item){
+                            <tr>
+                                <td><span class="selecao" (click)="setExecutor(item.id, item.nome)">{{item.nome}}</span>
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="close-modal-escolha" class="btn btn-secondary"
+                    data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 
 
 <!-- /.container-fluid -->

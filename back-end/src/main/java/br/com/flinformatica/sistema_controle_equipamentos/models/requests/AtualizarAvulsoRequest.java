@@ -26,7 +26,7 @@ public class AtualizarAvulsoRequest {
 	private String tipo_pessoa;
     private String cpf_cnpj;
     private String ie;
-    private String executor;
+    private int id_executor;
     private String descricao;
     private double valor_servico;
     private String cep;

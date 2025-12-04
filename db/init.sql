@@ -27,13 +27,15 @@ create table equipamentos (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome_maquina varchar(50) not null,
     setor varchar(50) not null,
+    tipo_equipamento varchar(20) not null,
     placa_mae varchar(50) not null,
     processador varchar(50) not null,
     memoria varchar(50) not null,    
     hd_ssd varchar(50) not null,    
     fonte varchar(50) not null,
     gabinete varchar(50),
-    id_empresa int not null
+    id_empresa int not null,
+    observacoes text
 );
 
 alter table equipamentos add foreign key (id_empresa) references empresas(id);
@@ -46,7 +48,7 @@ CREATE TABLE manutencao (
     data_fim DATETIME not null,
     tipo_servico varchar(50) not null,
     valor_servico decimal(10,2) not null
-    executor int not null
+    id_executor int not null
 );
 
 ALTER TABLE manutencao 

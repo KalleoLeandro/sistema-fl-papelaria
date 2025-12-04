@@ -18,24 +18,30 @@
             </ul>
             <div class="mt-2 p-4">
                 <div class="tab-content" id="myTabContent">
-                    <div class="tab-pane fade show active position-relative overflow-x-hidden" id="home" role="tabpanel"
+                    <div class="tab-pane fade show active position-relative overflow-x-hidden overflow-y-hidden" id="home" role="tabpanel"
                         aria-labelledby="home-tab">
                         <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
                             <button class="btn btn-info btn-sm me-2" (click)="alterarEquipamento()">Alterar</button>
                             <button class="btn btn-danger btn-sm" (click)="modalExcluirEquipamento()">Excluir</button>
                         </div>
                         <div class="row g-4">
-                            <!-- Nome da Máquina -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Nome da Máquina</label>
-                                <h6>{{ equipamento?.nome_maquina }}</h6>
-                            </div>
-
-                            <!-- Setor -->
+                             <!-- Setor -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Setor</label>
                                 <h6>{{ equipamento?.setor }}</h6>
                             </div>
+
+                             <!-- Tipo Equipamento -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Tipo Equipamento</label>
+                                <h6>{{ equipamento?.tipo_equipamento }}</h6>
+                            </div>
+
+                            <!-- Nome da Máquina -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Nome da Máquina</label>
+                                <h6>{{ equipamento?.nome_maquina }}</h6>
+                            </div>                           
 
                             <!-- Placa Mãe -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
@@ -72,6 +78,14 @@
                                 <label>Gabinete</label>
                                 <h6>{{ equipamento?.gabinete }}</h6>
                             </div>
+                        </div>
+                        <div class="row">
+                            <!-- Descrição -->
+                            <div class="col-12">
+                                <label>Descrição</label>
+                                <span class="ql-editor" [innerHTML]="equipamento?.observacoes">{{ equipamento?.observacoes }}</span>
+                            </div>
+                        </div>
                         </div>
                     </div>
                     <div id="modal">

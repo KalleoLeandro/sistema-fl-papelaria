@@ -66,4 +66,11 @@ export class DetalhesComponent {
     });
   }
 
+  public redirecionar() {
+    if (!this.resposta.includes("Erro") && this.excluir === false) {
+      this.router.navigate([`/avulsos/listar`]
+      )
+    }
+  }
+
 }

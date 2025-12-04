@@ -30,6 +30,7 @@ public class EquipamentoRepository {
 			.id(rs.getInt("id"))
 			.nome_maquina(rs.getString("nome_maquina"))
 			.setor(rs.getString("setor"))
+			.tipo_equipamento(rs.getString("tipo_equipamento"))
 			.placa_mae(rs.getString("placa_mae"))
 			.processador(rs.getString("processador"))
 			.memoria(rs.getString("memoria"))
@@ -37,22 +38,26 @@ public class EquipamentoRepository {
 			.fonte(rs.getString("fonte"))
 			.gabinete(rs.getString("gabinete"))						
 			.id_empresa(rs.getInt("id_empresa"))
+			.observacoes(rs.getString("observacoes"))
 			.build();
 
 	
 	public int cadastrar(CadastrarEquipamentoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO equipamentos(nome_maquina, setor, placa_mae, processador, memoria, hd_ssd, fonte, gabinete, id_empresa) values("
-				+ ":nome_maquina, :setor, :placa_mae, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa)";
+		String sql = "INSERT INTO equipamentos(nome_maquina, setor, tipo_equipamento, placa_mae, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
+				+ ":nome_maquina, :setor, :tipo_equipamento, :placa_mae, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_maquina", request.getNome_maquina())
 				.addValue("setor", request.getSetor())
+				.addValue("tipo_equipamento", request.getTipo_equipamento())
 				.addValue("placa_mae", request.getPlaca_mae())
 				.addValue("processador", request.getProcessador())
 				.addValue("memoria", request.getMemoria())
 				.addValue("hd_ssd", request.getHd_ssd())
 				.addValue("fonte", request.getFonte())
 				.addValue("gabinete", request.getGabinete())
-				.addValue("id_empresa", request.getId_empresa());
+				.addValue("id_empresa", request.getId_empresa())
+				.addValue("observacoes", request.getObservacoes());
+
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -109,18 +114,20 @@ public class EquipamentoRepository {
 	
 	
 	public void atualizar(AtualizarEquipamentoRequest request) {
-		String sql = "UPDATE equipamentos set id_empresa = :id_empresa, nome_maquina = :nome_maquina, setor = :setor, "
-				+ "placa_mae = :placa_mae, processador = :processador, memoria = :memoria, hd_ssd = :hd_ssd, fonte = :fonte, gabinete = :gabinete WHERE id = :id";
+		String sql = "UPDATE equipamentos set id_empresa = :id_empresa, nome_maquina = :nome_maquina, setor = :setor, tipo_equipamento = :tipo_equipamento, "
+				+ "placa_mae = :placa_mae, processador = :processador, memoria = :memoria, hd_ssd = :hd_ssd, fonte = :fonte, gabinete = :gabinete, observacoes = :observacoes WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
 				.addValue("nome_maquina", request.getNome_maquina())
 				.addValue("setor", request.getSetor())
+				.addValue("tipo_equipamento", request.getTipo_equipamento())
 				.addValue("placa_mae", request.getPlaca_mae())
 				.addValue("processador", request.getProcessador())
 				.addValue("memoria", request.getMemoria())
 				.addValue("hd_ssd", request.getHd_ssd())
 				.addValue("fonte", request.getFonte())
-				.addValue("gabinete", request.getGabinete())				
+				.addValue("gabinete", request.getGabinete())	
+				.addValue("observacoes", request.getObservacoes())
 				.addValue("id", request.getId());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);

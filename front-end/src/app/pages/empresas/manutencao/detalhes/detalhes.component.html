@@ -46,11 +46,11 @@
                             </div>
                         </div>
                         <hr>
-                        <div class="row g-4">
+                        <div class="row">
                             <!-- Descrição -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                            <div class="col-12">
                                 <label>Descrição</label>
-                                <h6>{{ manutencao?.descricao }}</h6>
+                                <span class="ql-editor" [innerHTML]="manutencao?.descricao">{{ manutencao?.descricao }}</span>
                             </div>
                         </div>
                     </div>

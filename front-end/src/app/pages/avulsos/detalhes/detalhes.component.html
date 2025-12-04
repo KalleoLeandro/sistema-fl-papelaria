@@ -130,6 +130,11 @@
                                 <h6>{{ avulso?.descricao}}</h6>
                             </div>
                         </div>
+                        <div id="modal">
+                            <button type="button" id="botaoModal" data-bs-toggle="modal"
+                                data-bs-target="#modalConfirmacao">
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -150,7 +155,7 @@
             </div>
             <div class="modal-footer">
                 <button *ngIf="excluir" type="button" class="btn btn-danger" (click)="excluirAvulso()">Excluir</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="redirecionar()">Fechar</button>
             </div>
         </div>
     </div>

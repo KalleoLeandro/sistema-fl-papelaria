@@ -16,6 +16,7 @@ public class AtualizarEquipamentoRequest {
 	private int id;
 	private String nome_maquina;
 	private String setor;
+	private String tipo_equipamento;
 	private String placa_mae;
 	private String processador;
 	private String memoria;
@@ -23,5 +24,6 @@ public class AtualizarEquipamentoRequest {
 	private String fonte;
 	private String gabinete;
 	private int id_empresa;
+	private String observacoes;
 }
 

@@ -2,3 +2,8 @@
     display: none;
     visibility: hidden;
 }
+
+h6 {
+  font-size: medium;
+  color: rgba(33, 37, 41, 0.65);  
+}

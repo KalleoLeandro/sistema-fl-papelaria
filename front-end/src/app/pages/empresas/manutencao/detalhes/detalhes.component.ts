@@ -72,7 +72,7 @@ export class DetalhesComponent {
   }
 
   public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
+    if (!this.resposta.includes("Erro") && this.excluir === false) {
       this.router.navigate(
         [`/equipamentos/detalhes/${this.id}`],
         { queryParams: {id_empresa: this.id_empresa, aba: 2 } }

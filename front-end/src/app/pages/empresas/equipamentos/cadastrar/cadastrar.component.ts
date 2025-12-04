@@ -3,11 +3,12 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EquipamentoService } from '@services/equipamento.service';
+import { QuillModule } from 'ngx-quill';
 
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -19,19 +20,35 @@ export class CadastrarComponent {
   private equipamentoService = inject(EquipamentoService);
   public id_empresa: number | undefined;
   private token: string = sessionStorage.getItem('token') || '';
+  public setores = ['Financeiro', 'RH', 'Gerencia', 'Operacional', 'Comercial', 'Almoxarifado', 'Supervisao', 'Produção', 'Expedição'];
+  public tipo_equipamento = ['Desktop', 'Notebook'];
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_maquina: ['', Validators.required],
     setor: ['', Validators.required],
+    tipo_equipamento: ['', Validators.required],
     placa_mae: ['', Validators.required],
     processador: ['', Validators.required],
     memoria: ['', Validators.required],
     hd_ssd: ['', Validators.required],
     fonte: ['', Validators.required],
     gabinete: [''],
-    id_empresa: ['', Validators.required]
+    id_empresa: ['', Validators.required],
+    observacoes: ['']
   });
+
+  public quillConfig = {
+    toolbar: {
+      container: [
+        ['bold', 'italic', 'underline'],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        [{ 'align': [] }],
+        ['clean']        
+      ]      
+    }
+  };
 
   public resposta: string = "";
   public id: number | null = null;
@@ -55,12 +72,14 @@ export class CadastrarComponent {
         this.cadastroForm.controls['id_empresa'].patchValue(response.id_empresa);
         this.cadastroForm.controls['nome_maquina'].patchValue(response.nome_maquina);
         this.cadastroForm.controls['setor'].patchValue(response.setor);
+        this.cadastroForm.controls['tipo_equipamento'].patchValue(response.tipo_equipamento);
         this.cadastroForm.controls['placa_mae'].patchValue(response.placa_mae);
         this.cadastroForm.controls['processador'].patchValue(response.processador);
         this.cadastroForm.controls['memoria'].patchValue(response.memoria);
         this.cadastroForm.controls['hd_ssd'].patchValue(response.hd_ssd);
         this.cadastroForm.controls['fonte'].patchValue(response.fonte);
         this.cadastroForm.controls['gabinete'].patchValue(response.gabinete);
+        this.cadastroForm.controls['observacoes'].patchValue(response.observacoes);
       },
       error: (error) => {
         console.log(error);

@@ -6,7 +6,8 @@ export interface Avulso {
     ie?: string;
     contato?: string;
     data_inicio: Date;
-    data_fim: Date;    
+    data_fim: Date;
+    id_executor: number;
     executor: string;
     descricao?: string;
     valor_servico?: number;

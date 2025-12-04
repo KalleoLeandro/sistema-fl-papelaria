@@ -12,6 +12,10 @@ form{
     padding: 5px 15px;
 }
 
+textarea {
+  resize: none;
+}
+
 .form-check-input:checked {
     background-color: var(--color-primary) !important; /* verde Bootstrap */
     border-color: #28a745 !important;

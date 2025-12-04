@@ -46,9 +46,11 @@
                 <div class="form-group col-3">
                     <label>Executor</label>
                     <div class="input-wrapper">
-                        <input type="text" class="form-control" [(ngModel)]="nomeExecutor" [ngModelOptions]="{standalone: true}" [disabled]="true"/>
-                        <input type="text" class="form-control hidden" formControlName="id_executor" name="id_executor"/> 
-                        <span class="item-lateral">                            
+                        <input type="text" class="form-control" [(ngModel)]="nomeExecutor"
+                            [ngModelOptions]="{standalone: true}" [disabled]="true" />
+                        <input type="text" class="form-control hidden" formControlName="id_executor"
+                            name="id_executor" />
+                        <span class="item-lateral">
                             <button type="button" id="botaoModalBusca" data-bs-toggle="modal"
                                 data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
                         </span>
@@ -71,14 +73,11 @@
                         *ngIf="cadastroForm.controls['valor_servico'].touched && cadastroForm.controls['valor_servico'].invalid"
                         class="text-danger">Campo obrigatório</small>
                 </div>
-                <div class="form-group">
-                    <label>
-                        Descrição
-                    </label>
-                    <div class="form-floating">
-                        <textarea class="form-control" style="height: 30vh; min-height: 150px; max-height: 60vh;"
-                            id="floatingTextarea" formControlName="descricao"></textarea>
-                        <label for="floatingTextarea">Descrição</label>
+                <div class="form-group">                    
+                    <div class="row">
+                        <label>Descrição</label>
+                        <quill-editor formControlName="descricao" [modules]="quillConfig"
+                            class="editor-250"></quill-editor>
                     </div>
                     <small
                         *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
@@ -156,7 +155,8 @@
                         <tbody>
                             @for(item of listaExecutores(); track item){
                             <tr>
-                                <td><span class="selecao" (click)="setExecutor(item.id, item.nome)">{{item.nome}}</span></td>
+                                <td><span class="selecao" (click)="setExecutor(item.id, item.nome)">{{item.nome}}</span>
+                                </td>
                             </tr>
                             }
                         </tbody>
@@ -164,7 +164,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" id="close-modal-escolha" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" id="close-modal-escolha" class="btn btn-secondary"
+                    data-bs-dismiss="modal">Fechar</button>
             </div>
         </div>
     </div>
