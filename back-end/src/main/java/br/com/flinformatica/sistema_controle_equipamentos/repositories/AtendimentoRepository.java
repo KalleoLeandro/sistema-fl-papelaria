@@ -71,7 +71,7 @@ public class AtendimentoRepository {
 				+ "login.nome as executor, atendimentos.valor_servico as valor_servico, atendimentos.descricao as descricao "
 				+ "FROM atendimentos inner join login "
 				+ "on login.id = atendimentos.id_executor "
-				+ "WHERE id_empresa = :id_empresa ORDER BY atendimentos.data_inicio DESC LIMIT :limit OFFSET :offset";
+				+ "WHERE id_empresa = :id_empresa ORDER BY atendimentos.id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_empresa", id)
 				.addValue("limit", limit)

@@ -63,7 +63,7 @@ public class ManutencaoRepository {
 	
     
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
-		String sqlList = "SELECT * FROM manutencao WHERE id_equipamento = :id_equipamento ORDER BY data_inicio DESC LIMIT :limit OFFSET :offset";
+		String sqlList = "SELECT * FROM manutencao WHERE id_equipamento = :id_equipamento ORDER BY id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", id)
 				.addValue("limit", limit)
