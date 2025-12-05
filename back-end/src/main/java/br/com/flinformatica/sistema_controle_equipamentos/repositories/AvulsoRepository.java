@@ -101,7 +101,7 @@ public class AvulsoRepository {
 				+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email,"
 				+ " avulsos.contato as contato, login.nome as executor "
 				+ "FROM avulsos INNER JOIN login on login.id = avulsos.id_executor "
-				+ "ORDER BY avulsos.id ASC LIMIT :limit OFFSET :offset";
+				+ "ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit);
 
@@ -143,7 +143,7 @@ public class AvulsoRepository {
 			    " OR executor LIKE CONCAT('%', :pesquisa, '%') " +
 			    " OR DATE_FORMAT(data_inicio,'%d/%m/%Y') LIKE CONCAT('%', :pesquisa, '%') " +
 			    ") " +
-			    "ORDER BY avulsos.id ASC LIMIT :limit OFFSET :offset";
+			    "ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit)
 				.addValue("pesquisa", pesquisa);
