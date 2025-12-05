@@ -118,7 +118,7 @@
                         <label *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
                             Carregador
                         </label>
-                        <input type="text" formControlName="fonte" class="form-control" name="fonte">
+                        <input type="text" formControlName="fonte" class="form-control" name="fonte" *ngIf="cadastroForm.controls['tipo_equipamento'].valid">
                         <small *ngIf="cadastroForm.controls['fonte'].touched && cadastroForm.controls['fonte'].invalid"
                             class="text-danger">Campo obrigatório</small>
                     </div>
