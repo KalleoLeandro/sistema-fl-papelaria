@@ -37,6 +37,7 @@ public class AvulsoRepository {
             rs.getTimestamp("data_inicio").toLocalDateTime() : null)
         .data_fim(rs.getTimestamp("data_fim") != null ? 
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
+        .tipo_atendimento(rs.getString("tipo_atendimento"))
         .executor(rs.getString("executor"))
         .id_executor(rs.getInt("id_executor"))
         .descricao(rs.getString("descricao"))
@@ -57,9 +58,9 @@ public class AvulsoRepository {
 	
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, data_inicio, data_fim, id_executor, descricao, valor_servico, "
+		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, data_inicio, data_fim, tipo_atendimento, id_executor, descricao, valor_servico, "
 				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato) "
-				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :data_inicio, :data_fim, :id_executor, :descricao, :valor_servico, "
+				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :data_inicio, :data_fim, :tipo_atendimento, :id_executor, :descricao, :valor_servico, "
 				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("nome_cliente", request.getNome_cliente())
@@ -68,6 +69,7 @@ public class AvulsoRepository {
 				.addValue("ie", request.getIe())
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
+				.addValue("tipo_atendimento", request.getTipo_atendimento())				
 				.addValue("id_executor", request.getId_executor())
 				.addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico())
@@ -94,7 +96,7 @@ public class AvulsoRepository {
 	
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
 		String sqlList = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.tipo_pessoa as tipo_pessoa, avulsos.cpf_cnpj as cpf_cnpj,"
-				+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.id_executor as id_executor, avulsos.descricao as descricao,"
+				+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.tipo_atendimento as tipo_atendimento, avulsos.data_fim as data_fim, avulsos.id_executor as id_executor, avulsos.descricao as descricao,"
 				+ " avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
 				+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email,"
 				+ " avulsos.contato as contato, login.nome as executor "
@@ -129,7 +131,7 @@ public class AvulsoRepository {
 	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa) {
 		String sqlList = 
 				"SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.tipo_pessoa as tipo_pessoa, avulsos.cpf_cnpj as cpf_cnpj,"
-						+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.id_executor as id_executor, avulsos.descricao as descricao,"
+						+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.id_executor as id_executor, avulsos.descricao as descricao,"
 						+ " avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
 						+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email,"
 						+ " avulsos.contato as contato, login.nome as executor "
@@ -172,7 +174,7 @@ public class AvulsoRepository {
 	
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.tipo_pessoa as tipo_pessoa, avulsos.cpf_cnpj as cpf_cnpj,"
-				+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.id_executor as id_executor, avulsos.descricao as descricao,"
+				+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.id_executor as id_executor, avulsos.descricao as descricao,"
 				+ " avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
 				+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email,"
 				+ " avulsos.contato as contato, login.nome as executor "
@@ -194,7 +196,7 @@ public class AvulsoRepository {
 	
 	public void atualizar(AtualizarAvulsoRequest request) {
 		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, data_inicio = :data_inicio, data_fim = :data_fim,"
-				+ " id_executor = :id_executor, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
+				+ " tipo_atendimento = :tipo_atendimento, id_executor = :id_executor, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
 				+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato"				
 				+ " WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -204,6 +206,7 @@ public class AvulsoRepository {
 				.addValue("ie", request.getIe())
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
+				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("id_executor", request.getId_executor())
 				.addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico())

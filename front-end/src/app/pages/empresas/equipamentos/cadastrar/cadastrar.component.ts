@@ -28,11 +28,14 @@ export class CadastrarComponent {
     nome_maquina: ['', Validators.required],
     setor: ['', Validators.required],
     tipo_equipamento: ['', Validators.required],
-    placa_mae: ['', Validators.required],
-    processador: ['', Validators.required],
-    memoria: ['', Validators.required],
-    hd_ssd: ['', Validators.required],
-    fonte: ['', Validators.required],
+    placa_mae: [''],
+    marca: [''],
+    modelo: [''],    
+    numero_serie: [''],
+    processador: [''],
+    memoria: [''],
+    hd_ssd: [''],
+    fonte: [''],
     gabinete: [''],
     id_empresa: ['', Validators.required],
     observacoes: ['']
@@ -89,6 +92,7 @@ export class CadastrarComponent {
 
 
   public cadastrarAtualizarEquipamento() {
+    this.mudarTipoEquipamento();
     this.id !== null && this.id !== undefined ?
       this.equipamentoService.atualizarEquipamento(this.cadastroForm, this.token).subscribe({
         next: (res) => {
@@ -110,6 +114,19 @@ export class CadastrarComponent {
           document.getElementById("botaoModal")?.click();
         }
       })
+  }
+
+  public mudarTipoEquipamento() {
+    if(this.cadastroForm.controls['tipo_equipamento'].value === 'Notebook') {
+      this.cadastroForm.controls['placa_mae'].patchValue('');
+      this.cadastroForm.controls['gabinete'].patchValue('');
+    } 
+    
+    if(this.cadastroForm.controls['tipo_equipamento'].value === 'Desktop'){
+      this.cadastroForm.controls['marca'].patchValue('');
+      this.cadastroForm.controls['modelo'].patchValue('');
+      this.cadastroForm.controls['numero_serie'].patchValue('');
+    }
   }
 
   public redirecionar() {

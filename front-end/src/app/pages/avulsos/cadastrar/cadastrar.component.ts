@@ -27,6 +27,7 @@ export class CadastrarComponent {
   private token: string = sessionStorage.getItem('token') || '';
   public id: number | null = null;
   private formBuilder = inject(FormBuilder);
+    public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
   public nomeExecutor: string = "";
   public listaExecutores = signal<any[]>([]);
   public cadastroForm: FormGroup = this.formBuilder.group({
@@ -36,6 +37,7 @@ export class CadastrarComponent {
     cpf_cnpj: ['', Validators.required],
     ie: [''],
     contato: [''],
+    tipo_atendimento: [''],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     id_executor: [null, Validators.required],
@@ -154,6 +156,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));        
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
+        this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['id_executor'].patchValue(response.id_executor);
         this.cadastroForm.controls['cep'].patchValue(response.cep);
         this.cadastroForm.controls['endereco'].patchValue(response.endereco);

@@ -7,5 +7,6 @@ export interface Atendimento {
     solicitante: string;
     executor: string;
     valor_servico: number;
+    tipo_atendimento: string;
     descricao: string;
 }

@@ -21,4 +21,5 @@ export interface Avulso {
     telefone?: string;
     celular?: string;
     email?: string;
+    tipo_atendimento: string;
 }

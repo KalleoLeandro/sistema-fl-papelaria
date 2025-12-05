@@ -23,6 +23,7 @@ public class AvulsoResponse {
 	private String tipo_pessoa;
     private String cpf_cnpj;
     private String ie;
+    private String tipo_atendimento;
     private String executor;
     private int id_executor;
     private String descricao;

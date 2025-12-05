@@ -22,6 +22,7 @@ public class AtendimentoResponse {
 	private LocalDateTime data_inicio;
 	private LocalDateTime data_fim;
 	private String solicitante;
+	private String tipo_atendimento;
 	private String executor;
 	private int id_executor;
 	private double valor_servico;

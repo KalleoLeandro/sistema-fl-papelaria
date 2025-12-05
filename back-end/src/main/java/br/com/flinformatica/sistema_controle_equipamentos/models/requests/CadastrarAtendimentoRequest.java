@@ -23,6 +23,7 @@ public class CadastrarAtendimentoRequest {
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")
     private LocalDateTime data_fim;
     private String solicitante;
+    private String tipo_atendimento;
     private int id_executor;
     private double valor_servico;
     private String descricao;

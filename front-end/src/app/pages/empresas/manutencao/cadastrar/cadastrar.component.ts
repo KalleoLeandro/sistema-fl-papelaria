@@ -23,6 +23,7 @@ export class CadastrarComponent {
   private utilsService = inject(UtilsService);
   private idManutencao: number = 0;
   private token: string = sessionStorage.getItem('token') || '';
+  public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
@@ -30,6 +31,7 @@ export class CadastrarComponent {
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     tipo_servico: [''],
+    tipo_atendimento: [''],
     valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
   });
@@ -121,6 +123,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
         this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
         this.cadastroForm.controls['tipo_servico'].patchValue(response.tipo_servico);
+        this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
       },

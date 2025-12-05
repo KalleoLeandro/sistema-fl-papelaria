@@ -11,73 +11,94 @@
                 <div class="card-header py-3 mb-2">
                     <h6 class="m-0 font-weight-bold text-secondary">Dados do Atendimento</h6>
                 </div>
-                <div class="form-group col-3">
-                    <label>
-                        Data Início
-                    </label>
-                    <input class="form-control" type="text" [enableTime]="true" [time24hr]="true" [altInput]="true"
-                        [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr formControlName="data_inicio"
-                        placeholder="Selecione a data e hora" />
+                <div class="row">
+                    <div class="form-group col-3">
+                        <label>
+                            Data Início
+                        </label>
+                        <input class="form-control" type="text" [enableTime]="true" [time24hr]="true" [altInput]="true"
+                            [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr
+                            formControlName="data_inicio" placeholder="Selecione a data e hora" />
 
-                    <small
-                        *ngIf="cadastroForm.controls['data_inicio'].touched && cadastroForm.controls['data_inicio'].invalid"
-                        class="text-danger">Campo obrigatório</small>
-                </div>
-                <div class="form-group col-3">
-                    <label>
-                        Data Fim
-                    </label>
-                    <input class="form-control" type="text" [enableTime]="true" [time24hr]="true" [altInput]="true"
-                        [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr formControlName="data_fim"
-                        placeholder="Selecione a data e hora" />
-                    <small
-                        *ngIf="cadastroForm.controls['data_fim'].touched && cadastroForm.controls['data_fim'].invalid"
-                        class="text-danger">Campo obrigatório</small>
-                </div>
-                <div class="form-group col-3">
-                    <label>
-                        Solicitante
-                    </label>
-                    <input type="text" formControlName="solicitante" class="form-control" name="solicitante">
-                    <small
-                        *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid"
-                        class="text-danger">Campo obrigatório</small>
-                </div>
-                <div class="form-group col-3">
-                    <label>Executor</label>
-                    <div class="input-wrapper">
-                        <input type="text" class="form-control" [(ngModel)]="nomeExecutor"
-                            [ngModelOptions]="{standalone: true}" [disabled]="true" />
-                        <input type="text" class="form-control hidden" formControlName="id_executor"
-                            name="id_executor" />
-                        <span class="item-lateral">
-                            <button type="button" id="botaoModalBusca" data-bs-toggle="modal"
-                                data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
-                        </span>
+                        <small
+                            *ngIf="cadastroForm.controls['data_inicio'].touched && cadastroForm.controls['data_inicio'].invalid"
+                            class="text-danger">Campo obrigatório</small>
                     </div>
+                    <div class="form-group col-3">
+                        <label>
+                            Data Fim
+                        </label>
+                        <input class="form-control" type="text" [enableTime]="true" [time24hr]="true" [altInput]="true"
+                            [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr formControlName="data_fim"
+                            placeholder="Selecione a data e hora" />
+                        <small
+                            *ngIf="cadastroForm.controls['data_fim'].touched && cadastroForm.controls['data_fim'].invalid"
+                            class="text-danger">Campo obrigatório</small>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group col-2">
+                        <label>
+                            Tipo de Atendimento
+                        </label>
+                        <select class="form-control" formControlName="tipo_atendimento">
+                            <option value="" selected="true">--Selecione uma opção--</option>
+                            <option *ngFor="let item of tipo_atendimento; let i = index" [value]="item">{{item}}
+                            </option>
+                        </select>
+                        <small
+                            *ngIf="cadastroForm.controls['tipo_atendimento'].touched && cadastroForm.controls['tipo_atendimento'].invalid"
+                            class="text-danger">Campo obrigatório</small>
+                    </div>
+                    <div class="form-group col-3">
+                        <label>
+                            Solicitante
+                        </label>
+                        <input type="text" formControlName="solicitante" class="form-control" name="solicitante">
+                        <small
+                            *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid"
+                            class="text-danger">Campo obrigatório</small>
+                    </div>
+                    
+                    <div class="form-group col-3">
+                        <label>
+                            Valor do Serviço
+                        </label>
+                        <input type="text" formControlName="valor_servico" class="form-control" name="valor_servico"
+                            currencyMask
+                            [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}"
+                            (input)="onChangePreco($event)">
+                        <small
+                            *ngIf="cadastroForm.controls['valor_servico'].touched && cadastroForm.controls['valor_servico'].invalid"
+                            class="text-danger">Campo obrigatório</small>
+                    </div>                    
+                </div>
+                <div class="row">
+                    <div class="form-group col-3">
+                        <label>Executor</label>
+                        <div class="input-wrapper">
+                            <input type="text" class="form-control" [(ngModel)]="nomeExecutor"
+                                [ngModelOptions]="{standalone: true}" [disabled]="true" />
+                            <input type="text" class="form-control hidden" formControlName="id_executor"
+                                name="id_executor" />
+                            <span class="item-lateral">
+                                <button type="button" id="botaoModalBusca" data-bs-toggle="modal"
+                                    data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
+                            </span>
+                        </div>
 
-                    <small
-                        *ngIf="cadastroForm.controls['id_executor'].touched && cadastroForm.controls['id_executor'].invalid"
-                        class="text-danger">
-                        Campo obrigatório
-                    </small>
+                        <small
+                            *ngIf="cadastroForm.controls['id_executor'].touched && cadastroForm.controls['id_executor'].invalid"
+                            class="text-danger">
+                            Campo obrigatório
+                        </small>
+                    </div>                    
                 </div>
-                <div class="form-group col-3">
-                    <label>
-                        Valor do Serviço
-                    </label>
-                    <input type="text" formControlName="valor_servico" class="form-control" name="valor_servico"
-                        currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}"
-                        (input)="onChangePreco($event)">
-                    <small
-                        *ngIf="cadastroForm.controls['valor_servico'].touched && cadastroForm.controls['valor_servico'].invalid"
-                        class="text-danger">Campo obrigatório</small>
-                </div>
-                <div class="form-group">                    
+                <div class="form-group">
                     <div class="row">
                         <label>Descrição</label>
                         <quill-editor formControlName="descricao" [modules]="quillConfig"
-                            class="editor-250"></quill-editor>
+                            placeholder="Digite a descrição" class="editor-250"></quill-editor>
                     </div>
                     <small
                         *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"

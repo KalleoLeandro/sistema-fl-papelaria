@@ -26,6 +26,7 @@ export class CadastrarComponent {
   private token: string = sessionStorage.getItem('token') || '';
   public listaExecutores = signal<any[]>([]);
   public nomeExecutor: string = "";
+  public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
@@ -33,6 +34,7 @@ export class CadastrarComponent {
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     solicitante: ['', Validators.required],
+    tipo_atendimento: ['', Validators.required],
     id_executor: [null, Validators.required],
     valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
@@ -84,7 +86,9 @@ export class CadastrarComponent {
     this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
     this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
     this.cadastroForm.controls['id'].patchValue(this.id);
-    this.carregarAtendimento();
+    if(this.id !== null){
+      this.carregarAtendimento();
+    }
   }
 
   public verificarDatas() {
@@ -164,6 +168,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['id_executor'].patchValue(res.id_executor);        
         this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(res.descricao);
+        this.cadastroForm.controls['tipo_atendimento'].patchValue(res.tipo_atendimento);
         this.nomeExecutor = res.executor;
       },
       error: (err) => {

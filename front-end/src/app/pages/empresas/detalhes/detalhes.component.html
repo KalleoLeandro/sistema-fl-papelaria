@@ -3,7 +3,8 @@
     <!-- Page Heading -->
     <div class="card h-100 mb-4">
         <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Empresa</h6>
+            <h6 class="m-0 font-weight-bold text-secondary">{{ empresa?.nome }}</h6>
+                            
         </div>
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
@@ -29,12 +30,6 @@
                             <button class="btn btn-danger btn-sm" (click)="modalExcluirEmpresa()">Excluir</button>
                         </div>
                         <div class="row g-1">
-                            <!-- Nome -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Nome</label>
-                                <h6>{{ empresa?.nome }}</h6>
-                            </div>
-
                             <!-- CNPJ -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>CNPJ</label>
@@ -142,6 +137,7 @@
                                 <thead class="thead-dark">
                                     <tr>
                                         <th scope="col">Nome</th>
+                                        <th scope="col">Setor</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -150,6 +146,7 @@
                                         <td><a [routerLink]="['/equipamentos/detalhes', item.id]"
                                                 [queryParams]="{ id_empresa: empresa?.id }"
                                                 [routerLinkActive]="['active']">{{item?.nome_maquina}}</a></td>
+                                        <td>{{item?.setor}}</td>
                                     </tr>
                                     }
                                 </tbody>
@@ -206,6 +203,7 @@
                             <table class="table">
                                 <thead class="thead-dark">
                                     <tr>
+                                        <th scope="col">N°</th>
                                         <th scope="col">Data Início</th>
                                         <th scope="col">Data Fim</th>
                                         <th scope="col">Solicitante</th>
@@ -216,6 +214,7 @@
                                 <tbody>
                                     @for(item of listaAtendimentos().lista; track item){
                                     <tr>
+                                        <td>{{item?.id}}</td>
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{item?.solicitante}}</td>

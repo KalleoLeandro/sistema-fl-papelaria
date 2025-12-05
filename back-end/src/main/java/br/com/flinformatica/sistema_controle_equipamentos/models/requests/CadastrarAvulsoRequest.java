@@ -25,6 +25,7 @@ public class CadastrarAvulsoRequest {
 	private String tipo_pessoa;
     private String cpf_cnpj;
     private String ie;
+    private String tipo_atendimento;
     private int id_executor;
     private String descricao;
     private double valor_servico;

@@ -17,6 +17,9 @@ public class CadastrarEquipamentoRequest {
 	private String setor;
 	private String tipo_equipamento;
 	private String placa_mae;
+	private String marca;
+	private String modelo;
+	private String numero_serie;
 	private String processador;
 	private String memoria;
 	private String hd_ssd;

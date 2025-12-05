@@ -220,7 +220,7 @@
                             class="text-danger">
                             Campo obrigatório
                         </small>
-                    </div>                    
+                    </div>
                 </div>
                 <div class="row">
                     <div class="col-3">
@@ -237,18 +237,30 @@
                                 class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
-                    <div class="form-group">
+                     <div class="form-group col-2">
                         <label>
-                            Descrição
+                            Tipo de Atendimento
                         </label>
-                         <div class="row">
-                        <label>Descrição</label>
-                        <quill-editor formControlName="descricao" [modules]="quillConfig"
-                            class="editor-250"></quill-editor>
-                    </div>
+                        <select class="form-control" formControlName="tipo_atendimento">
+                            <option value="" selected="true">--Selecione uma opção--</option>
+                            <option *ngFor="let item of tipo_atendimento; let i = index" [value]="item">{{item}}
+                            </option>
+                        </select>
                         <small
-                            *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
+                            *ngIf="cadastroForm.controls['tipo_atendimento'].touched && cadastroForm.controls['tipo_atendimento'].invalid"
                             class="text-danger">Campo obrigatório</small>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <div class="row">
+                                <label>Descrição</label>
+                                <quill-editor formControlName="descricao" [modules]="quillConfig"
+                                    placeholder="Digite a descrição" class="editor-250"></quill-editor>
+                            </div>
+                            <small
+                                *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
+                                class="text-danger">Campo obrigatório</small>
+                        </div>
                     </div>
                 </div>
                 <div class="botoes mt-5 mb-3">

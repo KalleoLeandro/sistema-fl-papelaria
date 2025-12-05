@@ -3,7 +3,7 @@
     <!-- Page Heading -->
     <div class="card h-100 mb-4">
         <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Equipamento</h6>
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Equipamento - {{equipamento?.nome_maquina}}</h6>
         </div>
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
@@ -44,9 +44,27 @@
                             </div>                           
 
                             <!-- Placa Mãe -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="equipamento?.tipo_equipamento === 'Desktop'">
                                 <label>Placa Mãe</label>
                                 <h6>{{ equipamento?.placa_mae }}</h6>
+                            </div>
+
+                            <!-- Marca -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="equipamento?.tipo_equipamento === 'Notebook'">
+                                <label>Marca</label>
+                                <h6>{{ equipamento?.marca }}</h6>
+                            </div>
+
+                             <!-- Modelo -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="equipamento?.tipo_equipamento === 'Notebook'">
+                                <label>Modelo</label>
+                                <h6>{{ equipamento?.modelo }}</h6>
+                            </div>
+
+                             <!-- Número de Série -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="equipamento?.tipo_equipamento === 'Notebook'">
+                                <label>Número de Série</label>
+                                <h6>{{ equipamento?.numero_serie }}</h6>
                             </div>
 
                             <!-- Processador -->
@@ -69,12 +87,13 @@
 
                             <!-- Fonte -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Fonte</label>
+                                <label *ngIf="equipamento?.tipo_equipamento === 'Desktop'">Fonte</label>
+                                <label *ngIf="equipamento?.tipo_equipamento === 'Notebook'">Carregador</label>
                                 <h6>{{ equipamento?.fonte }}</h6>
                             </div>
 
                             <!-- Gabinete -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12"  *ngIf="equipamento?.tipo_equipamento === 'Desktop'">
                                 <label>Gabinete</label>
                                 <h6>{{ equipamento?.gabinete }}</h6>
                             </div>
@@ -101,7 +120,8 @@
                             </div>
                             <table class="table">
                                 <thead class="thead-dark">
-                                    <tr>                                        
+                                    <tr>                          
+                                        <th scope="col">N°</th>              
                                         <th scope="col">Início da Manutenção</th>
                                         <th scope="col">Fim da Manutenção</th>
                                         <th scope="col">Tipo de Serviço</th>
@@ -110,7 +130,8 @@
                                 </thead>
                                 <tbody>
                                     @for(item of listaManutencao().lista; track item){
-                                    <tr>                                        
+                                    <tr>         
+                                        <td>{{item?.id}}</td>                               
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{item?.tipo_servico}}</td>                                        

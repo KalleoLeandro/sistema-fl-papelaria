@@ -9,7 +9,7 @@ CREATE TABLE empresas (
     inscricao VARCHAR(10),
     infraestrutura TEXT,
     data_inicio DATETIME null,
-    data_fim DATETIME null,
+    data_fim DATETIME null,    
     endereco varchar(100),
     numero int,
     complemento varchar(50),
@@ -28,11 +28,14 @@ create table equipamentos (
     nome_maquina varchar(50) not null,
     setor varchar(50) not null,
     tipo_equipamento varchar(20) not null,
-    placa_mae varchar(50) not null,
-    processador varchar(50) not null,
-    memoria varchar(50) not null,    
-    hd_ssd varchar(50) not null,    
-    fonte varchar(50) not null,
+    placa_mae varchar(50),
+    modelo varchar(50),
+    marca varchar(50),
+    numero de serie varchar(50),
+    processador varchar(50),
+    memoria varchar(50),    
+    hd_ssd varchar(50),    
+    fonte varchar(50),
     gabinete varchar(50),
     id_empresa int not null,
     observacoes text
@@ -47,8 +50,10 @@ CREATE TABLE manutencao (
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
     tipo_servico varchar(50) not null,
-    valor_servico decimal(10,2) not null
-    id_executor int not null
+    valor_servico decimal(10,2) not null,
+    valor_orcamento decimal(10,2)
+    id_executor int not null,
+    tipo_atendimento varchar(20)
 );
 
 ALTER TABLE manutencao 
@@ -65,7 +70,9 @@ CREATE TABLE atendimentos (
     data_fim DATETIME not null,
     solicitante varchar(50) not null,    
     id_executor int not null
-    valor_servico decimal(10,2) not null
+    valor_servico decimal(10,2),
+    valor_orcamento decimal(10,2),
+    tipo_atendimento varchar(20)
 );
 
 alter table atendimentos add foreign key (id_empresa) references empresas(id);
@@ -80,7 +87,8 @@ CREATE TABLE avulsos (
     ie varchar(20),
     id_executor varchar(50) not null,
     descricao TEXT not null,
-    valor_servico decimal(10,2) not null,
+    valor_servico decimal(10,2),
+    valor_orcamento decimal(10,2),
     endereco varchar(100),
     numero int,
     complemento varchar(50),
@@ -91,7 +99,8 @@ CREATE TABLE avulsos (
     telefone varchar(20),
     celular varchar(20),
     email varchar(64),
-    contato varchar(100)
+    contato varchar(100),
+    tipo_atendimento varchar(20)
 );
 
 CREATE TABLE login (

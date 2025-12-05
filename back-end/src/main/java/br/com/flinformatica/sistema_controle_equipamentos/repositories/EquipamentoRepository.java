@@ -32,6 +32,9 @@ public class EquipamentoRepository {
 			.setor(rs.getString("setor"))
 			.tipo_equipamento(rs.getString("tipo_equipamento"))
 			.placa_mae(rs.getString("placa_mae"))
+			.marca(rs.getString("marca"))
+			.modelo(rs.getString("modelo"))
+			.numero_serie(rs.getString("numero_serie"))
 			.processador(rs.getString("processador"))
 			.memoria(rs.getString("memoria"))
 			.hd_ssd(rs.getString("hd_ssd"))
@@ -44,12 +47,15 @@ public class EquipamentoRepository {
 	
 	public int cadastrar(CadastrarEquipamentoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO equipamentos(nome_maquina, setor, tipo_equipamento, placa_mae, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
-				+ ":nome_maquina, :setor, :tipo_equipamento, :placa_mae, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
+		String sql = "INSERT INTO equipamentos(nome_maquina, setor, tipo_equipamento, placa_mae, marca, modelo, numero_serie, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
+				+ ":nome_maquina, :setor, :tipo_equipamento, :placa_mae, :marca, :modelo, :numero_serie, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_maquina", request.getNome_maquina())
 				.addValue("setor", request.getSetor())
 				.addValue("tipo_equipamento", request.getTipo_equipamento())
 				.addValue("placa_mae", request.getPlaca_mae())
+				.addValue("marca", request.getMarca())
+				.addValue("modelo", request.getModelo())
+				.addValue("numero_serie", request.getNumero_serie())
 				.addValue("processador", request.getProcessador())
 				.addValue("memoria", request.getMemoria())
 				.addValue("hd_ssd", request.getHd_ssd())
@@ -115,13 +121,17 @@ public class EquipamentoRepository {
 	
 	public void atualizar(AtualizarEquipamentoRequest request) {
 		String sql = "UPDATE equipamentos set id_empresa = :id_empresa, nome_maquina = :nome_maquina, setor = :setor, tipo_equipamento = :tipo_equipamento, "
-				+ "placa_mae = :placa_mae, processador = :processador, memoria = :memoria, hd_ssd = :hd_ssd, fonte = :fonte, gabinete = :gabinete, observacoes = :observacoes WHERE id = :id";
+				+ "placa_mae = :placa_mae, marca = :marca, modelo = :modelo, numero_serie = :numero_serie, processador = :processador, memoria = :memoria, hd_ssd = :hd_ssd, fonte = :fonte, "
+				+ "gabinete = :gabinete, observacoes = :observacoes WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
 				.addValue("nome_maquina", request.getNome_maquina())
 				.addValue("setor", request.getSetor())
 				.addValue("tipo_equipamento", request.getTipo_equipamento())
 				.addValue("placa_mae", request.getPlaca_mae())
+				.addValue("marca", request.getMarca())
+				.addValue("modelo", request.getModelo())
+				.addValue("numero_serie", request.getNumero_serie())
 				.addValue("processador", request.getProcessador())
 				.addValue("memoria", request.getMemoria())
 				.addValue("hd_ssd", request.getHd_ssd())
