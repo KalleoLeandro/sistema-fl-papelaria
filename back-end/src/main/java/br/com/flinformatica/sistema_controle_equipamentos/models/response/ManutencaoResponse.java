@@ -26,5 +26,8 @@ public class ManutencaoResponse {
 	private double valor_servico;
 	private String descricao;
 	private String executores;
+	private int status_atendimento; 
+	private String motivo_cancelamento;
+	
 
 }

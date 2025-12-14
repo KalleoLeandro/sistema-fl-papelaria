@@ -64,8 +64,8 @@ export class DetalhesComponent {
   public carregarAtendimentoAvulso() {
     this.avulsoService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
-        this.avulso = response;
-        console.log(response.executores);
+        this.avulso = response; 
+        this.motivo_cancelamento = response.motivo_cancelamento;       
         this.listaExecutores = JSON.parse(response.executores);
       },
       error: (error) => {

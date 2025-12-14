@@ -18,8 +18,7 @@
                         aria-labelledby="home-tab">
                         <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
                             <button class="btn btn-info btn-sm me-2" *ngIf="!mostrarSelecao"
-                                (click)="alterarAvulso()">Alterar</button>
-                            <!--<button class="btn btn-danger btn-sm" (click)="modalExcluirAtendimento()">Excluir</button>-->
+                                (click)="alterarAvulso()">Alterar</button>                            
                             <button class="btn btn-primary btn-sm me-2" *ngIf="
                                     !mostrarSelecao &&
                                     (
@@ -181,8 +180,7 @@
                                 <label>Motivo do Cancelamento</label>
                                 <br>
                                 <div class="ql-editor" style="margin: 0; padding: 0"
-                                    [innerHTML]="avulso?.motivo_cancelamento">{{ avulso?.motivo_cancelamento
-                                    }}</div>
+                                    [innerHTML]="avulso?.motivo_cancelamento">{{ avulso?.motivo_cancelamento }}</div>
                             </div>
                         </div>
                         <div id="modal">

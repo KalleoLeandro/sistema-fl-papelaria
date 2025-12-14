@@ -8,4 +8,6 @@ export interface Manutencao {
     valor_servico: number;
     descricao: string;
     executores: string;
+    status_atendimento: number;
+    motivo_cancelamento: string;
 }
