@@ -27,7 +27,7 @@
         <tbody>
           @for(item of listaEmpresas().lista; track item){
           <tr>
-            <td><a [routerLink]="['/empresas/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome}}</a></td>            
+            <td><a [routerLink]="['/empresas/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_fantasia}}</a></td>            
           </tr>
           }
         </tbody>

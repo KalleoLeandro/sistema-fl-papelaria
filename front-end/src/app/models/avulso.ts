@@ -7,8 +7,7 @@ export interface Avulso {
     contato?: string;
     data_inicio: Date;
     data_fim: Date;
-    id_executor: number;
-    executor: string;
+    executores: string; 
     descricao?: string;
     valor_servico?: number;
     cep?: string;
@@ -22,4 +21,6 @@ export interface Avulso {
     celular?: string;
     email?: string;
     tipo_atendimento: string;
+    status_atendimento: number;
+    motivo_cancelamento: string;
 }

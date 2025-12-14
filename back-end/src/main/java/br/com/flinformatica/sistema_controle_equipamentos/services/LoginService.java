@@ -20,9 +20,13 @@ public interface LoginService {
 	
 	public Map<String, Object> listarPorPagina(int limit, int page);
 	
+	public List<ExecutorResponse> listarTodos();
+	
 	public LoginAtualizacaoResponse buscarPorId(int id);
 	
 	public List<ExecutorResponse> buscarPorNome(String nome);
+	
+	public ExecutorResponse buscarPorToken(String token);
 	
 	public void atualizar(AtualizarLoginRequest request, String token);
 	

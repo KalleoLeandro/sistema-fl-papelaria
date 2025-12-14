@@ -3,8 +3,8 @@
     <!-- Page Heading -->
     <div class="card h-100 mb-4">
         <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">{{ empresa?.nome }}</h6>
-                            
+            <h6 class="m-0 font-weight-bold text-secondary">{{ empresa?.nome_fantasia }}</h6>
+
         </div>
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
@@ -29,91 +29,107 @@
                             <button class="btn btn-info btn-sm me-2" (click)="alterarEmpresa()">Alterar</button>
                             <button class="btn btn-danger btn-sm" (click)="modalExcluirEmpresa()">Excluir</button>
                         </div>
-                        <div class="row g-1">
-                            <!-- CNPJ -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>CNPJ</label>
-                                <h6>{{ empresa?.cnpj }}</h6>
+                        <div class="w-100" style="max-width: 80%;">
+                            <div class="row g-1">
+
+                                <!-- Razão Social -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Razão Social</label>
+                                    <h6>{{ empresa?.razao_social }}</h6>
+                                </div>
+
+                                <!-- CNPJ -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>CNPJ</label>
+                                    <h6>{{ empresa?.cnpj }}</h6>
+                                </div>
+
+                                <!-- Inscrição -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Inscrição</label>
+                                    <h6>{{ empresa?.inscricao }}</h6>
+                                </div>
+
+                                <!-- CEP -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>CEP</label>
+                                    <h6>{{ empresa?.cep }}</h6>
+                                </div>
+
+                                <!-- Endereço -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Endereço</label>
+                                    <h6>{{ empresa?.endereco }}</h6>
+                                </div>
+
+                                <!-- Número -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Número</label>
+                                    <h6>{{ empresa?.numero }}</h6>
+                                </div>
+
+                                <!-- Bairro -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Bairro</label>
+                                    <h6>{{ empresa?.bairro }}</h6>
+                                </div>
+
+                                <!-- Cidade -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Cidade</label>
+                                    <h6>{{ empresa?.cidade }}</h6>
+                                </div>
+
+                                <!-- UF -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>UF</label>
+                                    <h6>{{ empresa?.uf }}</h6>
+                                </div>
+
+                                <!-- Telefone -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Telefone</label>
+                                    <h6>{{ empresa?.telefone }}</h6>
+                                </div>
+
+                                <!-- Celular -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Celular</label>
+                                    <h6>{{ empresa?.celular }}</h6>
+                                </div>
+
+                                <!-- Email -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Email</label>
+                                    <h6>{{ empresa?.email }}</h6>
+                                </div>
+
+                                <!-- Contato -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Contato</label>
+                                    <h6>{{ empresa?.contato }}</h6>
+                                </div>
+
                             </div>
 
-                            <!-- Inscrição -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Inscrição</label>
-                                <h6>{{ empresa?.inscricao }}</h6>
-                            </div>
+                            <hr>
 
-                            <!-- CEP -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>CEP</label>
-                                <h6>{{ empresa?.cep }}</h6>
-                            </div>
+                            <div class="row g-1 mb-1">
 
-                            <!-- Endereço -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Endereço</label>
-                                <h6>{{ empresa?.endereco }}</h6>
-                            </div>
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12"></div>
 
-                            <!-- Número -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Número</label>
-                                <h6>{{ empresa?.numero }}</h6>
-                            </div>
+                                <!-- Início -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Início do Contrato</label>
+                                    <h6>{{ empresa?.data_inicio | date:'dd/MM/yyyy' }}</h6>
+                                </div>
 
-                            <!-- Bairro -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Bairro</label>
-                                <h6>{{ empresa?.bairro }}</h6>
-                            </div>
+                                <!-- Fim -->
+                                <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                    <label>Fim do Contrato</label>
+                                    <h6>{{ empresa?.data_fim | date:'dd/MM/yyyy' }}</h6>
+                                </div>
 
-                            <!-- Cidade -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Cidade</label>
-                                <h6>{{ empresa?.cidade }}</h6>
-                            </div>
-
-                            <!-- UF -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>UF</label>
-                                <h6>{{ empresa?.uf }}</h6>
-                            </div>
-
-                            <!-- Telefone -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Telefone</label>
-                                <h6>{{ empresa?.telefone }}</h6>
-                            </div>
-
-                            <!-- Celular -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Celular</label>
-                                <h6>{{ empresa?.celular }}</h6>
-                            </div>
-
-                            <!-- Email -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Email</label>
-                                <h6>{{ empresa?.email }}</h6>
-                            </div>
-
-                            <!-- Contato -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Contato</label>
-                                <h6>{{ empresa?.contato }}</h6>
-                            </div>
-                        </div>
-                        <hr>
-                        <div class="row g-1 mb-1">
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Início do Contrato</label>
-                                <h6>{{ empresa?.data_inicio | date:'dd/MM/yyyy' }}</h6>
-                            </div>
-
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Fim do Contrato</label>
-                                <h6>{{ empresa?.data_fim | date:'dd/MM/yyyy' }}</h6>
                             </div>
                         </div>
                         <div>
@@ -206,8 +222,7 @@
                                         <th scope="col">N°</th>
                                         <th scope="col">Data Início</th>
                                         <th scope="col">Data Fim</th>
-                                        <th scope="col">Solicitante</th>
-                                        <th scope="col">Executor</th>
+                                        <th scope="col">Solicitante</th>                                        
                                         <th scope="col">Detalhar</th>
                                     </tr>
                                 </thead>
@@ -217,8 +232,7 @@
                                         <td>{{item?.id}}</td>
                                         <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
                                         <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
-                                        <td>{{item?.solicitante}}</td>
-                                        <td>{{item?.executor}}</td>
+                                        <td>{{item?.solicitante}}</td>                                        
                                         <td><button (click)="detalharAtendimento(item.id)"><i
                                                     class="fa-solid fa-search"></i></button></td>
                                     </tr>

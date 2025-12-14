@@ -95,6 +95,26 @@ export class AvulsoService {
     );
   }
 
+  public alterarStatusAtendimento(id: number, status: number, motivo_cancelamento: string, token: string): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': token
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.put<any>(`${this.url}/avulso/alterar-status`, { motivo_cancelamento: motivo_cancelamento ?? "" },
+      {
+        ...httpOptions,
+        params: { id, status }
+      }).pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => error)
+        )
+      );
+  }
+
    public excluirAvulso(id: number | null, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({

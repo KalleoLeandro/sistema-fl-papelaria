@@ -16,5 +16,7 @@ public interface AtendimentoService {
 	
 	public void atualizar(AtualizarAtendimentoRequest request, String token);
 	
+	public void alterarStatus(int id, int status, String motivo_cancelamento, String token);
+	
 	public void excluir(int id, String token);
 }

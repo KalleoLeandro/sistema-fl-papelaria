@@ -24,8 +24,10 @@ export class CadastrarComponent {
   private loginService = inject(LoginService);
   private utilsService = inject(UtilsService);
   private token: string = sessionStorage.getItem('token') || '';
+  public executores = signal<any[]>([]);
   public listaExecutores = signal<any[]>([]);
-  public nomeExecutor: string = "";
+  public mostrarOutro = signal(false);
+  public outroNome = signal('');
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
 
   public cadastroForm: FormGroup = this.formBuilder.group({
@@ -35,7 +37,7 @@ export class CadastrarComponent {
     data_fim: ['', Validators.required],
     solicitante: ['', Validators.required],
     tipo_atendimento: ['', Validators.required],
-    id_executor: [null, Validators.required],
+    executores: ['', Validators.required],
     valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
   });
@@ -89,6 +91,7 @@ export class CadastrarComponent {
     if(this.id !== null){
       this.carregarAtendimento();
     }
+    this.consultarExecutores();
   }
 
   public verificarDatas() {
@@ -131,21 +134,74 @@ export class CadastrarComponent {
     })
   }
 
-  public consultarExecutores() {
-    this.loginService.buscarPorNome(this.consultaForm.controls['nome'].value, this.token).subscribe({
+ public consultarExecutores() {
+    this.loginService.buscarTodos(this.token).subscribe({
       next: (response) => {
-        this.listaExecutores.set(response);
+        this.executores.set(response);
       },
       error: (error) => {
-        console.log(error)
+        console.log(error);
       }
     })
   }
 
-  public setExecutor(id: number, nome: string) {
-    this.cadastroForm.controls['id_executor'].patchValue(id);
-    this.nomeExecutor = nome;
-    document.getElementById("close-modal-escolha")?.click();
+  public setExecutor(item: any) {
+    if (item?.id === 0) {      
+      const outro = this.listaExecutores().find(e => e.id === 0);
+            
+      if (outro) {
+        this.outroNome.set(outro.nome);
+      }
+
+      this.mostrarOutro.set(true);
+      return;
+    }
+
+    this.listaExecutores.update(lista => {
+      const exists = lista.some(e => e.id === item.id);
+      if (exists) return lista;
+
+      return [...lista, item];
+    });
+
+    this.atualizarExecutoresForm();
+  }
+
+
+
+
+  public confirmarOutro() {
+    const nome = this.outroNome().trim();
+    if (!nome) return;
+
+    this.listaExecutores.update(lista => {
+      const index = lista.findIndex(e => e.id === 0);
+
+      if (index !== -1) {
+        return lista.map(e =>
+          e.id === 0 ? { id: 0, nome } : e
+        );
+      }
+
+      return [...lista, { id: 0, nome }];
+    });
+
+    this.outroNome.set('');
+    this.mostrarOutro.set(false);
+
+    this.atualizarExecutoresForm();
+  }
+
+
+  public removerExecutor(id: number) {
+    this.listaExecutores.update(lista =>
+      lista.filter(item => item.id !== id)
+    );
+  }
+
+  private atualizarExecutoresForm() {
+    const executoresString = JSON.stringify(this.listaExecutores());
+    this.cadastroForm.controls['executores'].patchValue(executoresString);
   }
 
 
@@ -165,11 +221,11 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(res.data_inicio));
         this.cadastroForm.controls['data_fim'].patchValue(new Date(res.data_fim));
         this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
-        this.cadastroForm.controls['id_executor'].patchValue(res.id_executor);        
+        this.cadastroForm.controls['executores'].patchValue(res.executores);        
         this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(res.descricao);
-        this.cadastroForm.controls['tipo_atendimento'].patchValue(res.tipo_atendimento);
-        this.nomeExecutor = res.executor;
+        this.cadastroForm.controls['tipo_atendimento'].patchValue(res.tipo_atendimento);     
+        this.listaExecutores.set(JSON.parse(res.executores));
       },
       error: (err) => {
         console.log(err);

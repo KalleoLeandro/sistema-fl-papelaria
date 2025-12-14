@@ -24,8 +24,7 @@ public class AvulsoResponse {
     private String cpf_cnpj;
     private String ie;
     private String tipo_atendimento;
-    private String executor;
-    private int id_executor;
+    private String executores;    
     private String descricao;
     private double valor_servico;
     private String cep;
@@ -39,4 +38,6 @@ public class AvulsoResponse {
     private String celular;
     private String email;
     private String contato;
+    private int status_atendimento;
+    private String motivo_cancelamento;
 }

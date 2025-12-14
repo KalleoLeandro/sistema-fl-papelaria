@@ -4,36 +4,69 @@ import { FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Avulso } from '@models/avulso';
 import { Empresa } from '@models/empresa';
+import { Status } from '@models/status';
 import { AvulsoService } from '@services/avulso.service';
+import { LoginService } from '@services/login.service';
+import { StatusPipe } from 'app/pipes/status.pipe';
+import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, QuillModule, StatusPipe],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent {
   private router = inject(Router);
   private avulsoService = inject(AvulsoService);
-  private activatedRoute = inject(ActivatedRoute);  
+  private activatedRoute = inject(ActivatedRoute);
+  private loginService = inject(LoginService);
+  private login: string = "";
   private token: string = sessionStorage.getItem('token') || '';
   public perfil: string = sessionStorage.getItem('perfil') || '';
   public excluir: boolean = false;
   public resposta: string = '';
   private id: number = 0;
-  public avulso: Avulso | undefined;   
+  public avulso: Avulso | undefined;
+  public listaExecutores: Array<any> = [];
 
-   constructor() {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;    
+  statusSelecionado: number | null = null;
+  public motivo_cancelamento: string = "";
+
+  public status_atendimento: Array<Status> = [
+    { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
+    { id: 2, descricao: 'EM ATENDIMENTO' },
+    { id: 3, descricao: 'FINALIZADO' },
+    { id: 4, descricao: 'CANCELADO' }
+  ]
+
+  public mostrarSelecao: boolean = false;
+
+  public quillConfig = {
+    toolbar: {
+      container: [
+        ['bold', 'italic', 'underline'],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        [{ 'align': [] }],
+        ['clean']
+      ]
+    }
+  };
+
+  constructor() {
+    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
     if (this.id != null && this.id != undefined) {
       this.carregarAtendimentoAvulso();
     }
   }
 
-   public carregarAtendimentoAvulso() {
+  public carregarAtendimentoAvulso() {
     this.avulsoService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
         this.avulso = response;
+        console.log(response.executores);
+        this.listaExecutores = JSON.parse(response.executores);
       },
       error: (error) => {
         console.log(error);
@@ -41,14 +74,14 @@ export class DetalhesComponent {
     })
   }
 
-   public alterarAvulso() {
+  public alterarAvulso() {
     this.router.navigate([`/avulsos/cadastrar`],
       { queryParams: { id: this.id } }
     )
   }
 
   public modalExcluirAvulso() {
-    this.excluir = true;    
+    this.excluir = true;
     this.resposta = "Tem certeza que deseja excluir esse atendimento(Essa operação é irreversível)?";
     document.getElementById("botaoModal")?.click();
   }
@@ -57,11 +90,60 @@ export class DetalhesComponent {
     this.excluir = false;
     this.avulsoService.excluirAvulso(this.id, this.token).subscribe({
       next: (response: any) => {
-        this.resposta = "Atendimento avulso excluído com sucesso.";        
+        this.resposta = "Atendimento avulso excluído com sucesso.";
       },
       error: (error: any) => {
         console.log(error);
         this.resposta = "Erro ao excluir o atendimento avulso!";
+      },
+    });
+  }
+
+  public alterarStatusAvulso() {
+    this.mostrarSelecao = false;
+    if (this.statusSelecionado !== null) {
+      if (this.statusSelecionado === 4) {
+        this.loginService.buscarPorToken(this.token).subscribe({
+          next: (response: any) => {
+            this.login = response.nome;
+          },
+          error: (error: any) => {
+            console.log(error);
+            this.resposta = "Erro ao localizar o executor!";
+          },
+        })
+        document.getElementById("botaoModalMotivoCancelamento")?.click();
+      } else {
+        this.motivo_cancelamento = "";
+        this.salvarStatusAvulso();
+      }
+    }
+  }
+
+  public salvarStatusAvulso() {
+    if (this.statusSelecionado && (this.statusSelecionado > 4 || this.statusSelecionado < 1)) {
+      console.log('Erro ao gravar status, status inválido');
+    }
+    if (this.motivo_cancelamento) {
+      const dataAgora = new Intl.DateTimeFormat('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).format(new Date());
+      this.motivo_cancelamento = `${this.motivo_cancelamento}\n\nCancelado por ${this.login} em ${dataAgora}`;
+    }
+    this.avulsoService.alterarStatusAtendimento(this.id, Number(this.statusSelecionado), this.motivo_cancelamento, this.token).subscribe({
+      next: (response: any) => {
+        this.carregarAtendimentoAvulso();
+        this.statusSelecionado = 0;
+        this.resposta = "Cancelamento de atendimento efetuado com sucesso!";
+      },
+      error: (error: any) => {
+        console.log(error);
+        this.resposta = "Erro ao alterar o status do atendimento!";
       },
     });
   }

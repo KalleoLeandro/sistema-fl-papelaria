@@ -74,13 +74,12 @@ public class LoginServiceImpl implements LoginService {
 	public void cadastrar(CadastroLoginRequest request, String token) {
 		CadastroHistoricoAlteracaoDTO cadastro;
 		try {
-			int id = repository.cadastrarLogin(request);			
-			cadastro = geralUtils.retornaObjeto(token, "login", "cadastro");		
+			int id = repository.cadastrarLogin(request);
+			cadastro = geralUtils.retornaObjeto(token, "login", "cadastro");
 			cadastro.setId_tabela(id);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			throw new DefaultErrorException(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-		}		
+		}
 		historicoRepository.cadastrar(cadastro);
 	}
 
@@ -95,14 +94,13 @@ public class LoginServiceImpl implements LoginService {
 	public void excluir(int id, String token) {
 		CadastroHistoricoAlteracaoDTO cadastro;
 		try {
-			repository.excluir(id);			
+			repository.excluir(id);
 			cadastro = geralUtils.retornaObjeto(token, "login", "exclusão");
 			cadastro.setId_tabela(id);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			throw new DefaultErrorException(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-		}		
-		historicoRepository.cadastrar(cadastro);		
+		}
+		historicoRepository.cadastrar(cadastro);
 	}
 
 	@Override
@@ -110,9 +108,9 @@ public class LoginServiceImpl implements LoginService {
 	public LoginAtualizacaoResponse buscarPorId(int id) {
 		return repository.buscarPorId(id);
 	}
-	
+
 	@Override
-	public List<ExecutorResponse> buscarPorNome(String nome) {		
+	public List<ExecutorResponse> buscarPorNome(String nome) {
 		return repository.buscarPorNome(nome);
 	}
 
@@ -121,18 +119,18 @@ public class LoginServiceImpl implements LoginService {
 	public void atualizar(AtualizarLoginRequest request, String token) {
 		CadastroHistoricoAlteracaoDTO cadastro = new CadastroHistoricoAlteracaoDTO();
 		try {
-			repository.atualizar(request);			
+			repository.atualizar(request);
 			cadastro = geralUtils.retornaObjeto(token, "login", "atualização");
-			cadastro.setId_tabela(request.getId());					
-		}
-		catch (Exception e) {
+			cadastro.setId_tabela(request.getId());
+		} catch (Exception e) {
 			throw new DefaultErrorException(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-		}		
+		}
 		historicoRepository.cadastrar(cadastro);
-		
-	}	
+
+	}
+
 	@Override
-	public Map<String, String> retornarPerfil(String token) {		
+	public Map<String, String> retornarPerfil(String token) {
 		try {
 			Map<String, String> map = new HashMap<String, String>();
 			map.put("role", jwtUtils.getRolesFromToken(token));
@@ -140,6 +138,21 @@ public class LoginServiceImpl implements LoginService {
 		} catch (Exception e) {
 			throw new DefaultErrorException("Erro ao retornar os papéis", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	@Override
+	public ExecutorResponse buscarPorToken(String token) {
+		try {
+			String login = jwtUtils.getLoginFromToken(token);
+			return repository.buscarPorLogin(login);
+		} catch (Exception e) {
+			throw new DefaultErrorException("Erro ao retornar os papéis", HttpStatus.INTERNAL_SERVER_ERROR);
+		}		
+	}
+
+	@Override
+	public List<ExecutorResponse> listarTodos() {		
+		return repository.listarTodos();
 	}
 
 }

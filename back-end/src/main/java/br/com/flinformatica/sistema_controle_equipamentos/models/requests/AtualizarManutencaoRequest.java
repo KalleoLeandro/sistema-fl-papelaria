@@ -27,4 +27,5 @@ public class AtualizarManutencaoRequest {
 	private String tipo_servico;	
 	private double valor_servico;
     private String descricao;
+    private String executores;
 }

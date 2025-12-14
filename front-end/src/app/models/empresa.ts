@@ -1,6 +1,7 @@
 export interface Empresa {
     id: number;
-    nome: string;
+    nome_fantasia: string;
+    razao_social: string;
     cnpj?: string;
     inscricao?: string;
     infraestrutura?: string;    

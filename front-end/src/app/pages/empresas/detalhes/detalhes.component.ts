@@ -330,4 +330,8 @@ export class DetalhesComponent {
       this.router.navigate(['/empresas/listar'])
     }
   }
+
+  public voltar() {
+    this.router.navigate(['/empresas/listar'])
+  }
 }

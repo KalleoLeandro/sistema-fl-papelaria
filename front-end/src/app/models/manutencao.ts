@@ -7,4 +7,5 @@ export interface Manutencao {
     tipo_atendimento: string;
     valor_servico: number;
     descricao: string;
+    executores: string;
 }

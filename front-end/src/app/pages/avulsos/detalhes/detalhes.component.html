@@ -17,10 +17,25 @@
                     <div class="tab-pane fade show active position-relative overflow-y-hidden" id="home" role="tabpanel"
                         aria-labelledby="home-tab">
                         <div class="position-absolute top-0 end-0 mt-2 me-2" style="z-index: 10;">
-                            <button class="btn btn-info btn-sm me-2" (click)="alterarAvulso()"
-                                *ngIf="perfil !== 'USER'">Alterar</button>
-                            <button class="btn btn-danger btn-sm" (click)="modalExcluirAvulso()"
-                                *ngIf="perfil !== 'USER'">Excluir</button>
+                            <button class="btn btn-info btn-sm me-2" *ngIf="!mostrarSelecao"
+                                (click)="alterarAvulso()">Alterar</button>
+                            <!--<button class="btn btn-danger btn-sm" (click)="modalExcluirAtendimento()">Excluir</button>-->
+                            <button class="btn btn-primary btn-sm me-2" *ngIf="
+                                    !mostrarSelecao &&
+                                    (
+                                        perfil !== 'USER' ||
+                                        (perfil === 'USER' && avulso?.status_atendimento !== 3 && avulso?.status_atendimento !== 4)
+                                    )
+                                " (click)="mostrarSelecao = true">Mudar
+                                Status</button>
+                            <button class="btn btn-primary btn-sm me-2" *ngIf="mostrarSelecao"
+                                (click)="alterarStatusAvulso()">Salvar Status</button>
+                            <select class="form-control mt-2" [(ngModel)]="statusSelecionado" *ngIf="mostrarSelecao">
+                                <option [ngValue]="null">--Selecione uma opção</option>
+                                <option *ngFor="let item of status_atendimento" [ngValue]="item.id">
+                                    {{ item.descricao }}
+                                </option>
+                            </select>
                         </div>
                         <div class="row g-4 mt-1">
                             <!-- Nome -->
@@ -106,25 +121,36 @@
                             <!-- Início do Contrato -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Início do Serviço</label>
-                                <h6>{{ avulso?.data_inicio | date:'dd/MM/yyyy' }}</h6>
+                                <h6>{{ avulso?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</h6>
                             </div>
 
                             <!-- Fim do Contrato -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Fim do Serviço</label>
-                                <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy' }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Executor</label>
-                                <h6>{{ avulso?.executor}}</h6>
+                                <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy HH:mm' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Valor do Serviço</label>
                                 <h6>{{ avulso?.valor_servico | currency:'BRL':'symbol':'1.2-2'}}</h6>
                             </div>
-                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo de Atendimento</label>
                                 <h6>{{ avulso?.tipo_atendimento}}</h6>
+                            </div>
+                            <!-- Status do Atendimento -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Status do Atendimento</label>
+                                <h6>{{ avulso?.status_atendimento! | statusAtendimento }}</h6>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row g-4 mt-1">
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Executores</label>
+                                @for(item of listaExecutores; track item){
+                                <h6>{{ item?.nome}}</h6>
+                                }
+
                             </div>
                         </div>
                         <hr>
@@ -132,12 +158,26 @@
                             <!-- Descrição -->
                             <div class="col-12">
                                 <label>Descrição</label>
-                                <div class="ql-editor" style="margin: 0; padding: 0" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
+                                <div class="ql-editor" style="margin: 0; padding: 0" [innerHTML]="avulso?.descricao">{{
+                                    avulso?.descricao }}</div>
+                            </div>
+                        </div>
+                        <div class="row g-4 mt-2 mb-4" *ngIf="motivo_cancelamento">
+                            <!-- Motivo do Cancelamento -->
+                            <div class="col-12">
+                                <label>Motivo do Cancelamento</label>
+                                <br>
+                                <div class="ql-editor" style="margin: 0; padding: 0"
+                                    [innerHTML]="avulso?.motivo_cancelamento">{{ avulso?.motivo_cancelamento
+                                    }}</div>
                             </div>
                         </div>
                         <div id="modal">
-                            <button type="button" id="botaoModal" data-bs-toggle="modal"
+                            <button type="button" class="botaoModal" data-bs-toggle="modal"
                                 data-bs-target="#modalConfirmacao">
+                            </button>
+                            <button type="button" id="botaoModalMotivoCancelamento" class="botaoModal"
+                                data-bs-toggle="modal" data-bs-target="#modalMotivoCancelamento">
                             </button>
                         </div>
                     </div>
@@ -160,10 +200,42 @@
             </div>
             <div class="modal-footer">
                 <button *ngIf="excluir" type="button" class="btn btn-danger" (click)="excluirAvulso()">Excluir</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="redirecionar()">Fechar</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                    (click)="redirecionar()">Fechar</button>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Modal -->
+<div class="modal fade" id="modalMotivoCancelamento" tabindex="-1" aria-labelledby="modalMotivoCancelamento"
+    aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalMotivoCancelamento">Cadastro de Avulso</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" *ngIf="statusSelecionado !== 0">
+                <label>Descreva o motivo do cancelamento</label>
+                <span><quill-editor [modules]="quillConfig" placeholder="Digite a descrição"
+                        [(ngModel)]="motivo_cancelamento" class="editor-250"></quill-editor></span>
+            </div>
+            <div class="modal-body" *ngIf="statusSelecionado === 0">
+                <span>{{resposta}}</span>
+            </div>
+            <div class="modal-footer">
+                <button *ngIf="motivo_cancelamento && statusSelecionado !== 0" type="button" class="btn btn-danger"
+                    (click)="salvarStatusAvulso()">Salvar</button>
+                <button type="button" *ngIf="statusSelecionado !== 0" class="btn btn-secondary" data-bs-dismiss="modal"
+                    (click)="statusSelecionado = null">Cancelar</button>
+                <button type="button" *ngIf="statusSelecionado === 0" class="btn btn-secondary"
+                    data-bs-dismiss="modal">Fechar</button>
+            </div>
+            <div class="modal-footer">
+
+            </div>
+        </div>
+    </div>
+</div>
 <!-- End of Main Content -->

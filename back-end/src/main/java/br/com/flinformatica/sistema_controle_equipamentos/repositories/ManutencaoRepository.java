@@ -38,12 +38,13 @@ public class ManutencaoRepository {
         .tipo_servico(rs.getString("tipo_servico"))
         .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
+        .executores(rs.getString("executores"))
         .build();
     
     
 	public int cadastrar(CadastrarManutencaoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, valor_servico, descricao, id_equipamento) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :valor_servico, :descricao, :id_equipamento)";
+		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, valor_servico, descricao, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :valor_servico, :descricao, :id_equipamento, :executores)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
@@ -51,7 +52,8 @@ public class ManutencaoRepository {
 				.addValue("tipo_servico", request.getTipo_servico())
 				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
-				.addValue("id_equipamento", request.getId_equipamento());
+				.addValue("id_equipamento", request.getId_equipamento())
+				.addValue("executores", request.getExecutores());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -113,7 +115,7 @@ public class ManutencaoRepository {
 	
     
 	public void atualizar(AtualizarManutencaoRequest request) {
-		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao WHERE id = :id";
+		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao, executores = :executores WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", request.getId_equipamento())
@@ -122,7 +124,8 @@ public class ManutencaoRepository {
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("tipo_servico", request.getTipo_servico())	
 				.addValue("valor_servico", request.getValor_servico())
-				.addValue("descricao", request.getDescricao())							
+				.addValue("descricao", request.getDescricao())
+				.addValue("executores", request.getExecutores())
 				.addValue("id", request.getId());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);

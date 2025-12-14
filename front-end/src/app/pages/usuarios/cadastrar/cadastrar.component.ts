@@ -90,6 +90,9 @@ export class CadastrarComponent {
 
   public limparFormulario() {
     this.cadastroForm.reset();
+    if (this.id !== null && this.id !== undefined) {
+      this.cadastroForm.controls['id'].patchValue(this.id);
+    } 
   }
 
   public redirecionar() {

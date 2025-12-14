@@ -37,10 +37,7 @@ export class ListarComponent implements OnInit {
   },
   {
     nome: 'data_inicio', descricao: 'Data Início'
-  },
-  {
-    nome: 'executor', descricao: 'Executor'
-  },
+  }
   ];
   public tipo_consulta: string = this.atributo[0]?.nome || '';
   public paginacao = [{

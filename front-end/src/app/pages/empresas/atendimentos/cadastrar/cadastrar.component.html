@@ -59,7 +59,7 @@
                             *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid"
                             class="text-danger">Campo obrigatório</small>
                     </div>
-                    
+
                     <div class="form-group col-3">
                         <label>
                             Valor do Serviço
@@ -71,28 +71,43 @@
                         <small
                             *ngIf="cadastroForm.controls['valor_servico'].touched && cadastroForm.controls['valor_servico'].invalid"
                             class="text-danger">Campo obrigatório</small>
-                    </div>                    
+                    </div>
                 </div>
-                <div class="row">
+               <div class="row">
                     <div class="form-group col-3">
-                        <label>Executor</label>
+                        <label>Executores</label>
                         <div class="input-wrapper">
-                            <input type="text" class="form-control" [(ngModel)]="nomeExecutor"
-                                [ngModelOptions]="{standalone: true}" [disabled]="true" />
-                            <input type="text" class="form-control hidden" formControlName="id_executor"
-                                name="id_executor" />
                             <span class="item-lateral">
                                 <button type="button" id="botaoModalBusca" data-bs-toggle="modal"
                                     data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
                             </span>
                         </div>
-
                         <small
-                            *ngIf="cadastroForm.controls['id_executor'].touched && cadastroForm.controls['id_executor'].invalid"
+                            *ngIf="cadastroForm.controls['executores'].touched && cadastroForm.controls['executores'].invalid"
                             class="text-danger">
                             Campo obrigatório
                         </small>
-                    </div>                    
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group col-3">
+                        <table class="table table-borderless" *ngIf="listaExecutores">
+                            <thead class="thead-dark">
+                                <tr>
+                                </tr>
+                                <tr>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for(item of listaExecutores(); track item){
+                                <tr>
+                                    <td>{{ item.nome }}</td>
+                                    <td><button type="button" (click)="removerExecutor(item.id)"><i class="fa-solid fa-xmark"></i></button></td>
+                                </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
                 <div class="form-group">
                     <div class="row">
@@ -107,9 +122,11 @@
                 <div class="botoes mt-5 mb-3">
                     <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
                         (click)="$event.preventDefault(); cadastrarAtualizarNovoAtendimento()">
-                        Cadastrar</button>
-                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">Limpar
-                        Formulário</button>
+                        {{ id ? 'Atualizar' : 'Cadastrar' }}
+                    </button>
+                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{id ?
+                        'Restaurar Campos' : 'Limpar Formulário'}}</button>
+
                 </div>
                 <div id="modal">
                     <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
@@ -152,34 +169,37 @@
             </div>
             <div class="modal-body">
                 <div class="col-12">
-                    <form [formGroup]="consultaForm">
-                        <div class="form-group col-3">
-                            <label>
-                                Nome
-                            </label>
-                            <input type="text" formControlName="nome" class="form-control" name="nome">
-                            <small
-                                *ngIf="consultaForm.controls['nome'].touched && consultaForm.controls['nome'].invalid"
-                                class="text-danger">Campo obrigatório</small>
-                        </div>
-                        <button class="btn btn-primary col-3" [disabled]="consultaForm.invalid"
-                            (click)="$event.preventDefault(); consultarExecutores()">
-                            Consultar</button>
-
-                    </form>
                     <table class="table" *ngIf="listaExecutores">
                         <thead class="thead-dark">
                             <tr>
                                 <th scope="col">Nome</th>
+                                <th scope="col">Selecionar</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @for(item of listaExecutores(); track item){
+                            @for(item of executores(); track item){
                             <tr>
-                                <td><span class="selecao" (click)="setExecutor(item.id, item.nome)">{{item.nome}}</span>
-                                </td>
+                                <td>{{ item.nome }}</td>
+                                <td><button type="button" (click)="setExecutor(item)"><i
+                                            class="fa-solid fa-check"></i></button></td>
                             </tr>
                             }
+                            <tr>
+                                <td>Outros</td>
+                                <td><button type="button" (click)="setExecutor({ id: 0, nome: '' })"><i
+                                            class="fa-solid fa-check"></i></button></td>
+                            </tr>
+                            <tr *ngIf="mostrarOutro()">
+                                <td colspan="2">
+                                    <input type="text" class="form-control mb-2" placeholder="Informe o nome"
+                                        [value]="outroNome()" (input)="outroNome.set($any($event.target).value)" />
+
+                                    <button class="btn btn-primary btn-sm" (click)="confirmarOutro()"
+                                        [disabled]="!outroNome()">
+                                        Adicionar
+                                    </button>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -191,7 +211,6 @@
         </div>
     </div>
 </div>
-
 
 <!-- /.container-fluid -->
 

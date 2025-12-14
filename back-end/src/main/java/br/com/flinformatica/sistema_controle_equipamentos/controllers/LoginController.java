@@ -44,6 +44,11 @@ public class LoginController {
 		return ResponseEntity.ok(loginService.validarToken(token));
 	}
 	
+	@GetMapping("/buscar-por-token")
+	public ResponseEntity<ExecutorResponse> buscarPorToken(@RequestHeader("Authorization") String token) {		
+		return ResponseEntity.ok(loginService.buscarPorToken(token));
+	}
+	
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV')")
 	@PostMapping("/cadastrar")
 	public ResponseEntity<Void> cadastrarLogin(@RequestBody CadastroLoginRequest request, @RequestHeader("Authorization") String token) {		
@@ -54,6 +59,11 @@ public class LoginController {
 	@GetMapping("/listar")
 	public ResponseEntity<Map<String, Object>> listarPorPagina(@RequestParam Integer limit, @RequestParam Integer page) {		
 		return ResponseEntity.status(HttpStatus.OK).body(loginService.listarPorPagina(limit, page));
+	}
+	
+	@GetMapping("/listar-todos")
+	public ResponseEntity<List<ExecutorResponse>> listarPorPagina() {		
+		return ResponseEntity.status(HttpStatus.OK).body(loginService.listarTodos());
 	}
 	
 	@PreAuthorize("hasAnyRole('ADMIN', 'DEV')")

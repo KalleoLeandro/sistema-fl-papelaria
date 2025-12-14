@@ -18,7 +18,8 @@ import lombok.Setter;
 public class EmpresaResponse {
 
 	private int id;
-	private String nome;
+	private String nome_fantasia;
+	private String razao_social;
 	private String cnpj;
 	private String inscricao;
 	private String infraestrutura;	

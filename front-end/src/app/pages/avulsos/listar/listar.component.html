@@ -54,7 +54,6 @@
             <th scope="col">Data Início</th>
             <th scope="col">Data Fim</th>
             <th scope="col">CPF/CNPJ</th>
-            <th scope="col">Executor</th>
             <th scope="col">Valor do Serviço</th>
           </tr>
         </thead>
@@ -65,8 +64,7 @@
             <td><a [routerLink]="['/avulsos/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_cliente}}</a></td>            
             <td>{{item.data_inicio | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.data_fim | date:'dd/MM/yyyy HH:mm'}}</td>
-            <td>{{item.cpf_cnpj}}</td>
-            <td>{{item.executor}}</td>
+            <td>{{item.cpf_cnpj}}</td>            
             <td>{{ item.valor_servico | currency:'BRL':'symbol':'1.2-2' }}</td>
           </tr>
           }

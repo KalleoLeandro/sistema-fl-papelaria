@@ -3,7 +3,8 @@ USE sistema_controle_equipamentos;
 
 CREATE TABLE empresas (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    nome VARCHAR(100) NOT NULL,
+    nome_fantasia VARCHAR(100) NOT NULL,
+    razao_social VARCHAR(100) NOT NULL,
     cnpj VARCHAR(20),
     ie varchar(20),
     inscricao VARCHAR(10),
@@ -52,8 +53,10 @@ CREATE TABLE manutencao (
     tipo_servico varchar(50) not null,
     valor_servico decimal(10,2) not null,
     valor_orcamento decimal(10,2)
-    id_executor int not null,
-    tipo_atendimento varchar(20)
+    executores text,
+    tipo_atendimento varchar(20),
+    status_atendimento int default 1,
+    motivo_cancelamento text
 );
 
 ALTER TABLE manutencao 
@@ -69,10 +72,12 @@ CREATE TABLE atendimentos (
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
     solicitante varchar(50) not null,    
-    id_executor int not null
+    executores text,
     valor_servico decimal(10,2),
     valor_orcamento decimal(10,2),
-    tipo_atendimento varchar(20)
+    tipo_atendimento varchar(20),
+    status_atendimento int default 1,
+    motivo_cancelamento text
 );
 
 alter table atendimentos add foreign key (id_empresa) references empresas(id);
@@ -85,7 +90,7 @@ CREATE TABLE avulsos (
     tipo_pessoa char not null,
     cpf_cnpj varchar(20) not null,
     ie varchar(20),
-    id_executor varchar(50) not null,
+    executores text not null,
     descricao TEXT not null,
     valor_servico decimal(10,2),
     valor_orcamento decimal(10,2),
@@ -100,7 +105,9 @@ CREATE TABLE avulsos (
     celular varchar(20),
     email varchar(64),
     contato varchar(100),
-    tipo_atendimento varchar(20)
+    tipo_atendimento varchar(20),
+    status_atendimento int default 1,
+    motivo_cancelamento text
 );
 
 CREATE TABLE login (

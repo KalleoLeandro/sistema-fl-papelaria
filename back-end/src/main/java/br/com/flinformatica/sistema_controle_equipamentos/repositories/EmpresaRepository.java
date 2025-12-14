@@ -27,7 +27,9 @@ public class EmpresaRepository {
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
 	final RowMapper<EmpresaResponse> empresaMapper = (rs, rowNum) -> EmpresaResponse.builder().id(rs.getInt("id"))
-			.nome(rs.getString("nome")).cnpj(rs.getString("cnpj")).inscricao(rs.getString("inscricao"))
+			.nome_fantasia(rs.getString("nome_fantasia"))
+			.razao_social(rs.getString("razao_social"))
+			.cnpj(rs.getString("cnpj")).inscricao(rs.getString("inscricao"))
 			.data_inicio(
 					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
 			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)			
@@ -40,11 +42,13 @@ public class EmpresaRepository {
 
 	public int cadastrar(CadastrarEmpresaRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO empresas(nome, cnpj, inscricao, data_inicio, data_fim, "
+		String sql = "INSERT INTO empresas(nome_fantasia, razao_social,cnpj, inscricao, data_inicio, data_fim, "
 				+ " cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato)"
-				+ " values(:nome, :cnpj, :inscricao, :data_inicio, :data_fim,"
+				+ " values(:nome_fantasia, :razao_social, :cnpj, :inscricao, :data_inicio, :data_fim,"
 				+ " :cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
-		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("nome_fantasia", request.getNome_fantasia())
+				.addValue("razao_social", request.getRazao_social())				
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())
 				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
 				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
@@ -63,7 +67,7 @@ public class EmpresaRepository {
 	}
 
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
-		String sqlList = "SELECT * FROM empresas ORDER BY nome ASC LIMIT :limit OFFSET :offset";
+		String sqlList = "SELECT * FROM empresas ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit);
 
@@ -82,17 +86,19 @@ public class EmpresaRepository {
 
 		} catch (EmptyResultDataAccessException e) {
 			throw new DefaultErrorException("Nenhuma empresa encontrada.", HttpStatus.NO_CONTENT);
-		} catch (DataAccessException e) {
+		} catch (DataAccessException e) {			
 			throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 
 	public void atualizar(AtualizarEmpresaRequest request) {
-		String sql = "UPDATE empresas set nome = :nome, cnpj = :cnpj, inscricao = :inscricao, data_inicio = :data_inicio, data_fim = :data_fim,"
+		String sql = "UPDATE empresas set nome_fantasia = :nome_fantasia, razao_social = :razao_social, cnpj = :cnpj, inscricao = :inscricao, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento, bairro = :bairro, cidade = :cidade, uf = :uf,"
 				+ " telefone = :telefone, celular = :celular, email = :email, contato = :contato WHERE id = :id";
-		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("nome_fantasia", request.getNome_fantasia())
+				.addValue("razao_social", request.getRazao_social())
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())
 				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
 				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
@@ -138,12 +144,12 @@ public class EmpresaRepository {
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome) {
 		String sqlList = """
 				    SELECT * FROM empresas
-				    WHERE LOWER(nome) LIKE LOWER(:nome)
-				    ORDER BY nome ASC
+				    WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia)
+				    ORDER BY nome_fantasia ASC
 				    LIMIT :limit OFFSET :offset
 				""";
 
-		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", "%" + nome + "%")
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_fantasia", "%" + nome + "%")
 				.addValue("limit", limit).addValue("offset", (page - 1) * limit);
 
 		try {
@@ -152,10 +158,10 @@ public class EmpresaRepository {
 			String sqlCount = """
 					    SELECT COUNT(id)
 					    FROM empresas
-					    WHERE LOWER(nome) LIKE LOWER(:nome)
+					    WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia)
 					""";
 
-			MapSqlParameterSource countParams = new MapSqlParameterSource().addValue("nome", nome + "%");
+			MapSqlParameterSource countParams = new MapSqlParameterSource().addValue("nome_fantasia", nome + "%");
 
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, countParams, Integer.class);
 

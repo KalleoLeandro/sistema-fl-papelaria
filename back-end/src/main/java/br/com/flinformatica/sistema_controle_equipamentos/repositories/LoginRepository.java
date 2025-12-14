@@ -93,6 +93,20 @@ public class LoginRepository {
 			throw new DefaultErrorException("Erro ao consultar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+	
+	public ExecutorResponse buscarPorLogin(String login) {
+
+		String sql = "SELECT id, nome FROM login WHERE login like :login";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("login", "%" + login + "%");
+
+		try {
+			return namedParameterJdbcTemplate.<ExecutorResponse>queryForObject(sql, params, executorMapper);
+		} catch (EmptyResultDataAccessException e) {			
+			throw new DefaultErrorException("Nenhum login encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 
 	
 	public int cadastrarLogin(CadastroLoginRequest request) {
@@ -129,6 +143,21 @@ public class LoginRepository {
 			resultado.put("total", total);
 
 			return resultado;
+
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar o histórico do equipamento na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+	
+	public List<ExecutorResponse> listarTodos() {
+		String sqlList = "SELECT login.id, login.nome FROM login WHERE id <> 1 ORDER BY id DESC";
+		try {
+			List<ExecutorResponse> lista = namedParameterJdbcTemplate.query(sqlList, executorMapper);
+			return lista;
 
 		} catch (EmptyResultDataAccessException e) {
 			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);

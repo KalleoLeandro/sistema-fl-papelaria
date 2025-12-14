@@ -12,7 +12,7 @@ textarea {
   resize: none;
 }
 
-#botaoModal{
+.botaoModal{
     display: none;
     visibility: hidden;
 }

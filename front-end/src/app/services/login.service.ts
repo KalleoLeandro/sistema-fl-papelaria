@@ -11,6 +11,7 @@ import { Observable, shareReplay, catchError, throwError } from 'rxjs';
   providedIn: 'root'
 })
 export class LoginService {
+  
 
   private httpClient = inject(HttpClient);
   private url = `${environment.apiUrl}`;
@@ -112,6 +113,22 @@ export class LoginService {
     );
   }
 
+   public buscarPorToken(token: string): Observable<LoginCadastro> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': token
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.get<LoginCadastro>(`${this.url}/login/buscar-por-token`, httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+
    public buscarPorNome(nome: string | null, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({
@@ -138,6 +155,22 @@ export class LoginService {
     }
 
     return this.httpClient.get<any>(`${this.url}/login/listar?page=${page}&limit=${limit}`, httpOptions).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => error)
+      )
+    );
+  }
+  
+  public buscarTodos(token: string): Observable<any>{
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': token
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.get<any>(`${this.url}/login/listar-todos`, httpOptions).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => error)
       )

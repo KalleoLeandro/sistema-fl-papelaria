@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
+import { LoginService } from '@services/login.service';
 import { ManutencaoService } from '@services/manutencao.service';
 import { UtilsService } from '@services/utils.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
@@ -21,10 +22,14 @@ export class CadastrarComponent {
   private activatedRoute = inject(ActivatedRoute);
   private manutencaoService = inject(ManutencaoService);
   private utilsService = inject(UtilsService);
-  private idManutencao: number = 0;
+  private loginService = inject(LoginService);
+  public idManutencao: number = 0;
   private token: string = sessionStorage.getItem('token') || '';
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
-
+  public executores = signal<any[]>([]);
+  public listaExecutores = signal<any[]>([]);
+  public mostrarOutro = signal(false);
+  public outroNome = signal('');
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
     id_equipamento: [''],
@@ -33,12 +38,13 @@ export class CadastrarComponent {
     tipo_servico: [''],
     tipo_atendimento: [''],
     valor_servico: ['', Validators.required],
-    descricao: ['', Validators.required]
+    descricao: ['', Validators.required],
+    executores: ['']
   });
 
   public resposta: string = "";
   public id: number | null = null;
-  
+
   public quillConfig = {
     toolbar: {
       container: [
@@ -46,8 +52,8 @@ export class CadastrarComponent {
         [{ 'size': ['small', false, 'large', 'huge'] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'align': [] }],
-        ['clean']        
-      ]      
+        ['clean']
+      ]
     }
   };
 
@@ -68,6 +74,7 @@ export class CadastrarComponent {
     if (this.idManutencao != null && this.idManutencao != undefined) {
       this.carregarManutencao();
     }
+    this.consultarExecutores();
   }
 
   onChangePreco(event: any) {
@@ -126,6 +133,8 @@ export class CadastrarComponent {
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
+        this.cadastroForm.controls['executores'].patchValue(response.executores);
+        this.listaExecutores.set(JSON.parse(response.executores)); 
       },
       error: (error) => {
         console.log(error);
@@ -142,6 +151,76 @@ export class CadastrarComponent {
     if (dataFim instanceof Date) {
       this.cadastroForm.controls['data_fim'].patchValue(this.utilsService.formatarDatas(dataFim));
     }
+  }
+
+  public consultarExecutores() {
+    this.loginService.buscarTodos(this.token).subscribe({
+      next: (response) => {
+        this.executores.set(response);
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    })
+  }
+
+  public setExecutor(item: any) {
+    if (item?.id === 0) {      
+      const outro = this.listaExecutores().find(e => e.id === 0);
+            
+      if (outro) {
+        this.outroNome.set(outro.nome);
+      }
+
+      this.mostrarOutro.set(true);
+      return;
+    }
+
+    this.listaExecutores.update(lista => {
+      const exists = lista.some(e => e.id === item.id);
+      if (exists) return lista;
+
+      return [...lista, item];
+    });
+
+    this.atualizarExecutoresForm();
+  }
+
+
+
+
+  public confirmarOutro() {
+    const nome = this.outroNome().trim();
+    if (!nome) return;
+
+    this.listaExecutores.update(lista => {
+      const index = lista.findIndex(e => e.id === 0);
+
+      if (index !== -1) {
+        return lista.map(e =>
+          e.id === 0 ? { id: 0, nome } : e
+        );
+      }
+
+      return [...lista, { id: 0, nome }];
+    });
+
+    this.outroNome.set('');
+    this.mostrarOutro.set(false);
+
+    this.atualizarExecutoresForm();
+  }
+
+
+  public removerExecutor(id: number) {
+    this.listaExecutores.update(lista =>
+      lista.filter(item => item.id !== id)
+    );
+  }
+
+  private atualizarExecutoresForm() {
+    const executoresString = JSON.stringify(this.listaExecutores());
+    this.cadastroForm.controls['executores'].patchValue(executoresString);
   }
 
   public redirecionar() {

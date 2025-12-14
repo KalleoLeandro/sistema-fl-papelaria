@@ -24,7 +24,8 @@ export class CadastrarComponent {
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
-    nome: ['', Validators.required],
+    nome_fantasia: ['', Validators.required],
+    razao_social: ['', Validators.required],
     cnpj: [''],
     inscricao: [''],
     contato: [''],
@@ -86,7 +87,7 @@ export class CadastrarComponent {
     this.empresaService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
-        this.cadastroForm.controls['nome'].patchValue(response.nome);
+        this.cadastroForm.controls['nome_fantasia'].patchValue(response.nome_fantasia);
         this.cadastroForm.controls['cnpj'].patchValue(response.cnpj);
         this.cadastroForm.controls['inscricao'].patchValue(response.inscricao);
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));

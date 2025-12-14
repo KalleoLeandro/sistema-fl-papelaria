@@ -27,9 +27,11 @@ export class CadastrarComponent {
   private token: string = sessionStorage.getItem('token') || '';
   public id: number | null = null;
   private formBuilder = inject(FormBuilder);
-    public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
-  public nomeExecutor: string = "";
+  public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
+  public executores = signal<any[]>([]);
   public listaExecutores = signal<any[]>([]);
+  public mostrarOutro = signal(false);
+  public outroNome = signal('');
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_cliente: ['', Validators.required],
@@ -40,7 +42,7 @@ export class CadastrarComponent {
     tipo_atendimento: [''],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
-    id_executor: [null, Validators.required],
+    executores: ['', Validators.required],
     descricao: ['', Validators.required],
     valor_servico: [null, Validators.required],
     cep: [''],
@@ -55,10 +57,6 @@ export class CadastrarComponent {
     email: ['']
   });
 
-  public consultaForm: FormGroup = this.formBuilder.group({
-    nome: ['', Validators.required]
-  });
-
   public quillConfig = {
     toolbar: {
       container: [
@@ -66,8 +64,8 @@ export class CadastrarComponent {
         [{ 'size': ['small', false, 'large', 'huge'] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'align': [] }],
-        ['clean']        
-      ]      
+        ['clean']
+      ]
     }
   };
 
@@ -83,6 +81,7 @@ export class CadastrarComponent {
     if (this.id != null && this.id != undefined) {
       this.carregarAtendimentoAvulso();
     }
+    this.consultarExecutores();
   }
 
   public verificarDatas() {
@@ -110,10 +109,10 @@ export class CadastrarComponent {
   }
 
   public buscarCep() {
-    const cep = this.cadastroForm.controls['cep'].value.replace(/\D/g, '');    
+    const cep = this.cadastroForm.controls['cep'].value.replace(/\D/g, '');
     if (cep.length === 8) {
       this.utilsService.buscarEnderecoPorCep(cep).subscribe({
-        next: (response) => {          
+        next: (response) => {
           this.cadastroForm.controls['endereco'].patchValue(response.logradouro);
           this.cadastroForm.controls['bairro'].patchValue(response.bairro);
           this.cadastroForm.controls['cidade'].patchValue(response.localidade);
@@ -127,37 +126,93 @@ export class CadastrarComponent {
   }
 
   public consultarExecutores() {
-    this.loginService.buscarPorNome(this.consultaForm.controls['nome'].value, this.token).subscribe({
+    this.loginService.buscarTodos(this.token).subscribe({
       next: (response) => {
-        this.listaExecutores.set(response);
+        this.executores.set(response);
       },
       error: (error) => {
-        console.log(error)
+        console.log(error);
       }
     })
   }
 
-   public setExecutor(id: number, nome: string) {
-    this.cadastroForm.controls['id_executor'].patchValue(id);
-    this.nomeExecutor = nome;
-    document.getElementById("close-modal-escolha")?.click();
+  public setExecutor(item: any) {
+    if (item?.id === 0) {      
+      const outro = this.listaExecutores().find(e => e.id === 0);
+            
+      if (outro) {
+        this.outroNome.set(outro.nome);
+      }
+
+      this.mostrarOutro.set(true);
+      return;
+    }
+
+    this.listaExecutores.update(lista => {
+      const exists = lista.some(e => e.id === item.id);
+      if (exists) return lista;
+
+      return [...lista, item];
+    });
+
+    this.atualizarExecutoresForm();
   }
+
+
+
+
+  public confirmarOutro() {
+    const nome = this.outroNome().trim();
+    if (!nome) return;
+
+    this.listaExecutores.update(lista => {
+      const index = lista.findIndex(e => e.id === 0);
+
+      if (index !== -1) {
+        return lista.map(e =>
+          e.id === 0 ? { id: 0, nome } : e
+        );
+      }
+
+      return [...lista, { id: 0, nome }];
+    });
+
+    this.outroNome.set('');
+    this.mostrarOutro.set(false);
+
+    this.atualizarExecutoresForm();
+  }
+
+
+  public removerExecutor(id: number) {
+    this.listaExecutores.update(lista =>
+      lista.filter(item => item.id !== id)
+    );
+  }
+
+  private atualizarExecutoresForm() {
+    const executoresString = JSON.stringify(this.listaExecutores());
+    this.cadastroForm.controls['executores'].patchValue(executoresString);
+  }
+
+
+
+
 
   public carregarAtendimentoAvulso() {
     this.avulsoService.buscarPorId(this.id, this.token).subscribe({
       next: (response) => {
-        console.log(response);
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome_cliente'].patchValue(response.nome_cliente);
         this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);
         this.cadastroForm.controls['cpf_cnpj'].patchValue(response.cpf_cnpj);
         this.cadastroForm.controls['ie'].patchValue(response.ie);
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
-        this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));        
+        this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
-        this.cadastroForm.controls['id_executor'].patchValue(response.id_executor);
+        this.cadastroForm.controls['executores'].patchValue(response.executores);
         this.cadastroForm.controls['cep'].patchValue(response.cep);
         this.cadastroForm.controls['endereco'].patchValue(response.endereco);
         this.cadastroForm.controls['numero'].patchValue(response.numero || null);
@@ -169,9 +224,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['celular'].patchValue(response.celular);
         this.cadastroForm.controls['contato'].patchValue(response.contato);
         this.cadastroForm.controls['email'].patchValue(response.email);
-        this.nomeExecutor = response.executor;
-        console.log(this.getInvalidControls(this.cadastroForm));
-        
+        this.listaExecutores.set(JSON.parse(response.executores));
       },
       error: (error) => {
         console.log(error);
@@ -180,17 +233,17 @@ export class CadastrarComponent {
   }
 
   getInvalidControls(form: FormGroup): string[] {
-  const invalid = [];
-  const controls = form.controls;
+    const invalid = [];
+    const controls = form.controls;
 
-  for (const name in controls) {
-    if (controls[name].invalid) {
-      invalid.push(name);
+    for (const name in controls) {
+      if (controls[name].invalid) {
+        invalid.push(name);
+      }
     }
-  }
 
-  return invalid;
-}
+    return invalid;
+  }
 
   public cadastrarAtualizarAvulso() {
     this.id !== null && this.id !== undefined ?

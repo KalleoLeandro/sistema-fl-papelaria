@@ -18,7 +18,8 @@ import lombok.Setter;
 @Setter
 public class CadastrarEmpresaRequest {	
 	
-	private String nome;
+	private String nome_fantasia;
+	private String razao_social;
 	private String cnpj;
 	private String inscricao;
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")

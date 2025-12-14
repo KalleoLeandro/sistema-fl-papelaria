@@ -1,6 +1,6 @@
 <!-- Begin Page Content -->
-<div class="container-fluid">      
-    <!-- Page Heading -->        
+<div class="container-fluid">
+    <!-- Page Heading -->
     <div class="card mb-4">
         <div class="card-header py-3 mb-2">
             <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Empresas</h6>
@@ -11,42 +11,46 @@
                 <div class="card-header py-3 mb-2">
                     <h6 class="m-0 font-weight-bold text-secondary">Dados da Empresa</h6>
                 </div>
-                <div class="row">
-                    <div class="col-6">
+                <div class="row g-3">
+
+                    <!-- Nome do Cliente -->
+                    <div class="col-4">
                         <div class="form-group">
-                            <label>
-                                Nome do Cliente
-                            </label>
-                            <input type="text" formControlName="nome" class="form-control" name="nome">
+                            <label>Nome do Cliente</label>
+                            <input type="text" formControlName="nome_fantasia" class="form-control">
                             <small
-                                *ngIf="cadastroForm.controls['nome'].touched && cadastroForm.controls['nome'].invalid"
+                                *ngIf="cadastroForm.controls['nome_fantasia'].touched && cadastroForm.controls['nome_fantasia'].invalid"
                                 class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
+
+                    <!-- Razão Social -->
                     <div class="col-4">
                         <div class="form-group">
-                            <div class="row">                               
-                                <div class="col-10">                                   
-                                    <div class="form-group">
-                                        <label>
-                                            CNPJ
-                                        </label>
-                                        <input type="text" formControlName="cnpj" class="form-control"
-                                            name="cnpj" mask="00.000.000/0000-00">
-                                        <small
-                                            *ngIf="cadastroForm.controls['cnpj'].touched && cadastroForm.controls['cnpj'].invalid"
-                                            class="text-danger">Campo obrigatório</small>
-                                    </div>
-                                </div>
-                            </div>
+                            <label>Razão Social</label>
+                            <input type="text" formControlName="razao_social" class="form-control">
+                            <small
+                                *ngIf="cadastroForm.controls['razao_social'].touched && cadastroForm.controls['razao_social'].invalid"
+                                class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
-                    <div class="col-2">
+
+                    <!-- CNPJ -->
+                    <div class="col-3">
                         <div class="form-group">
-                            <label>
-                                Inscrição Estadual
-                            </label>
-                            <input type="text" formControlName="inscricao" class="form-control" name="inscricao" maxlength="10">
+                            <label>CNPJ</label>
+                            <input type="text" formControlName="cnpj" class="form-control" mask="00.000.000/0000-00">
+                            <small
+                                *ngIf="cadastroForm.controls['cnpj'].touched && cadastroForm.controls['cnpj'].invalid"
+                                class="text-danger">Campo obrigatório</small>
+                        </div>
+                    </div>
+
+                    <!-- Inscrição Estadual -->
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>IE</label>
+                            <input type="text" formControlName="inscricao" class="form-control" maxlength="10">
                             <small
                                 *ngIf="cadastroForm.controls['inscricao'].touched && cadastroForm.controls['inscricao'].invalid"
                                 class="text-danger">Campo obrigatório</small>
@@ -57,8 +61,8 @@
                     <div class="col-2">
                         <div class="form-group">
                             <label>Cep</label>
-                            <input type="text" formControlName="cep" class="form-control" name="cep"
-                                mask="00.000-000" (input)="buscarCep()">
+                            <input type="text" formControlName="cep" class="form-control" name="cep" mask="00.000-000"
+                                (input)="buscarCep()">
                         </div>
                     </div>
                     <div class="col-5">
@@ -176,13 +180,14 @@
                                 class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
-                </div>                               
+                </div>
                 <div class="botoes mt-5 mb-3">
                     <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
                         (click)="$event.preventDefault();cadastrarAtualizarEmpresa()">
                         Cadastrar</button>
-                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">Limpar
-                        Formulário</button>
+                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{id ?
+                        'Restaurar Campos' : 'Limpar Formulário'}}</button>
+
                 </div>
                 <div id="modal">
                     <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
