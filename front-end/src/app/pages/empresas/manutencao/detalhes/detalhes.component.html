@@ -90,7 +90,7 @@
                                 <div class="ql-editor" style="margin: 0; padding: 0"
                                     [innerHTML]="manutencao?.descricao">{{ manutencao?.descricao }}</div>
                             </div>
-                            <div class="row g-4 mt-2 mb-4" *ngIf="motivo_cancelamento">
+                            <div class="row g-4 mt-2 mb-4" *ngIf="manutencao?.motivo_cancelamento">
                                 <!-- Motivo do Cancelamento -->
                                 <div class="col-12">
                                     <label>Motivo do Cancelamento</label>
