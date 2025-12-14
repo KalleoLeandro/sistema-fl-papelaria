@@ -29,6 +29,7 @@ public class AvulsoRepository {
 	final RowMapper<AvulsoResponse> historicoMapperPorId = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id"))
 			.nome_cliente(rs.getString("nome_cliente"))
 			.cpf_cnpj(rs.getString("cpf_cnpj")).ie(rs.getString("ie"))
+			.razao_social(rs.getString("razao_social"))
 			.data_inicio(
 					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
 			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)
@@ -40,7 +41,9 @@ public class AvulsoRepository {
 			.cidade(rs.getString("cidade")).uf(rs.getString("uf")).telefone(rs.getString("telefone"))
 			.celular(rs.getString("celular")).email(rs.getString("email")).contato(rs.getString("contato"))
 			.status_atendimento(rs.getInt("status_atendimento"))
-			.motivo_cancelamento(rs.getString("motivo_cancelamento")).build();
+			.motivo_cancelamento(rs.getString("motivo_cancelamento"))
+			.descricao(rs.getString("descricao"))
+			.build();
 
 	final RowMapper<AvulsoResponse> historicoMapper = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id"))
 			.nome_cliente(rs.getString("nome_cliente"))
@@ -52,14 +55,15 @@ public class AvulsoRepository {
 
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, data_inicio, data_fim, tipo_atendimento, executores, descricao, valor_servico, "
+		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, razao_social, data_inicio, data_fim, tipo_atendimento, executores, descricao, valor_servico, "
 				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato) "
 				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :data_inicio, :data_fim, :tipo_atendimento, :executores, :descricao, :valor_servico, "
 				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa()).addValue("cpf_cnpj", request.getCpf_cnpj())
-				.addValue("ie", request.getIe()).addValue("data_inicio", request.getData_inicio())
-				.addValue("data_fim", request.getData_fim()).addValue("tipo_atendimento", request.getTipo_atendimento())
+				.addValue("ie", request.getIe()).addValue("razao_social", request.getRazao_social())
+				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
+				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico()).addValue("cep", request.getCep())
 				.addValue("endereco", request.getEndereco()).addValue("numero", request.getNumero())
@@ -145,8 +149,8 @@ public class AvulsoRepository {
 
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.tipo_pessoa as tipo_pessoa, avulsos.cpf_cnpj as cpf_cnpj,"
-				+ " avulsos.ie as ie, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.executores as executores, avulsos.descricao as descricao,"
-				+ " avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
+				+ " avulsos.ie as ie, avulsos.razao_social as razao_social,avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.executores as executores,"
+				+ " avulsos.descricao as descricao,avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
 				+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email, avulsos.status_atendimento as status_atendimento,"
 				+ "avulsos.motivo_cancelamento as motivo_cancelamento, avulsos.contato as contato "
 				+ "FROM avulsos WHERE avulsos.id = :id";
@@ -164,13 +168,14 @@ public class AvulsoRepository {
 	}
 
 	public void atualizar(AtualizarAvulsoRequest request) {
-		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, data_inicio = :data_inicio, data_fim = :data_fim,"
+		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
 				+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato"
 				+ " WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa()).addValue("cpf_cnpj", request.getCpf_cnpj())
 				.addValue("ie", request.getIe()).addValue("data_inicio", request.getData_inicio())
+				.addValue("ie", request.getIe()).addValue("razao_social", request.getRazao_social())
 				.addValue("data_fim", request.getData_fim()).addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico()).addValue("cep", request.getCep())

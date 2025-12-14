@@ -4,6 +4,7 @@ export interface Avulso {
     tipo_pessoa: string;
     cpf_cnpj: string;
     ie?: string;
+    razao_social: string;
     contato?: string;
     data_inicio: Date;
     data_fim: Date;

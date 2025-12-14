@@ -38,6 +38,7 @@ export class CadastrarComponent {
     tipo_pessoa: ['', Validators.required],
     cpf_cnpj: ['', Validators.required],
     ie: [''],
+    razao_social: [''],
     contato: [''],
     tipo_atendimento: [''],
     data_inicio: ['', Validators.required],
@@ -108,6 +109,32 @@ export class CadastrarComponent {
     }
   }
 
+  onTipoPessoaChange(tipo: 'f' | 'j'): void {
+    const form = this.cadastroForm;
+    
+    form.patchValue({
+      cpf_cnpj: ''
+    });
+
+    if (tipo === 'f') {
+      form.patchValue({
+        razao_social: null,
+        ie: null
+      });
+
+      form.get('razao_social')?.clearValidators();
+      form.get('ie')?.clearValidators();
+
+    } else {      
+      form.get('razao_social')?.setValidators([Validators.required]);
+      form.get('ie')?.setValidators([Validators.required]);
+    }
+    
+    form.get('razao_social')?.updateValueAndValidity();
+    form.get('ie')?.updateValueAndValidity();
+    form.get('cpf_cnpj')?.updateValueAndValidity();
+  }
+
   public buscarCep() {
     const cep = this.cadastroForm.controls['cep'].value.replace(/\D/g, '');
     if (cep.length === 8) {
@@ -137,9 +164,9 @@ export class CadastrarComponent {
   }
 
   public setExecutor(item: any) {
-    if (item?.id === 0) {      
+    if (item?.id === 0) {
       const outro = this.listaExecutores().find(e => e.id === 0);
-            
+
       if (outro) {
         this.outroNome.set(outro.nome);
       }

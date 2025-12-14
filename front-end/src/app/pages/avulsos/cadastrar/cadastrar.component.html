@@ -11,71 +11,61 @@
                 <div class="card-header py-3 mb-2">
                     <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
                 </div>
-                <div class="row">
-                    <div class="col-6">
+                <div class="row g-3 align-items-end">
+
+                    <!-- Nome -->
+                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12">
                         <div class="form-group">
-                            <label>
-                                Nome do Cliente
-                            </label>
-                            <input type="text" formControlName="nome_cliente" class="form-control" name="nome_cliente">
-                            <small
-                                *ngIf="cadastroForm.controls['nome_cliente'].touched && cadastroForm.controls['nome_cliente'].invalid"
-                                class="text-danger">Campo obrigatório</small>
+                            <label>Nome do Cliente</label>
+                            <input type="text" formControlName="nome_cliente" class="form-control">
+                            <small *ngIf="cadastroForm.controls['nome_cliente'].touched 
+                && cadastroForm.controls['nome_cliente'].invalid" class="text-danger">Campo obrigatório</small>
                         </div>
                     </div>
-                    <div class="col-4">
-                        <div class="form-group">
-                            <div class="row">
-                                <div class="col-3">
-                                    <label>
-                                        Tipo
-                                    </label>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio" formControlName="tipo_pessoa"
-                                            name="tipo_pessoa" value="f" checked (change)="selecionar()">
-                                        <label class="form-check-label">Física</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio" formControlName="tipo_pessoa"
-                                            name="tipo_pessoa" value="j" (change)="selecionar()">
-                                        <label class="form-check-label">Jurídica</label>
-                                    </div>
-                                </div>
-                                <div class="col-9">
-                                    <div class="form-group" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'f'">
-                                        <label>
-                                            CPF
-                                        </label>
-                                        <input type="text" formControlName="cpf_cnpj" class="form-control"
-                                            name="cpf_cnpj" mask="000.000.000-00">
-                                        <small
-                                            *ngIf="cadastroForm.controls['cpf_cnpj'].touched && cadastroForm.controls['cpf_cnpj'].invalid"
-                                            class="text-danger">Campo obrigatório</small>
-                                    </div>
-                                    <div class="form-group" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-                                        <label>
-                                            CNPJ
-                                        </label>
-                                        <input type="text" formControlName="cpf_cnpj" class="form-control"
-                                            name="cpf_cnpj" mask="00.000.000/0000-00">
-                                        <small
-                                            *ngIf="cadastroForm.controls['cpf_cnpj'].touched && cadastroForm.controls['cpf_cnpj'].invalid"
-                                            class="text-danger">Campo obrigatório</small>
-                                    </div>
-                                </div>
+
+                    <!-- Tipo Pessoa -->
+                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
+                        <label>Tipo</label>
+                        <div class="d-flex gap-3 mt-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="f" (change)="onTipoPessoaChange('f')">
+                                <label class="form-check-label">Física</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="j" (change)="onTipoPessoaChange('j')">
+                                <label class="form-check-label">Jurídica</label>
                             </div>
                         </div>
                     </div>
-                    <div class="col-2" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+
+                    <!-- CPF / CNPJ -->
+                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
                         <div class="form-group">
-                            <label>
-                                Inscrição Estadual
-                            </label>
-                            <input type="text" formControlName="ie" class="form-control" name="ie" maxlength="10">
-                            <small *ngIf="cadastroForm.controls['ie'].touched && cadastroForm.controls['ie'].invalid"
-                                class="text-danger">Campo obrigatório</small>
+                            <label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ' : 'CPF' }}</label>
+                            <input type="text" formControlName="cpf_cnpj" class="form-control" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j'
+                       ? '00.000.000/0000-00'
+                       : '000.000.000-00'">
                         </div>
                     </div>
+
+                    <!-- Razão Social -->
+                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
+                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+                        <div class="form-group">
+                            <label>Razão Social</label>
+                            <input type="text" formControlName="razao_social" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- IE -->
+                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12"
+                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+                        <div class="form-group">
+                            <label>Inscrição Estadual</label>
+                            <input type="text" formControlName="ie" class="form-control">
+                        </div>
+                    </div>
+
                 </div>
                 <div class="row">
                     <div class="col-2">
