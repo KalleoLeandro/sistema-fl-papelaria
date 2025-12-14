@@ -52,11 +52,22 @@
                             </div>
                         </div>
                         <hr>
+                        <div class="row g-4 mt-1">
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Executores</label>
+                                @for(item of listaExecutores; track item){
+                                <h6>{{ item?.nome}}</h6>
+                                }
+
+                            </div>
+                        </div>
+                        <hr>
                         <div class="row">
                             <!-- Descrição -->
                             <div class="col-12">
                                 <label>Descrição</label>
-                                <div class="ql-editor" style="margin: 0; padding: 0" [innerHTML]="manutencao?.descricao">{{ manutencao?.descricao }}</div>
+                                <div class="ql-editor" style="margin: 0; padding: 0"
+                                    [innerHTML]="manutencao?.descricao">{{ manutencao?.descricao }}</div>
                             </div>
                         </div>
                     </div>
@@ -84,7 +95,8 @@
                 <span>{{resposta}}</span>
             </div>
             <div class="modal-footer">
-                <button *ngIf="excluir" type="button" class="btn btn-danger" (click)="excluirManutencao()">Excluir</button>
+                <button *ngIf="excluir" type="button" class="btn btn-danger"
+                    (click)="excluirManutencao()">Excluir</button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
                     (click)="redirecionar()">Fechar</button>
             </div>

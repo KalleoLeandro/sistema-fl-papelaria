@@ -152,7 +152,7 @@
                 <div class="botoes mt-5 mb-3">
                     <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
                         (click)="$event.preventDefault();cadastrarAtualizarEquipamento()">
-                        Cadastrar</button>
+                        {{ id ? 'Atualizar' : 'Cadastrar' }}</button>
                     <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{id ?
                         'Restaurar Campos' : 'Limpar Formulário'}}</button>
 

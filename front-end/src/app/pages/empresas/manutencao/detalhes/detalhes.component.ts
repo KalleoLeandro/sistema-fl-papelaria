@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Manutencao } from '@models/manutencao';
 import { ManutencaoService } from '@services/manutencao.service';
@@ -20,6 +20,7 @@ export class DetalhesComponent {
   public resposta: string = "";  
   private id_equipamento: number = 0;
   private id_empresa: number = 0;
+  public listaExecutores: Array<any> = [];
   public excluir: boolean = true;  
   private idExcluir: number = 0;
 
@@ -36,6 +37,7 @@ export class DetalhesComponent {
     this.manutencaoService.buscarPorId(id, this.token).subscribe({
       next: (response: Manutencao) => {
         this.manutencao = response;
+        this.listaExecutores = JSON.parse(response.executores);
       },
       error: (error: any) => {
         console.log(error);
