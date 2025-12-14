@@ -176,10 +176,12 @@ export class CadastrarComponent {
     }
 
     this.listaExecutores.update(lista => {
-      const exists = lista.some(e => e.id === item.id);
-      if (exists) return lista;
+      const safeLista = Array.isArray(lista) ? lista : [];
 
-      return [...lista, item];
+      const exists = safeLista.some(e => e.id === item.id);
+      if (exists) return safeLista;
+
+      return [...safeLista, item];
     });
 
     this.atualizarExecutoresForm();

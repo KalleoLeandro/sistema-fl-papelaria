@@ -134,7 +134,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
         this.cadastroForm.controls['executores'].patchValue(response.executores);
-        this.listaExecutores.set(JSON.parse(response.executores)); 
+        this.listaExecutores.set(JSON.parse(response.executores));
       },
       error: (error) => {
         console.log(error);
@@ -165,9 +165,9 @@ export class CadastrarComponent {
   }
 
   public setExecutor(item: any) {
-    if (item?.id === 0) {      
+    if (item?.id === 0) {
       const outro = this.listaExecutores().find(e => e.id === 0);
-            
+
       if (outro) {
         this.outroNome.set(outro.nome);
       }
@@ -177,10 +177,12 @@ export class CadastrarComponent {
     }
 
     this.listaExecutores.update(lista => {
-      const exists = lista.some(e => e.id === item.id);
-      if (exists) return lista;
+      const safeLista = Array.isArray(lista) ? lista : [];
 
-      return [...lista, item];
+      const exists = safeLista.some(e => e.id === item.id);
+      if (exists) return safeLista;
+
+      return [...safeLista, item];
     });
 
     this.atualizarExecutoresForm();
