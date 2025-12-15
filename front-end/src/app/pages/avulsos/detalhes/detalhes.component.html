@@ -45,21 +45,21 @@
                                 <h6>{{ avulso?.nome_cliente }}</h6>
                             </div>
 
+                            <!-- Razão Social -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="avulso?.tipo_pessoa == 'j'">
+                                <label>Razão Social</label>
+                                <h6>{{ avulso?.razao_social }}</h6>
+                            </div>
+
                             <!-- CNPJ -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>CPF/CNPJ</label>
                                 <h6>{{ avulso?.cpf_cnpj }}</h6>
                             </div>
 
-                            <!-- Razão Social -->
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Razão Social</label>
-                                <h6>{{ avulso?.razao_social }}</h6>
-                            </div>
-
                             <!-- IE -->
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Inscrição</label>
+                                <label>IE</label>
                                 <h6>{{ avulso?.ie }}</h6>
                             </div>
 
