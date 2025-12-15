@@ -46,6 +46,26 @@ export class ManutencaoService {
     );
   }
 
+  public alterarStatusManutencao(id: number, status: number, motivo_cancelamento: string, token: string): Observable<any> {
+    const httpOptions = {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        'Authorization': token
+      }),
+      withCredentials: true
+    }
+
+    return this.httpClient.put<any>(`${this.url}/manutencao/alterar-status`, { motivo_cancelamento: motivo_cancelamento ?? "" },
+      {
+        ...httpOptions,
+        params: { id, status }
+      }).pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => error)
+        )
+      );
+  }
+
   public buscarManutencoesPorPagina(page: number, limit: number, id: number, token: string): Observable<any> {
     const httpOptions = {
       headers: new HttpHeaders({

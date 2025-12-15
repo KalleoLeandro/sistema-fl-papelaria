@@ -39,6 +39,8 @@ public class ManutencaoRepository {
         .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
         .executores(rs.getString("executores"))
+        .status_atendimento(rs.getInt("status_atendimento"))
+        .motivo_cancelamento(rs.getString("motivo_cancelamento"))
         .build();
     
     
@@ -145,5 +147,23 @@ public class ManutencaoRepository {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+
+	public void alterarStatus(int id, int status, String motivo_cancelamento) {
+		String sql = "UPDATE manutencao set status_atendimento = :status_atendimento, "
+				+ " motivo_cancelamento = :motivo_cancelamento"
+				+ " WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("status_atendimento", status)
+				.addValue("motivo_cancelamento", motivo_cancelamento)
+				.addValue("id", id);
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		
 	}
 }

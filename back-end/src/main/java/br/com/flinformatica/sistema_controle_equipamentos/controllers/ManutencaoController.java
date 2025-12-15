@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarManutencaoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarManutencaoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.StatusRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ManutencaoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ManutencaoService;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,12 @@ public class ManutencaoController {
 	public ResponseEntity<Void> atualizar(@RequestBody AtualizarManutencaoRequest request, @RequestHeader("Authorization") String token){
 		manutencaoService.atualizar(request, token);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();		
+	}
+	
+	@PutMapping("alterar-status")
+	public ResponseEntity<Void> alterarStatus(@RequestParam int id, @RequestParam int status, @RequestBody StatusRequest request,  @RequestHeader ("Authorization") String token) {
+		manutencaoService.alterarStatus(id, status, request.getMotivo_cancelamento(), token);
+		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 	
 	@DeleteMapping("/excluir/{id}")

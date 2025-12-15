@@ -81,4 +81,21 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 
 	}
 
+	@Override
+	public void alterarStatus(int id, int status, String motivo_cancelamento, String token) {		
+		CadastroHistoricoAlteracaoDTO cadastro;
+		try {
+			if(status > 4) {
+				throw new DefaultErrorException("Status inválido", HttpStatus.BAD_REQUEST);
+			}
+			repository.alterarStatus(id, status, motivo_cancelamento);			
+			cadastro = geralUtils.retornaObjeto(token, "manutencao", "alteração-status");		
+			cadastro.setId_tabela(id);
+		}
+		catch (Exception e) {
+			throw new DefaultErrorException(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+		}		
+		historicoRepository.cadastrar(cadastro);	
+	}
+
 }
