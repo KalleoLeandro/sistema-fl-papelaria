@@ -50,6 +50,15 @@
                         </div>
                     </div>
 
+                    <!-- Razão Social -->
+                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
+                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+                        <div class="form-group">
+                            <label>Razão Social</label>
+                            <input type="text" formControlName="razao_social" class="form-control">
+                        </div>
+                    </div>
+
                     <!-- IE -->
                     <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12"
                         *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
