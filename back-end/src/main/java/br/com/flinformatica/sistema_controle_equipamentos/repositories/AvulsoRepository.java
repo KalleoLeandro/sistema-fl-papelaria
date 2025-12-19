@@ -43,6 +43,9 @@ public class AvulsoRepository {
 			.status_atendimento(rs.getInt("status_atendimento"))
 			.motivo_cancelamento(rs.getString("motivo_cancelamento"))
 			.descricao(rs.getString("descricao"))
+			.deslocamento(rs.getInt("deslocamento"))
+			.valor_deslocamento(rs.getDouble("valor_deslocamento"))
+			.total(rs.getDouble("total"))
 			.build();
 
 	final RowMapper<AvulsoResponse> historicoMapper = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id"))
@@ -56,9 +59,9 @@ public class AvulsoRepository {
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, razao_social, data_inicio, data_fim, tipo_atendimento, executores, descricao, valor_servico, "
-				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato) "
-				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :data_inicio, :data_fim, :tipo_atendimento, :executores, :descricao, :valor_servico, "
-				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
+				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato, deslocamento, valor_deslocamento, total) "
+				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :razao_social, :data_inicio, :data_fim, :tipo_atendimento, :executores, :descricao, :valor_servico, "
+				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato, :deslocamento, :valor_deslocamento, :total)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa()).addValue("cpf_cnpj", request.getCpf_cnpj())
 				.addValue("ie", request.getIe()).addValue("razao_social", request.getRazao_social())
@@ -70,7 +73,9 @@ public class AvulsoRepository {
 				.addValue("complemento", request.getComplemento()).addValue("bairro", request.getBairro())
 				.addValue("cidade", request.getCidade()).addValue("uf", request.getUf())
 				.addValue("telefone", request.getTelefone()).addValue("celular", request.getCelular())
-				.addValue("contato", request.getContato()).addValue("email", request.getEmail());
+				.addValue("contato", request.getContato()).addValue("email", request.getEmail())
+				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())
+				.addValue("total", request.getTotal());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -152,7 +157,7 @@ public class AvulsoRepository {
 				+ " avulsos.ie as ie, avulsos.razao_social as razao_social,avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.executores as executores,"
 				+ " avulsos.descricao as descricao,avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
 				+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email, avulsos.status_atendimento as status_atendimento,"
-				+ "avulsos.motivo_cancelamento as motivo_cancelamento, avulsos.contato as contato "
+				+ "avulsos.motivo_cancelamento as motivo_cancelamento, avulsos.contato as contato, avulsos.deslocamento as deslocamento, avulsos.valor_deslocamento as valor_deslocamento, avulsos.total as total "
 				+ "FROM avulsos WHERE avulsos.id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
@@ -170,12 +175,12 @@ public class AvulsoRepository {
 	public void atualizar(AtualizarAvulsoRequest request) {
 		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
-				+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato"
-				+ " WHERE id = :id";
+				+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato,"
+				+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa()).addValue("cpf_cnpj", request.getCpf_cnpj())
 				.addValue("ie", request.getIe()).addValue("data_inicio", request.getData_inicio())
-				.addValue("ie", request.getIe()).addValue("razao_social", request.getRazao_social())
+				.addValue("razao_social", request.getRazao_social())
 				.addValue("data_fim", request.getData_fim()).addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico()).addValue("cep", request.getCep())
@@ -184,7 +189,8 @@ public class AvulsoRepository {
 				.addValue("cidade", request.getCidade()).addValue("uf", request.getUf())
 				.addValue("telefone", request.getTelefone()).addValue("celular", request.getCelular())
 				.addValue("email", request.getEmail()).addValue("contato", request.getContato())
-				.addValue("id", request.getId());
+				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())
+				.addValue("total", request.getTotal()).addValue("id", request.getId());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);
 		} catch (DataAccessException e) {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AvulsoService } from '@services/avulso.service';
@@ -9,6 +9,7 @@ import { FlatpickrModule } from 'angularx-flatpickr';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
 import { QuillModule } from 'ngx-quill';
+import { merge } from 'rxjs';
 
 @Component({
   selector: 'app-cadastrar',
@@ -16,7 +17,7 @@ import { QuillModule } from 'ngx-quill';
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
-export class CadastrarComponent {
+export class CadastrarComponent implements OnInit {
 
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
@@ -32,6 +33,7 @@ export class CadastrarComponent {
   public listaExecutores = signal<any[]>([]);
   public mostrarOutro = signal(false);
   public outroNome = signal('');
+  public deslocamento: number = 0;
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_cliente: ['', Validators.required],
@@ -55,7 +57,10 @@ export class CadastrarComponent {
     uf: [{ value: '', disabled: true }],
     telefone: [''],
     celular: [''],
-    email: ['']
+    email: [''],
+    deslocamento: [null],
+    valor_deslocamento: [null],
+    total: [null]
   });
 
   public quillConfig = {
@@ -85,6 +90,18 @@ export class CadastrarComponent {
     this.consultarExecutores();
   }
 
+  ngOnInit(): void {
+
+    const km$ = this.cadastroForm.get('deslocamento')!.valueChanges;
+    const valorKm$ = this.cadastroForm.get('valor_deslocamento')!.valueChanges;
+
+    merge(km$, valorKm$).subscribe(() => {
+      queueMicrotask(() => this.calcularTotal());
+    });
+
+  }
+
+
   public verificarDatas() {
     const dataInicio = this.cadastroForm.controls['data_inicio'].value;
     if (dataInicio instanceof Date) {
@@ -106,34 +123,69 @@ export class CadastrarComponent {
       this.lastValidValues[field] = value;
     } else {
       control?.setValue(this.lastValidValues[field]);
+      if (field === 'deslocamento' || field === 'valor_deslocamento') {
+        this.calcularTotal();
+      }
     }
+  }
+
+  public calcularTotal(): void {
+    const km = Number(this.cadastroForm.get('deslocamento')?.value) || 0;
+
+    // currencyMask retorna CENTAVOS aqui
+    const valorKmCentavos =
+      Number(this.cadastroForm.get('valor_deslocamento')?.value) || 0;
+
+    const valorKm = valorKmCentavos;
+
+    const total = km * valorKm;
+
+    this.cadastroForm.get('total')?.setValue(total, {
+      emitEvent: false
+    });
+  }
+
+
+
+  private parseCurrency(value: any): number {
+    if (!value) return 0;
+
+    return Number(
+      value
+        .toString()
+        .replace('R$', '')
+        .replace(/\./g, '')
+        .replace(',', '.')
+        .trim()
+    );
   }
 
   onTipoPessoaChange(tipo: 'f' | 'j'): void {
     const form = this.cadastroForm;
+
+    const cpfCnpj = form.get('cpf_cnpj');
+    const razao = form.get('razao_social');
+    const ie = form.get('ie');
+
+    cpfCnpj?.setValidators([Validators.required]);
+    cpfCnpj?.setValue('');
     
-    form.patchValue({
-      cpf_cnpj: ''
-    });
-
-    if (tipo === 'f') {
-      form.patchValue({
-        razao_social: null,
-        ie: null
-      });
-
-      form.get('razao_social')?.clearValidators();
-      form.get('ie')?.clearValidators();
-
-    } else {      
-      form.get('razao_social')?.setValidators([Validators.required]);
-      form.get('ie')?.setValidators([Validators.required]);
+    razao?.clearValidators();
+    if (tipo === 'j') {
+      razao?.setValidators([Validators.required]);
+    } else {
+      razao?.setValue(null);
     }
     
-    form.get('razao_social')?.updateValueAndValidity();
-    form.get('ie')?.updateValueAndValidity();
-    form.get('cpf_cnpj')?.updateValueAndValidity();
+    ie?.clearValidators();
+    ie?.updateValueAndValidity();
+
+    cpfCnpj?.updateValueAndValidity();
+    razao?.updateValueAndValidity();
   }
+
+
+
 
   public buscarCep() {
     const cep = this.cadastroForm.controls['cep'].value.replace(/\D/g, '');
@@ -253,6 +305,14 @@ export class CadastrarComponent {
         this.cadastroForm.controls['celular'].patchValue(response.celular);
         this.cadastroForm.controls['contato'].patchValue(response.contato);
         this.cadastroForm.controls['email'].patchValue(response.email);
+        this.cadastroForm.controls['deslocamento']
+          .patchValue(response.deslocamento, { emitEvent: false });
+
+        this.cadastroForm.controls['valor_deslocamento']
+          .patchValue(response.valor_deslocamento, { emitEvent: false });
+
+        this.cadastroForm.controls['total']
+          .patchValue(response.total, { emitEvent: false });
         this.listaExecutores.set(JSON.parse(response.executores));
       },
       error: (error) => {
