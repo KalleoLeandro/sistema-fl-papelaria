@@ -3,7 +3,7 @@
     <!-- Page Heading -->
     <div class="card mb-4">
         <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Atendimentos Avulsos</h6>
+            <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Ordem de Serviços</h6>
         </div>
         <div class="col-12">
             <form [formGroup]="cadastroForm" autocomplete="off">
@@ -11,31 +11,7 @@
                 <div class="card-header py-3 mb-2">
                     <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
                 </div>
-                <div class="row g-3 align-items-end">    
-                    
-                    <!-- Tipo Pessoa -->
-                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
-                        <label>Tipo Pessoa</label>
-                        <div class="d-flex gap-3 mt-1">
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="f" (change)="onTipoPessoaChange('f')">
-                                <label class="form-check-label">Física</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="j" (change)="onTipoPessoaChange('j')">
-                                <label class="form-check-label">Jurídica</label>
-                            </div>
-                        </div>
-                    </div>               
-
-                    <!-- Razão Social -->
-                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
-                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-                        <div class="form-group">
-                            <label>Razão Social</label>
-                            <input type="text" formControlName="razao_social" class="form-control">
-                        </div>
-                    </div>
+                <div class="row g-3 align-items-end">
 
                     <!-- Nome -->
                     <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12">
@@ -47,7 +23,22 @@
                         </div>
                     </div>
 
-                    
+                    <!-- Tipo Pessoa -->
+                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
+                        <label>Tipo</label>
+                        <div class="d-flex gap-3 mt-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="f"
+                                    (change)="onTipoPessoaChange('f')">
+                                <label class="form-check-label">Física</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="j"
+                                    (change)="onTipoPessoaChange('j')">
+                                <label class="form-check-label">Jurídica</label>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- CPF / CNPJ -->
                     <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
@@ -259,33 +250,58 @@
                             class="text-danger">Campo obrigatório</small>
                     </div>
                     <div class="row">
-                        <div class="form-group">
-                            <div class="row">
-                                <label>Descrição</label>
-                                <quill-editor formControlName="descricao" [modules]="quillConfig"
-                                    placeholder="Digite a descrição" class="editor-250"></quill-editor>
-                            </div>
-                            <small
-                                *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
-                                class="text-danger">Campo obrigatório</small>
+
+                        <!-- KM -->
+                        <div class="form-group col-2">
+                            <label>Deslocamento (Km)</label>
+                            <input type="number" formControlName="deslocamento" step="1" min="0" class="form-control">
+                            <small *ngIf="cadastroForm.controls['deslocamento'].touched 
+      && cadastroForm.controls['deslocamento'].invalid" class="text-danger">Campo obrigatório</small>
                         </div>
+
+                        <!-- Valor do KM -->
+                        <div class="form-group col-2">
+                            <label>Valor do Deslocamento</label>
+                            <input type="text" formControlName="valor_deslocamento" class="form-control" currencyMask
+                                [options]="{ prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000 }">
+                        </div>
+
+                        <!-- Total -->
+                        <div class="form-group col-2">
+                            <label>Total</label>
+                            <input type="text" formControlName="total" class="form-control" currencyMask
+                                [options]="{ prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 100000 }">
+                        </div>
+
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <div class="row">
+                            <label>Descrição</label>
+                            <quill-editor formControlName="descricao" [modules]="quillConfig"
+                                placeholder="Digite a descrição" class="editor-250"></quill-editor>
+                        </div>
+                        <small
+                            *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
+                            class="text-danger">Campo obrigatório</small>
                     </div>
                 </div>
-                <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
-                        (click)="cadastrarAtualizarAvulso()">
-                        {{ id ? 'Atualizar' : 'Cadastrar' }}
-                    </button>
-                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ?
-                        'Restaurar Campos' : 'Limpar Formulário'}}</button>
-                </div>
-                <div id="modal">
-                    <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
-                    </button>
-                </div>
-            </form>
         </div>
+        <div class="botoes mt-5 mb-3">
+            <button class="btn btn-primary" [disabled]="cadastroForm.invalid" (click)="cadastrarAtualizarAvulso()">
+                {{ id ? 'Atualizar' : 'Cadastrar' }}
+            </button>
+            <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ?
+                'Restaurar Campos' : 'Limpar Formulário'}}</button>
+        </div>
+        <div id="modal">
+            <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
+            </button>
+        </div>
+        </form>
     </div>
+</div>
 
 </div>
 

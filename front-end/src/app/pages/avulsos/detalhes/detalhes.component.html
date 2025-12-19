@@ -3,7 +3,7 @@
     <!-- Page Heading -->
     <div class="card h-100 mb-4">
         <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Atendimento Avulso</h6>
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Ordem de Serviço #{{avulso?.id}}</h6>
         </div>
         <div class="col-12">
             <ul class="nav nav-tabs" id="tabs" role="tablist">
@@ -153,6 +153,21 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Status do Atendimento</label>
                                 <h6>{{ avulso?.status_atendimento! | statusAtendimento }}</h6>
+                            </div>
+                             <!-- Deslocamento -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Deslocamento</label>
+                                <h6>{{ avulso?.deslocamento! }}</h6>
+                            </div>
+                             <!-- Valor por Km -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Valor por Km</label>
+                                <h6>{{ avulso?.valor_deslocamento! }}</h6>
+                            </div>
+                             <!-- Total -->
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Total</label>
+                                <h6>{{ avulso?.total! }}</h6>
                             </div>
                         </div>
                         <hr>

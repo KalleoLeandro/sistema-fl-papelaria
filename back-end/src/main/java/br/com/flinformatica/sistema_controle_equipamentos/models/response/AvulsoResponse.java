@@ -41,4 +41,7 @@ public class AvulsoResponse {
     private String contato;
     private int status_atendimento;
     private String motivo_cancelamento;
+    private int deslocamento;
+    private double valor_deslocamento;
+    private double total;
 }

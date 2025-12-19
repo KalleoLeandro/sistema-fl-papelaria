@@ -41,4 +41,7 @@ public class CadastrarAvulsoRequest {
     private String celular;
     private String email;
     private String contato;
+    private int deslocamento;
+    private double valor_deslocamento;
+    private double total;
 }

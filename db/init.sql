@@ -56,7 +56,9 @@ CREATE TABLE manutencao (
     executores text,
     tipo_atendimento varchar(20),
     status_atendimento int default 1,
-    motivo_cancelamento text
+    motivo_cancelamento text,
+    deslocamento int,
+    valor_deslocamento decimal(10,2)
 );
 
 ALTER TABLE manutencao 
@@ -77,7 +79,9 @@ CREATE TABLE atendimentos (
     valor_orcamento decimal(10,2),
     tipo_atendimento varchar(20),
     status_atendimento int default 1,
-    motivo_cancelamento text
+    motivo_cancelamento text,
+    deslocamento int,
+    valor_deslocamento decimal(10,2)
 );
 
 alter table atendimentos add foreign key (id_empresa) references empresas(id);
@@ -107,7 +111,9 @@ CREATE TABLE avulsos (
     contato varchar(100),
     tipo_atendimento varchar(20),
     status_atendimento int default 1,
-    motivo_cancelamento text
+    motivo_cancelamento text,
+    deslocamento int,
+    valor_deslocamento decimal(10,2)
 );
 
 CREATE TABLE login (
