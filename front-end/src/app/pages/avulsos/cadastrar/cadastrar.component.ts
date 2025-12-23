@@ -37,7 +37,7 @@ export class CadastrarComponent implements OnInit {
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_cliente: ['', Validators.required],
-    tipo_pessoa: ['', Validators.required],
+    tipo_pessoa: ['f', Validators.required],
     cpf_cnpj: ['', Validators.required],
     ie: [''],
     razao_social: [''],

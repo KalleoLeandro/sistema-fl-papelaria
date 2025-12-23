@@ -12,17 +12,6 @@
                     <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
                 </div>
                 <div class="row g-3 align-items-end">
-
-                    <!-- Nome -->
-                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12">
-                        <div class="form-group">
-                            <label>Nome do Cliente</label>
-                            <input type="text" formControlName="nome_cliente" class="form-control">
-                            <small *ngIf="cadastroForm.controls['nome_cliente'].touched 
-                && cadastroForm.controls['nome_cliente'].invalid" class="text-danger">Campo obrigatório</small>
-                        </div>
-                    </div>
-
                     <!-- Tipo Pessoa -->
                     <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
                         <label>Tipo</label>
@@ -38,7 +27,29 @@
                                 <label class="form-check-label">Jurídica</label>
                             </div>
                         </div>
+                    </div>                    
+
+                    <!-- Razão Social -->
+                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
+                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+                        <div class="form-group">
+                            <label>Razão Social</label>
+                            <input type="text" formControlName="razao_social" class="form-control">
+                        </div>
                     </div>
+
+                    <!-- Nome -->
+                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12">
+                        <div class="form-group">
+                            <label *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'f'">Nome do Cliente</label>
+                            <label *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">Nome Fantasia</label>
+                            <input type="text" formControlName="nome_cliente" class="form-control">
+                            <small *ngIf="cadastroForm.controls['nome_cliente'].touched 
+                && cadastroForm.controls['nome_cliente'].invalid" class="text-danger">Campo obrigatório</small>
+                        </div>
+                    </div>
+
+                    
 
                     <!-- CPF / CNPJ -->
                     <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
@@ -47,15 +58,6 @@
                             <input type="text" formControlName="cpf_cnpj" class="form-control" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j'
                        ? '00.000.000/0000-00'
                        : '000.000.000-00'">
-                        </div>
-                    </div>
-
-                    <!-- Razão Social -->
-                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
-                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-                        <div class="form-group">
-                            <label>Razão Social</label>
-                            <input type="text" formControlName="razao_social" class="form-control">
                         </div>
                     </div>
 
