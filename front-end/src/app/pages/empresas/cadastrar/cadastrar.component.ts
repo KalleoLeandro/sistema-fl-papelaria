@@ -88,6 +88,7 @@ export class CadastrarComponent {
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome_fantasia'].patchValue(response.nome_fantasia);
+        this.cadastroForm.controls['razao_social'].patchValue(response.razao_social);
         this.cadastroForm.controls['cnpj'].patchValue(response.cnpj);
         this.cadastroForm.controls['inscricao'].patchValue(response.inscricao);
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));

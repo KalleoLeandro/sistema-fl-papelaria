@@ -285,7 +285,8 @@ export class CadastrarComponent implements OnInit {
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome_cliente'].patchValue(response.nome_cliente);
-        this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);
+        this.cadastroForm.controls['razao_social'].patchValue(response.razao_social);
+        this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);        
         this.cadastroForm.controls['cpf_cnpj'].patchValue(response.cpf_cnpj);
         this.cadastroForm.controls['ie'].patchValue(response.ie);
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
