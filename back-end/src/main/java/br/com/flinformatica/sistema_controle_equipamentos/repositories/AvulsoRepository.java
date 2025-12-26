@@ -54,7 +54,9 @@ public class AvulsoRepository {
 			.data_inicio(
 					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
 			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)
-			.executores(rs.getString("executores")).valor_servico(rs.getDouble("valor_servico")).build();
+			.executores(rs.getString("executores")).valor_servico(rs.getDouble("valor_servico"))
+			.status_atendimento(rs.getInt("status_atendimento"))
+			.build();
 
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -88,7 +90,7 @@ public class AvulsoRepository {
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
 		String sqlList = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.cpf_cnpj as cpf_cnpj, avulsos.executores, "
 				+ " avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
-				+ " avulsos.valor_servico as valor_servico "
+				+ " avulsos.valor_servico as valor_servico, avulsos.status_atendimento as status_atendimento "
 				+ "FROM avulsos "
 				+ "ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
@@ -120,7 +122,7 @@ public class AvulsoRepository {
 	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa) {
 		String sqlList = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.cpf_cnpj as cpf_cnpj,"
 				+ " avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
-				+ " avulsos.valor_servico as valor_servico, avulsos.executores "
+				+ " avulsos.valor_servico as valor_servico, avulsos.executores, avulsos.status_atendimento as status_atendimento "
 				+ "FROM avulsos WHERE 1=1 " + "AND ( "
 				+ "    nome_cliente LIKE CONCAT('%', :pesquisa, '%') "
 				+ " OR cpf_cnpj LIKE CONCAT('%', :pesquisa, '%') "
