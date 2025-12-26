@@ -53,6 +53,7 @@ public class AtendimentoRepository {
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
         .solicitante(rs.getString("solicitante"))
         .executores(rs.getString("executores"))
+        .status_atendimento(rs.getInt("status_atendimento"))
         .build();
 
 	
@@ -81,7 +82,7 @@ public class AtendimentoRepository {
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
 		String sqlList = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, "
-				+ "atendimentos.executores as executores "
+				+ "atendimentos.executores as executores, atendimentos.status_atendimento as status_atendimento "
 				+ "FROM atendimentos "
 				+ "WHERE id_empresa = :id_empresa ORDER BY atendimentos.id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()

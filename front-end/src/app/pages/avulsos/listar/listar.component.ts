@@ -5,12 +5,13 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ListaAvulsoResponse } from '@models/listaAvulsoResponse';
 import { AvulsoService } from '@services/avulso.service';
 import { FlatpickrModule } from 'angularx-flatpickr';
+import { StatusPipe } from 'app/pipes/status.pipe';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
   selector: 'app-listar',
-  imports: [CommonModule, FormsModule, CurrencyPipe,RouterLink, RouterLinkActive, NgxMaskDirective, FlatpickrModule],
+  imports: [CommonModule, FormsModule, CurrencyPipe,RouterLink, RouterLinkActive, NgxMaskDirective, FlatpickrModule, StatusPipe],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -142,5 +143,14 @@ export class ListarComponent implements OnInit {
         this.resposta = "Erro ao excluir o atendimento avulso!";
       },
     });
+  }
+
+  formatarExecutores(json: string): string {
+    try {
+      const executores = JSON.parse(json);
+      return executores.map((e: any) => e.nome).join(', ');
+    } catch {
+      return '';
+    }
   }
 }

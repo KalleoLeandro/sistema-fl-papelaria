@@ -9,12 +9,13 @@ import { AtendimentoService } from '@services/atendimento.service';
 import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
 import { LoginService } from '@services/login.service';
+import { StatusPipe } from 'app/pipes/status.pipe';
 import * as bootstrap from 'bootstrap';
 import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, QuillModule],
+  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, QuillModule, StatusPipe],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -81,7 +82,7 @@ export class DetalhesComponent {
         [{ 'size': ['small', false, 'large', 'huge'] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'align': [] }],
-        ['clean']        
+        ['clean']
       ],
       handlers: {
         save: () => this.salvarDadosInfra()
@@ -208,7 +209,7 @@ export class DetalhesComponent {
       ['/atendimentos/cadastrar'],
       { queryParams: { id_empresa: this.id } }
     );
-  }  
+  }
 
   public irParaPagina(pagina: number): void {
     if (pagina >= 1 && pagina <= this.totalPages) {
@@ -287,7 +288,7 @@ export class DetalhesComponent {
 
   public detalharAtendimento(id: number) {
     this.router.navigate([`/atendimentos/detalhes/${id}`],
-      { queryParams: { id_empresa: this.id }}
+      { queryParams: { id_empresa: this.id } }
     );
   }
 
@@ -333,5 +334,14 @@ export class DetalhesComponent {
 
   public voltar() {
     this.router.navigate(['/empresas/listar'])
+  }
+
+  formatarExecutores(json: string): string {
+    try {
+      const executores = JSON.parse(json);
+      return executores.map((e: any) => e.nome).join(', ');
+    } catch {
+      return '';
+    }
   }
 }
