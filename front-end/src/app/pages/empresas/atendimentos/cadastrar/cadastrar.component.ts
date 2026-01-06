@@ -53,8 +53,8 @@ export class CadastrarComponent {
         [{ 'size': ['small', false, 'large', 'huge'] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'align': [] }],
-        ['clean']        
-      ]      
+        ['clean']
+      ]
     }
   };
 
@@ -88,7 +88,7 @@ export class CadastrarComponent {
     this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
     this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
     this.cadastroForm.controls['id'].patchValue(this.id);
-    if(this.id !== null){
+    if (this.id !== null) {
       this.carregarAtendimento();
     }
     this.consultarExecutores();
@@ -134,7 +134,7 @@ export class CadastrarComponent {
     })
   }
 
- public consultarExecutores() {
+  public consultarExecutores() {
     this.loginService.buscarTodos(this.token).subscribe({
       next: (response) => {
         this.executores.set(response);
@@ -146,9 +146,9 @@ export class CadastrarComponent {
   }
 
   public setExecutor(item: any) {
-    if (item?.id === 0) {      
+    if (item?.id === 0) {
       const outro = this.listaExecutores().find(e => e.id === 0);
-            
+
       if (outro) {
         this.outroNome.set(outro.nome);
       }
@@ -158,13 +158,13 @@ export class CadastrarComponent {
     }
 
     this.listaExecutores.update(lista => {
-  const safeLista = Array.isArray(lista) ? lista : [];
+      const safeLista = Array.isArray(lista) ? lista : [];
 
-  const exists = safeLista.some(e => e.id === item.id);
-  if (exists) return safeLista;
+      const exists = safeLista.some(e => e.id === item.id);
+      if (exists) return safeLista;
 
-  return [...safeLista, item];
-});
+      return [...safeLista, item];
+    });
 
     this.atualizarExecutoresForm();
   }
@@ -209,10 +209,26 @@ export class CadastrarComponent {
 
 
   public cadastrarAtualizarNovoAtendimento() {
-    this.id !== null && this.id !== undefined ?
-      this.atualizar() : this.cadastrar();
+    if (this.verificarFormularioValido()) {
+      this.id !== null && this.id !== undefined ?
+        this.atualizar() : this.cadastrar();
+    }
   }
 
+  verificarFormularioValido() {
+    const form = this.cadastroForm;
+    Object.keys(form.controls).forEach(campo => {
+      const control = form.get(campo);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    });
+
+    if (form.invalid) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });      
+      return false;
+    }
+    return true;
+  }
 
   public carregarAtendimento() {
     this.atendimentoService.buscarPorId(this.id, this.token).subscribe({
@@ -223,10 +239,10 @@ export class CadastrarComponent {
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(res.data_inicio));
         this.cadastroForm.controls['data_fim'].patchValue(new Date(res.data_fim));
         this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
-        this.cadastroForm.controls['executores'].patchValue(res.executores);        
+        this.cadastroForm.controls['executores'].patchValue(res.executores);
         this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(res.descricao);
-        this.cadastroForm.controls['tipo_atendimento'].patchValue(res.tipo_atendimento);     
+        this.cadastroForm.controls['tipo_atendimento'].patchValue(res.tipo_atendimento);
         this.listaExecutores.set(JSON.parse(res.executores));
       },
       error: (err) => {

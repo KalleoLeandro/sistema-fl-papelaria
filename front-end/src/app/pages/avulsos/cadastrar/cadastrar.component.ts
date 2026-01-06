@@ -56,7 +56,7 @@ export class CadastrarComponent implements OnInit {
     cidade: [{ value: '', disabled: true }],
     uf: [{ value: '', disabled: true }],
     telefone: [''],
-    celular: [''],
+    celular: ['', this.apenasNumerosMinLength(11)],
     email: [''],
     deslocamento: [null],
     valor_deslocamento: [null],
@@ -113,6 +113,16 @@ export class CadastrarComponent implements OnInit {
     }
   }
 
+  apenasNumerosMinLength(min: number) {
+    return (control: any) => {
+      const valor = control.value || '';
+      const numeros = valor.replace(/\D/g, '');
+
+      if (numeros.length === 0) return null;
+      return numeros.length < min ? { minDigits: true } : null;
+    };
+  }
+
 
   onChangePreco(event: any) {
     const field = event.target.name;
@@ -131,8 +141,7 @@ export class CadastrarComponent implements OnInit {
 
   public calcularTotal(): void {
     const km = Number(this.cadastroForm.get('deslocamento')?.value) || 0;
-
-    // currencyMask retorna CENTAVOS aqui
+    
     const valorKmCentavos =
       Number(this.cadastroForm.get('valor_deslocamento')?.value) || 0;
 
@@ -169,14 +178,14 @@ export class CadastrarComponent implements OnInit {
 
     cpfCnpj?.setValidators([Validators.required]);
     cpfCnpj?.setValue('');
-    
+
     razao?.clearValidators();
     if (tipo === 'j') {
       razao?.setValidators([Validators.required]);
     } else {
       razao?.setValue(null);
     }
-    
+
     ie?.clearValidators();
     ie?.updateValueAndValidity();
 
@@ -286,7 +295,7 @@ export class CadastrarComponent implements OnInit {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome_cliente'].patchValue(response.nome_cliente);
         this.cadastroForm.controls['razao_social'].patchValue(response.razao_social);
-        this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);        
+        this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);
         this.cadastroForm.controls['cpf_cnpj'].patchValue(response.cpf_cnpj);
         this.cadastroForm.controls['ie'].patchValue(response.ie);
         this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
@@ -322,22 +331,31 @@ export class CadastrarComponent implements OnInit {
     })
   }
 
-  getInvalidControls(form: FormGroup): string[] {
-    const invalid = [];
-    const controls = form.controls;
-
-    for (const name in controls) {
-      if (controls[name].invalid) {
-        invalid.push(name);
-      }
-    }
-
-    return invalid;
-  }
 
   public cadastrarAtualizarAvulso() {
-    this.id !== null && this.id !== undefined ?
-      this.atualizar() : this.cadastrar();
+    if (this.verificarFormularioValido()) {
+      this.id !== null && this.id !== undefined ?
+        this.atualizar() : this.cadastrar();
+    }
+  }
+
+  verificarFormularioValido() {
+    const form = this.cadastroForm;
+    Object.keys(form.controls).forEach(campo => {
+      const control = form.get(campo);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    });
+
+    if (form.invalid) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });      
+      return false;
+    }
+    return true;
+  }
+
+  getInvalidControls(form: FormGroup): string[] {
+    return Object.keys(form.controls).filter(campo => form.get(campo)?.invalid);
   }
 
   public cadastrar() {
@@ -384,5 +402,5 @@ export class CadastrarComponent implements OnInit {
       this.cadastroForm.reset();
     }
   }
-
 }
+

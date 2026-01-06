@@ -23,7 +23,8 @@ export class CadastrarComponent {
   private manutencaoService = inject(ManutencaoService);
   private utilsService = inject(UtilsService);
   private loginService = inject(LoginService);
-  public idManutencao: number = 0;
+  public idManutencao: number | null;
+  public idEquipamento: number | null;
   private token: string = sessionStorage.getItem('token') || '';
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
   public executores = signal<any[]>([]);
@@ -67,10 +68,10 @@ export class CadastrarComponent {
   };
 
   constructor() {
-    this.id = this.activatedRoute.snapshot.queryParamMap.get('id_equipamento') as unknown as number;
+    this.idEquipamento = this.activatedRoute.snapshot.queryParamMap.get('id_equipamento') as unknown as number;
     this.idManutencao = this.activatedRoute.snapshot.queryParamMap.get('id_manutencao') as unknown as number;
     this.cadastroForm.controls['id'].patchValue(this.idManutencao);
-    this.cadastroForm.controls['id_equipamento'].patchValue(this.id);
+    this.cadastroForm.controls['id_equipamento'].patchValue(this.idEquipamento);
     if (this.idManutencao != null && this.idManutencao != undefined) {
       this.carregarManutencao();
     }
@@ -118,8 +119,25 @@ export class CadastrarComponent {
   }
 
   public cadastrarAtualizarManutencao() {
-    this.idManutencao !== null && this.idManutencao !== undefined ?
-      this.atualizar() : this.cadastrar();
+    if (this.verificarFormularioValido()) {
+      this.idManutencao !== null && this.idManutencao !== undefined ?
+        this.atualizar() : this.cadastrar();
+    }
+  }
+
+  verificarFormularioValido() {
+    const form = this.cadastroForm;
+    Object.keys(form.controls).forEach(campo => {
+      const control = form.get(campo);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    });
+
+    if (form.invalid) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    return true;
   }
 
   public carregarManutencao() {

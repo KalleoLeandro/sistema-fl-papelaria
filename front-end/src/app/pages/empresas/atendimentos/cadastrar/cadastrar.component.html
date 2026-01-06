@@ -120,8 +120,7 @@
                         class="text-danger">Campo obrigatório</small>
                 </div>
                 <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
-                        (click)="$event.preventDefault(); cadastrarAtualizarNovoAtendimento()">
+                    <button class="btn btn-primary" (click)="$event.preventDefault(); cadastrarAtualizarNovoAtendimento()">
                         {{ id ? 'Atualizar' : 'Cadastrar' }}
                     </button>
                     <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{id ?

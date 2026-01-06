@@ -30,7 +30,7 @@ export class CadastrarComponent {
     tipo_equipamento: ['', Validators.required],
     placa_mae: [''],
     marca: [''],
-    modelo: [''],    
+    modelo: [''],
     numero_serie: [''],
     processador: [''],
     memoria: [''],
@@ -48,8 +48,8 @@ export class CadastrarComponent {
         [{ 'size': ['small', false, 'large', 'huge'] }],
         [{ 'list': 'ordered' }, { 'list': 'bullet' }],
         [{ 'align': [] }],
-        ['clean']        
-      ]      
+        ['clean']
+      ]
     }
   };
 
@@ -92,37 +92,54 @@ export class CadastrarComponent {
 
 
   public cadastrarAtualizarEquipamento() {
-    this.mudarTipoEquipamento();
-    this.id !== null && this.id !== undefined ?
-      this.equipamentoService.atualizarEquipamento(this.cadastroForm, this.token).subscribe({
-        next: (res) => {
-          this.resposta = "Dados atualizados com sucesso!";
-          document.getElementById("botaoModal")?.click();
-        },
-        error: (err) => {
-          this.resposta = "Erro ao atualizar o equipamento!";
-          document.getElementById("botaoModal")?.click();
-        }
-      }) :
-      this.equipamentoService.cadastrarEquipamento(this.cadastroForm, this.token).subscribe({
-        next: (res) => {
-          this.resposta = "Dados cadastrados com sucesso!";
-          document.getElementById("botaoModal")?.click();
-        },
-        error: (err) => {
-          this.resposta = "Erro ao cadastrar o equipamento!";
-          document.getElementById("botaoModal")?.click();
-        }
-      })
+    if (this.verificarFormularioValido()) {
+      this.mudarTipoEquipamento();
+      this.id !== null && this.id !== undefined ?
+        this.equipamentoService.atualizarEquipamento(this.cadastroForm, this.token).subscribe({
+          next: (res) => {
+            this.resposta = "Dados atualizados com sucesso!";
+            document.getElementById("botaoModal")?.click();
+          },
+          error: (err) => {
+            this.resposta = "Erro ao atualizar o equipamento!";
+            document.getElementById("botaoModal")?.click();
+          }
+        }) :
+        this.equipamentoService.cadastrarEquipamento(this.cadastroForm, this.token).subscribe({
+          next: (res) => {
+            this.resposta = "Dados cadastrados com sucesso!";
+            document.getElementById("botaoModal")?.click();
+          },
+          error: (err) => {
+            this.resposta = "Erro ao cadastrar o equipamento!";
+            document.getElementById("botaoModal")?.click();
+          }
+        })
+    }
+  }
+
+  verificarFormularioValido() {
+    const form = this.cadastroForm;
+    Object.keys(form.controls).forEach(campo => {
+      const control = form.get(campo);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    });
+
+    if (form.invalid) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    return true;
   }
 
   public mudarTipoEquipamento() {
-    if(this.cadastroForm.controls['tipo_equipamento'].value === 'Notebook') {
+    if (this.cadastroForm.controls['tipo_equipamento'].value === 'Notebook') {
       this.cadastroForm.controls['placa_mae'].patchValue('');
       this.cadastroForm.controls['gabinete'].patchValue('');
-    } 
-    
-    if(this.cadastroForm.controls['tipo_equipamento'].value === 'Desktop'){
+    }
+
+    if (this.cadastroForm.controls['tipo_equipamento'].value === 'Desktop') {
       this.cadastroForm.controls['marca'].patchValue('');
       this.cadastroForm.controls['modelo'].patchValue('');
       this.cadastroForm.controls['numero_serie'].patchValue('');

@@ -11,7 +11,7 @@
                 <div class="card-header py-3 mb-2">
                     <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
                 </div>
-                <div class="row g-3 align-items-end">
+                <div class="row g-3 align-items-start">
                     <!-- Tipo Pessoa -->
                     <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
                         <label>Tipo</label>
@@ -27,7 +27,7 @@
                                 <label class="form-check-label">Jurídica</label>
                             </div>
                         </div>
-                    </div>                    
+                    </div>
 
                     <!-- Razão Social -->
                     <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
@@ -38,18 +38,18 @@
                         </div>
                     </div>
 
-                    <!-- Nome -->
-                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12">
+                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12" style="min-height: 90px;">
                         <div class="form-group">
                             <label *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'f'">Nome do Cliente</label>
                             <label *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">Nome Fantasia</label>
                             <input type="text" formControlName="nome_cliente" class="form-control">
-                            <small *ngIf="cadastroForm.controls['nome_cliente'].touched 
-                && cadastroForm.controls['nome_cliente'].invalid" class="text-danger">Campo obrigatório</small>
+                            <small
+                                *ngIf="cadastroForm.controls['nome_cliente'].touched && cadastroForm.controls['nome_cliente'].invalid"
+                                class="text-danger">
+                                Campo obrigatório
+                            </small>
                         </div>
                     </div>
-
-                    
 
                     <!-- CPF / CNPJ -->
                     <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
@@ -145,6 +145,10 @@
                             </label>
                             <input type="text" formControlName="celular" class="form-control" name="celular"
                                 mask="(00) 00000-0000">
+                            <small *ngIf="cadastroForm.controls['celular'].touched 
+          && cadastroForm.controls['celular'].hasError('minDigits')" class="text-danger">
+                                Mínimo de 11 dígitos(sem a formatação)
+                            </small>
                         </div>
                     </div>
                     <div class="col-3">
@@ -284,35 +288,35 @@
                                 [options]="{ prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 100000 }">
                         </div>
 
-                </div>
+                    </div>
 
-                <div class="row">
-                    <div class="form-group">
-                        <div class="row">
-                            <label>Descrição</label>
-                            <quill-editor formControlName="descricao" [modules]="quillConfig"
-                                placeholder="Digite a descrição" class="editor-250"></quill-editor>
+                    <div class="row">
+                        <div class="form-group">
+                            <div class="row">
+                                <label>Descrição</label>
+                                <quill-editor formControlName="descricao" [modules]="quillConfig"
+                                    placeholder="Digite a descrição" class="editor-250"></quill-editor>
+                            </div>
+                            <small
+                                *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
+                                class="text-danger">Campo obrigatório</small>
                         </div>
-                        <small
-                            *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
-                            class="text-danger">Campo obrigatório</small>
                     </div>
                 </div>
+                <div class="botoes mt-5 mb-3">
+                    <button class="btn btn-primary" (click)="cadastrarAtualizarAvulso()">
+                        {{ id ? 'Atualizar' : 'Cadastrar' }}
+                    </button>
+                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ?
+                        'Restaurar Campos' : 'Limpar Formulário'}}</button>
+                </div>
+                <div id="modal">
+                    <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
+                    </button>
+                </div>
+            </form>
         </div>
-        <div class="botoes mt-5 mb-3">
-            <button class="btn btn-primary" [disabled]="cadastroForm.invalid" (click)="cadastrarAtualizarAvulso()">
-                {{ id ? 'Atualizar' : 'Cadastrar' }}
-            </button>
-            <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ?
-                'Restaurar Campos' : 'Limpar Formulário'}}</button>
-        </div>
-        <div id="modal">
-            <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
-            </button>
-        </div>
-        </form>
     </div>
-</div>
 
 </div>
 

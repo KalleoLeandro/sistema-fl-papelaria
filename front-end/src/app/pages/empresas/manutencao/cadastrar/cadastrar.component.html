@@ -113,11 +113,10 @@
                         placeholder="Digite a descrição"></quill-editor>
                 </div>
                 <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" [disabled]="cadastroForm.invalid"
-                        (click)="$event.preventDefault(); cadastrarAtualizarManutencao()">
+                    <button class="btn btn-primary" (click)="$event.preventDefault(); cadastrarAtualizarManutencao()">
                         {{ idManutencao ? 'Atualizar' : 'Cadastrar' }}
                     </button>
-                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{id ?
+                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ idManutencao ?
                         'Restaurar Campos' : 'Limpar Formulário'}}</button>
 
                 </div>

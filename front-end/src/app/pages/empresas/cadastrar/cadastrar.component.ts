@@ -39,7 +39,7 @@ export class CadastrarComponent {
     cidade: [{ value: '', disabled: true }],
     uf: [{ value: '', disabled: true }],
     telefone: [''],
-    celular: [''],
+    celular: ['', this.apenasNumerosMinLength(11)],
     email: ['']
   });
 
@@ -53,6 +53,16 @@ export class CadastrarComponent {
     if (this.id != null && this.id != undefined) {
       this.carregarEmpresa();
     }
+  }
+
+  apenasNumerosMinLength(min: number) {
+    return (control: any) => {
+      const valor = control.value || '';
+      const numeros = valor.replace(/\D/g, '');
+
+      if (numeros.length === 0) return null;
+      return numeros.length < min ? { minDigits: true } : null;
+    };
   }
 
   public buscarCep() {
@@ -122,34 +132,51 @@ export class CadastrarComponent {
     }
   }
 
+  verificarFormularioValido() {
+    const form = this.cadastroForm;
+    Object.keys(form.controls).forEach(campo => {
+      const control = form.get(campo);
+      control?.markAsTouched();
+      control?.updateValueAndValidity();
+    });
+
+    if (form.invalid) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    return true;
+  }
+
 
   public cadastrarAtualizarEmpresa() {
-    this.verificarDatas();
-    this.id !== null && this.id !== undefined ?
-      this.empresaService.atualizarEmpresa(this.cadastroForm, this.token).subscribe({
-        next: (res) => {
-          this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
-          document.getElementById("botaoModal")?.click();
-        },
-        error: (err) => {
-          this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
-          document.getElementById("botaoModal")?.click();
-        }
-      })
+    if (this.verificarFormularioValido()) {
+      this.verificarDatas();
+      this.id !== null && this.id !== undefined ?
+        this.empresaService.atualizarEmpresa(this.cadastroForm, this.token).subscribe({
+          next: (res) => {
+            this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
+            document.getElementById("botaoModal")?.click();
+          },
+          error: (err) => {
+            this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
+            document.getElementById("botaoModal")?.click();
+          }
+        })
 
-      :
+        :
 
-      this.empresaService.cadastrarEmpresa(this.cadastroForm, this.token).subscribe({
-        next: (res) => {
-          this.resposta = "Dados cadastrados com sucesso!";
-          document.getElementById("botaoModal")?.click();
-          this.limparFormulario();
-        },
-        error: (err) => {
-          this.resposta = "Erro ao cadastrar a empresa!";
-          document.getElementById("botaoModal")?.click();
-        }
-      })
+        this.empresaService.cadastrarEmpresa(this.cadastroForm, this.token).subscribe({
+          next: (res) => {
+            this.resposta = "Dados cadastrados com sucesso!";
+            document.getElementById("botaoModal")?.click();
+            this.limparFormulario();
+          },
+          error: (err) => {
+            this.resposta = "Erro ao cadastrar a empresa!";
+            document.getElementById("botaoModal")?.click();
+          }
+        })
+    }
   }
 
   public limparFormulario() {
