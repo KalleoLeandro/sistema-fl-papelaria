@@ -15,7 +15,7 @@ import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, QuillModule, StatusPipe],
+  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
