@@ -13,10 +13,12 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.LoginR
 public interface LoginService {
 	
 	public LoginResponse validarLogin(LoginRequest request);
+
+	public LoginResponse atualizarToken(String refreshToken);
 	
 	public boolean validarToken(String token);
 	
-	public void cadastrar(CadastroLoginRequest request, String token);
+	public void cadastrar(CadastroLoginRequest request);
 	
 	public Map<String, Object> listarPorPagina(int limit, int page);
 	
@@ -26,13 +28,13 @@ public interface LoginService {
 	
 	public List<ExecutorResponse> buscarPorNome(String nome);
 	
-	public ExecutorResponse buscarPorToken(String token);
+	public ExecutorResponse buscarPorToken();
 	
-	public void atualizar(AtualizarLoginRequest request, String token);
+	public void atualizar(AtualizarLoginRequest request);
 	
-	public void excluir(int id, String token);
+	public void excluir(int id);
 	
-	public Map<String, String> retornarPerfil(String token);
+	public Map<String, String> retornarPerfil();
 	
 	
 

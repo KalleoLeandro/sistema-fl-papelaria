@@ -8,15 +8,15 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Equipa
 
 public interface EquipamentoService {
 	
-	public void cadastrar(CadastrarEquipamentoRequest request, String token);
+	public void cadastrar(CadastrarEquipamentoRequest request);
 
 	public Map<String, Object> listarPorPagina(int limit, int page, int id_empresa);
 	
 	public EquipamentoResponse buscarPorId(int id);
 	
-	public void atualizar(AtualizarEquipamentoRequest request, String token);
+	public void atualizar(AtualizarEquipamentoRequest request);
 	
-	public void excluir(int id, String token);
+	public void excluir(int id);
 
 
 }

@@ -1,27 +1,43 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { EmpresasService } from '@services/empresas.service';
-import { UtilsService } from '@services/utils.service';
-import { FlatpickrModule } from 'angularx-flatpickr';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { NgxMaskDirective } from 'ngx-mask';
+import { EmpresasService } from '@services/empresas.service';
+import { ToastService } from '@services/toast.service';
+import { UtilsService } from '@services/utils.service';
+import { getHttpErrorMessage } from 'app/utils/http-error.util';
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgxMaskDirective, FlatpickrModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    NgxMaskDirective,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule
+  ],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent {
-
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private empresaService = inject(EmpresasService);
   private utilsService = inject(UtilsService);
-  private token: string = sessionStorage.getItem('token') || '';
+  private toastService = inject(ToastService);
 
+  public minDate = this.criarDataHoje();
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_fantasia: ['', Validators.required],
@@ -29,8 +45,8 @@ export class CadastrarComponent {
     cnpj: [''],
     inscricao: [''],
     contato: [''],
-    data_inicio: ['', Validators.required],
-    data_fim: ['', Validators.required],
+    data_inicio: ['', [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this)]],
+    data_fim: ['', [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this), this.dataFinalMaiorOuIgualInicialValidator.bind(this)]],
     cep: [''],
     endereco: [{ value: '', disabled: true }],
     numero: [null, Validators.min(0)],
@@ -41,15 +57,19 @@ export class CadastrarComponent {
     telefone: [''],
     celular: ['', this.apenasNumerosMinLength(11)],
     email: ['']
+  }, {
+    validators: this.validarIntervaloDatas.bind(this)
   });
 
-  public resposta: string = "";
+  public resposta = '';
   public id: number | null = null;
-
-
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
+    this.cadastroForm.get('data_inicio')?.valueChanges.subscribe(() => {
+      this.cadastroForm.get('data_fim')?.updateValueAndValidity({ emitEvent: false });
+    });
+
     if (this.id != null && this.id != undefined) {
       this.carregarEmpresa();
     }
@@ -60,7 +80,10 @@ export class CadastrarComponent {
       const valor = control.value || '';
       const numeros = valor.replace(/\D/g, '');
 
-      if (numeros.length === 0) return null;
+      if (numeros.length === 0) {
+        return null;
+      }
+
       return numeros.length < min ? { minDigits: true } : null;
     };
   }
@@ -80,7 +103,7 @@ export class CadastrarComponent {
         error: (error) => {
           console.log(error);
         }
-      })
+      });
     }
   }
 
@@ -88,13 +111,13 @@ export class CadastrarComponent {
     Object.keys(this.cadastroForm.controls).forEach(key => {
       const control = this.cadastroForm.get(key);
       if (control?.invalid) {
-        console.log('Campo inválido:', key, control.errors);
+        console.log('Campo invÃ¡lido:', key, control.errors);
       }
     });
   }
 
   public carregarEmpresa() {
-    this.empresaService.buscarPorId(this.id, this.token).subscribe({
+    this.empresaService.buscarPorId(this.id).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['nome_fantasia'].patchValue(response.nome_fantasia);
@@ -118,17 +141,18 @@ export class CadastrarComponent {
       error: (error) => {
         console.log(error);
       }
-    })
+    });
   }
 
   public verificarDatas() {
     const dataInicio = this.cadastroForm.controls['data_inicio'].value;
     if (dataInicio instanceof Date) {
-      this.cadastroForm.controls['data_inicio'].patchValue(this.utilsService.formatarDatas(dataInicio));
+      this.cadastroForm.controls['data_inicio'].patchValue(this.formatarDataSemHora(dataInicio));
     }
+
     const dataFim = this.cadastroForm.controls['data_fim'].value;
     if (dataFim instanceof Date) {
-      this.cadastroForm.controls['data_fim'].patchValue(this.utilsService.formatarDatas(dataFim));
+      this.cadastroForm.controls['data_fim'].patchValue(this.formatarDataSemHora(dataFim));
     }
   }
 
@@ -144,38 +168,32 @@ export class CadastrarComponent {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return false;
     }
+
     return true;
   }
-
 
   public cadastrarAtualizarEmpresa() {
     if (this.verificarFormularioValido()) {
       this.verificarDatas();
-      this.id !== null && this.id !== undefined ?
-        this.empresaService.atualizarEmpresa(this.cadastroForm, this.token).subscribe({
-          next: (res) => {
-            this.id != null && this.id != undefined ? this.resposta = "Dados atualizados com sucesso!" : this.resposta = "Dados cadastrados com sucesso!";
-            document.getElementById("botaoModal")?.click();
+      this.id !== null && this.id !== undefined
+        ? this.empresaService.atualizarEmpresa(this.cadastroForm).subscribe({
+          next: () => {
+            this.toastService.success('Dados atualizados com sucesso!');
+            this.redirecionar();
           },
-          error: (err) => {
-            this.id != null && this.id != undefined ? this.resposta = "Erro ao atualizar o usuário!" : this.resposta = "Erro ao cadastrar o usuário!";
-            document.getElementById("botaoModal")?.click();
+          error: (error) => {
+            this.toastService.error(getHttpErrorMessage(error, 'Erro ao atualizar a empresa!'));
           }
         })
-
-        :
-
-        this.empresaService.cadastrarEmpresa(this.cadastroForm, this.token).subscribe({
-          next: (res) => {
-            this.resposta = "Dados cadastrados com sucesso!";
-            document.getElementById("botaoModal")?.click();
-            this.limparFormulario();
+        : this.empresaService.cadastrarEmpresa(this.cadastroForm).subscribe({
+          next: () => {
+            this.toastService.success('Dados cadastrados com sucesso!');
+            this.redirecionar();
           },
-          error: (err) => {
-            this.resposta = "Erro ao cadastrar a empresa!";
-            document.getElementById("botaoModal")?.click();
+          error: (error) => {
+            this.toastService.error(getHttpErrorMessage(error, 'Erro ao cadastrar a empresa!'));
           }
-        })
+        });
     }
   }
 
@@ -188,9 +206,78 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate([`/empresas/listar`]);
-    }
+    this.router.navigate([`/empresas/listar`]);
   }
 
+  public isInvalid(controlName: string): boolean {
+    const control = this.cadastroForm.get(controlName);
+    return !!control && control.touched && control.invalid;
+  }
+
+  public hasDateRangeError(controlName: 'data_inicio' | 'data_fim'): boolean {
+    const control = this.cadastroForm.get(controlName);
+    return !!control && (control.touched || control.dirty) && (
+      control.hasError('dataFinalMenorQueDataInicial') ||
+      this.cadastroForm.hasError('dataInicioMaiorQueDataFim')
+    );
+  }
+
+  private formatarDataSemHora(data: Date): string {
+    const dataNormalizada = new Date(data);
+    dataNormalizada.setHours(0, 0, 0, 0);
+    return this.utilsService.formatarDatas(dataNormalizada);
+  }
+
+  private dataNaoPodeSerPassadaValidator(control: AbstractControl): ValidationErrors | null {
+    if (!control.value || !(control.value instanceof Date)) {
+      return null;
+    }
+
+    const data = new Date(control.value);
+    data.setHours(0, 0, 0, 0);
+
+    return data < this.minDate ? { dataPassada: true } : null;
+  }
+
+  private dataFinalMaiorOuIgualInicialValidator(control: AbstractControl): ValidationErrors | null {
+    if (!control.value || !(control.value instanceof Date) || !control.parent) {
+      return null;
+    }
+
+    const dataInicio = control.parent.get('data_inicio')?.value;
+    if (!(dataInicio instanceof Date)) {
+      return null;
+    }
+
+    const inicio = new Date(dataInicio);
+    const fim = new Date(control.value);
+    inicio.setHours(0, 0, 0, 0);
+    fim.setHours(0, 0, 0, 0);
+
+    return fim < inicio ? { dataFinalMenorQueDataInicial: true } : null;
+  }
+
+  private validarIntervaloDatas(group: AbstractControl): ValidationErrors | null {
+    const dataInicio = group.get('data_inicio')?.value;
+    const dataFim = group.get('data_fim')?.value;
+
+    if (!(dataInicio instanceof Date) || !(dataFim instanceof Date)) {
+      return null;
+    }
+
+    const inicio = new Date(dataInicio);
+    const fim = new Date(dataFim);
+    inicio.setHours(0, 0, 0, 0);
+    fim.setHours(0, 0, 0, 0);
+
+    return inicio > fim ? { dataInicioMaiorQueDataFim: true } : null;
+  }
+
+  private criarDataHoje(): Date {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return hoje;
+  }
 }
+
+

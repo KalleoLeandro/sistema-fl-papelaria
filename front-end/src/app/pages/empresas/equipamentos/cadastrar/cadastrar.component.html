@@ -1,193 +1,108 @@
-<!-- Begin Page Content -->
-<div class="container-fluid">
-    <!-- Page Heading -->
-    <div class="card mb-4">
-        <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Equipamentos</h6>
-        </div>
-        <div class="col-12">
-            <form [formGroup]="cadastroForm">
-                <input type="text" name="id" id="id" formControlName="id">
-                <div class="card-header py-3 mb-2">
-                    <h6 class="m-0 font-weight-bold text-secondary">Dados do Equipamento</h6>
-                </div>
-                <div class="row">
-                    <div class="form-group col-2">
-                        <label>
-                            Setor
-                        </label>
-                        <select class="form-control" formControlName="setor">
-                            <option value="" selected="true">--Selecione uma opção--</option>
-                            <option *ngFor="let item of setores; let i = index" [value]="item">{{item}}</option>
-                        </select>
-                        <small *ngIf="cadastroForm.controls['setor'].touched && cadastroForm.controls['setor'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2">
-                        <label>
-                            Tipo Equipamento
-                        </label>
-                        <select class="form-control" formControlName="tipo_equipamento">
-                            <option value="" selected="true">--Selecione uma opção--</option>
-                            <option *ngFor="let item of tipo_equipamento; let i = index" [value]="item">{{item}}
-                            </option>
-                        </select>
-                        <small
-                            *ngIf="cadastroForm.controls['tipo_equipamento'].touched && cadastroForm.controls['tipo_equipamento'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="form-group col-2">
-                        <label>
-                            Nome da Máquina
-                        </label>
-                        <input type="text" formControlName="nome_maquina" class="form-control" name="nome_maquina">
-                        <small
-                            *ngIf="cadastroForm.controls['nome_maquina'].touched && cadastroForm.controls['nome_maquina'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-
-                    <div class="form-group col-2" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Desktop'">
-                        <label>
-                            Placa Mãe
-                        </label>
-                        <input type="text" formControlName="placa_mae" class="form-control" name="placa_mae">
-                        <small
-                            *ngIf="cadastroForm.controls['placa_mae'].touched && cadastroForm.controls['placa_mae'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2"
-                        *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
-                        <label>
-                            Marca
-                        </label>
-                        <input type="text" formControlName="marca" class="form-control" name="marca">
-                        <small *ngIf="cadastroForm.controls['marca'].touched && cadastroForm.controls['marca'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2"
-                        *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
-                        <label>
-                            Modelo
-                        </label>
-                        <input type="text" formControlName="modelo" class="form-control" name="modelo">
-                        <small
-                            *ngIf="cadastroForm.controls['modelo'].touched && cadastroForm.controls['modelo'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2"
-                        *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
-                        <label>
-                            Número de Série
-                        </label>
-                        <input type="text" formControlName="numero_serie" class="form-control" name="numero_serie">
-                        <small
-                            *ngIf="cadastroForm.controls['numero_serie'].touched && cadastroForm.controls['numero_serie'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2">
-                        <label>
-                            Processador
-                        </label>
-                        <input type="text" formControlName="processador" class="form-control" name="processador">
-                        <small
-                            *ngIf="cadastroForm.controls['processador'].touched && cadastroForm.controls['processador'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2">
-                        <label>
-                            Memória
-                        </label>
-                        <input type="text" formControlName="memoria" class="form-control" name="memoria">
-                        <small
-                            *ngIf="cadastroForm.controls['memoria'].touched && cadastroForm.controls['memoria'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2">
-                        <label>
-                            HD/SSD
-                        </label>
-                        <input type="text" formControlName="hd_ssd" class="form-control" name="hd_ssd">
-                        <small
-                            *ngIf="cadastroForm.controls['hd_ssd'].touched && cadastroForm.controls['hd_ssd'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group col-2">
-                        <label *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Desktop'">
-                            Fonte
-                        </label>
-                        <label *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
-                            Carregador
-                        </label>
-                        <input type="text" formControlName="fonte" class="form-control" name="fonte"
-                            *ngIf="cadastroForm.controls['tipo_equipamento'].valid">
-                        <small *ngIf="cadastroForm.controls['fonte'].touched && cadastroForm.controls['fonte'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="form-group col-2" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Desktop'">
-                        <label>
-                            Gabinete
-                        </label>
-                        <input type="text" formControlName="gabinete" class="form-control" name="gabinete">
-                        <small
-                            *ngIf="cadastroForm.controls['gabinete'].touched && cadastroForm.controls['gabinete'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="form-group">
-                        <label>
-                            Observações
-                        </label>
-                        <div class="row">
-                            <quill-editor formControlName="observacoes" [modules]="quillConfig" class="editor-250"
-                                placeholder="Digite a descrição"></quill-editor>
-                        </div>
-                        <small
-                            *ngIf="cadastroForm.controls['observacoes'].touched && cadastroForm.controls['observacoes'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                </div>
-                <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" (click)="$event.preventDefault();cadastrarAtualizarEquipamento()">
-                        {{ id ? 'Atualizar' : 'Cadastrar' }}</button>
-                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{id ?
-                        'Restaurar Campos' : 'Limpar Formulário'}}</button>
-
-                </div>
-                <div id="modal">
-                    <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
-                    </button>
-                </div>
-            </form>
-        </div>
+<div class="page-shell">
+  <div class="card page-card">
+    <div class="card-header py-3 mb-2 page-heading">
+      <h2>Cadastro de Equipamentos</h2>
     </div>
+    <form [formGroup]="cadastroForm" class="equipamento-form">
+        <input type="hidden" name="id" id="id" formControlName="id">
 
-</div>
+        <div class="card section-card">
+          <div class="card-header py-3 mb-2 section-heading">
+            <h3>Dados do Equipamento</h3>
+          </div>
 
-<!-- Button trigger modal -->
+        <div class="form-grid">
+          <mat-form-field appearance="fill">
+            <mat-label>Setor</mat-label>
+            <mat-select formControlName="setor">
+              <mat-option value="">--Selecione uma opcao--</mat-option>
+              <mat-option *ngFor="let item of setores" [value]="item">{{ item }}</mat-option>
+            </mat-select>
+            <mat-error *ngIf="cadastroForm.controls['setor'].touched && cadastroForm.controls['setor'].invalid">
+              Campo obrigatorio
+            </mat-error>
+          </mat-form-field>
 
-<!-- Modal -->
-<div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalConfirmacao">Cadastro de Empresas</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <span>{{resposta}}</span>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                    (click)="redirecionar()">Fechar</button>
-            </div>
+          <mat-form-field appearance="fill">
+            <mat-label>Tipo Equipamento</mat-label>
+            <mat-select formControlName="tipo_equipamento">
+              <mat-option value="">--Selecione uma opcao--</mat-option>
+              <mat-option *ngFor="let item of tipo_equipamento" [value]="item">{{ item }}</mat-option>
+            </mat-select>
+            <mat-error *ngIf="cadastroForm.controls['tipo_equipamento'].touched && cadastroForm.controls['tipo_equipamento'].invalid">
+              Campo obrigatorio
+            </mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="span-4">
+            <mat-label>Nome da Maquina</mat-label>
+            <input matInput type="text" formControlName="nome_maquina" name="nome_maquina">
+            <mat-error *ngIf="cadastroForm.controls['nome_maquina'].touched && cadastroForm.controls['nome_maquina'].invalid">
+              Campo obrigatorio
+            </mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Desktop'">
+            <mat-label>Placa Mae</mat-label>
+            <input matInput type="text" formControlName="placa_mae" name="placa_mae">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
+            <mat-label>Marca</mat-label>
+            <input matInput type="text" formControlName="marca" name="marca">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
+            <mat-label>Modelo</mat-label>
+            <input matInput type="text" formControlName="modelo" name="modelo">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Notebook'">
+            <mat-label>Numero de Serie</mat-label>
+            <input matInput type="text" formControlName="numero_serie" name="numero_serie">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Processador</mat-label>
+            <input matInput type="text" formControlName="processador" name="processador">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Memoria</mat-label>
+            <input matInput type="text" formControlName="memoria" name="memoria">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>HD/SSD</mat-label>
+            <input matInput type="text" formControlName="hd_ssd" name="hd_ssd">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.controls['tipo_equipamento'].valid">
+            <mat-label>{{ cadastroForm.controls['tipo_equipamento'].value === 'Desktop' ? 'Fonte' : 'Carregador' }}</mat-label>
+            <input matInput type="text" formControlName="fonte" name="fonte">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.controls['tipo_equipamento'].value === 'Desktop'">
+            <mat-label>Gabinete</mat-label>
+            <input matInput type="text" formControlName="gabinete" name="gabinete">
+          </mat-form-field>
+
+          <div class="span-12 editor-shell">
+            <label>Observacoes</label>
+            <quill-editor formControlName="observacoes" [modules]="quillConfig" class="editor-250"
+              placeholder="Digite a descricao"></quill-editor>
+          </div>
         </div>
-    </div>
+        </div>
+
+        <div class="form-actions">
+          <button mat-flat-button class="btn btn-primary" (click)="$event.preventDefault(); cadastrarAtualizarEquipamento()">
+            {{ id ? 'Atualizar' : 'Cadastrar' }}
+          </button>
+          <button mat-stroked-button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">
+            {{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}
+          </button>
+        </div>
+      </form>
+  </div>
 </div>
-
-
-<!-- /.container-fluid -->
-
-<!-- End of Main Content -->

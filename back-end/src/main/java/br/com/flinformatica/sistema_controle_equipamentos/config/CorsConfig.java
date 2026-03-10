@@ -14,6 +14,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.CustomAccessDeniedHandler;
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.CustomAuthenticationEntryPoint;
 
 @Configuration
 @EnableMethodSecurity(prePostEnabled = true)
@@ -22,17 +23,21 @@ public class CorsConfig {
 		
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter, CustomAccessDeniedHandler accessDeniedHandler) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
+    		CustomAccessDeniedHandler accessDeniedHandler, CustomAuthenticationEntryPoint authenticationEntryPoint) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth                
                 .requestMatchers("/login/validar-login", 
-                		"/login/validar-token"               		
+                		"/login/validar-token",
+                		"/login/refresh",
+                		"/login/logout"
                 		).permitAll()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex
+            		.authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler)
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

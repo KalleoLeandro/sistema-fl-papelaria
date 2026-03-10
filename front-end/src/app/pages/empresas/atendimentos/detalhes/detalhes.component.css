@@ -12,3 +12,43 @@ h6 {
   color: rgba(33, 37, 41, 0.65);
   margin: 10px 0;
 }
+
+.details-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.details-actions__select {
+    min-width: 220px;
+    max-width: 280px;
+}
+
+.details-richtext {
+    margin: 0;
+    padding: 0;
+    color: rgba(33, 37, 41, 0.8);
+    line-height: 1.6;
+}
+
+:host ::ng-deep .details-richtext p {
+    margin-bottom: 0.75rem;
+}
+
+:host ::ng-deep .details-richtext p:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+    .details-actions {
+        justify-content: flex-start;
+    }
+
+    .details-actions__select {
+        min-width: 100%;
+        max-width: 100%;
+    }
+}

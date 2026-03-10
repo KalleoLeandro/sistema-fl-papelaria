@@ -1,34 +1,47 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { AtendimentoService } from '@services/atendimento.service';
-import { LoginService } from '@services/login.service';
-import { UtilsService } from '@services/utils.service';
-import { FlatpickrDirective } from 'angularx-flatpickr';
+﻿import { CommonModule } from '@angular/common';
+import { AfterViewInit, Component, OnDestroy, inject, signal } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTimepickerModule } from '@angular/material/timepicker';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { QuillModule } from 'ngx-quill';
 
+import { AtendimentoService } from '@services/atendimento.service';
+import { LoginService } from '@services/login.service';
+import { ToastService } from '@services/toast.service';
+import { UtilsService } from '@services/utils.service';
+import { getHttpErrorMessage } from 'app/utils/http-error.util';
+
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, FlatpickrDirective, CurrencyMaskModule, QuillModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CurrencyMaskModule, QuillModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
-export class CadastrarComponent {
-
+export class CadastrarComponent implements AfterViewInit, OnDestroy {
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private atendimentoService = inject(AtendimentoService);
   private loginService = inject(LoginService);
   private utilsService = inject(UtilsService);
-  private token: string = sessionStorage.getItem('token') || '';
+  private toastService = inject(ToastService);
+
   public executores = signal<any[]>([]);
   public listaExecutores = signal<any[]>([]);
   public mostrarOutro = signal(false);
   public outroNome = signal('');
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
+  public minDate = this.startOfDay(new Date());
+  public inicioData: Date | null = null;
+  public inicioHora: Date | null = null;
+  public fimData: Date | null = null;
+  public fimHora: Date | null = null;
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
@@ -40,35 +53,49 @@ export class CadastrarComponent {
     executores: ['', Validators.required],
     valor_servico: ['', Validators.required],
     descricao: ['', Validators.required]
-  });
-
-  public consultaForm: FormGroup = this.formBuilder.group({
-    nome: ['', Validators.required]
-  });
+  }, { validators: [this.intervaloDatasValidator()] });
 
   public quillConfig = {
     toolbar: {
       container: [
         ['bold', 'italic', 'underline'],
-        [{ 'size': ['small', false, 'large', 'huge'] }],
-        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-        [{ 'align': [] }],
+        [{ size: ['small', false, 'large', 'huge'] }],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        [{ align: [] }],
         ['clean']
       ]
     }
   };
 
   public id_empresa: number | undefined;
-  public resposta: string = "";
   public id: number | null = null;
-
-
+  private modalBuscaElement: HTMLElement | null = null;
+  private modalBuscaParent: Node | null = null;
+  private modalBuscaNextSibling: Node | null = null;
 
   readonly MAX_VALUE = 10000;
+  private lastValidValues: Record<string, number> = { valor_servico: 0 };
 
-  private lastValidValues: Record<string, number> = {
-    valor_servico: 0,
-  };
+  constructor() {
+    this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
+    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
+    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
+    this.cadastroForm.controls['id'].patchValue(this.id);
+
+    if (this.id !== null) {
+      this.carregarAtendimento();
+    }
+
+    this.consultarExecutores();
+  }
+
+  ngAfterViewInit(): void {
+    this.moverModalBuscaParaBody();
+  }
+
+  ngOnDestroy(): void {
+    this.restaurarModalBusca();
+  }
 
   onChangePreco(event: any) {
     const field = event.target.name;
@@ -82,140 +109,95 @@ export class CadastrarComponent {
     }
   }
 
-
-  constructor() {
-    this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
-    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
-    this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
-    this.cadastroForm.controls['id'].patchValue(this.id);
-    if (this.id !== null) {
-      this.carregarAtendimento();
-    }
-    this.consultarExecutores();
-  }
-
-  public verificarDatas() {
-    const dataInicio = this.cadastroForm.controls['data_inicio'].value;
-    if (dataInicio instanceof Date) {
-      this.cadastroForm.controls['data_inicio'].patchValue(this.utilsService.formatarDatas(dataInicio));
-    }
-    const dataFim = this.cadastroForm.controls['data_fim'].value;
-    if (dataFim instanceof Date) {
-      this.cadastroForm.controls['data_fim'].patchValue(this.utilsService.formatarDatas(dataFim));
-    }
-  }
-
   public cadastrar() {
-    this.atendimentoService.cadastrarAtendimento(this.cadastroForm, this.token).subscribe({
-      next: (res) => {
-        this.resposta = "Dados cadastrados com sucesso!";
-        document.getElementById("botaoModal")?.click();
+    this.sincronizarDatas();
+    this.atendimentoService.cadastrarAtendimento(this.cadastroForm).subscribe({
+      next: () => {
+        this.toastService.success('Dados cadastrados com sucesso!');
+        this.redirecionar();
         this.limparFormulario();
       },
-      error: (err) => {
-        this.resposta = "Erro ao cadastrar o atendimento!";
-        document.getElementById("botaoModal")?.click();
+      error: err => {
+        this.toastService.error(getHttpErrorMessage(err, 'Erro ao cadastrar o atendimento!'));
       }
-    })
+    });
   }
 
   public atualizar() {
-    this.verificarDatas();
-    this.atendimentoService.atualizarAtendimento(this.cadastroForm, this.token).subscribe({
-      next: (res) => {
-        this.resposta = "Dados atualizados com sucesso!";
-        document.getElementById("botaoModal")?.click();
+    this.sincronizarDatas();
+    this.atendimentoService.atualizarAtendimento(this.cadastroForm).subscribe({
+      next: () => {
+        this.toastService.success('Dados atualizados com sucesso!');
+        this.redirecionar();
         this.limparFormulario();
       },
-      error: (err) => {
-        this.resposta = "Erro ao atualizar o atendimento!";
-        document.getElementById("botaoModal")?.click();
+      error: err => {
+        this.toastService.error(getHttpErrorMessage(err, 'Erro ao atualizar o atendimento!'));
       }
-    })
+    });
   }
 
   public consultarExecutores() {
-    this.loginService.buscarTodos(this.token).subscribe({
-      next: (response) => {
-        this.executores.set(response);
-      },
-      error: (error) => {
-        console.log(error);
-      }
-    })
+    this.loginService.buscarTodos().subscribe({
+      next: response => this.executores.set(response),
+      error: error => console.log(error)
+    });
   }
 
   public setExecutor(item: any) {
     if (item?.id === 0) {
       const outro = this.listaExecutores().find(e => e.id === 0);
-
       if (outro) {
         this.outroNome.set(outro.nome);
       }
-
       this.mostrarOutro.set(true);
       return;
     }
 
     this.listaExecutores.update(lista => {
       const safeLista = Array.isArray(lista) ? lista : [];
-
-      const exists = safeLista.some(e => e.id === item.id);
-      if (exists) return safeLista;
-
-      return [...safeLista, item];
+      return safeLista.some(e => e.id === item.id) ? safeLista : [...safeLista, item];
     });
 
     this.atualizarExecutoresForm();
   }
 
-
-
-
   public confirmarOutro() {
     const nome = this.outroNome().trim();
-    if (!nome) return;
+    if (!nome) {
+      return;
+    }
 
     this.listaExecutores.update(lista => {
       const index = lista.findIndex(e => e.id === 0);
-
       if (index !== -1) {
-        return lista.map(e =>
-          e.id === 0 ? { id: 0, nome } : e
-        );
+        return lista.map(e => e.id === 0 ? { id: 0, nome } : e);
       }
-
       return [...lista, { id: 0, nome }];
     });
 
     this.outroNome.set('');
     this.mostrarOutro.set(false);
-
     this.atualizarExecutoresForm();
   }
 
-
   public removerExecutor(id: number) {
-    this.listaExecutores.update(lista =>
-      lista.filter(item => item.id !== id)
-    );
+    this.listaExecutores.update(lista => lista.filter(item => item.id !== id));
+    this.atualizarExecutoresForm();
   }
 
   private atualizarExecutoresForm() {
-    const executoresString = JSON.stringify(this.listaExecutores());
-    this.cadastroForm.controls['executores'].patchValue(executoresString);
+    this.cadastroForm.controls['executores'].patchValue(JSON.stringify(this.listaExecutores()));
   }
-
-
 
   public cadastrarAtualizarNovoAtendimento() {
     if (this.verificarFormularioValido()) {
-      this.id !== null && this.id !== undefined ?
-        this.atualizar() : this.cadastrar();
+      this.id !== null && this.id !== undefined ? this.atualizar() : this.cadastrar();
     }
   }
 
   verificarFormularioValido() {
+    this.sincronizarDatas();
     const form = this.cadastroForm;
     Object.keys(form.controls).forEach(campo => {
       const control = form.get(campo);
@@ -223,42 +205,76 @@ export class CadastrarComponent {
       control?.updateValueAndValidity();
     });
 
+    if (!this.inicioData || !this.inicioHora || !this.fimData || !this.fimHora) {
+      return false;
+    }
+
     if (form.invalid) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });      
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return false;
     }
     return true;
   }
 
   public carregarAtendimento() {
-    this.atendimentoService.buscarPorId(this.id, this.token).subscribe({
-      next: (res) => {
+    this.atendimentoService.buscarPorId(this.id).subscribe({
+      next: res => {
         this.cadastroForm.controls['id'].patchValue(res.id);
         this.cadastroForm.controls['id_empresa'].patchValue(res.id_empresa);
         this.id_empresa = res.id_empresa;
-        this.cadastroForm.controls['data_inicio'].patchValue(new Date(res.data_inicio));
-        this.cadastroForm.controls['data_fim'].patchValue(new Date(res.data_fim));
+        this.definirDataHora('inicio', res.data_inicio);
+        this.definirDataHora('fim', res.data_fim);
         this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
         this.cadastroForm.controls['executores'].patchValue(res.executores);
         this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(res.descricao);
         this.cadastroForm.controls['tipo_atendimento'].patchValue(res.tipo_atendimento);
         this.listaExecutores.set(JSON.parse(res.executores));
+        this.sincronizarDatas();
       },
-      error: (err) => {
-        console.log(err);
-      }
-    })
+      error: err => console.log(err)
+    });
+  }
+
+  public onInicioDataChange(value: Date | null) {
+    this.inicioData = value;
+    this.ajustarHoraFimSeNecessario();
+    this.sincronizarDatas();
+  }
+
+  public onInicioHoraChange(value: Date | null) {
+    this.inicioHora = value;
+    this.ajustarHoraFimSeNecessario();
+    this.sincronizarDatas();
+  }
+
+  public onFimDataChange(value: Date | null) {
+    this.fimData = value;
+    this.ajustarHoraFimSeNecessario();
+    this.sincronizarDatas();
+  }
+
+  public onFimHoraChange(value: Date | null) {
+    this.fimHora = value;
+    this.ajustarHoraFimSeNecessario();
+    this.sincronizarDatas();
+  }
+
+  public getMinFimData(): Date {
+    return this.inicioData ?? this.minDate;
+  }
+
+  public getMinFimHora(): Date | null {
+    if (!this.inicioData || !this.fimData) {
+      return null;
+    }
+
+    return this.startOfDay(this.inicioData).getTime() === this.startOfDay(this.fimData).getTime() ? this.inicioHora : null;
   }
 
   public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate([`/empresas/detalhes/${this.id_empresa}`],
-        { queryParams: { aba: 3 } }
-      )
-    }
+    this.router.navigate([`/empresas/detalhes/${this.id_empresa}`], { queryParams: { aba: 3 } });
   }
-
 
   public limparFormulario() {
     if (this.id !== null && this.id !== undefined) {
@@ -266,6 +282,122 @@ export class CadastrarComponent {
     } else {
       this.cadastroForm.reset();
       this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
+      this.inicioData = null;
+      this.inicioHora = null;
+      this.fimData = null;
+      this.fimHora = null;
+      this.listaExecutores.set([]);
+      this.atualizarExecutoresForm();
     }
+  }
+
+  private moverModalBuscaParaBody(): void {
+    const modal = document.getElementById('modalBusca');
+    if (!modal || modal.parentNode === document.body) {
+      return;
+    }
+
+    this.modalBuscaElement = modal;
+    this.modalBuscaParent = modal.parentNode;
+    this.modalBuscaNextSibling = modal.nextSibling;
+    document.body.appendChild(modal);
+  }
+
+  private restaurarModalBusca(): void {
+    if (!this.modalBuscaElement || !this.modalBuscaParent) {
+      return;
+    }
+
+    if (this.modalBuscaNextSibling) {
+      this.modalBuscaParent.insertBefore(this.modalBuscaElement, this.modalBuscaNextSibling);
+    } else {
+      this.modalBuscaParent.appendChild(this.modalBuscaElement);
+    }
+  }
+
+  private sincronizarDatas(): void {
+    this.cadastroForm.controls['data_inicio'].patchValue(this.buildPayloadDate(this.inicioData, this.inicioHora), { emitEvent: false });
+    this.cadastroForm.controls['data_fim'].patchValue(this.buildPayloadDate(this.fimData, this.fimHora), { emitEvent: false });
+    this.cadastroForm.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private definirDataHora(prefixo: 'inicio' | 'fim', value: unknown): void {
+    const parsed = this.parseDateTimeValue(value);
+    if (!parsed) {
+      return;
+    }
+
+    const data = this.startOfDay(parsed);
+    const hora = new Date();
+    hora.setHours(parsed.getHours(), parsed.getMinutes(), 0, 0);
+
+    if (prefixo === 'inicio') {
+      this.inicioData = data;
+      this.inicioHora = hora;
+      return;
+    }
+
+    this.fimData = data;
+    this.fimHora = hora;
+  }
+
+  private buildPayloadDate(data: Date | null, hora: Date | null): string {
+    if (!data || !hora) {
+      return '';
+    }
+
+    const merged = new Date(data);
+    merged.setHours(hora.getHours(), hora.getMinutes(), 0, 0);
+    return this.utilsService.formatarDatas(merged);
+  }
+
+  private ajustarHoraFimSeNecessario(): void {
+    if (!this.inicioData || !this.inicioHora || !this.fimData || !this.fimHora) {
+      return;
+    }
+
+    const mesmoDia = this.startOfDay(this.inicioData).getTime() === this.startOfDay(this.fimData).getTime();
+    if (!mesmoDia) {
+      return;
+    }
+
+    const inicioMinutos = this.inicioHora.getHours() * 60 + this.inicioHora.getMinutes();
+    const fimMinutos = this.fimHora.getHours() * 60 + this.fimHora.getMinutes();
+
+    if (fimMinutos < inicioMinutos) {
+      this.fimHora = null;
+    }
+  }
+
+  private intervaloDatasValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const inicio = this.parseDateTimeValue(control.get('data_inicio')?.value);
+      const fim = this.parseDateTimeValue(control.get('data_fim')?.value);
+      if (!inicio || !fim) {
+        return null;
+      }
+      return inicio.getTime() > fim.getTime() ? { intervaloInvalido: true } : null;
+    };
+  }
+
+  private parseDateTimeValue(value: unknown): Date | null {
+    if (!value) {
+      return null;
+    }
+    if (value instanceof Date) {
+      return isNaN(value.getTime()) ? null : value;
+    }
+    if (typeof value === 'string') {
+      const normalized = value.includes('T') ? value : value.replace(' ', 'T');
+      const parsed = new Date(normalized);
+      return isNaN(parsed.getTime()) ? null : parsed;
+    }
+    return null;
+  }
+
+  private startOfDay(data: Date): Date {
+    const clone = new Date(data);
+    clone.setHours(0, 0, 0, 0);
+    return clone;
   }
 }

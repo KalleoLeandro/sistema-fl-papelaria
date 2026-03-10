@@ -8,16 +8,16 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Manute
 
 public interface ManutencaoService {
 	
-	public void cadastrar(CadastrarManutencaoRequest request, String token);
+	public void cadastrar(CadastrarManutencaoRequest request);
 	
 	public Map<String, Object> listarPorPagina(int limit, int page, int id);
 	
 	public ManutencaoResponse buscarPorId(int id);
 	
-	public void atualizar(AtualizarManutencaoRequest request, String token);
+	public void atualizar(AtualizarManutencaoRequest request);
 	
-	public void alterarStatus(int id, int status, String motivo_cancelamento, String token);
+	public void alterarStatus(int id, int status, String motivo_cancelamento);
 
 	
-	public void excluir(int id, String token);
+	public void excluir(int id);
 }

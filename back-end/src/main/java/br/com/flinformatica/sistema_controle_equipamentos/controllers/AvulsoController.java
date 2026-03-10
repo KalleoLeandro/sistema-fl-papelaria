@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,8 +29,8 @@ public class AvulsoController {
 	private final AvulsoService avulsoService;	
 		
 	@PostMapping("/cadastrar")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAvulsoRequest request, @RequestHeader ("Authorization") String token) {
-		avulsoService.cadastrar(request, token);
+	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAvulsoRequest request) {
+		avulsoService.cadastrar(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	
@@ -41,8 +40,9 @@ public class AvulsoController {
 	}
 	
 	@GetMapping("/listar-com-pesquisa")	
-	public ResponseEntity<Map<String, Object>> listarTodasPorAtributoEPagina(@RequestParam int limit, @RequestParam int page, @RequestParam String pesquisa){		
-		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorAtributoEPagina(limit, page, pesquisa));
+	public ResponseEntity<Map<String, Object>> listarTodasPorAtributoEPagina(@RequestParam int limit, @RequestParam int page,
+			@RequestParam String pesquisa, @RequestParam String tipoConsulta){		
+		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorAtributoEPagina(limit, page, pesquisa, tipoConsulta));
 	} 
 	
 	@GetMapping("/buscar-por-id/{id}")
@@ -53,20 +53,20 @@ public class AvulsoController {
 	
 	
 	@PutMapping("/atualizar")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarAvulsoRequest request, @RequestHeader ("Authorization") String token){
-		avulsoService.atualizar(request, token);
+	public ResponseEntity<Void> atualizar(@RequestBody AtualizarAvulsoRequest request){
+		avulsoService.atualizar(request);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();		
 	}
 	
 	@PutMapping("alterar-status")
-	public ResponseEntity<Void> alterarStatus(@RequestParam int id, @RequestParam int status, @RequestBody StatusRequest request,  @RequestHeader ("Authorization") String token) {
-		avulsoService.alterarStatus(id, status, request.getMotivo_cancelamento(), token);
+	public ResponseEntity<Void> alterarStatus(@RequestParam int id, @RequestParam int status, @RequestBody StatusRequest request) {
+		avulsoService.alterarStatus(id, status, request.getMotivo_cancelamento());
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 	
 	@DeleteMapping("/excluir/{id}")
-	public ResponseEntity<Void> excluirPorId(@PathVariable int id, @RequestHeader ("Authorization") String token){
-		avulsoService.excluir(id, token);
+	public ResponseEntity<Void> excluirPorId(@PathVariable int id){
+		avulsoService.excluir(id);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 

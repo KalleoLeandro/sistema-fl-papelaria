@@ -1,14 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EquipamentoService } from '@services/equipamento.service';
+import { ToastService } from '@services/toast.service';
+import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { QuillModule } from 'ngx-quill';
 
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -18,8 +24,8 @@ export class CadastrarComponent {
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private equipamentoService = inject(EquipamentoService);
+  private toastService = inject(ToastService);
   public id_empresa: number | undefined;
-  private token: string = sessionStorage.getItem('token') || '';
   public setores = ['Financeiro', 'RH', 'Gerencia', 'Operacional', 'Comercial', 'Almoxarifado', 'Supervisao', 'Produção', 'Expedição'];
   public tipo_equipamento = ['Desktop', 'Notebook'];
 
@@ -69,7 +75,7 @@ export class CadastrarComponent {
   }
 
   public carregarEquipamento() {
-    this.equipamentoService.buscarEquipamentoPorId(this.id!, this.token).subscribe({
+    this.equipamentoService.buscarEquipamentoPorId(this.id!).subscribe({
       next: (response) => {
         this.cadastroForm.controls['id'].patchValue(response.id);
         this.cadastroForm.controls['id_empresa'].patchValue(response.id_empresa);
@@ -95,24 +101,22 @@ export class CadastrarComponent {
     if (this.verificarFormularioValido()) {
       this.mudarTipoEquipamento();
       this.id !== null && this.id !== undefined ?
-        this.equipamentoService.atualizarEquipamento(this.cadastroForm, this.token).subscribe({
-          next: (res) => {
-            this.resposta = "Dados atualizados com sucesso!";
-            document.getElementById("botaoModal")?.click();
+        this.equipamentoService.atualizarEquipamento(this.cadastroForm).subscribe({
+          next: () => {
+            this.toastService.success('Dados atualizados com sucesso!');
+            this.redirecionar();
           },
           error: (err) => {
-            this.resposta = "Erro ao atualizar o equipamento!";
-            document.getElementById("botaoModal")?.click();
+            this.toastService.error(getHttpErrorMessage(err, 'Erro ao atualizar o equipamento!'));
           }
         }) :
-        this.equipamentoService.cadastrarEquipamento(this.cadastroForm, this.token).subscribe({
-          next: (res) => {
-            this.resposta = "Dados cadastrados com sucesso!";
-            document.getElementById("botaoModal")?.click();
+        this.equipamentoService.cadastrarEquipamento(this.cadastroForm).subscribe({
+          next: () => {
+            this.toastService.success('Dados cadastrados com sucesso!');
+            this.redirecionar();
           },
           error: (err) => {
-            this.resposta = "Erro ao cadastrar o equipamento!";
-            document.getElementById("botaoModal")?.click();
+            this.toastService.error(getHttpErrorMessage(err, 'Erro ao cadastrar o equipamento!'));
           }
         })
     }
@@ -147,13 +151,10 @@ export class CadastrarComponent {
   }
 
   public redirecionar() {
-    if (!this.resposta.includes("Erro")) {
-      this.router.navigate(
-        [`/empresas/detalhes/${this.id_empresa}`],
-        { queryParams: { aba: 2 } }
-      );
-    }
-
+    this.router.navigate(
+      [`/empresas/detalhes/${this.id_empresa}`],
+      { queryParams: { aba: 2 } }
+    );
   }
 
   public limparFormulario() {
@@ -165,3 +166,7 @@ export class CadastrarComponent {
     }
   }
 }
+
+
+
+

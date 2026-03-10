@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,8 +29,8 @@ public class AntendimentoController {
 	private final AtendimentoService atendimentoService;
 	
 	@PostMapping("/cadastrar")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAtendimentoRequest request, @RequestHeader ("Authorization") String token) {
-		atendimentoService.cadastrar(request, token);
+	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAtendimentoRequest request) {
+		atendimentoService.cadastrar(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	
@@ -46,20 +45,20 @@ public class AntendimentoController {
 	}
 	
 	@PutMapping("/atualizar")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarAtendimentoRequest request, @RequestHeader ("Authorization") String token){
-		atendimentoService.atualizar(request, token);
+	public ResponseEntity<Void> atualizar(@RequestBody AtualizarAtendimentoRequest request){
+		atendimentoService.atualizar(request);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();		
 	}
 	
 	@PutMapping("alterar-status")
-	public ResponseEntity<Void> alterarStatus(@RequestParam int id, @RequestParam int status, @RequestBody StatusRequest request,  @RequestHeader ("Authorization") String token) {
-		atendimentoService.alterarStatus(id, status, request.getMotivo_cancelamento(), token);
+	public ResponseEntity<Void> alterarStatus(@RequestParam int id, @RequestParam int status, @RequestBody StatusRequest request) {
+		atendimentoService.alterarStatus(id, status, request.getMotivo_cancelamento());
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 	
 	@DeleteMapping("/excluir/{id}")
-	public ResponseEntity<Void> excluirPorId(@PathVariable int id, @RequestHeader ("Authorization") String token){
-		atendimentoService.excluir(id, token);
+	public ResponseEntity<Void> excluirPorId(@PathVariable int id){
+		atendimentoService.excluir(id);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 }

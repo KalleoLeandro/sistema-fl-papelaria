@@ -1,17 +1,100 @@
-@media screen and (max-width: 600px) {
-    span {
-        visibility: hidden;
-    }    
+:host {
+  display: block;
 }
 
-.nav-link, span, .gold {
-  color: #D99E04 !important;
+.app-shell {
+  height: 100vh;
+  background: #f8f9fa;
 }
 
-.footer {
-    background-color: #212529 !important;
+.app-sidebar {
+  background: #212529;
 }
 
-.branco {
-    color: rgb(201, 201, 202) !important;
+.content-shell {
+  background: #f8f9fa;
+  height: 100vh;
+}
+
+:host ::ng-deep .mat-drawer-inner-container {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:host ::ng-deep .mat-drawer-content,
+:host ::ng-deep .mat-drawer-container {
+  height: 100vh !important;
+}
+
+.nav-item {
+  margin-bottom: 0.15rem;
+  border-radius: 0.375rem;
+  color: #d99e04 !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  min-height: 44px !important;
+}
+
+.nav-item:hover {
+  background: transparent;
+  color: #e6bb59 !important;
+}
+
+.nav-item-active {
+  background: transparent;
+  color: #e6bb59 !important;
+}
+
+.gold-icon {
+  color: #d99e04;
+  margin-right: 0.95rem;
+}
+
+.menu-toggle,
+.profile-toggle {
+  color: #d99e04 !important;
+}
+
+.main-wrapper {
+  display: flex;
+  height: calc(100vh - 64px);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.main-content {
+  flex: 1 1 auto;
+  padding: 1rem 0 0;
+  overflow: auto;
+}
+
+.content-container {
+  width: 100%;
+  padding: 0 1.5rem;
+}
+
+:host ::ng-deep .mdc-list-item__content {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  font-weight: 600;
+}
+
+:host ::ng-deep .mat-drawer {
+  border-radius: 0 !important;
+}
+
+:host ::ng-deep .mat-mdc-list-item-unscoped-content {
+  color: inherit;
+}
+
+:host ::ng-deep .nav-item:hover .mat-mdc-list-item-unscoped-content,
+:host ::ng-deep .nav-item:hover .gold-icon,
+:host ::ng-deep .nav-item-active .mat-mdc-list-item-unscoped-content,
+:host ::ng-deep .nav-item-active .gold-icon {
+  color: #e6bb59 !important;
+}
+
+:host ::ng-deep .mat-mdc-menu-panel {
+  margin-top: 0.35rem;
 }

@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		try {
 			String token = jwtUtils.resolveToken(request);			
 
-			if (token != null && jwtUtils.validateToken(token)) {
+			if (token != null && jwtUtils.validateAccessToken(token)) {
 				Authentication auth = jwtUtils.getAuthentication(token);
 				SecurityContextHolder.getContext().setAuthentication(auth);
 			}

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { Empresa } from '@models/empresa';
@@ -9,13 +10,16 @@ import { AtendimentoService } from '@services/atendimento.service';
 import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
 import { LoginService } from '@services/login.service';
+import { PdfExportService } from '@services/pdf-export.service';
+import { ToastService } from '@services/toast.service';
+import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { StatusPipe } from 'app/pipes/status.pipe';
 import * as bootstrap from 'bootstrap';
 import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe],
+  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -27,7 +31,8 @@ export class DetalhesComponent {
   private empresaService = inject(EmpresasService);
   private atendimentoService = inject(AtendimentoService);
   private loginService = inject(LoginService);
-  private token: string = sessionStorage.getItem('token') || "";
+  private pdfExportService = inject(PdfExportService);
+  private toastService = inject(ToastService);
   public perfil: string = "";
   public excluir: boolean = false;
   public resposta: string = "";
@@ -92,7 +97,7 @@ export class DetalhesComponent {
 
 
   ngOnInit() {
-    this.loginService.getPerfil(this.token).subscribe({
+    this.loginService.getPerfil().subscribe({
       next: (response) => {
         this.perfil = response.role;
       },
@@ -117,7 +122,7 @@ export class DetalhesComponent {
   }
 
   public carregarEmpresa() {
-    this.empresaService.buscarPorId(this.id, this.token).subscribe({
+    this.empresaService.buscarPorId(this.id).subscribe({
       next: (response) => {
         this.dadosInfra = response.infraestrutura;
         this.empresa = response;
@@ -129,7 +134,7 @@ export class DetalhesComponent {
   }
 
   public carregarEquipamentos() {
-    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id, this.token).subscribe({
+    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id).subscribe({
       next: (response: ListaEquipamementoResponse) => {
         this.listaEquipamentos.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);
@@ -141,7 +146,7 @@ export class DetalhesComponent {
   }
 
   public carregarHistoricoAtendimentos() {
-    this.atendimentoService.buscarAtendimentosPorPagina(this.page, this.limit, this.id, this.token).subscribe({
+    this.atendimentoService.buscarAtendimentosPorPagina(this.page, this.limit, this.id).subscribe({
       next: (response: ListaAtendimentoResponse) => {
         this.listaAtendimentos.set(response);
         this.totalPagesHistorico = Math.ceil(response.total / this.limit);
@@ -154,7 +159,7 @@ export class DetalhesComponent {
 
   public salvarDadosInfra() {
     if (this.dadosInfra) {
-      this.empresaService.salvarDadosInfra(this.dadosInfra, this.id, this.token).subscribe({
+      this.empresaService.salvarDadosInfra(this.dadosInfra, this.id).subscribe({
         next: (response) => {
           this.resposta = "Dados salvos com sucesso!";
           document.getElementById("botaoModal")?.click();
@@ -171,25 +176,26 @@ export class DetalhesComponent {
   }
 
   public modalExcluirEmpresa() {
-    this.excluir = true;
+    if (!window.confirm('Tem certeza que deseja excluir essa empresa? Essa operação é irreversível.')) {
+      return;
+    }
+
+    this.excluir = false;
     this.idExcluir = this.id;
-    this.resposta = "Tem certeza que deseja excluir essa empresa(Essa operação é irreversível)?";
-    document.getElementById("botaoModalEmpresa")?.click();
+    this.excluirEmpresa();
   }
 
   public excluirEmpresa() {
-    this.excluir = false;
-    this.empresaService.excluirEmpresa(this.idExcluir, this.token).subscribe({
-      next: (response: any) => {
-        this.resposta = "Empresa excluída com sucesso.";
+    this.empresaService.excluirEmpresa(this.idExcluir).subscribe({
+      next: () => {
+        this.toastService.success('Empresa excluída com sucesso.');
+        this.router.navigate(['/empresas/listar']);
       },
       error: (error: any) => {
-        console.log(error);
-        this.resposta = "Erro ao excluir a empresa!";
+        this.toastService.error(getHttpErrorMessage(error, 'Erro ao excluir a empresa!'));
       },
     });
   }
-
   public alterarEquipamento(id: number) {
     this.router.navigate(
       ['/equipamentos/cadastrar'],
@@ -260,7 +266,7 @@ export class DetalhesComponent {
 
   public excluirEquipamento() {
     this.excluir = false;
-    this.equipamentoService.excluirEquipamento(this.idExcluir, this.token).subscribe({
+    this.equipamentoService.excluirEquipamento(this.idExcluir).subscribe({
       next: (response: any) => {
         this.resposta = "Equipamento excluído com sucesso.";
         this.carregarEquipamentos();
@@ -274,7 +280,7 @@ export class DetalhesComponent {
 
   public excluirHistoricoAtendimento() {
     this.excluir = false;
-    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir, this.token).subscribe({
+    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir).subscribe({
       next: (response: any) => {
         this.resposta = "Atendimento excluído com sucesso.";
         this.carregarHistoricoAtendimentos();
@@ -336,6 +342,13 @@ export class DetalhesComponent {
     this.router.navigate(['/empresas/listar'])
   }
 
+  public exportarPdf() {
+    this.pdfExportService.exportElementToPdf(
+      document.getElementById('empresa-detalhes-pdf'),
+      `Empresa - ${this.empresa?.nome_fantasia ?? 'Detalhes'}`
+    );
+  }
+
   formatarExecutores(json: string): string {
     try {
       const executores = JSON.parse(json);
@@ -345,3 +358,4 @@ export class DetalhesComponent {
     }
   }
 }
+

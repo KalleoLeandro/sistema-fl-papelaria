@@ -1,27 +1,29 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Atendimento } from '@models/atendimento';
 import { Status } from '@models/status';
 import { AtendimentoService } from '@services/atendimento.service';
 import { LoginService } from '@services/login.service';
+import { PdfExportService } from '@services/pdf-export.service';
 import { StatusPipe } from 'app/pipes/status.pipe';
 import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, StatusPipe, QuillModule],
+  imports: [CommonModule, FormsModule, StatusPipe, QuillModule, MatButtonModule],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
-export class DetalhesComponent {
+export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   private router = inject(Router);
   public atendimentoService = inject(AtendimentoService);
   private activatedRoute = inject(ActivatedRoute);
   private loginService = inject(LoginService);
-  private token: string = sessionStorage.getItem('token') || '';
+  private pdfExportService = inject(PdfExportService);
   private login: string = "";
   public atendimento: Atendimento | undefined;
   private id: number;
@@ -31,6 +33,7 @@ export class DetalhesComponent {
   public resposta: string = "";
   public idExcluir: number = 0;
   public listaExecutores: Array<any> = [];
+  private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
 
   statusSelecionado: number | null = null;
   public motivo_cancelamento: string = "";
@@ -64,8 +67,16 @@ export class DetalhesComponent {
     }
   }
 
+  ngAfterViewInit(): void {
+    this.moverModaisParaBody(['modalConfirmacaoEmpresa', 'modalMotivoCancelamento']);
+  }
+
+  ngOnDestroy(): void {
+    this.restaurarModais();
+  }
+
   public carregarAtendimentoPorId(id: number) {
-    this.atendimentoService.buscarPorId(id, this.token).subscribe({
+    this.atendimentoService.buscarPorId(id).subscribe({
       next: (response: Atendimento) => {
         this.atendimento = response;
         this.listaExecutores = JSON.parse(response.executores);
@@ -92,7 +103,7 @@ export class DetalhesComponent {
 
   public excluirAtendimento() {
     this.excluir = false;
-    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir, this.token).subscribe({
+    this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir).subscribe({
       next: (response: any) => {
         this.resposta = "Atendimento excluído com sucesso.";
       },
@@ -109,7 +120,7 @@ export class DetalhesComponent {
     this.mostrarSelecao = false;
     if (this.statusSelecionado !== null) {
       if (this.statusSelecionado === 4) {
-        this.loginService.buscarPorToken(this.token).subscribe({
+        this.loginService.buscarPorToken().subscribe({
           next: (response: any) => {
             this.login = response.nome;
           },
@@ -141,7 +152,7 @@ export class DetalhesComponent {
       }).format(new Date());
       this.motivo_cancelamento = `${this.motivo_cancelamento}\n\nCancelado por ${this.login} em ${dataAgora}`;
     }
-    this.atendimentoService.alterarStatusAtendimento(this.id, Number(this.statusSelecionado), this.motivo_cancelamento, this.token).subscribe({
+    this.atendimentoService.alterarStatusAtendimento(this.id, Number(this.statusSelecionado), this.motivo_cancelamento).subscribe({
       next: (response: any) => {
         this.carregarAtendimentoPorId(this.id);
         this.statusSelecionado = 0;
@@ -160,6 +171,41 @@ export class DetalhesComponent {
         { queryParams: { aba: 3 } }
       )
     }
+  }
+
+  private moverModaisParaBody(ids: string[]): void {
+    ids.forEach(id => {
+      const modal = document.getElementById(id);
+      const parent = modal?.parentNode;
+      if (!modal || !parent || parent === document.body) {
+        return;
+      }
+
+      this.movedModals.push({
+        element: modal,
+        parent,
+        nextSibling: modal.nextSibling
+      });
+      document.body.appendChild(modal);
+    });
+  }
+
+  private restaurarModais(): void {
+    this.movedModals.forEach(({ element, parent, nextSibling }) => {
+      if (nextSibling && parent.contains(nextSibling)) {
+        parent.insertBefore(element, nextSibling);
+        return;
+      }
+
+      parent.appendChild(element);
+    });
+  }
+
+  public exportarPdf() {
+    this.pdfExportService.exportElementToPdf(
+      document.getElementById('atendimento-detalhes-pdf'),
+      `Atendimento - ${this.atendimento?.id ?? 'Detalhes'}`
+    );
   }
 
 }

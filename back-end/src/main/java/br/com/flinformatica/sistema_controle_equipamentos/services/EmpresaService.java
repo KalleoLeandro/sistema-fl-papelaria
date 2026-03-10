@@ -8,17 +8,17 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Empres
 
 public interface EmpresaService {
 	
-	public void cadastrar(CadastrarEmpresaRequest request, String token);
+	public void cadastrar(CadastrarEmpresaRequest request);
 	
 	public Map<String, Object> listarPorPagina(int limit, int page);
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome);
 	
-	public void atualizar(AtualizarEmpresaRequest request, String token);
+	public void atualizar(AtualizarEmpresaRequest request);
 	
-	public void excluir(int id, String token);
+	public void excluir(int id);
 	
 	public EmpresaResponse buscarPorId(int id);
 	
-	public void salvarInfraestrutura(String texto, int id, String token);
+	public void salvarInfraestrutura(String texto, int id);
 
 }

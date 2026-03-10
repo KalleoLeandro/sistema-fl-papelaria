@@ -27,4 +27,9 @@ secret:
 
 jwt:
   token:
-    validity: 12000000		  
+    validity: 3600000
+  refresh-token:
+    validity: 28800000
+  cookie:
+    secure: false
+    same-site: Lax

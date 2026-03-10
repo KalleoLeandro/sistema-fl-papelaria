@@ -1,62 +1,102 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, inject, OnInit, Renderer2 } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
+import { Component, HostListener, inject, OnInit } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
 import { LoginService } from '@services/login.service';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatButtonModule,
+    MatDividerModule,
+    MatListModule,
+    MatMenuModule,
+    MatSidenavModule,
+    MatToolbarModule
+  ],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css'
 })
-export class MainLayoutComponent implements OnInit, AfterViewInit {
-
+export class MainLayoutComponent implements OnInit {
   public route = inject(Router);
   public userName: string = sessionStorage.getItem('userName') || '';
-  public token: string = sessionStorage.getItem('token') || '';
-  public perfil: string = '';
+  public perfil: string = sessionStorage.getItem('perfil') || '';
   public loginService = inject(LoginService);
+  public isMobile = false;
+  public sidebarOpened = true;
 
-  constructor(private el: ElementRef, private renderer: Renderer2) { }
+  public readonly menuItems = [
+    { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Empresas', icon: 'fa-industry', route: 'empresas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Usuários', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] }
+  ];
 
   ngOnInit(): void {
-    this.loginService.getPerfil(this.token).subscribe({
+    this.handleViewport();
+    this.loginService.getPerfil().subscribe({
       next: (response) => {
         this.perfil = response.role;
+        this.loginService.persistSessionMetadata(response);
       },
       error: (error) => {
         console.log(error);
       }
-    })
+    });
+
+    this.loginService.buscarPorToken().subscribe({
+      next: (response) => {
+        this.userName = response?.nome || this.userName;
+        this.loginService.persistSessionMetadata({
+          userName: this.userName,
+          perfil: this.perfil
+        });
+      },
+      error: (error) => {
+        console.log(error);
+      }
+    });
   }
 
-  ngAfterViewInit(): void {
-    const sidebarToggle = this.el.nativeElement.querySelector('#sidebarToggle');
-    const sideNav = this.el.nativeElement.querySelector('#layoutSidenav_nav');
-    const content = this.el.nativeElement.querySelector('#layoutSidenav_content');
-    if (sidebarToggle) {
-      if (localStorage.getItem('sb|sidebar-toggle') === 'true') {
-        document.body.classList.add('sb-sidenav-toggled');
-      }
+  @HostListener('window:resize')
+  handleViewport(): void {
+    this.isMobile = window.innerWidth < 1024;
+    this.sidebarOpened = !this.isMobile;
+  }
 
-      this.renderer.listen(sidebarToggle, 'click', (event: Event) => {
-        event.preventDefault();
-        document.body.classList.toggle('sb-sidenav-toggled');
-        localStorage.setItem('sb|sidebar-toggle', String(document.body.classList.contains('sb-sidenav-toggled')));
-      });
-      if (content) {
-        this.renderer.listen(content, 'click', () => {          
-          if (document.body.classList.contains('sb-sidenav-toggled')) {
-            document.body.classList.remove('sb-sidenav-toggled');
-            localStorage.setItem('sb|sidebar-toggle', 'false');
-          }
-        });
-      }
+  public toggleSidebar(): void {
+    this.sidebarOpened = !this.sidebarOpened;
+  }
+
+  public closeSidebarOnMobile(): void {
+    if (this.isMobile) {
+      this.sidebarOpened = false;
     }
   }
 
-  public sair() {
-    sessionStorage.clear();
-    this.route.navigate(['/login']);
+  public canAccess(itemRoles: string[]): boolean {
+    return itemRoles.includes(this.perfil || 'USER');
+  }
+
+  public sair(): void {
+    this.loginService.logout().subscribe({
+      next: () => {
+        this.loginService.clearSessionMetadata();
+        this.route.navigate(['/login']);
+      },
+      error: () => {
+        this.loginService.clearSessionMetadata();
+        this.route.navigate(['/login']);
+      }
+    });
   }
 }

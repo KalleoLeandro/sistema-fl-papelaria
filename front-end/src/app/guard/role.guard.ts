@@ -9,9 +9,7 @@ export const roleGuard: CanActivateFn = (route, state) => {
 
   const rolesPermitidos = route.data['roles'] as string[];
 
-  const token = sessionStorage.getItem('token') || '';
-
-  return authService.getPerfil(token).pipe(
+  return authService.getPerfil().pipe(
     map((result) => {
       const userRole = result.role;
       if (rolesPermitidos.includes(userRole)) {

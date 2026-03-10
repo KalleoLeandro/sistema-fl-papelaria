@@ -119,23 +119,25 @@ public class AvulsoRepository {
 		}
 	}
 
-	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa) {
+	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa, String tipoConsulta) {
+		String whereClause = montarWherePesquisa(tipoConsulta);
+		String sqlBase = " FROM avulsos WHERE 1=1 AND " + whereClause;
 		String sqlList = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.cpf_cnpj as cpf_cnpj,"
 				+ " avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
 				+ " avulsos.valor_servico as valor_servico, avulsos.executores, avulsos.status_atendimento as status_atendimento "
-				+ "FROM avulsos WHERE 1=1 " + "AND ( "
-				+ "    nome_cliente LIKE CONCAT('%', :pesquisa, '%') "
-				+ " OR cpf_cnpj LIKE CONCAT('%', :pesquisa, '%') "
-				+ " OR DATE_FORMAT(data_inicio,'%d/%m/%Y') LIKE CONCAT('%', :pesquisa, '%') " + ") "
-				+ "ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
-		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit)
-				.addValue("offset", (page - 1) * limit).addValue("pesquisa", pesquisa);
+				+ sqlBase
+				+ " ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("limit", limit)
+				.addValue("offset", (page - 1) * limit)
+				.addValue("pesquisa", pesquisa)
+				.addValue("executorRegex", montarRegexExecutor(tipoConsulta, pesquisa));
 
 		try {
 			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
 
-			String sqlCount = "SELECT COUNT(id) FROM avulsos";
-			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, new MapSqlParameterSource(),
+			String sqlCount = "SELECT COUNT(id)" + sqlBase;
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params,
 					Integer.class);
 
 			Map<String, Object> resultado = new HashMap<>();
@@ -152,6 +154,50 @@ public class AvulsoRepository {
 			throw new DefaultErrorException("Erro ao consultar os atendimentos avulsos na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	private String montarWherePesquisa(String tipoConsulta) {
+		if ("cpf".equalsIgnoreCase(tipoConsulta) || "cnpj".equalsIgnoreCase(tipoConsulta)) {
+			return "cpf_cnpj LIKE CONCAT('%', :pesquisa, '%')";
+		}
+		if ("data_inicio".equalsIgnoreCase(tipoConsulta)) {
+			return "DATE_FORMAT(data_inicio,'%d/%m/%Y') LIKE CONCAT('%', :pesquisa, '%')";
+		}
+		if ("executor_interno".equalsIgnoreCase(tipoConsulta) || "executor_externo".equalsIgnoreCase(tipoConsulta)) {
+			return "executores REGEXP :executorRegex";
+		}
+		return "nome_cliente LIKE CONCAT('%', :pesquisa, '%')";
+	}
+
+	private String montarRegexExecutor(String tipoConsulta, String pesquisa) {
+		if (!"executor_interno".equalsIgnoreCase(tipoConsulta) && !"executor_externo".equalsIgnoreCase(tipoConsulta)) {
+			return "";
+		}
+
+		String nomeEscapado = escaparRegexMysql(pesquisa == null ? "" : pesquisa);
+		if ("executor_externo".equalsIgnoreCase(tipoConsulta)) {
+			return "\"id\":0,\"nome\":\"[^\"]*" + nomeEscapado + "[^\"]*";
+		}
+
+		return "\"id\":[1-9][0-9]*,\"nome\":\"[^\"]*" + nomeEscapado + "[^\"]*";
+	}
+
+	private String escaparRegexMysql(String valor) {
+		return valor
+				.replace("\\", "\\\\")
+				.replace(".", "\\.")
+				.replace("*", "\\*")
+				.replace("+", "\\+")
+				.replace("?", "\\?")
+				.replace("^", "\\^")
+				.replace("$", "\\$")
+				.replace("[", "\\[")
+				.replace("]", "\\]")
+				.replace("(", "\\(")
+				.replace(")", "\\)")
+				.replace("{", "\\{")
+				.replace("}", "\\}")
+				.replace("|", "\\|");
 	}
 
 	public AvulsoResponse buscarPorId(int id) {

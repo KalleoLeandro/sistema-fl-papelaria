@@ -8,17 +8,17 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Avulso
 
 public interface AvulsoService {
 	
-	public void cadastrar(CadastrarAvulsoRequest request, String token);
+	public void cadastrar(CadastrarAvulsoRequest request);
 	
 	public Map<String, Object> listarPorPagina(int limit, int page);
-	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa);
+	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa, String tipoConsulta);
 	
 	public AvulsoResponse buscarPorId(int id);
 	
-	public void atualizar(AtualizarAvulsoRequest request, String token);
+	public void atualizar(AtualizarAvulsoRequest request);
 	
-	public void alterarStatus(int id, int status, String motivo_cancelamento, String token);
+	public void alterarStatus(int id, int status, String motivo_cancelamento);
 	
-	public void excluir(int id, String token);
+	public void excluir(int id);
 
 }

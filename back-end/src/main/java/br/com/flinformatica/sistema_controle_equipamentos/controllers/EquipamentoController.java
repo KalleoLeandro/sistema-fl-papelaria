@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,8 +28,8 @@ public class EquipamentoController {
 	private final EquipamentoService equipamentoService;
 	
 	@PostMapping("/cadastrar")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarEquipamentoRequest request, @RequestHeader("Authorization") String token){
-		equipamentoService.cadastrar(request, token);
+	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarEquipamentoRequest request){
+		equipamentoService.cadastrar(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	
@@ -45,14 +44,14 @@ public class EquipamentoController {
 	}
 	
 	@PutMapping("/atualizar")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarEquipamentoRequest request, @RequestHeader("Authorization") String token){
-		equipamentoService.atualizar(request, token);
+	public ResponseEntity<Void> atualizar(@RequestBody AtualizarEquipamentoRequest request){
+		equipamentoService.atualizar(request);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();		
 	}
 	
 	@DeleteMapping("/excluir/{id}")
-	public ResponseEntity<Void> excluirPorId(@PathVariable int id, @RequestHeader("Authorization") String token){
-		equipamentoService.excluir(id, token);
+	public ResponseEntity<Void> excluirPorId(@PathVariable int id){
+		equipamentoService.excluir(id);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 

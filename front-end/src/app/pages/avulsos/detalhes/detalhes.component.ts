@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Avulso } from '@models/avulso';
@@ -7,28 +8,30 @@ import { Empresa } from '@models/empresa';
 import { Status } from '@models/status';
 import { AvulsoService } from '@services/avulso.service';
 import { LoginService } from '@services/login.service';
+import { PdfExportService } from '@services/pdf-export.service';
 import { StatusPipe } from 'app/pipes/status.pipe';
 import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, QuillModule, StatusPipe],
+  imports: [CommonModule, FormsModule, QuillModule, StatusPipe, MatButtonModule],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
-export class DetalhesComponent {
+export class DetalhesComponent implements AfterViewInit, OnDestroy {
   private router = inject(Router);
   private avulsoService = inject(AvulsoService);
   private activatedRoute = inject(ActivatedRoute);
   private loginService = inject(LoginService);
+  private pdfExportService = inject(PdfExportService);
   private login: string = "";
-  private token: string = sessionStorage.getItem('token') || '';
   public perfil: string = sessionStorage.getItem('perfil') || '';
   public excluir: boolean = false;
   public resposta: string = '';
   private id: number = 0;
   public avulso: Avulso | undefined;
   public listaExecutores: Array<any> = [];
+  private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
 
   statusSelecionado: number | null = null;
   public motivo_cancelamento: string = "";
@@ -61,8 +64,16 @@ export class DetalhesComponent {
     }
   }
 
+  ngAfterViewInit(): void {
+    this.moverModaisParaBody(['modalConfirmacao', 'modalMotivoCancelamento']);
+  }
+
+  ngOnDestroy(): void {
+    this.restaurarModais();
+  }
+
   public carregarAtendimentoAvulso() {
-    this.avulsoService.buscarPorId(this.id, this.token).subscribe({
+    this.avulsoService.buscarPorId(this.id).subscribe({
       next: (response) => {
         this.avulso = response; 
         this.motivo_cancelamento = response.motivo_cancelamento;       
@@ -88,7 +99,7 @@ export class DetalhesComponent {
 
   public excluirAvulso() {
     this.excluir = false;
-    this.avulsoService.excluirAvulso(this.id, this.token).subscribe({
+    this.avulsoService.excluirAvulso(this.id).subscribe({
       next: (response: any) => {
         this.resposta = "Atendimento avulso excluído com sucesso.";
       },
@@ -103,7 +114,7 @@ export class DetalhesComponent {
     this.mostrarSelecao = false;
     if (this.statusSelecionado !== null) {
       if (this.statusSelecionado === 4) {
-        this.loginService.buscarPorToken(this.token).subscribe({
+        this.loginService.buscarPorToken().subscribe({
           next: (response: any) => {
             this.login = response.nome;
           },
@@ -135,7 +146,7 @@ export class DetalhesComponent {
       }).format(new Date());
       this.motivo_cancelamento = `${this.motivo_cancelamento}\n\nCancelado por ${this.login} em ${dataAgora}`;
     }
-    this.avulsoService.alterarStatusAtendimento(this.id, Number(this.statusSelecionado), this.motivo_cancelamento, this.token).subscribe({
+    this.avulsoService.alterarStatusAtendimento(this.id, Number(this.statusSelecionado), this.motivo_cancelamento).subscribe({
       next: (response: any) => {
         this.carregarAtendimentoAvulso();
         this.statusSelecionado = 0;
@@ -153,6 +164,41 @@ export class DetalhesComponent {
       this.router.navigate([`/avulsos/listar`]
       )
     }
+  }
+
+  private moverModaisParaBody(ids: string[]): void {
+    ids.forEach(id => {
+      const modal = document.getElementById(id);
+      const parent = modal?.parentNode;
+      if (!modal || !parent || parent === document.body) {
+        return;
+      }
+
+      this.movedModals.push({
+        element: modal,
+        parent,
+        nextSibling: modal.nextSibling
+      });
+      document.body.appendChild(modal);
+    });
+  }
+
+  private restaurarModais(): void {
+    this.movedModals.forEach(({ element, parent, nextSibling }) => {
+      if (nextSibling && parent.contains(nextSibling)) {
+        parent.insertBefore(element, nextSibling);
+        return;
+      }
+
+      parent.appendChild(element);
+    });
+  }
+
+  public exportarPdf() {
+    this.pdfExportService.exportElementToPdf(
+      document.getElementById('avulso-detalhes-pdf'),
+      `Ordem de Serviço - ${this.avulso?.id ?? 'Detalhes'}`
+    );
   }
 
 }
