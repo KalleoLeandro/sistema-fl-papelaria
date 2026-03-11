@@ -1,9 +1,11 @@
 package br.com.flinformatica.sistema_controle_equipamentos.config;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -20,6 +22,9 @@ import br.com.flinformatica.sistema_controle_equipamentos.exceptions.CustomAuthe
 @EnableMethodSecurity(prePostEnabled = true)
 @EnableWebSecurity
 public class CorsConfig {
+
+	@Value("${app.cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200}")
+	private String allowedOrigins;
 		
 
     @Bean
@@ -48,8 +53,11 @@ public class CorsConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        
-        config.setAllowedOriginPatterns(List.of("*"));        
+
+        config.setAllowedOriginPatterns(Arrays.stream(allowedOrigins.split(","))
+        		.map(String::trim)
+        		.filter(origin -> !origin.isBlank())
+        		.toList());
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
