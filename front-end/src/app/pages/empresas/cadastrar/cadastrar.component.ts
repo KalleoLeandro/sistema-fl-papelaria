@@ -45,7 +45,7 @@ export class CadastrarComponent {
     cnpj: [''],
     inscricao: [''],
     contato: [''],
-    data_inicio: ['', [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this)]],
+    data_inicio: ['', Validators.required],
     data_fim: ['', [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this), this.dataFinalMaiorOuIgualInicialValidator.bind(this)]],
     cep: [''],
     endereco: [{ value: '', disabled: true }],

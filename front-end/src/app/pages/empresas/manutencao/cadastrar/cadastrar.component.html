@@ -12,7 +12,7 @@
         <div class="app-form-grid">
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Data Inicio</mat-label>
-            <input matInput [matDatepicker]="inicioDatePicker" [ngModel]="inicioData" (ngModelChange)="onInicioDataChange($event)" [ngModelOptions]="{standalone: true}" [min]="minDate">
+            <input matInput [matDatepicker]="inicioDatePicker" [ngModel]="inicioData" (ngModelChange)="onInicioDataChange($event)" [ngModelOptions]="{standalone: true}">
             <mat-datepicker-toggle matIconSuffix [for]="inicioDatePicker"></mat-datepicker-toggle>
             <mat-datepicker #inicioDatePicker></mat-datepicker>
           </mat-form-field>

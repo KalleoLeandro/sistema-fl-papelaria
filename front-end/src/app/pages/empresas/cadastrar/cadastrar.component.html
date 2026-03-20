@@ -109,11 +109,10 @@
         <div class="form-grid form-grid-atendimento">
           <mat-form-field appearance="fill">
             <mat-label>Início do Contrato</mat-label>
-            <input matInput [matDatepicker]="pickerInicio" [min]="minDate" formControlName="data_inicio" placeholder="Selecione a data">
+            <input matInput [matDatepicker]="pickerInicio" formControlName="data_inicio" placeholder="Selecione a data">
             <mat-datepicker-toggle matIconSuffix [for]="pickerInicio"></mat-datepicker-toggle>
             <mat-datepicker #pickerInicio></mat-datepicker>
             <mat-error *ngIf="cadastroForm.get('data_inicio')?.hasError('required')">Campo obrigatório</mat-error>
-            <mat-error *ngIf="cadastroForm.get('data_inicio')?.hasError('dataPassada')">A data inicial não pode ser menor que hoje</mat-error>
             <mat-error *ngIf="hasDateRangeError('data_inicio')">A data inicial não pode ser maior que a data final</mat-error>
           </mat-form-field>
 
