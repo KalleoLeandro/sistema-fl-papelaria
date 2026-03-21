@@ -15,42 +15,34 @@ export class ManutencaoService {
   constructor() { }
 
   public cadastrarManutencao(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.post<any>(`${this.url}/manutencao/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.post<any>(`${this.url}/manutencao/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public atualizarManutencao(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.put<any>(`${this.url}/manutencao/atualizar`, formulario.getRawValue(), this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.put<any>(`${this.url}/manutencao/atualizar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public alterarStatusManutencao(id: number, status: number, motivo_cancelamento: string): Observable<any> {
     return this.httpClient.put<any>(`${this.url}/manutencao/alterar-status`, { motivo_cancelamento: motivo_cancelamento ?? '' }, {
       ...this.httpOptions,
       params: { id, status }
-    }).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    }).pipe(catchError(this.handleError));
   }
 
   public buscarManutencoesPorPagina(page: number, limit: number, id: number): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/manutencao/listar?page=${page}&limit=${limit}&id=${id}`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/manutencao/listar?page=${page}&limit=${limit}&id=${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarPorId(id: number | null): Observable<Manutencao> {
-    return this.httpClient.get<Manutencao>(`${this.url}/manutencao/buscar-por-id/${id}`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<Manutencao>(`${this.url}/manutencao/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public excluirManutencao(id: number | null): Observable<any> {
-    return this.httpClient.delete<any>(`${this.url}/manutencao/excluir/${id}`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.delete<any>(`${this.url}/manutencao/excluir/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  private handleError(error: HttpErrorResponse) {
+    return throwError(() => error);
   }
 
   private get httpOptions() {

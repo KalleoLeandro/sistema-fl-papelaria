@@ -27,6 +27,15 @@ public class CorsConfig {
 	private String allowedOrigins;
 		
 
+    /**
+     * Executa o metodo securityFilterChain.
+     * @param http valor do parametro http.
+     * @param jwtFilter valor do parametro jwtFilter.
+     * @param accessDeniedHandler valor do parametro accessDeniedHandler.
+     * @param authenticationEntryPoint valor do parametro authenticationEntryPoint.
+     * @return resultado da operacao.
+     * @throws Exception em caso de falha na execucao.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
     		CustomAccessDeniedHandler accessDeniedHandler, CustomAuthenticationEntryPoint authenticationEntryPoint) throws Exception {
@@ -37,7 +46,10 @@ public class CorsConfig {
                 .requestMatchers("/login/validar-login", 
                 		"/login/validar-token",
                 		"/login/refresh",
-                		"/login/logout"
+                		"/login/logout",
+						"/swagger-ui.html",
+						"/swagger-ui/**",
+						"/v3/api-docs/**"
                 		).permitAll()
                 .anyRequest().authenticated()
             )
@@ -50,6 +62,10 @@ public class CorsConfig {
         return http.build();
     }
 
+    /**
+     * Executa o metodo corsConfigurationSource.
+     * @return resultado da operacao.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();

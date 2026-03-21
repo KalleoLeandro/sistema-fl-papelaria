@@ -17,11 +17,10 @@ export class UtilsService {
   }
 
   public buscarEnderecoPorCep(cep: string) {
+    return this.httpClient.get<any>(`https://viacep.com.br/ws/${cep}/json/`).pipe(catchError(this.handleError));
+  }
 
-    return this.httpClient.get<any>(`https://viacep.com.br/ws/${cep}/json/`).pipe(
-      catchError((error: HttpErrorResponse) =>
-        throwError(() => error)
-      )
-    );
+  private handleError(error: HttpErrorResponse) {
+    return throwError(() => error);
   }
 }

@@ -36,6 +36,7 @@ export class MainLayoutComponent implements OnInit {
 
   public readonly menuItems = [
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Empresas', icon: 'fa-industry', route: 'empresas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Usuários', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] }

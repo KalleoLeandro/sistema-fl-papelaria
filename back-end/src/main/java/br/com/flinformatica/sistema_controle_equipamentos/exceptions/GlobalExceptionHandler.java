@@ -16,6 +16,11 @@ import br.com.flinformatica.sistema_controle_equipamentos.exceptions.schemas.Def
 @ControllerAdvice
 public class GlobalExceptionHandler {    
 
+	/**
+	 * Executa o metodo handleDefaultError.
+	 * @param ex valor do parametro ex.
+	 * @return resultado da operacao.
+	 */
 	@ExceptionHandler(DefaultErrorException.class)
     public ResponseEntity<DefaultErrorResponse> handleDefaultError(DefaultErrorException ex) {
         DefaultErrorResponse response = new DefaultErrorResponse();
@@ -26,6 +31,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatus()).body(response);
     }
     
+    /**
+     * Executa o metodo handleValidationExceptions.
+     * @param ex valor do parametro ex.
+     * @return resultado da operacao.
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidationExceptions(MethodArgumentNotValidException ex) {
         List<String> invalidFields = new ArrayList<>();

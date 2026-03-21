@@ -12,6 +12,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 
+    /**
+     * Executa o metodo handle.
+     * @param request valor do parametro request.
+     * @param response valor do parametro response.
+     * @param accessDeniedException valor do parametro accessDeniedException.
+     * @throws IOException em caso de falha na execucao.
+     */
     @Override
     public void handle(HttpServletRequest request,
                        HttpServletResponse response,

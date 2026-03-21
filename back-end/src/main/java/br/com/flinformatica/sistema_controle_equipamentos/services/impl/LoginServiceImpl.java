@@ -32,6 +32,11 @@ public class LoginServiceImpl implements LoginService {
 	private final GeralUtils geralUtils;
 	private final JwtUtils jwtUtils;
 
+	/**
+	 * Executa o metodo validarLogin.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	@Transactional
 	public LoginResponse validarLogin(LoginRequest request) {
@@ -53,6 +58,11 @@ public class LoginServiceImpl implements LoginService {
 		throw new DefaultErrorException("Login e/ou senha invalidos", HttpStatus.UNAUTHORIZED);
 	}
 
+	/**
+	 * Executa o metodo atualizarToken.
+	 * @param refreshToken valor do parametro refreshToken.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	@Transactional
 	public LoginResponse atualizarToken(String refreshToken) {
@@ -79,6 +89,11 @@ public class LoginServiceImpl implements LoginService {
 		}
 	}
 
+	/**
+	 * Executa o metodo validarToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	@Transactional
 	public boolean validarToken(String token) {
@@ -93,41 +108,73 @@ public class LoginServiceImpl implements LoginService {
 		}
 	}
 
+	/**
+	 * Executa o metodo cadastrar.
+	 * @param request valor do parametro request.
+	 */
 	@Override
 	@Transactional
 	public void cadastrar(CadastroLoginRequest request) {
 		repository.cadastrarLogin(request);
 	}
 
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	@Transactional
 	public Map<String, Object> listarPorPagina(int limit, int page) {
 		return repository.listarPorPagina(limit, page);
 	}
 
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
 	@Override
 	@Transactional
 	public void excluir(int id) {
 		repository.excluir(id);
 	}
 
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	@Transactional
 	public LoginAtualizacaoResponse buscarPorId(int id) {
 		return repository.buscarPorId(id);
 	}
 
+	/**
+	 * Executa o metodo buscarPorNome.
+	 * @param nome valor do parametro nome.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public List<ExecutorResponse> buscarPorNome(String nome) {
 		return repository.buscarPorNome(nome);
 	}
 
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
 	@Override
 	@Transactional
 	public void atualizar(AtualizarLoginRequest request) {
 		repository.atualizar(request);
 	}
 
+	/**
+	 * Executa o metodo retornarPerfil.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, String> retornarPerfil() {
 		try {
@@ -144,6 +191,10 @@ public class LoginServiceImpl implements LoginService {
 		}
 	}
 
+	/**
+	 * Executa o metodo buscarPorToken.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public ExecutorResponse buscarPorToken() {
 		try {
@@ -154,6 +205,10 @@ public class LoginServiceImpl implements LoginService {
 		}
 	}
 
+	/**
+	 * Executa o metodo listarTodos.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public List<ExecutorResponse> listarTodos() {
 		return repository.listarTodos();

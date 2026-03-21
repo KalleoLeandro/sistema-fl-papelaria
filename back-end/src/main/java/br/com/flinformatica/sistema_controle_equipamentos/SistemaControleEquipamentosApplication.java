@@ -6,6 +6,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class SistemaControleEquipamentosApplication {
 
+	/**
+	 * Executa o metodo main.
+	 * @param args valor do parametro args.
+	 */
 	public static void main(String[] args) {
 		SpringApplication.run(SistemaControleEquipamentosApplication.class, args);
 	}

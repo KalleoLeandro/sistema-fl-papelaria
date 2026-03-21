@@ -8,6 +8,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.AgendaEventoDTO;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.ContratoCalendarioDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LucroDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.TipoAtendimentoDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.DashboardRepository;
@@ -22,6 +24,10 @@ public class DashboardServiceImpl implements DashboardService{
 	private final DashboardRepository repository;
 	private final LoginRepository loginRepository;
 	
+	/**
+	 * Executa o metodo retornarLucrosMes.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarLucrosMes() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -29,6 +35,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarLucrosAno.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarLucrosAno() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -36,6 +46,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarContratosEncerrando.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarContratosEncerrando() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -43,6 +57,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosCancelados.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarTotalChamadosCancelados() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -50,6 +68,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosMes.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarTotalChamadosMes() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -57,6 +79,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosAtrasados.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarTotalChamadosAtrasados() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -64,6 +90,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosAtendidosPorMim.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public Map<String, Object> retornarTotalChamadosAtendidosPorMim() {
 		Map<String, Object> map = new HashMap<String, Object>();
@@ -71,6 +101,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return map;
 	}
 
+	/**
+	 * Executa o metodo retornarTotalLucrosPorMes.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public List<LucroDTO> retornarTotalLucrosPorMes() {
 		if (isAdmin()) {
@@ -80,6 +114,10 @@ public class DashboardServiceImpl implements DashboardService{
 		return repository.retornarTotalChamadosPorMesPorExecutor(resolveExecutorNome());
 	}
 
+	/**
+	 * Executa o metodo retornarQuantidadeAtendimentosPorTipo.
+	 * @return resultado da operacao.
+	 */
 	@Override
 	public List<TipoAtendimentoDTO> retornarQuantidadeAtendimentosPorTipo() {
 		if (isAdmin()) {
@@ -89,6 +127,28 @@ public class DashboardServiceImpl implements DashboardService{
 		return repository.retornarQuantidadeAtendimentoPorTipoPorExecutor(resolveExecutorNome());
 	}
 
+	/**
+	 * Executa o metodo retornarContratosCalendario.
+	 * @return resultado da operacao.
+	 */
+	@Override
+	public List<ContratoCalendarioDTO> retornarContratosCalendario() {
+		return repository.retornarContratosCalendario();
+	}
+
+	/**
+	 * Executa o metodo retornarAgendaEventos.
+	 * @return resultado da operacao.
+	 */
+	@Override
+	public List<AgendaEventoDTO> retornarAgendaEventos() {
+		return repository.retornarAgendaEventos();
+	}
+
+	/**
+	 * Executa o metodo isAdmin.
+	 * @return resultado da operacao.
+	 */
 	private boolean isAdmin() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		return authentication != null
@@ -96,6 +156,10 @@ public class DashboardServiceImpl implements DashboardService{
 						.anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
 	}
 
+	/**
+	 * Executa o metodo resolveExecutorNome.
+	 * @return resultado da operacao.
+	 */
 	private String resolveExecutorNome() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (authentication == null || !(authentication.getPrincipal() instanceof String principal) || principal.isBlank()) {

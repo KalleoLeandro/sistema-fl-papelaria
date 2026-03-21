@@ -11,6 +11,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.AgendaEventoDTO;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.ContratoCalendarioDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LucroDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.TipoAtendimentoDTO;
 import lombok.RequiredArgsConstructor;
@@ -33,10 +35,37 @@ public class DashboardRepository {
 	    return dto;
 	};
 
+	final RowMapper<ContratoCalendarioDTO> contratoCalendarioMapper = (rs, rowNum) -> ContratoCalendarioDTO.builder()
+			.idEmpresa(rs.getInt("id_empresa"))
+			.nomeFantasia(rs.getString("nome_fantasia"))
+			.razaoSocial(rs.getString("razao_social"))
+			.dataFim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)
+			.diasParaEncerrar(rs.getLong("dias_para_encerrar"))
+			.build();
+
+	final RowMapper<AgendaEventoDTO> agendaEventoMapper = (rs, rowNum) -> AgendaEventoDTO.builder()
+			.tipo(rs.getString("tipo"))
+			.referenciaId(rs.getInt("referencia_id"))
+			.empresaId((Integer) rs.getObject("empresa_id"))
+			.titulo(rs.getString("titulo"))
+			.subtitulo(rs.getString("subtitulo"))
+			.dataEvento(rs.getTimestamp("data_evento") != null ? rs.getTimestamp("data_evento").toLocalDateTime() : null)
+			.concluido(rs.getBoolean("concluido"))
+			.build();
+
+	/**
+	 * Executa o metodo buildExecutorPattern.
+	 * @param executorNome valor do parametro executorNome.
+	 * @return resultado da operacao.
+	 */
 	private String buildExecutorPattern(String executorNome) {
 		return "%\\\"nome\\\":\\\"" + executorNome + "\\\"%";
 	}
 	
+	/**
+	 * Executa o metodo retornarLucrosDoMes.
+	 * @return resultado da operacao.
+	 */
 	public double retornarLucrosDoMes() {
 		String sql =
 			    "SELECT " +
@@ -68,6 +97,10 @@ public class DashboardRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo retornarLucrosDoAno.
+	 * @return resultado da operacao.
+	 */
 	public double retornarLucrosDoAno() {
 		String sql =
 				"SELECT " +
@@ -99,6 +132,10 @@ public class DashboardRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo retornarContratosAcabando.
+	 * @return resultado da operacao.
+	 */
 	public int retornarContratosAcabando() {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
@@ -121,6 +158,10 @@ public class DashboardRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo retornarTotalCancelados.
+	 * @return resultado da operacao.
+	 */
 	public int retornarTotalCancelados() {
 		String sql =
 			    "SELECT COUNT(*) AS total_cancelados " +
@@ -148,6 +189,11 @@ public class DashboardRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosMesPorExecutor.
+	 * @param executorNome valor do parametro executorNome.
+	 * @return resultado da operacao.
+	 */
 	public int retornarTotalChamadosMesPorExecutor(String executorNome) {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
@@ -174,6 +220,11 @@ public class DashboardRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosAtrasadosPorExecutor.
+	 * @param executorNome valor do parametro executorNome.
+	 * @return resultado da operacao.
+	 */
 	public int retornarTotalChamadosAtrasadosPorExecutor(String executorNome) {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
@@ -200,6 +251,11 @@ public class DashboardRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosFinalizadosPorExecutor.
+	 * @param executorNome valor do parametro executorNome.
+	 * @return resultado da operacao.
+	 */
 	public int retornarTotalChamadosFinalizadosPorExecutor(String executorNome) {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
@@ -225,6 +281,10 @@ public class DashboardRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo retornarTotalPorMes.
+	 * @return resultado da operacao.
+	 */
 	public List<LucroDTO> retornarTotalPorMes(){
 		String sql =
 			    "SELECT " +
@@ -273,6 +333,10 @@ public class DashboardRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo retornarQuantidadeAtendimentoPorTipo.
+	 * @return resultado da operacao.
+	 */
 	public List<TipoAtendimentoDTO> retornarQuantidadeAtendimentoPorTipo() {
 		String sql =
 			    "SELECT " +
@@ -298,6 +362,11 @@ public class DashboardRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo retornarTotalChamadosPorMesPorExecutor.
+	 * @param executorNome valor do parametro executorNome.
+	 * @return resultado da operacao.
+	 */
 	public List<LucroDTO> retornarTotalChamadosPorMesPorExecutor(String executorNome){
 		String sql =
 			    "SELECT " +
@@ -351,6 +420,11 @@ public class DashboardRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo retornarQuantidadeAtendimentoPorTipoPorExecutor.
+	 * @param executorNome valor do parametro executorNome.
+	 * @return resultado da operacao.
+	 */
 	public List<TipoAtendimentoDTO> retornarQuantidadeAtendimentoPorTipoPorExecutor(String executorNome) {
 		String sql =
 			    "SELECT " +
@@ -375,6 +449,105 @@ public class DashboardRepository {
 		} catch (DataAccessException e) {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	/**
+	 * Executa o metodo retornarContratosCalendario.
+	 * @return resultado da operacao.
+	 */
+	public List<ContratoCalendarioDTO> retornarContratosCalendario() {
+		String sql = """
+				SELECT
+					id AS id_empresa,
+					nome_fantasia,
+					razao_social,
+					data_fim,
+					TIMESTAMPDIFF(DAY, NOW(), data_fim) AS dias_para_encerrar
+				FROM empresas
+				WHERE data_fim IS NOT NULL
+				ORDER BY data_fim ASC, nome_fantasia ASC
+				""";
+
+		try {
+			return namedParameterJdbcTemplate.query(sql, contratoCalendarioMapper);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar os contratos na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	/**
+	 * Executa o metodo retornarAgendaEventos.
+	 * @return resultado da operacao.
+	 */
+	public List<AgendaEventoDTO> retornarAgendaEventos() {
+		String sql = """
+				SELECT tipo, referencia_id, empresa_id, titulo, subtitulo, data_evento, concluido
+				FROM (
+					SELECT
+						'FINALIZACAO_CONTRATO' AS tipo,
+						e.id AS referencia_id,
+						e.id AS empresa_id,
+						e.nome_fantasia AS titulo,
+						'Finalizacao de contrato' AS subtitulo,
+						e.data_fim AS data_evento,
+						CASE WHEN e.data_fim <= NOW() THEN TRUE ELSE FALSE END AS concluido
+					FROM empresas e
+					WHERE e.data_fim IS NOT NULL
+
+					UNION ALL
+
+					SELECT
+						'ORDEM_SERVICO' AS tipo,
+						a.id AS referencia_id,
+						NULL AS empresa_id,
+						a.nome_cliente AS titulo,
+						'Ordem de servico' AS subtitulo,
+						a.data_inicio AS data_evento,
+						CASE WHEN a.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
+					FROM avulsos a
+					WHERE a.data_inicio IS NOT NULL
+
+					UNION ALL
+
+					SELECT
+						'ATENDIMENTO' AS tipo,
+						at.id AS referencia_id,
+						at.id_empresa AS empresa_id,
+						e.nome_fantasia AS titulo,
+						CONCAT('Atendimento - ', COALESCE(at.solicitante, 'Sem solicitante')) AS subtitulo,
+						at.data_inicio AS data_evento,
+						CASE WHEN at.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
+					FROM atendimentos at
+					LEFT JOIN empresas e ON e.id = at.id_empresa
+					WHERE at.data_inicio IS NOT NULL
+
+					UNION ALL
+
+					SELECT
+						'MANUTENCAO' AS tipo,
+						m.id AS referencia_id,
+						e.id AS empresa_id,
+						COALESCE(eq.nome_maquina, e.nome_fantasia, 'Equipamento') AS titulo,
+						CONCAT('Manutencao - ', COALESCE(e.nome_fantasia, 'Sem empresa')) AS subtitulo,
+						m.data_inicio AS data_evento,
+						CASE WHEN m.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
+					FROM manutencao m
+					LEFT JOIN equipamentos eq ON eq.id = m.id_equipamento
+					LEFT JOIN empresas e ON e.id = eq.id_empresa
+					WHERE m.data_inicio IS NOT NULL
+				) agenda
+				ORDER BY data_evento ASC, titulo ASC
+				""";
+
+		try {
+			return namedParameterJdbcTemplate.query(sql, agendaEventoMapper);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar os eventos da agenda na base de dados.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 }

@@ -43,26 +43,63 @@ public class JwtUtils implements Serializable {
 	private String secret;
 
 	// ===================== GETTERS DE CLAIMS =====================
+	/**
+	 * Executa o metodo getUsernameFromToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public String getUsernameFromToken(String token) throws Exception {
 		return getClaimFromToken(sanitizeToken(token), claims -> claims.get("username", String.class));
 	}
 
+	/**
+	 * Executa o metodo getLoginFromToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public String getLoginFromToken(String token) throws Exception {
 		return getClaimFromToken(sanitizeToken(token), claims -> claims.get("login", String.class));
 	}
 
+	/**
+	 * Executa o metodo getRolesFromToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public String getRolesFromToken(String token) throws Exception {
 		return getClaimFromToken(sanitizeToken(token), claims -> claims.get("role", String.class));
 	}
 
+	/**
+	 * Executa o metodo getExpirationDateFromToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public Date getExpirationDateFromToken(String token) throws Exception {
 		return getClaimFromToken(sanitizeToken(token), Claims::getExpiration);
 	}
 
+	/**
+	 * Executa o metodo getTokenType.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public String getTokenType(String token) throws Exception {
 		return getClaimFromToken(sanitizeToken(token), claims -> claims.get(TOKEN_TYPE_CLAIM, String.class));
 	}
 
+	/**
+	 * Executa o metodo getClaimFromToken.
+	 * @param token valor do parametro token.
+	 * @param claimsResolver valor do parametro claimsResolver.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) throws Exception {
 		try {
 			final Claims claims = getAllClaimsFromToken(token);
@@ -72,6 +109,12 @@ public class JwtUtils implements Serializable {
 		}
 	}
 
+	/**
+	 * Executa o metodo getAllClaimsFromToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	private Claims getAllClaimsFromToken(String token) throws Exception {
 		try {
 			return Jwts.parserBuilder().setSigningKey(getSecretKey()).build().parseClaimsJws(sanitizeToken(token))
@@ -82,11 +125,24 @@ public class JwtUtils implements Serializable {
 	}
 
 	// ===================== GERADOR E VALIDADOR =====================
+	/**
+	 * Executa o metodo isTokenExpired.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public Boolean isTokenExpired(String token) throws Exception {
 		final Date expiration = getExpirationDateFromToken(token);
 		return expiration.before(new Date());
 	}
 
+	/**
+	 * Executa o metodo generateAccessToken.
+	 * @param userName valor do parametro userName.
+	 * @param login valor do parametro login.
+	 * @param perfil valor do parametro perfil.
+	 * @return resultado da operacao.
+	 */
 	public String generateAccessToken(String userName, String login, String perfil) {
 		Map<String, Object> claims = new HashMap<>();
 		claims.put("role", perfil);
@@ -96,6 +152,13 @@ public class JwtUtils implements Serializable {
 		return doGenerateToken(claims, login, JWT_TOKEN_VALIDITY);
 	}
 
+	/**
+	 * Executa o metodo generateRefreshToken.
+	 * @param userName valor do parametro userName.
+	 * @param login valor do parametro login.
+	 * @param perfil valor do parametro perfil.
+	 * @return resultado da operacao.
+	 */
 	public String generateRefreshToken(String userName, String login, String perfil) {
 		Map<String, Object> claims = new HashMap<>();
 		claims.put("role", perfil);
@@ -105,12 +168,24 @@ public class JwtUtils implements Serializable {
 		return doGenerateToken(claims, login, JWT_REFRESH_TOKEN_VALIDITY);
 	}
 
+	/**
+	 * Executa o metodo doGenerateToken.
+	 * @param claims valor do parametro claims.
+	 * @param subject valor do parametro subject.
+	 * @param validity valor do parametro validity.
+	 * @return resultado da operacao.
+	 */
 	private String doGenerateToken(Map<String, Object> claims, String subject, long validity) {
 		return Jwts.builder().setClaims(claims).setSubject(subject).setIssuedAt(new Date(System.currentTimeMillis()))
 				.setExpiration(new Date(System.currentTimeMillis() + validity))
 				.signWith(getSecretKey(), SignatureAlgorithm.HS512).compact();
 	}
 
+	/**
+	 * Executa o metodo validateToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 */
 	public Boolean validateToken(String token) {
 		try {
 			String tokenSanitizado = sanitizeToken(token);
@@ -123,14 +198,30 @@ public class JwtUtils implements Serializable {
 		}
 	}
 
+	/**
+	 * Executa o metodo validateAccessToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 */
 	public Boolean validateAccessToken(String token) {
 		return validateTokenByType(token, ACCESS_TOKEN_TYPE);
 	}
 
+	/**
+	 * Executa o metodo validateRefreshToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 */
 	public Boolean validateRefreshToken(String token) {
 		return validateTokenByType(token, REFRESH_TOKEN_TYPE);
 	}
 
+	/**
+	 * Executa o metodo validateTokenByType.
+	 * @param token valor do parametro token.
+	 * @param expectedType valor do parametro expectedType.
+	 * @return resultado da operacao.
+	 */
 	private Boolean validateTokenByType(String token, String expectedType) {
 		try {
 			if (!validateToken(token)) {
@@ -142,6 +233,12 @@ public class JwtUtils implements Serializable {
 		}
 	}
 
+	/**
+	 * Executa o metodo getAuthentication.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 * @throws Exception em caso de falha na execucao.
+	 */
 	public Authentication getAuthentication(String token) throws Exception {
 	    String login = getLoginFromToken(token);
 	    String role = getRolesFromToken(token);
@@ -149,6 +246,10 @@ public class JwtUtils implements Serializable {
 	    return new UsernamePasswordAuthenticationToken(login, null, List.of(authority));
 	}
 
+	/**
+	 * Executa o metodo getSecretKey.
+	 * @return resultado da operacao.
+	 */
 	public Key getSecretKey() {
 		byte[] keyBytes = secret.getBytes();
 		byte[] truncatedKeyBytes = new byte[64]; // 512 bits
@@ -156,6 +257,11 @@ public class JwtUtils implements Serializable {
 		return Keys.hmacShaKeyFor(truncatedKeyBytes);
 	}
 
+	/**
+	 * Executa o metodo sanitizeToken.
+	 * @param token valor do parametro token.
+	 * @return resultado da operacao.
+	 */
 	public String sanitizeToken(String token) {
 		if (token != null && token.startsWith("Bearer ")) {
 			return token.substring(7);
@@ -163,6 +269,11 @@ public class JwtUtils implements Serializable {
 		return token;
 	}
 
+	/**
+	 * Executa o metodo resolveToken.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	public String resolveToken(HttpServletRequest request) {
 		String cookieToken = getCookieValue(request, ACCESS_COOKIE_NAME);
 		if (cookieToken != null && !cookieToken.isBlank()) {
@@ -171,6 +282,11 @@ public class JwtUtils implements Serializable {
 		return sanitizeToken(request.getHeader("Authorization"));
 	}
 
+	/**
+	 * Executa o metodo resolveRefreshToken.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	public String resolveRefreshToken(HttpServletRequest request) {
 		String cookieToken = getCookieValue(request, REFRESH_COOKIE_NAME);
 		if (cookieToken != null && !cookieToken.isBlank()) {
@@ -179,6 +295,12 @@ public class JwtUtils implements Serializable {
 		return null;
 	}
 
+	/**
+	 * Executa o metodo getCookieValue.
+	 * @param request valor do parametro request.
+	 * @param cookieName valor do parametro cookieName.
+	 * @return resultado da operacao.
+	 */
 	private String getCookieValue(HttpServletRequest request, String cookieName) {
 		if (request.getCookies() == null) {
 			return null;

@@ -13,57 +13,51 @@ export class DashboardService {
   constructor() { }
 
   public retornarLucrosDoMes(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-lucro-mes`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-lucro-mes`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarLucrosDoAno(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-lucro-ano`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-lucro-ano`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarContratosAcabando(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-contratos-acabando`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-contratos-acabando`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarChamadosCancelados(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-cancelados`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-cancelados`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarTotalChamadosMes(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-total-chamados-mes`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-total-chamados-mes`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarChamadosAtrasados(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-atrasados`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-atrasados`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarChamadosAtendidosPorMim(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-atendidos-por-mim`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-atendidos-por-mim`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarLucrosPorMes(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-por-mes`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-por-mes`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarQuantidadeAtendimentosPorTipo(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-proporcao-atendimento`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-proporcao-atendimento`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public retornarContratosCalendario(_token?: string): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-contratos-calendario`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public retornarAgendaEventos(_token?: string): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-agenda-eventos`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  private handleError(error: HttpErrorResponse) {
+    return throwError(() => error);
   }
 
   private get httpOptions() {

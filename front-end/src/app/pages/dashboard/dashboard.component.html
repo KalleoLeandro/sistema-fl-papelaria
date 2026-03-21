@@ -129,6 +129,53 @@
                     </div>
                 </mat-card>
             </div>
+
+            <mat-card *ngIf="isAdmin" class="panel-card calendar-panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="panel-kicker">Contratos</p>
+                        <h2 class="panel-title">Calendário de encerramentos</h2>
+                    </div>
+                    <div class="calendar-caption">
+                        Clique em um contrato para abrir os detalhes da empresa.
+                    </div>
+                </div>
+
+                <div class="panel-body calendar-panel-body">
+                    <div class="calendar-layout">
+                        <div class="calendar-wrapper">
+                            <full-calendar [options]="calendarioContratosOptions"></full-calendar>
+                        </div>
+
+                        <div class="contract-list">
+                            <div class="contract-list-header">
+                                <h3>Próximos vencimentos</h3>
+                                <span>{{ contratosCalendario.length }} contratos</span>
+                            </div>
+
+                            <button
+                                *ngFor="let contrato of contratosCalendario | slice:0:8"
+                                type="button"
+                                class="contract-item"
+                                (click)="navegarParaEmpresa(contrato.idEmpresa)">
+                                <div>
+                                    <p class="contract-name">{{ contrato.nomeFantasia }}</p>
+                                    <p class="contract-company">{{ contrato.razaoSocial }}</p>
+                                </div>
+
+                                <div class="contract-meta">
+                                    <strong>{{ formatarDataContrato(contrato.dataFim) }}</strong>
+                                    <span>{{ descricaoDiasRestantes(contrato.diasParaEncerrar) }}</span>
+                                </div>
+                            </button>
+
+                            <div *ngIf="!contratosCalendario.length" class="contract-empty">
+                                Nenhum contrato com data de fim cadastrada.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </mat-card>
         </div>
     </div>
 </div>

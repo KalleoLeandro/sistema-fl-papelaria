@@ -16,6 +16,9 @@ export const routes: Routes = [
                 path: 'dashboard', loadComponent: () => import("@pages/dashboard/dashboard.component").then(c => c.DashboardComponent),
             },
             {
+                path: 'agenda', loadComponent: () => import("@pages/agenda/agenda.component").then(c => c.AgendaComponent),
+            },
+            {
                 path: 'empresas',
                 children: [
                     {

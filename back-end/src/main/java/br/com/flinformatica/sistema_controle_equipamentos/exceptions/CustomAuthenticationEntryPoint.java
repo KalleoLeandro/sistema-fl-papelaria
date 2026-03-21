@@ -12,6 +12,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
+	/**
+	 * Executa o metodo commence.
+	 * @param request valor do parametro request.
+	 * @param response valor do parametro response.
+	 * @param authException valor do parametro authException.
+	 * @throws IOException em caso de falha na execucao.
+	 */
 	@Override
 	public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
 			throws IOException {

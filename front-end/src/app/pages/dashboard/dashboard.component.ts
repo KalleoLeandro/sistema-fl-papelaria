@@ -1,19 +1,27 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
+import { CalendarOptions, EventInput } from '@fullcalendar/core';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import listPlugin from '@fullcalendar/list';
+import ptBrLocale from '@fullcalendar/core/locales/pt-br';
+import { FullCalendarModule } from '@fullcalendar/angular';
+import { ContratoCalendario } from '@models/contrato-calendario';
 import { DashboardService } from '@services/dashboard.service';
 import { LoginService } from '@services/login.service';
 import Chart from 'chart.js/auto';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule, MatCardModule],
+  imports: [CommonModule, MatCardModule, FullCalendarModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private dashboardService = inject(DashboardService);
   private loginService = inject(LoginService);
+  private router = inject(Router);
 
   public perfil = sessionStorage.getItem('perfil') || '';
 
@@ -25,6 +33,36 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public chamadosMes = 0;
   public chamadosAtrasados = 0;
   public chamadosAtendidosPorMim = 0;
+  public contratosCalendario: ContratoCalendario[] = [];
+
+  public calendarioContratosOptions: CalendarOptions = {
+    plugins: [dayGridPlugin, listPlugin],
+    initialView: 'dayGridMonth',
+    locale: ptBrLocale,
+    firstDay: 1,
+    height: 'auto',
+    dayMaxEventRows: 3,
+    fixedWeekCount: false,
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,listMonth'
+    },
+    buttonText: {
+      today: 'Hoje',
+      month: 'Mês',
+      list: 'Lista'
+    },
+    noEventsContent: 'Nenhum contrato com data final cadastrada.',
+    events: [],
+    eventClick: ({ event }) => {
+      const idEmpresa = Number(event.extendedProps['idEmpresa']);
+
+      if (idEmpresa) {
+        this.router.navigate(['/empresas/detalhes', idEmpresa]);
+      }
+    }
+  };
 
   private areaChart: Chart | null = null;
   private tipoChart: Chart | null = null;
@@ -88,6 +126,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.dashboardService.retornarContratosAcabando().subscribe({
       next: (response) => {
         this.contratosEncerrando = response.total || 0;
+      },
+      error: (error: any) => console.log(error)
+    });
+
+    this.dashboardService.retornarContratosCalendario().subscribe({
+      next: (response: ContratoCalendario[]) => {
+        this.contratosCalendario = response || [];
+        this.atualizarEventosCalendario();
       },
       error: (error: any) => console.log(error)
     });
@@ -220,5 +266,81 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
       }
     });
+  }
+
+  public navegarParaEmpresa(idEmpresa: number): void {
+    this.router.navigate(['/empresas/detalhes', idEmpresa]);
+  }
+
+  public formatarDataContrato(dataFim: string): string {
+    if (!dataFim) {
+      return '-';
+    }
+
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    }).format(new Date(dataFim));
+  }
+
+  public descricaoDiasRestantes(diasParaEncerrar: number): string {
+    if (diasParaEncerrar < 0) {
+      const diasVencidos = Math.abs(diasParaEncerrar);
+      return diasVencidos === 1 ? 'Vencido há 1 dia' : `Vencido há ${diasVencidos} dias`;
+    }
+
+    if (diasParaEncerrar === 0) {
+      return 'Encerra hoje';
+    }
+
+    if (diasParaEncerrar === 1) {
+      return 'Encerra amanhã';
+    }
+
+    return `Encerra em ${diasParaEncerrar} dias`;
+  }
+
+  private atualizarEventosCalendario(): void {
+    const events: EventInput[] = this.contratosCalendario.map((contrato) => ({
+      id: String(contrato.idEmpresa),
+      title: contrato.nomeFantasia,
+      start: this.normalizarDataCalendario(contrato.dataFim),
+      allDay: true,
+      backgroundColor: this.resolverCorEventoContrato(contrato.diasParaEncerrar),
+      borderColor: this.resolverCorEventoContrato(contrato.diasParaEncerrar),
+      textColor: '#0f172a',
+      extendedProps: {
+        idEmpresa: contrato.idEmpresa,
+        razaoSocial: contrato.razaoSocial,
+        diasParaEncerrar: contrato.diasParaEncerrar,
+        dataFim: contrato.dataFim
+      }
+    }));
+
+    this.calendarioContratosOptions = {
+      ...this.calendarioContratosOptions,
+      events
+    };
+  }
+
+  private normalizarDataCalendario(dataFim: string): string {
+    return dataFim ? dataFim.slice(0, 10) : '';
+  }
+
+  private resolverCorEventoContrato(diasParaEncerrar: number): string {
+    if (diasParaEncerrar < 0) {
+      return '#fca5a5';
+    }
+
+    if (diasParaEncerrar <= 7) {
+      return '#fdba74';
+    }
+
+    if (diasParaEncerrar <= 30) {
+      return '#fde68a';
+    }
+
+    return '#93c5fd';
   }
 }

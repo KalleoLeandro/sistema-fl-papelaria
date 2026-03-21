@@ -57,6 +57,11 @@ public class AtendimentoRepository {
         .build();
 
 	
+	/**
+	 * Executa o metodo cadastrarAtendimento.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	public int cadastrarAtendimento(CadastrarAtendimentoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, tipo_atendimento, executores, valor_servico, descricao, id_empresa) values(:data_inicio, :data_fim, :solicitante, :tipo_atendimento, :executores, :valor_servico, :descricao, :id_empresa)";
@@ -79,6 +84,13 @@ public class AtendimentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
 		String sqlList = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, "
@@ -115,6 +127,11 @@ public class AtendimentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public AtendimentoResponse buscarPorId(int id) {
 		String sql = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.tipo_atendimento as tipo_atendimento, atendimentos.executores as executores,"
@@ -134,6 +151,10 @@ public class AtendimentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
 	public void atualizar(AtualizarAtendimentoRequest request) {
 		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, valor_servico = :valor_servico, descricao = :descricao WHERE id = :id";
 		
@@ -155,6 +176,12 @@ public class AtendimentoRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo alterarStatus.
+	 * @param id valor do parametro id.
+	 * @param status valor do parametro status.
+	 * @param motivo_cancelamento valor do parametro motivo_cancelamento.
+	 */
 	public void alterarStatus(int id, int status, String motivo_cancelamento) {
 		String sql = "UPDATE atendimentos set status_atendimento = :status_atendimento, "
 				+ " motivo_cancelamento = :motivo_cancelamento"
@@ -171,6 +198,10 @@ public class AtendimentoRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM atendimentos WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);

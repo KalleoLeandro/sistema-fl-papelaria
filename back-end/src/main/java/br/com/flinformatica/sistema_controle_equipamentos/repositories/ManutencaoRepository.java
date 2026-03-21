@@ -44,6 +44,11 @@ public class ManutencaoRepository {
         .build();
     
     
+	/**
+	 * Executa o metodo cadastrar.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	public int cadastrar(CadastrarManutencaoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, valor_servico, descricao, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :valor_servico, :descricao, :id_equipamento, :executores)";
@@ -66,6 +71,13 @@ public class ManutencaoRepository {
 	}
 	
     
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
 		String sqlList = "SELECT * FROM manutencao WHERE id_equipamento = :id_equipamento ORDER BY id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -101,6 +113,11 @@ public class ManutencaoRepository {
 	}
 	
     
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public ManutencaoResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM manutencao WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -116,6 +133,10 @@ public class ManutencaoRepository {
 	}
 	
     
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
 	public void atualizar(AtualizarManutencaoRequest request) {
 		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao, executores = :executores WHERE id = :id";
 		
@@ -138,6 +159,10 @@ public class ManutencaoRepository {
 	}
 	
     
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM manutencao WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -150,6 +175,12 @@ public class ManutencaoRepository {
 	}
 
 
+	/**
+	 * Executa o metodo alterarStatus.
+	 * @param id valor do parametro id.
+	 * @param status valor do parametro status.
+	 * @param motivo_cancelamento valor do parametro motivo_cancelamento.
+	 */
 	public void alterarStatus(int id, int status, String motivo_cancelamento) {
 		String sql = "UPDATE manutencao set status_atendimento = :status_atendimento, "
 				+ " motivo_cancelamento = :motivo_cancelamento"

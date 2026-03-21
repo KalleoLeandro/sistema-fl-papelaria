@@ -15,33 +15,27 @@ export class EquipamentoService {
   constructor() { }
 
   public cadastrarEquipamento(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.post<any>(`${this.url}/equipamento/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.post<any>(`${this.url}/equipamento/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarEquipamentosPorPagina(page: number, limit: number, id_empresa: number): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/equipamento/listar?page=${page}&limit=${limit}&id_empresa=${id_empresa}`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<any>(`${this.url}/equipamento/listar?page=${page}&limit=${limit}&id_empresa=${id_empresa}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarEquipamentoPorId(id: number): Observable<Equipamento> {
-    return this.httpClient.get<Equipamento>(`${this.url}/equipamento/buscar-por-id/${id}`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.get<Equipamento>(`${this.url}/equipamento/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public atualizarEquipamento(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.put<any>(`${this.url}/equipamento/atualizar`, formulario.getRawValue(), this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.put<any>(`${this.url}/equipamento/atualizar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public excluirEquipamento(id: number | null): Observable<any> {
-    return this.httpClient.delete<any>(`${this.url}/equipamento/excluir/${id}`, this.httpOptions).pipe(
-      catchError((error: HttpErrorResponse) => throwError(() => error))
-    );
+    return this.httpClient.delete<any>(`${this.url}/equipamento/excluir/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  private handleError(error: HttpErrorResponse) {
+    return throwError(() => error);
   }
 
   private get httpOptions() {

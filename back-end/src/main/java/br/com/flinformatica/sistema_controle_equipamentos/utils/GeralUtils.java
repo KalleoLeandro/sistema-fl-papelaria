@@ -12,6 +12,11 @@ import br.com.caelum.stella.validation.CPFValidator;
 @Component
 public class GeralUtils {
 
+	/**
+	 * Executa o metodo isCpfInvalido.
+	 * @param args valor do parametro args.
+	 * @return resultado da operacao.
+	 */
 	public boolean isCpfInvalido(String args) {
 		CPFValidator cpfValidator = new CPFValidator();
 		try {
@@ -22,6 +27,11 @@ public class GeralUtils {
 		}
 	}
 
+	/**
+	 * Executa o metodo converterData.
+	 * @param data valor do parametro data.
+	 * @return resultado da operacao.
+	 */
 	public String converterData(Date data) {
 		try {
 			String formatoDeDestino = "dd/MM/yyyy";
@@ -32,6 +42,11 @@ public class GeralUtils {
 		}
 	}
 
+	/**
+	 * Executa o metodo converterDataPorTexto.
+	 * @param data valor do parametro data.
+	 * @return resultado da operacao.
+	 */
 	public String converterDataPorTexto(String data) {
 		try {
 			String[] dataParcial = data.split("-");
@@ -41,6 +56,11 @@ public class GeralUtils {
 		}
 	}
 
+	/**
+	 * Executa o metodo convertToJson.
+	 * @param obj valor do parametro obj.
+	 * @return resultado da operacao.
+	 */
 	public String convertToJson(Object obj) {
 		try {
 			return new ObjectMapper().writeValueAsString(obj);

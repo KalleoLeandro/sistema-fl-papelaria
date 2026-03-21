@@ -40,6 +40,11 @@ public class EmpresaRepository {
 			.infraestrutura(rs.getString("infraestrutura"))
 			.build();
 
+	/**
+	 * Executa o metodo cadastrar.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	public int cadastrar(CadastrarEmpresaRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO empresas(nome_fantasia, razao_social,cnpj, inscricao, data_inicio, data_fim, "
@@ -66,6 +71,12 @@ public class EmpresaRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
 		String sqlList = "SELECT * FROM empresas ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
@@ -92,6 +103,10 @@ public class EmpresaRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
 	public void atualizar(AtualizarEmpresaRequest request) {
 		String sql = "UPDATE empresas set nome_fantasia = :nome_fantasia, razao_social = :razao_social, cnpj = :cnpj, inscricao = :inscricao, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento, bairro = :bairro, cidade = :cidade, uf = :uf,"
@@ -116,6 +131,11 @@ public class EmpresaRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public EmpresaResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM empresas WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -130,6 +150,11 @@ public class EmpresaRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo salvarInfraEstrutura.
+	 * @param texto valor do parametro texto.
+	 * @param id valor do parametro id.
+	 */
 	public void salvarInfraEstrutura(String texto, int id) {
 		String sql = "UPDATE empresas set infraestrutura = :texto where id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("texto", texto).addValue("id", id);
@@ -141,9 +166,21 @@ public class EmpresaRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo listarPorPaginaENome.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @param nome valor do parametro nome.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome) {
 		String sqlList = """
 				    SELECT * FROM empresas
+				    /**
+				     * Executa o metodo LOWER.
+				     * @param LOWER(:nome_fantasia valor do parametro LOWER(:nome_fantasia.
+				     * @return resultado da operacao.
+				     */
 				    WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia)
 				    ORDER BY nome_fantasia ASC
 				    LIMIT :limit OFFSET :offset
@@ -156,6 +193,11 @@ public class EmpresaRepository {
 			List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, empresaMapper);
 
 			String sqlCount = """
+					    /**
+					     * Executa o metodo COUNT.
+					     * @param LOWER(:nome_fantasia valor do parametro LOWER(:nome_fantasia.
+					     * @return resultado da operacao.
+					     */
 					    SELECT COUNT(id)
 					    FROM empresas
 					    WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia)
@@ -180,6 +222,10 @@ public class EmpresaRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM empresas WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);

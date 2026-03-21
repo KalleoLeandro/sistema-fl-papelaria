@@ -58,6 +58,11 @@ public class AvulsoRepository {
 			.status_atendimento(rs.getInt("status_atendimento"))
 			.build();
 
+	/**
+	 * Executa o metodo cadastrar.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, razao_social, data_inicio, data_fim, tipo_atendimento, executores, descricao, valor_servico, "
@@ -87,6 +92,12 @@ public class AvulsoRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
 		String sqlList = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.cpf_cnpj as cpf_cnpj, avulsos.executores, "
 				+ " avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
@@ -119,6 +130,14 @@ public class AvulsoRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo listarPorAtributoEPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @param pesquisa valor do parametro pesquisa.
+	 * @param tipoConsulta valor do parametro tipoConsulta.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa, String tipoConsulta) {
 		String whereClause = montarWherePesquisa(tipoConsulta);
 		String sqlBase = " FROM avulsos WHERE 1=1 AND " + whereClause;
@@ -156,6 +175,11 @@ public class AvulsoRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo montarWherePesquisa.
+	 * @param tipoConsulta valor do parametro tipoConsulta.
+	 * @return resultado da operacao.
+	 */
 	private String montarWherePesquisa(String tipoConsulta) {
 		if ("cpf".equalsIgnoreCase(tipoConsulta) || "cnpj".equalsIgnoreCase(tipoConsulta)) {
 			return "cpf_cnpj LIKE CONCAT('%', :pesquisa, '%')";
@@ -169,6 +193,12 @@ public class AvulsoRepository {
 		return "nome_cliente LIKE CONCAT('%', :pesquisa, '%')";
 	}
 
+	/**
+	 * Executa o metodo montarRegexExecutor.
+	 * @param tipoConsulta valor do parametro tipoConsulta.
+	 * @param pesquisa valor do parametro pesquisa.
+	 * @return resultado da operacao.
+	 */
 	private String montarRegexExecutor(String tipoConsulta, String pesquisa) {
 		if (!"executor_interno".equalsIgnoreCase(tipoConsulta) && !"executor_externo".equalsIgnoreCase(tipoConsulta)) {
 			return "";
@@ -182,6 +212,11 @@ public class AvulsoRepository {
 		return "\"id\":[1-9][0-9]*,\"nome\":\"[^\"]*" + nomeEscapado + "[^\"]*";
 	}
 
+	/**
+	 * Executa o metodo escaparRegexMysql.
+	 * @param valor valor do parametro valor.
+	 * @return resultado da operacao.
+	 */
 	private String escaparRegexMysql(String valor) {
 		return valor
 				.replace("\\", "\\\\")
@@ -200,6 +235,11 @@ public class AvulsoRepository {
 				.replace("|", "\\|");
 	}
 
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.tipo_pessoa as tipo_pessoa, avulsos.cpf_cnpj as cpf_cnpj,"
 				+ " avulsos.ie as ie, avulsos.razao_social as razao_social,avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.executores as executores,"
@@ -220,6 +260,10 @@ public class AvulsoRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
 	public void atualizar(AtualizarAvulsoRequest request) {
 		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
@@ -247,6 +291,12 @@ public class AvulsoRepository {
 		}
 	}
 	
+	/**
+	 * Executa o metodo alterarStatus.
+	 * @param id valor do parametro id.
+	 * @param status valor do parametro status.
+	 * @param motivo_cancelamento valor do parametro motivo_cancelamento.
+	 */
 	public void alterarStatus(int id, int status, String motivo_cancelamento) {
 		String sql = "UPDATE avulsos set status_atendimento = :status_atendimento, "
 				+ " motivo_cancelamento = :motivo_cancelamento"
@@ -263,6 +313,10 @@ public class AvulsoRepository {
 		}
 	}
 
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM avulsos WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
