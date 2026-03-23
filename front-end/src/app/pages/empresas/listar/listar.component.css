@@ -18,6 +18,10 @@ label {
   padding: 1rem;
 }
 
+.book-shell--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .book-page {
   border: 1px solid #e2e8f0;
   border-radius: 1rem;

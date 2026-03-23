@@ -48,11 +48,12 @@ CREATE TABLE manutencao (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_equipamento int not null,   
     descricao TEXT NOT NULL,
+    observacoes TEXT,
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
     tipo_servico varchar(50) not null,
     valor_servico decimal(10,2) not null,
-    valor_orcamento decimal(10,2)
+    valor_orcamento decimal(10,2),
     executores text,
     tipo_atendimento varchar(20),
     status_atendimento int default 1,
@@ -71,6 +72,7 @@ CREATE TABLE atendimentos (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_empresa int not null,   
     descricao TEXT NOT NULL,
+    observacoes TEXT,
     data_inicio DATETIME not null,
     data_fim DATETIME not null,
     solicitante varchar(50) not null,    
@@ -96,6 +98,7 @@ CREATE TABLE avulsos (
     ie varchar(20),
     executores text not null,
     descricao TEXT not null,
+    observacoes TEXT,
     valor_servico decimal(10,2),
     valor_orcamento decimal(10,2),
     endereco varchar(100),
@@ -113,7 +116,8 @@ CREATE TABLE avulsos (
     status_atendimento int default 1,
     motivo_cancelamento text,
     deslocamento int,
-    valor_deslocamento decimal(10,2)
+    valor_deslocamento decimal(10,2),
+    total decimal(10,2)
 );
 
 CREATE TABLE login (

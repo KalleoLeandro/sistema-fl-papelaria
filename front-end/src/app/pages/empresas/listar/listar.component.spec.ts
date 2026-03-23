@@ -41,7 +41,7 @@ describe('ListarComponent', () => {
           useValue: {
             snapshot: {
               queryParamMap: {
-                get: (key: string) => key === 'page' ? '2' : '10'
+                get: (key: string) => key === 'page' ? '3' : '10'
               }
             }
           }
@@ -62,37 +62,45 @@ describe('ListarComponent', () => {
   });
 
   it('carrega pagina dupla com parametros iniciais', () => {
-    expect(component.spreadStart).toBe(2);
+    expect(component.spreadStart).toBe(3);
     expect(component.limit).toBe(10);
     expect(component.paginaEsquerda().lista.length).toBe(1);
     expect(loginService.getPerfil).toHaveBeenCalled();
   });
 
   it('calcula derivacoes de navegacao', () => {
-    component.spreadStart = 2;
+    component.spreadStart = 3;
     component.totalPages = 5;
 
-    expect(component.paginaEsquerdaNumero).toBe(2);
-    expect(component.paginaDireitaNumero).toBe(3);
+    expect(component.paginaEsquerdaNumero).toBe(3);
+    expect(component.paginaDireitaNumero).toBe(4);
     expect(component.itensPorLado).toBe(5);
     expect(component.podeVoltar).toBeTrue();
     expect(component.podeAvancar).toBeTrue();
-    expect(component.paginasVisiveis).toEqual([1, 2, 3]);
+    expect(component.paginasVisiveis).toEqual([1, 3, 5]);
+    expect(component.rotuloPagina(3)).toBe('3-4');
   });
 
   it('troca paginas e atualiza query params', () => {
     spyOn<any>(component, 'carregarLivro');
     spyOn<any>(component, 'rolarParaTopo');
-    component.totalPages = 4;
-    component.spreadStart = 2;
+    component.totalPages = 5;
+    component.spreadStart = 3;
 
     component.paginaAnterior();
     component.proximaPagina();
-    component.irParaPagina(3);
+    component.irParaPagina(4);
 
     expect(router.navigate).toHaveBeenCalled();
     expect((component as any).carregarLivro).toHaveBeenCalledTimes(3);
     expect((component as any).rolarParaTopo).toHaveBeenCalledTimes(3);
+  });
+
+  it('normaliza pagina par para o inicio do par e evita pagina vazia final', () => {
+    component.totalPages = 4;
+
+    expect(component['normalizarSpreadStart'](4)).toBe(3);
+    expect(component['ajustarSpreadAoTotal'](9)).toBe(3);
   });
 
   it('altera entre busca simples e por nome', () => {

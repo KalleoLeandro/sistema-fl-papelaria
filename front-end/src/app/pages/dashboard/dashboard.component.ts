@@ -96,6 +96,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
       : 'Resumo operacional do mês com foco na sua execução e acompanhamento dos chamados.';
   }
 
+  public get contratosProximosVencimentos(): ContratoCalendario[] {
+    return this.contratosCalendario.filter((contrato) =>
+      contrato.diasParaEncerrar >= 0 && contrato.diasParaEncerrar < 30
+    );
+  }
+
   private carregarDashboard(): void {
     this.carregarGraficoPrincipal();
     this.carregarGraficoTipoAtendimento();

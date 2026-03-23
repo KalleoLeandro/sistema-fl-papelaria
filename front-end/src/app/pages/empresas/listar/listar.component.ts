@@ -15,6 +15,7 @@ import { getHttpErrorMessage } from 'app/utils/http-error.util';
 
 @Component({
   selector: 'app-listar',
+  standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
@@ -50,7 +51,7 @@ export class ListarComponent {
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 
     if (!Number.isNaN(pageParam) && pageParam > 0) {
-      this.spreadStart = pageParam;
+      this.spreadStart = this.normalizarSpreadStart(pageParam);
     }
 
     if (!Number.isNaN(limitParam) && this.paginacao.some(item => item.numero === limitParam)) {
@@ -86,7 +87,7 @@ export class ListarComponent {
   }
 
   public get podeAvancar(): boolean {
-    return this.totalPages > 1 && this.spreadStart + 1 < this.totalPages;
+    return this.totalPages > 1 && this.spreadStart + 2 <= this.totalPages;
   }
 
   public get paginasVisiveis(): number[] {
@@ -94,9 +95,21 @@ export class ListarComponent {
       return [];
     }
 
-    const inicio = Math.max(1, Math.min(this.spreadStart - 1, this.totalPages - 2));
-    const fim = Math.min(this.totalPages, inicio + 2);
-    return Array.from({ length: fim - inicio + 1 }, (_, index) => inicio + index);
+    const totalSpreads = Math.ceil(this.totalPages / 2);
+    const currentSpreadIndex = Math.floor((this.spreadStart - 1) / 2);
+    const startSpreadIndex = Math.max(0, Math.min(currentSpreadIndex - 1, totalSpreads - 3));
+    const visibleSpreadCount = Math.min(3, totalSpreads - startSpreadIndex);
+
+    return Array.from({ length: visibleSpreadCount }, (_, index) => 1 + (startSpreadIndex + index) * 2);
+  }
+
+  public isPaginaAtiva(pagina: number): boolean {
+    return pagina === this.paginaEsquerdaNumero;
+  }
+
+  public rotuloPagina(pagina: number): string {
+    const paginaFinal = Math.min(pagina + 1, this.totalPages);
+    return pagina === paginaFinal ? `${pagina}` : `${pagina}-${paginaFinal}`;
   }
 
   public alterarEmpresa(id: number): void {
@@ -150,7 +163,7 @@ export class ListarComponent {
       return;
     }
 
-    const novoInicio = Math.max(1, this.spreadStart - 1);
+    const novoInicio = Math.max(1, this.spreadStart - 2);
     this.atualizarQueryParams(novoInicio);
     this.carregarLivro(novoInicio);
     this.rolarParaTopo();
@@ -161,7 +174,7 @@ export class ListarComponent {
       return;
     }
 
-    const novoInicio = this.spreadStart + 1;
+    const novoInicio = this.spreadStart + 2;
     this.atualizarQueryParams(novoInicio);
     this.carregarLivro(novoInicio);
     this.rolarParaTopo();
@@ -172,8 +185,9 @@ export class ListarComponent {
       return;
     }
 
-    this.atualizarQueryParams(pagina);
-    this.carregarLivro(pagina);
+    const paginaNormalizada = this.normalizarSpreadStart(pagina);
+    this.atualizarQueryParams(paginaNormalizada);
+    this.carregarLivro(paginaNormalizada);
     this.rolarParaTopo();
   }
 
@@ -182,12 +196,19 @@ export class ListarComponent {
   }
 
   private carregarLivro(paginaInicial: number): void {
-    this.buscarPagina(paginaInicial).subscribe({
+    const paginaNormalizada = this.normalizarSpreadStart(paginaInicial);
+
+    this.buscarPagina(paginaNormalizada).subscribe({
       next: (pagina1) => {
         this.paginaEsquerda.set(pagina1);
         this.totalItens = pagina1.total;
         this.totalPages = Math.ceil((pagina1.total || 0) / this.itensPorLado);
-        this.spreadStart = Math.min(paginaInicial, Math.max(this.totalPages, 1));
+        this.spreadStart = this.ajustarSpreadAoTotal(paginaNormalizada);
+
+        if (this.spreadStart !== paginaNormalizada) {
+          this.carregarLivro(this.spreadStart);
+          return;
+        }
 
         const proximaPagina = this.spreadStart + 1;
         if (proximaPagina <= this.totalPages) {
@@ -239,5 +260,22 @@ export class ListarComponent {
       },
       replaceUrl: true
     });
+  }
+
+  private normalizarSpreadStart(page: number): number {
+    if (page <= 1) {
+      return 1;
+    }
+
+    return page % 2 === 0 ? page - 1 : page;
+  }
+
+  private ajustarSpreadAoTotal(page: number): number {
+    if (this.totalPages <= 0) {
+      return 1;
+    }
+
+    const ultimoInicio = this.totalPages % 2 === 0 ? Math.max(1, this.totalPages - 1) : this.totalPages;
+    return Math.min(this.normalizarSpreadStart(page), ultimoInicio);
   }
 }

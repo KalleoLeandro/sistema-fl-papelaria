@@ -43,6 +43,7 @@ public class AvulsoRepository {
 			.status_atendimento(rs.getInt("status_atendimento"))
 			.motivo_cancelamento(rs.getString("motivo_cancelamento"))
 			.descricao(rs.getString("descricao"))
+			.observacoes(rs.getString("observacoes"))
 			.deslocamento(rs.getInt("deslocamento"))
 			.valor_deslocamento(rs.getDouble("valor_deslocamento"))
 			.total(rs.getDouble("total"))
@@ -66,9 +67,9 @@ public class AvulsoRepository {
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO avulsos(nome_cliente, tipo_pessoa, cpf_cnpj, ie, razao_social, data_inicio, data_fim, tipo_atendimento, executores, descricao, valor_servico, "
-				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato, deslocamento, valor_deslocamento, total) "
+				+ "cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato, deslocamento, valor_deslocamento, total, observacoes) "
 				+ "values(:nome_cliente, :tipo_pessoa, :cpf_cnpj, :ie, :razao_social, :data_inicio, :data_fim, :tipo_atendimento, :executores, :descricao, :valor_servico, "
-				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato, :deslocamento, :valor_deslocamento, :total)";
+				+ ":cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato, :deslocamento, :valor_deslocamento, :total, :observacoes)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_cliente", request.getNome_cliente())
 				.addValue("tipo_pessoa", request.getTipo_pessoa()).addValue("cpf_cnpj", request.getCpf_cnpj())
 				.addValue("ie", request.getIe()).addValue("razao_social", request.getRazao_social())
@@ -82,7 +83,7 @@ public class AvulsoRepository {
 				.addValue("telefone", request.getTelefone()).addValue("celular", request.getCelular())
 				.addValue("contato", request.getContato()).addValue("email", request.getEmail())
 				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())
-				.addValue("total", request.getTotal());
+				.addValue("total", request.getTotal()).addValue("observacoes", request.getObservacoes());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -243,7 +244,7 @@ public class AvulsoRepository {
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT avulsos.id as id, avulsos.nome_cliente as nome_cliente, avulsos.tipo_pessoa as tipo_pessoa, avulsos.cpf_cnpj as cpf_cnpj,"
 				+ " avulsos.ie as ie, avulsos.razao_social as razao_social,avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.executores as executores,"
-				+ " avulsos.descricao as descricao,avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
+				+ " avulsos.descricao as descricao,avulsos.observacoes as observacoes,avulsos.valor_servico as valor_servico, avulsos.cep as cep, avulsos.endereco as endereco, avulsos. numero as numero, avulsos.complemento as complemento,"
 				+ " avulsos.bairro as bairro, avulsos.cidade as cidade, avulsos.uf as uf, avulsos.telefone as telefone, avulsos.celular as celular, avulsos.email as email, avulsos.status_atendimento as status_atendimento,"
 				+ "avulsos.motivo_cancelamento as motivo_cancelamento, avulsos.contato as contato, avulsos.deslocamento as deslocamento, avulsos.valor_deslocamento as valor_deslocamento, avulsos.total as total "
 				+ "FROM avulsos WHERE avulsos.id = :id";
@@ -266,7 +267,7 @@ public class AvulsoRepository {
 	 */
 	public void atualizar(AtualizarAvulsoRequest request) {
 		String sql = "UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
-				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
+				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
 				+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato,"
 				+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_cliente", request.getNome_cliente())
@@ -275,6 +276,7 @@ public class AvulsoRepository {
 				.addValue("razao_social", request.getRazao_social())
 				.addValue("data_fim", request.getData_fim()).addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
+				.addValue("observacoes", request.getObservacoes())
 				.addValue("valor_servico", request.getValor_servico()).addValue("cep", request.getCep())
 				.addValue("endereco", request.getEndereco()).addValue("numero", request.getNumero())
 				.addValue("complemento", request.getComplemento()).addValue("bairro", request.getBairro())
@@ -297,13 +299,14 @@ public class AvulsoRepository {
 	 * @param status valor do parametro status.
 	 * @param motivo_cancelamento valor do parametro motivo_cancelamento.
 	 */
-	public void alterarStatus(int id, int status, String motivo_cancelamento) {
+	public void alterarStatus(int id, int status, String motivo_cancelamento, String observacoes) {
 		String sql = "UPDATE avulsos set status_atendimento = :status_atendimento, "
-				+ " motivo_cancelamento = :motivo_cancelamento"
+				+ " motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes"
 				+ " WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("status_atendimento", status)
 				.addValue("motivo_cancelamento", motivo_cancelamento)
+				.addValue("observacoes", observacoes)
 				.addValue("id", id);
 		try {
 			namedParameterJdbcTemplate.update(sql, params);

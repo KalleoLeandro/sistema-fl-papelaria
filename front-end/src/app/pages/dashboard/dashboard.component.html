@@ -1,14 +1,22 @@
 <div class="container-fluid">
     <div class="card mb-4">
-        <div class="card-header py-3 mb-2">
-            <div class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+        <div class="card-header dashboard-hero">
+            <div class="dashboard-hero-grid">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Visão geral</p>
-                    <h1 class="mt-2 text-3xl font-semibold text-slate-950">Dashboard</h1>
-                    <p class="mt-1 text-sm text-slate-500">{{ dashboardDescricao }}</p>
+                    <p class="section-kicker">Visão geral</p>
+                    <h1 class="section-title">Dashboard</h1>
+                    <p class="section-description">{{ dashboardDescricao }}</p>
                 </div>
-                <div class="rounded-2xl border border-white/60 bg-white/80 px-4 py-2 text-sm text-slate-500 shadow-sm backdrop-blur">
-                    {{ isAdmin ? 'Visão financeira e contratual da operação.' : 'Visão operacional dos chamados vinculados ao usuário.' }}
+
+                <div class="dashboard-hero-aside">
+                    <div class="dashboard-badge">
+                        {{ isAdmin ? 'Visão financeira e contratual da operação.' : 'Visão operacional dos chamados vinculados ao usuário.' }}
+                    </div>
+
+                    <div class="dashboard-hero-note">
+                        <strong>{{ isAdmin ? 'Acompanhamento executivo' : 'Rotina operacional' }}</strong>
+                        <span>{{ isAdmin ? 'Indicadores de contratos, lucros e prazos críticos em destaque.' : 'Resumo rápido dos atendimentos ligados à sua atuação.' }}</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -134,7 +142,7 @@
                 <div class="panel-header">
                     <div>
                         <p class="panel-kicker">Contratos</p>
-                        <h2 class="panel-title">Calendário de encerramentos</h2>
+                        <h2 class="panel-title">Calendário de Contratos</h2>
                     </div>
                     <div class="calendar-caption">
                         Clique em um contrato para abrir os detalhes da empresa.
@@ -150,11 +158,11 @@
                         <div class="contract-list">
                             <div class="contract-list-header">
                                 <h3>Próximos vencimentos</h3>
-                                <span>{{ contratosCalendario.length }} contratos</span>
+                                <span>{{ contratosProximosVencimentos.length }} contratos</span>
                             </div>
 
                             <button
-                                *ngFor="let contrato of contratosCalendario | slice:0:8"
+                                *ngFor="let contrato of contratosProximosVencimentos | slice:0:8"
                                 type="button"
                                 class="contract-item"
                                 (click)="navegarParaEmpresa(contrato.idEmpresa)">
@@ -169,8 +177,8 @@
                                 </div>
                             </button>
 
-                            <div *ngIf="!contratosCalendario.length" class="contract-empty">
-                                Nenhum contrato com data de fim cadastrada.
+                            <div *ngIf="!contratosProximosVencimentos.length" class="contract-empty">
+                                Nenhum contrato com vencimento em menos de 30 dias.
                             </div>
                         </div>
                     </div>

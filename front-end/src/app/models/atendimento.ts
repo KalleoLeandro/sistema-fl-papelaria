@@ -10,4 +10,5 @@ export interface Atendimento {
     status_atendimento: number;
     motivo_cancelamento: string;
     descricao: string;
+    observacoes?: string;
 }

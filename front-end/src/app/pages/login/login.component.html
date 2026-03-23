@@ -1,46 +1,67 @@
-<div class="flex min-h-screen items-center justify-center bg-[#212529] px-4 py-8" id="container">
-  <div class="w-full max-w-[400px] rounded bg-[#212529] p-8 shadow-[0_4px_8px_rgba(0,0,0,0.1)]">
-    <div class="flex h-[140px] w-full items-center justify-center">
-      <img src="icon.png" alt="logo" class="mt-5 h-[140px] w-[140px] object-contain">
-    </div>
-
-    <h3 class="mb-6 text-center text-2xl text-[#D99E04]">Sistema Controle de Equipamentos</h3>
-
-    <form [formGroup]="loginForm" (ngSubmit)="logar()" class="space-y-4">
-      <div>
-        <mat-form-field appearance="fill" class="login-field w-full">
-          <mat-label>Login</mat-label>
-          <input
-            matInput
-            type="text"
-            id="login"
-            formControlName="login"
-            placeholder="Digite seu login"
-            (keyup)="change()">
-          <mat-error *ngIf="isInvalid('login')">Informe seu login</mat-error>
-        </mat-form-field>
+<div class="login-shell" id="container">
+  <div class="login-card">
+    <section class="login-brand-panel">
+      <div class="login-brand-copy">
+        <p class="login-kicker">Nextech Soluções</p>
+        <h1>Sistema de Gestão da Informação</h1>
+        <p class="login-description">
+          Gerencie contratos, atendimentos, avulsos e equipamentos em uma interface mais clara e agradável.
+        </p>
       </div>
 
-      <div>
-        <mat-form-field appearance="fill" class="login-field w-full">
-          <mat-label>Senha</mat-label>
-          <input
-            matInput
-            type="password"
-            id="senha"
-            formControlName="senha"
-            placeholder="Digite sua senha"
-            (keyup)="change()">
-          <mat-error *ngIf="isInvalid('senha')">Informe sua senha</mat-error>
-        </mat-form-field>
+      <div class="login-highlight">
+        <div class="login-logo-ring">
+          <img src="icon.png" alt="logo" class="login-logo">
+        </div>
+        <div class="login-highlight-copy">
+          <strong>Operação centralizada</strong>
+          <span>Mesma estrutura funcional, com visual renovado para o dia a dia da equipe.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-form-panel">
+      <div class="login-form-header">
+        <p class="login-form-kicker">Acesso seguro</p>
+        <h2>Entrar na plataforma</h2>
       </div>
 
-      <button
-        type="submit"
-        class="login-button mt-3 w-full"
-        [disabled]="this.loginForm.invalid">
-        Entrar
-      </button>
-    </form>
+      <form [formGroup]="loginForm" (ngSubmit)="logar()" class="login-form">
+        <div>
+          <mat-form-field appearance="fill" class="login-field w-full">
+            <mat-label>Login</mat-label>
+            <input
+              matInput
+              type="text"
+              id="login"
+              formControlName="login"
+              placeholder="Digite seu login"
+              (keyup)="change()">
+            <mat-error *ngIf="isInvalid('login')">Informe seu login</mat-error>
+          </mat-form-field>
+        </div>
+
+        <div>
+          <mat-form-field appearance="fill" class="login-field w-full">
+            <mat-label>Senha</mat-label>
+            <input
+              matInput
+              type="password"
+              id="senha"
+              formControlName="senha"
+              placeholder="Digite sua senha"
+              (keyup)="change()">
+            <mat-error *ngIf="isInvalid('senha')">Informe sua senha</mat-error>
+          </mat-form-field>
+        </div>
+
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="this.loginForm.invalid">
+          Entrar
+        </button>
+      </form>
+    </section>
   </div>
 </div>

@@ -17,6 +17,8 @@ import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 
+declare const bootstrap: any;
+
 @Component({
   selector: 'app-cadastrar',
   imports: [CommonModule, FormsModule, ReactiveFormsModule, CurrencyMaskModule, QuillModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
@@ -44,6 +46,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
   public inicioHora: Date | null = null;
   public fimData: Date | null = null;
   public fimHora: Date | null = null;
+  public historicoObservacoes = '';
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [''],
     id_equipamento: [''],
@@ -53,10 +56,14 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     tipo_atendimento: [''],
     valor_servico: ['', Validators.required],
     descricao: ['', Validators.required],
-    executores: ['']
+    executores: [''],
+    observacoes: [''],
+    justificativa_alteracao_data: ['']
   }, { validators: [this.intervaloDatasValidator()] });
 
   public resposta = '';
+  private originalDataInicio = '';
+  private originalDataFim = '';
   private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
 
   public quillConfig = {
@@ -88,7 +95,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.moverModaisParaBody(['modalConfirmacao', 'modalBusca']);
+    this.moverModaisParaBody(['modalConfirmacao', 'modalBusca', 'modalJustificativaData']);
   }
 
   ngOnDestroy(): void {
@@ -109,10 +116,11 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
 
   public cadastrar() {
     this.sincronizarDatas();
+    this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
     this.manutencaoService.cadastrarManutencao(this.cadastroForm).subscribe({
       next: () => {
         this.toastService.success('Dados cadastrados com sucesso!');
-        this.redirecionar();
+        this.navegarAposSalvar();
       },
       error: err => this.toastService.error(getHttpErrorMessage(err, 'Erro ao cadastrar a manutencao!'))
     });
@@ -123,7 +131,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     this.manutencaoService.atualizarManutencao(this.cadastroForm).subscribe({
       next: () => {
         this.toastService.success('Dados atualizados com sucesso!');
-        this.redirecionar();
+        this.navegarAposSalvar();
       },
       error: err => this.toastService.error(getHttpErrorMessage(err, 'Erro ao atualizar a manutencao!'))
     });
@@ -131,8 +139,28 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
 
   public cadastrarAtualizarManutencao() {
     if (this.verificarFormularioValido()) {
-      this.idManutencao !== null && this.idManutencao !== undefined ? this.atualizar() : this.cadastrar();
+      if (this.idManutencao !== null && this.idManutencao !== undefined) {
+        if (this.possuiAlteracaoDataHorario()) {
+          this.abrirModalJustificativa();
+          return;
+        }
+        this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
+        this.atualizar();
+        return;
+      }
+      this.cadastrar();
     }
+  }
+
+  public confirmarJustificativaAlteracao() {
+    const justificativa = (this.cadastroForm.controls['justificativa_alteracao_data'].value || '').trim();
+    if (!justificativa) {
+      this.cadastroForm.controls['justificativa_alteracao_data'].markAsTouched();
+      return;
+    }
+
+    this.fecharModalJustificativa();
+    this.atualizar();
   }
 
   verificarFormularioValido() {
@@ -166,9 +194,13 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
+        this.historicoObservacoes = response.observacoes ?? '';
+        this.cadastroForm.controls['observacoes'].patchValue('');
+        this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
         this.cadastroForm.controls['executores'].patchValue(response.executores);
         this.listaExecutores.set(JSON.parse(response.executores));
         this.sincronizarDatas();
+        this.atualizarDatasOriginais();
       },
       error: error => console.log(error)
     });
@@ -244,7 +276,14 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
   }
 
   public redirecionar() {
-    this.router.navigate([`/equipamentos/detalhes/${this.idEquipamento}`], { queryParams: { aba: 2 } });
+    this.router.navigate([`/manutencao/detalhes/${this.idManutencao}`], { queryParams: { id_equipamento: this.idEquipamento } });
+  }
+
+  private navegarAposSalvar() {
+    this.fecharModalJustificativa();
+    document.body.classList.remove('modal-open');
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+    this.redirecionar();
   }
 
   public limparFormulario() {
@@ -253,10 +292,15 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     } else {
       this.cadastroForm.reset();
       this.cadastroForm.controls['id_equipamento'].patchValue(this.idEquipamento);
+      this.cadastroForm.controls['observacoes'].patchValue('');
+      this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
       this.inicioData = null;
       this.inicioHora = null;
       this.fimData = null;
       this.fimHora = null;
+      this.historicoObservacoes = '';
+      this.originalDataInicio = '';
+      this.originalDataFim = '';
       this.listaExecutores.set([]);
       this.atualizarExecutoresForm();
     }
@@ -277,12 +321,40 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
 
   private restaurarModais(): void {
     this.movedModals.forEach(({ element, parent, nextSibling }) => {
-      if (nextSibling) {
+      if (nextSibling && parent.contains(nextSibling)) {
         parent.insertBefore(element, nextSibling);
         return;
       }
       parent.appendChild(element);
     });
+  }
+
+  private possuiAlteracaoDataHorario(): boolean {
+    this.sincronizarDatas();
+    return this.cadastroForm.controls['data_inicio'].value !== this.originalDataInicio
+      || this.cadastroForm.controls['data_fim'].value !== this.originalDataFim;
+  }
+
+  private atualizarDatasOriginais(): void {
+    this.originalDataInicio = this.cadastroForm.controls['data_inicio'].value ?? '';
+    this.originalDataFim = this.cadastroForm.controls['data_fim'].value ?? '';
+  }
+
+  private abrirModalJustificativa(): void {
+    this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
+    const modalElement = document.getElementById('modalJustificativaData');
+    if (!modalElement) {
+      return;
+    }
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  }
+
+  private fecharModalJustificativa(): void {
+    const modalElement = document.getElementById('modalJustificativaData');
+    if (!modalElement) {
+      return;
+    }
+    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
   }
 
   private sincronizarDatas(): void {

@@ -27,6 +27,7 @@ public class AvulsoResponse {
     private String tipo_atendimento;
     private String executores;    
     private String descricao;
+    private String observacoes;
     private double valor_servico;
     private String cep;
     private String endereco;

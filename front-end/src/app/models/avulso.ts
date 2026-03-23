@@ -24,6 +24,7 @@ export interface Avulso {
     tipo_atendimento: string;
     status_atendimento: number;
     motivo_cancelamento: string;
+    observacoes?: string;
     deslocamento: number;
     valor_deslocamento: number;
     total: number;

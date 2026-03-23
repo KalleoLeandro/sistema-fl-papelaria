@@ -45,4 +45,6 @@ public class AtualizarAvulsoRequest {
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
+    private String observacoes;
+    private String justificativa_alteracao_data;
 }

@@ -89,9 +89,109 @@
   color: #212529;
 }
 
-.executor-table {
-  width: 100%;
+.executor-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.executor-meta {
+  flex: 0 0 auto;
+  min-width: 9rem;
+}
+
+table.executor-table {
+  display: block;
+  flex: 1 1 auto;
+  width: auto;
   margin-bottom: 0;
+  margin-top: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+table.executor-table tbody {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  background: transparent !important;
+}
+
+table.executor-table tr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  padding: 0.35rem 0.55rem 0.35rem 0.8rem;
+  border: 1px solid rgba(217, 158, 4, 0.16);
+  border-radius: 999px;
+  background: #fffdfa;
+}
+
+table.executor-table td {
+  padding: 0 !important;
+  border: 0 !important;
+  vertical-align: middle;
+  background: transparent !important;
+}
+
+table.executor-table td:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #334155;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+table.executor-table td:last-child {
+  flex: 0 0 auto;
+}
+
+table.executor-table button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8c6a18;
+}
+
+.modal-confirm-button {
+  border-color: #d99e04 !important;
+  background: linear-gradient(135deg, #2c2517 0%, #d99e04 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 12px 24px rgba(217, 158, 4, 0.2);
+}
+
+.modal-confirm-button:hover,
+.modal-confirm-button:focus,
+.modal-confirm-button:active {
+  border-color: #c08a02 !important;
+  background: linear-gradient(135deg, #241f13 0%, #c99103 100%) !important;
+  color: #fff !important;
+}
+
+.modal-close-button {
+  border-color: #6b7280 !important;
+  background: #fff !important;
+  color: #374151 !important;
+  box-shadow: none !important;
+}
+
+.modal-close-button:hover,
+.modal-close-button:focus,
+.modal-close-button:active {
+  border-color: #4b5563 !important;
+  background: #f8fafc !important;
+  color: #111827 !important;
 }
 
 .editor-shell quill-editor,
@@ -103,6 +203,16 @@
 .editor-shell :is(.ql-toolbar, .ql-container),
 .app-editor-shell :is(.ql-toolbar, .ql-container) {
   width: 100%;
+}
+
+.app-observacoes-historico {
+  min-height: 8rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid #d6b35a;
+  border-radius: 1rem;
+  background: #fff8e7;
+  color: #5b4520;
+  white-space: pre-wrap;
 }
 
 .form-actions {
@@ -203,5 +313,14 @@ button[mat-flat-button].btn-avulso-primary {
 
   .form-actions {
     flex-direction: column;
+  }
+
+  .executor-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .executor-meta {
+    min-width: 0;
   }
 }

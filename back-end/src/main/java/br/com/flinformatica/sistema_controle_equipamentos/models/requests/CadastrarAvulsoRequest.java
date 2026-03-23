@@ -44,4 +44,5 @@ public class CadastrarAvulsoRequest {
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
+    private String observacoes;
 }

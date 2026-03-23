@@ -163,17 +163,17 @@
             <input matInput type="text" formControlName="total" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left'}" readonly>
           </mat-form-field>
 
-          <div class="span-4">
-            <label>Executores</label>
-            <div class="input-wrapper">
-              <span class="item-lateral">
-                <button type="button" id="botaoModalBusca" data-bs-toggle="modal" data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
-              </span>
+          <div class="span-8 executor-row">
+            <div class="executor-meta">
+              <label>Executores</label>
+              <div class="input-wrapper">
+                <span class="item-lateral">
+                  <button type="button" id="botaoModalBusca" data-bs-toggle="modal" data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div class="span-4">
-            <table class="table table-borderless" *ngIf="listaExecutores()">
+            <table class="table table-borderless executor-table" *ngIf="listaExecutores()">
               <tbody>
                 @for(item of listaExecutores(); track item.id){
                 <tr>
@@ -189,6 +189,11 @@
             <label>Descricao</label>
             <quill-editor formControlName="descricao" [modules]="quillConfig" class="editor-250" placeholder="Digite a descricao"></quill-editor>
           </div>
+
+          <div class="span-12">
+            <label>Observacoes</label>
+            <div class="app-observacoes-historico">{{ historicoObservacoes }}</div>
+          </div>
         </div>
 
         <div class="app-form-actions">
@@ -196,6 +201,30 @@
           <button mat-stroked-button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalJustificativaData" tabindex="-1" aria-labelledby="modalJustificativaDataLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalJustificativaDataLabel">Justificar alteracao de horario</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div [formGroup]="cadastroForm">
+          <mat-form-field appearance="fill" class="app-field span-12">
+            <mat-label>Justificativa</mat-label>
+            <textarea matInput formControlName="justificativa_alteracao_data" rows="4" placeholder="Informe o motivo da alteracao"></textarea>
+            <mat-error *ngIf="cadastroForm.controls['justificativa_alteracao_data'].touched && !cadastroForm.controls['justificativa_alteracao_data'].value">Campo obrigatorio</mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close-button" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary modal-confirm-button" (click)="confirmarJustificativaAlteracao()">Confirmar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -233,7 +262,7 @@
                     <mat-label>Informe o nome</mat-label>
                     <input matInput type="text" [ngModel]="outroNome()" (ngModelChange)="outroNome.set($event)" [ngModelOptions]="{standalone: true}">
                   </mat-form-field>
-                  <button mat-flat-button class="btn btn-primary btn-sm" (click)="confirmarOutro()" [disabled]="!outroNome()">Adicionar</button>
+                  <button mat-flat-button class="btn btn-primary btn-sm modal-confirm-button" (click)="confirmarOutro()" [disabled]="!outroNome()">Adicionar</button>
                 </td>
               </tr>
             </tbody>
@@ -241,7 +270,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" id="close-modal-escolha" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+        <button type="button" id="close-modal-escolha" class="btn btn-secondary modal-close-button" data-bs-dismiss="modal">Fechar</button>
       </div>
     </div>
   </div>

@@ -90,7 +90,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   public alterarAtendimento() {
     this.router.navigate(
       ['/atendimentos/cadastrar/'],
-      { queryParams: { id: this.id, id_empresa: this.id } }
+      { queryParams: { id: this.id, id_empresa: this.id_empresa } }
     );
   }
 

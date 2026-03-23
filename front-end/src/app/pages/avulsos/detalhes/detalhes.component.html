@@ -153,6 +153,12 @@
                                 <div class="details-richtext" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
                             </div>
                         </div>
+                        <div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
+                            <div class="col-12">
+                                <label>Observacoes</label>
+                                <div class="details-observacoes">{{ avulso?.observacoes }}</div>
+                            </div>
+                        </div>
                         <div class="row g-4 mt-2 mb-4" *ngIf="motivo_cancelamento">
                             <div class="col-12">
                                 <label>Motivo do Cancelamento</label>

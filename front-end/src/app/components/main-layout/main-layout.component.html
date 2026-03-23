@@ -1,16 +1,26 @@
 <mat-sidenav-container class="app-shell">
     <mat-sidenav
-        class="app-sidebar !w-[225px] !border-r-0"
+        class="app-sidebar !w-[272px] !border-r-0"
         [mode]="isMobile ? 'over' : 'side'"
         [opened]="sidebarOpened"
         [disableClose]="!isMobile">
-        <div class="flex h-full flex-col bg-[#212529] text-[#c9c9ca]">
-            <div class="flex h-16 items-center px-4">
-                <img src="icon.png" alt="Logo" class="h-14 w-14 object-contain">
+        <div class="sidebar-panel">
+            <div class="sidebar-brand">
+                <div class="brand-logo-shell">
+                    <img src="icon.png" alt="Logo" class="brand-logo">
+                </div>
+                <div>
+                    <p class="brand-kicker">Painel</p>
+                    <h1 class="brand-title">Gestão da Informação</h1>
+                </div>
             </div>
 
-            <div class="flex-1 px-2 pb-4 pt-6">
-                <p class="px-3 pb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#D99E04]">Principal</p>
+            <div class="sidebar-menu">
+                <div class="sidebar-menu-header">
+                    <p>Principal</p>
+                    <span>Operação</span>
+                </div>
+
                 <mat-nav-list class="!p-0">
                     @for (item of menuItems; track item.route) {
                         <a
@@ -30,8 +40,8 @@
     </mat-sidenav>
 
     <mat-sidenav-content class="content-shell">
-        <mat-toolbar class="app-toolbar !h-16 !min-h-16 !bg-[#212529] !px-0 text-white">
-            <div class="flex h-full w-full items-center gap-3 px-4">
+        <mat-toolbar class="app-toolbar">
+            <div class="toolbar-content">
                 <button
                     mat-icon-button
                     type="button"
@@ -40,10 +50,16 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
-                <div class="ml-auto flex min-w-0 items-center gap-3">
-                    <span class="truncate text-sm text-[#c9c9ca]">
-                        Bem vindo <span class="font-semibold text-white">{{ userName }}</span>
-                    </span>
+                <div class="toolbar-copy">
+                    <p class="toolbar-kicker">Nextech Soluções</p>
+                    <h2>Gestão centralizada da operação</h2>
+                </div>
+
+                <div class="toolbar-actions">
+                    <div class="toolbar-user-chip">
+                        <span>Bem-vindo</span>
+                        <strong>{{ userName }}</strong>
+                    </div>
 
                     <button
                         mat-icon-button
@@ -72,3 +88,6 @@
         </div>
     </mat-sidenav-content>
 </mat-sidenav-container>
+<footer class="app-footer">
+    <span>&#64; Desenvolvido por Kalleo Leandro dos Santos Leal - Todos os direitos reservados</span>
+</footer>

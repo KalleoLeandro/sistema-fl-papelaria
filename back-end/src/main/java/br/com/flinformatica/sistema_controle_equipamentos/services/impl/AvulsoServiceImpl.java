@@ -1,5 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -18,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AvulsoServiceImpl implements AvulsoService {
 
+	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 	private final AvulsoRepository repository;
 
 	/**
@@ -27,6 +30,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public void cadastrar(CadastrarAvulsoRequest request) {
+		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
 		repository.cadastrar(request);
 	}
 
@@ -74,7 +78,72 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public void atualizar(AtualizarAvulsoRequest request) {
+		AvulsoResponse atual = repository.buscarPorId(request.getId());
+		boolean dataAlterada = houveAlteracaoData(atual.getData_inicio(), request.getData_inicio())
+				|| houveAlteracaoData(atual.getData_fim(), request.getData_fim());
+		if (dataAlterada && isBlank(request.getJustificativa_alteracao_data())) {
+			throw new DefaultErrorException("Informe a justificativa da alteracao de horario.", HttpStatus.BAD_REQUEST);
+		}
+		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
+				dataAlterada ? request.getJustificativa_alteracao_data() : null, false, null));
 		repository.atualizar(request);
+	}
+
+	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
+		if (atual == null && novaData == null) {
+			return false;
+		}
+		if (atual == null || novaData == null) {
+			return true;
+		}
+		return !atual.equals(novaData);
+	}
+
+	private String montarHistoricoObservacoes(String historicoAtual, String novaObservacao, String justificativaAlteracaoData,
+			boolean registrarAbertura, Integer novoStatus) {
+		StringBuilder builder = new StringBuilder();
+		appendBloco(builder, historicoAtual);
+		if (registrarAbertura) {
+			appendBloco(builder, String.format("[%s] Registro aberto com status: %s",
+					LocalDateTime.now().format(DATE_TIME_FORMATTER), descricaoStatus(1)));
+		}
+		if (novoStatus != null) {
+			appendBloco(builder, String.format("[%s] Status atualizado para: %s",
+					LocalDateTime.now().format(DATE_TIME_FORMATTER), descricaoStatus(novoStatus)));
+		}
+		if (!isBlank(justificativaAlteracaoData)) {
+			appendBloco(builder, String.format("[%s] Justificativa de alteracao de horario: %s",
+					LocalDateTime.now().format(DATE_TIME_FORMATTER), justificativaAlteracaoData.trim()));
+		}
+		if (!isBlank(novaObservacao)) {
+			appendBloco(builder, String.format("[%s] Observacao: %s",
+					LocalDateTime.now().format(DATE_TIME_FORMATTER), novaObservacao.trim()));
+		}
+		return builder.toString();
+	}
+
+	private void appendBloco(StringBuilder builder, String conteudo) {
+		if (isBlank(conteudo)) {
+			return;
+		}
+		if (!builder.isEmpty()) {
+			builder.append(System.lineSeparator()).append(System.lineSeparator());
+		}
+		builder.append(conteudo.trim());
+	}
+
+	private boolean isBlank(String valor) {
+		return valor == null || valor.trim().isEmpty();
+	}
+
+	private String descricaoStatus(int status) {
+		return switch (status) {
+		case 1 -> "AGUARDANDO ATENDIMENTO";
+		case 2 -> "EM ATENDIMENTO";
+		case 3 -> "FINALIZADO";
+		case 4 -> "CANCELADO";
+		default -> "DESCONHECIDO";
+		};
 	}
 
 	/**
@@ -89,7 +158,9 @@ public class AvulsoServiceImpl implements AvulsoService {
 		if (status > 4) {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
-		repository.alterarStatus(id, status, motivo_cancelamento);
+		AvulsoResponse atual = repository.buscarPorId(id);
+		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, false, status);
+		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
 	}
 
 	/**

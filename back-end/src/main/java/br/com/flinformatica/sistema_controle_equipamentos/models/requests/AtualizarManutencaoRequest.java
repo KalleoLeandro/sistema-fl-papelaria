@@ -28,4 +28,6 @@ public class AtualizarManutencaoRequest {
 	private double valor_servico;
     private String descricao;
     private String executores;
+    private String observacoes;
+    private String justificativa_alteracao_data;
 }

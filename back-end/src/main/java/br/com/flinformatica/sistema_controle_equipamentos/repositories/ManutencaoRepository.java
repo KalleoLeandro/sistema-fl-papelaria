@@ -38,6 +38,7 @@ public class ManutencaoRepository {
         .tipo_servico(rs.getString("tipo_servico"))
         .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
+        .observacoes(rs.getString("observacoes"))
         .executores(rs.getString("executores"))
         .status_atendimento(rs.getInt("status_atendimento"))
         .motivo_cancelamento(rs.getString("motivo_cancelamento"))
@@ -51,7 +52,7 @@ public class ManutencaoRepository {
 	 */
 	public int cadastrar(CadastrarManutencaoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, valor_servico, descricao, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :valor_servico, :descricao, :id_equipamento, :executores)";
+		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, valor_servico, descricao, observacoes, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :valor_servico, :descricao, :observacoes, :id_equipamento, :executores)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
@@ -59,6 +60,7 @@ public class ManutencaoRepository {
 				.addValue("tipo_servico", request.getTipo_servico())
 				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
+				.addValue("observacoes", request.getObservacoes())
 				.addValue("id_equipamento", request.getId_equipamento())
 				.addValue("executores", request.getExecutores());
 		try {
@@ -138,7 +140,7 @@ public class ManutencaoRepository {
 	 * @param request valor do parametro request.
 	 */
 	public void atualizar(AtualizarManutencaoRequest request) {
-		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao, executores = :executores WHERE id = :id";
+		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao, observacoes = :observacoes, executores = :executores WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", request.getId_equipamento())
@@ -148,6 +150,7 @@ public class ManutencaoRepository {
 				.addValue("tipo_servico", request.getTipo_servico())	
 				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
+				.addValue("observacoes", request.getObservacoes())
 				.addValue("executores", request.getExecutores())
 				.addValue("id", request.getId());
 		try {
@@ -181,13 +184,14 @@ public class ManutencaoRepository {
 	 * @param status valor do parametro status.
 	 * @param motivo_cancelamento valor do parametro motivo_cancelamento.
 	 */
-	public void alterarStatus(int id, int status, String motivo_cancelamento) {
+	public void alterarStatus(int id, int status, String motivo_cancelamento, String observacoes) {
 		String sql = "UPDATE manutencao set status_atendimento = :status_atendimento, "
-				+ " motivo_cancelamento = :motivo_cancelamento"
+				+ " motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes"
 				+ " WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("status_atendimento", status)
 				.addValue("motivo_cancelamento", motivo_cancelamento)
+				.addValue("observacoes", observacoes)
 				.addValue("id", id);
 		try {
 			namedParameterJdbcTemplate.update(sql, params);

@@ -10,4 +10,5 @@ export interface Manutencao {
     executores: string;
     status_atendimento: number;
     motivo_cancelamento: string;
+    observacoes?: string;
 }
