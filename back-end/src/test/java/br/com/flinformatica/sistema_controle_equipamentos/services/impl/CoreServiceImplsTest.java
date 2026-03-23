@@ -2,6 +2,8 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -111,6 +113,11 @@ class CoreServiceImplsTest {
 		CadastrarAvulsoRequest cadastro = new CadastrarAvulsoRequest();
 		AtualizarAvulsoRequest atualizacao = new AtualizarAvulsoRequest();
 		AvulsoResponse response = new AvulsoResponse();
+		atualizacao.setId(2);
+		atualizacao.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 9, 0));
+		atualizacao.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 11, 0));
+		response.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 9, 0));
+		response.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 11, 0));
 		when(avulsoRepository.listarPorPagina(10, 1)).thenReturn(Map.of("lista", List.of()));
 		when(avulsoRepository.listarPorAtributoEPagina(10, 1, "abc", "nome")).thenReturn(Map.of("lista", List.of("x")));
 		when(avulsoRepository.buscarPorId(2)).thenReturn(response);
@@ -129,7 +136,7 @@ class CoreServiceImplsTest {
 
 		verify(avulsoRepository).cadastrar(cadastro);
 		verify(avulsoRepository).atualizar(atualizacao);
-		verify(avulsoRepository).alterarStatus(2, 4, "motivo");
+		verify(avulsoRepository).alterarStatus(eq(2), eq(4), eq("motivo"), anyString());
 		verify(avulsoRepository).excluir(2);
 	}
 
@@ -138,6 +145,11 @@ class CoreServiceImplsTest {
 		CadastrarAtendimentoRequest cadastro = new CadastrarAtendimentoRequest();
 		AtualizarAtendimentoRequest atualizacao = new AtualizarAtendimentoRequest();
 		AtendimentoResponse response = new AtendimentoResponse();
+		atualizacao.setId(7);
+		atualizacao.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 14, 0));
+		atualizacao.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 15, 0));
+		response.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 14, 0));
+		response.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 15, 0));
 		when(atendimentoRepository.listarPorPagina(10, 1, 7)).thenReturn(Map.of("lista", List.of()));
 		when(atendimentoRepository.buscarPorId(7)).thenReturn(response);
 
@@ -154,7 +166,7 @@ class CoreServiceImplsTest {
 
 		verify(atendimentoRepository).cadastrarAtendimento(cadastro);
 		verify(atendimentoRepository).atualizar(atualizacao);
-		verify(atendimentoRepository).alterarStatus(7, 3, "motivo");
+		verify(atendimentoRepository).alterarStatus(eq(7), eq(3), eq("motivo"), anyString());
 		verify(atendimentoRepository).excluir(7);
 	}
 
@@ -163,6 +175,11 @@ class CoreServiceImplsTest {
 		CadastrarManutencaoRequest cadastro = new CadastrarManutencaoRequest();
 		AtualizarManutencaoRequest atualizacao = new AtualizarManutencaoRequest();
 		ManutencaoResponse response = new ManutencaoResponse();
+		atualizacao.setId(6);
+		atualizacao.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 10, 0));
+		atualizacao.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 12, 0));
+		response.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 10, 0));
+		response.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 12, 0));
 		when(manutencaoRepository.listarPorPagina(10, 1, 6)).thenReturn(Map.of("lista", List.of()));
 		when(manutencaoRepository.buscarPorId(6)).thenReturn(response);
 
@@ -179,7 +196,7 @@ class CoreServiceImplsTest {
 
 		verify(manutencaoRepository).cadastrar(cadastro);
 		verify(manutencaoRepository).atualizar(atualizacao);
-		verify(manutencaoRepository).alterarStatus(6, 1, "motivo");
+		verify(manutencaoRepository).alterarStatus(eq(6), eq(1), eq("motivo"), anyString());
 		verify(manutencaoRepository).excluir(6);
 	}
 }

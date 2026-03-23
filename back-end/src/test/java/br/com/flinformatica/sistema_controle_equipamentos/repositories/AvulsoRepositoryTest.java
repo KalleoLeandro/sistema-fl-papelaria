@@ -121,17 +121,17 @@ class AvulsoRepositoryTest {
 		AtualizarAvulsoRequest request = criarAtualizacaoRequest();
 
 		repository.atualizar(request);
-		repository.alterarStatus(1, 4, "cancelado");
+		repository.alterarStatus(1, 4, "cancelado", "Status atualizado");
 		repository.excluir(1);
 
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
-						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
+						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
 						+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato,"
 						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE avulsos set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento WHERE id = :id"),
+				"UPDATE avulsos set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM avulsos WHERE id = :id"),
 				any(MapSqlParameterSource.class));
@@ -166,14 +166,14 @@ class AvulsoRepositoryTest {
 		return new CadastrarAvulsoRequest("Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", 150.0, "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0);
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0, "Criado");
 	}
 
 	private AtualizarAvulsoRequest criarAtualizacaoRequest() {
 		return new AtualizarAvulsoRequest(1, "Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", 150.0, "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0);
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0, "Atualizado", null);
 	}
 
 	private ResultSet mockAvulsoResumoResultSet() throws Exception {
@@ -216,6 +216,7 @@ class AvulsoRepositoryTest {
 		when(rs.getInt("status_atendimento")).thenReturn(2);
 		when(rs.getString("motivo_cancelamento")).thenReturn(null);
 		when(rs.getString("descricao")).thenReturn("Atendimento avulso");
+		when(rs.getString("observacoes")).thenReturn("Criado");
 		when(rs.getInt("deslocamento")).thenReturn(1);
 		when(rs.getDouble("valor_deslocamento")).thenReturn(30.0);
 		when(rs.getDouble("total")).thenReturn(180.0);
