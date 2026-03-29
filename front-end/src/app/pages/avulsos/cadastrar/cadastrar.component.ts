@@ -352,9 +352,9 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  public onInicioDataChange(value: Date | null) { this.inicioData = value; this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
+  public onInicioDataChange(value: unknown) { this.inicioData = this.parseDateOnlyValue(value); this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
   public onInicioHoraChange(value: Date | null) { this.inicioHora = value; this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
-  public onFimDataChange(value: Date | null) { this.fimData = value; this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
+  public onFimDataChange(value: unknown) { this.fimData = this.parseDateOnlyValue(value); this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
   public onFimHoraChange(value: Date | null) { this.fimHora = value; this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
 
   public getMinFimData(): Date {
@@ -518,11 +518,42 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!value) return null;
     if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
     if (typeof value === 'string') {
+      const parsedBrazilian = this.parseBrazilianDateString(value);
+      if (parsedBrazilian) {
+        return parsedBrazilian;
+      }
+
       const normalized = value.includes('T') ? value : value.replace(' ', 'T');
       const parsed = new Date(normalized);
       return isNaN(parsed.getTime()) ? null : parsed;
     }
     return null;
+  }
+
+  private parseDateOnlyValue(value: unknown): Date | null {
+    const parsed = this.parseDateTimeValue(value);
+    return parsed ? this.startOfDay(parsed) : null;
+  }
+
+  private parseBrazilianDateString(value: string): Date | null {
+    const trimmed = value.trim();
+    const match = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
+    if (!match) {
+      return null;
+    }
+
+    const [, dia, mes, ano, hora = '00', minuto = '00'] = match;
+    const parsed = new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hora), Number(minuto), 0, 0);
+
+    if (
+      parsed.getFullYear() !== Number(ano)
+      || parsed.getMonth() !== Number(mes) - 1
+      || parsed.getDate() !== Number(dia)
+    ) {
+      return null;
+    }
+
+    return parsed;
   }
 
   private startOfDay(data: Date): Date {

@@ -32,7 +32,7 @@ create table equipamentos (
     placa_mae varchar(50),
     modelo varchar(50),
     marca varchar(50),
-    numero de serie varchar(50),
+    numero_serie varchar(50),
     processador varchar(50),
     memoria varchar(50),    
     hd_ssd varchar(50),    
@@ -91,6 +91,7 @@ alter table atendimentos add foreign key (id_empresa) references empresas(id);
 CREATE TABLE avulsos (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome_cliente varchar(100) not null,
+    razao_social varchar(100) not null,
     data_inicio DATETIME null,
     data_fim DATETIME null,
     tipo_pessoa char not null,
