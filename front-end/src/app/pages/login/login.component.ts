@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,7 +14,7 @@ import { ToastService } from '@services/toast.service';
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private loginService = inject(LoginService);
@@ -26,6 +26,16 @@ export class LoginComponent {
     login: ['', [Validators.required]],
     senha: ['', [Validators.required]]
   });
+
+  public ngOnInit(): void {
+    this.loginService.restaurarSessao().subscribe({
+      next: (sessaoRestaurada) => {
+        if (sessaoRestaurada) {
+          this.router.navigate(['/dashboard']);
+        }
+      }
+    });
+  }
 
   public change(): void {
     if (this.loginForm.controls['login'].value !== '' || this.loginForm.controls['senha'].value !== '') {

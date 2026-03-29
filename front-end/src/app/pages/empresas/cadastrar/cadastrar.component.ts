@@ -48,12 +48,12 @@ export class CadastrarComponent {
     data_inicio: ['', Validators.required],
     data_fim: ['', [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this), this.dataFinalMaiorOuIgualInicialValidator.bind(this)]],
     cep: [''],
-    endereco: [{ value: '', disabled: true }],
+    endereco: [''],
     numero: [null, Validators.min(0)],
     complemento: [''],
-    bairro: [{ value: '', disabled: true }],
-    cidade: [{ value: '', disabled: true }],
-    uf: [{ value: '', disabled: true }],
+    bairro: [''],
+    cidade: [''],
+    uf: [''],
     telefone: [''],
     celular: ['', this.apenasNumerosMinLength(11)],
     email: ['']
@@ -63,6 +63,7 @@ export class CadastrarComponent {
 
   public resposta = '';
   public id: number | null = null;
+  private ultimoCnpjConsultado = '';
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
@@ -105,6 +106,37 @@ export class CadastrarComponent {
         }
       });
     }
+  }
+
+  public buscarCnpj() {
+    const cnpj = (this.cadastroForm.controls['cnpj'].value || '').replace(/\D/g, '');
+    if (cnpj.length !== 14 || cnpj === this.ultimoCnpjConsultado) {
+      return;
+    }
+
+    this.ultimoCnpjConsultado = cnpj;
+    this.utilsService.buscarDadosPorCnpj(cnpj).subscribe({
+      next: (response) => {
+        const estabelecimento = response?.estabelecimento ?? {};
+        const estado = estabelecimento?.estado ?? {};
+        const cidade = estabelecimento?.cidade ?? {};
+
+        this.cadastroForm.controls['razao_social'].patchValue(response?.razao_social ?? '');
+        this.cadastroForm.controls['nome_fantasia'].patchValue(estabelecimento?.nome_fantasia ?? response?.razao_social ?? '');
+        this.cadastroForm.controls['cep'].patchValue(this.formatarCep(estabelecimento?.cep));
+        this.cadastroForm.controls['endereco'].patchValue(this.montarLogradouro(estabelecimento));
+        this.cadastroForm.controls['numero'].patchValue(this.converterNumero(estabelecimento?.numero));
+        this.cadastroForm.controls['complemento'].patchValue(estabelecimento?.complemento ?? '');
+        this.cadastroForm.controls['bairro'].patchValue(estabelecimento?.bairro ?? '');
+        this.cadastroForm.controls['cidade'].patchValue(cidade?.nome ?? '');
+        this.cadastroForm.controls['uf'].patchValue(estado?.sigla ?? '');
+        this.cadastroForm.controls['telefone'].patchValue(this.montarTelefone(estabelecimento?.ddd1, estabelecimento?.telefone1));
+        this.cadastroForm.controls['email'].patchValue(estabelecimento?.email ?? '');
+      },
+      error: () => {
+        this.ultimoCnpjConsultado = '';
+      }
+    });
   }
 
   public imprimir() {
@@ -277,6 +309,49 @@ export class CadastrarComponent {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     return hoje;
+  }
+
+  private montarLogradouro(estabelecimento: any): string {
+    const tipo = estabelecimento?.tipo_logradouro ?? '';
+    const logradouro = estabelecimento?.logradouro ?? '';
+    return [tipo, logradouro].filter(Boolean).join(' ').trim();
+  }
+
+  private converterNumero(numero: string | null | undefined): number | null {
+    if (!numero) {
+      return null;
+    }
+
+    const apenasDigitos = String(numero).replace(/\D/g, '');
+    return apenasDigitos ? Number(apenasDigitos) : null;
+  }
+
+  private formatarCep(cep: string | null | undefined): string {
+    const apenasDigitos = (cep ?? '').replace(/\D/g, '');
+    if (apenasDigitos.length !== 8) {
+      return '';
+    }
+
+    return `${apenasDigitos.slice(0, 2)}.${apenasDigitos.slice(2, 5)}-${apenasDigitos.slice(5)}`;
+  }
+
+  private montarTelefone(ddd: string | null | undefined, telefone: string | null | undefined): string {
+    const dddNumerico = (ddd ?? '').replace(/\D/g, '');
+    const telefoneNumerico = (telefone ?? '').replace(/\D/g, '');
+
+    if (!dddNumerico || !telefoneNumerico) {
+      return '';
+    }
+
+    if (telefoneNumerico.length === 8) {
+      return `(${dddNumerico}) ${telefoneNumerico.slice(0, 4)}-${telefoneNumerico.slice(4)}`;
+    }
+
+    if (telefoneNumerico.length === 9) {
+      return `(${dddNumerico}) ${telefoneNumerico.slice(0, 5)}-${telefoneNumerico.slice(5)}`;
+    }
+
+    return `(${dddNumerico}) ${telefoneNumerico}`;
   }
 }
 

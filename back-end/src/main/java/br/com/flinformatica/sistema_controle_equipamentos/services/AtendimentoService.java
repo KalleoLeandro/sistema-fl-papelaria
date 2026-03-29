@@ -12,7 +12,7 @@ public interface AtendimentoService {
 	 * Executa o metodo cadastrar.
 	 * @param request valor do parametro request.
 	 */
-	public void cadastrar(CadastrarAtendimentoRequest request);
+	public int cadastrar(CadastrarAtendimentoRequest request);
 
 	/**
 	 * Executa o metodo listarPorPagina.
@@ -50,3 +50,4 @@ public interface AtendimentoService {
 	 */
 	public void excluir(int id);
 }
+

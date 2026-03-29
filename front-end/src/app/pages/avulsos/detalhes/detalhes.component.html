@@ -1,4 +1,4 @@
-<!-- Begin Page Content -->
+﻿<!-- Begin Page Content -->
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="avulso-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
@@ -23,6 +23,8 @@
                         <div class="details-actions pdf-hide">
                             <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao"
                                 (click)="alterarAvulso()">Alterar</button>
+                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao"
+                                (click)="abrirFluxoComercial()">Abrir Orcamento</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="
                                     !mostrarSelecao &&
                                     (
@@ -111,10 +113,6 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Fim do Servico</label>
                                 <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy HH:mm' }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Valor do Servico</label>
-                                <h6>{{ avulso?.valor_servico | currency:'BRL':'symbol':'1.2-2'}}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo de Atendimento</label>
@@ -221,3 +219,4 @@
     </div>
 </div>
 <!-- End of Main Content -->
+

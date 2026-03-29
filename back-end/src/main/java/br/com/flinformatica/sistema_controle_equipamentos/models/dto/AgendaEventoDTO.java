@@ -21,3 +21,4 @@ public class AgendaEventoDTO {
 	private LocalDateTime dataEvento;
 	private Boolean concluido;
 }
+

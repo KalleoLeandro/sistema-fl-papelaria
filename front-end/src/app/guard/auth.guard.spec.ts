@@ -10,7 +10,7 @@ describe('authGuard', () => {
   let router: jasmine.SpyObj<Router>;
 
   beforeEach(() => {
-    loginService = jasmine.createSpyObj<LoginService>('LoginService', ['validarToken', 'clearSessionMetadata']);
+    loginService = jasmine.createSpyObj<LoginService>('LoginService', ['restaurarSessao', 'clearSessionMetadata']);
     router = jasmine.createSpyObj<Router>('Router', ['createUrlTree']);
     router.createUrlTree.and.returnValue({} as UrlTree);
 
@@ -23,7 +23,7 @@ describe('authGuard', () => {
   });
 
   it('permite a navegacao quando o token e valido', (done) => {
-    loginService.validarToken.and.returnValue(of(true));
+    loginService.restaurarSessao.and.returnValue(of(true));
 
     const result$ = TestBed.runInInjectionContext(() => authGuard({} as any, {} as any)) as Observable<boolean | UrlTree>;
 
@@ -37,7 +37,7 @@ describe('authGuard', () => {
   it('redireciona para login quando o token nao e valido', (done) => {
     const tree = {} as UrlTree;
     router.createUrlTree.and.returnValue(tree);
-    loginService.validarToken.and.returnValue(of(false));
+    loginService.restaurarSessao.and.returnValue(of(false));
 
     const result$ = TestBed.runInInjectionContext(() => authGuard({} as any, {} as any)) as Observable<boolean | UrlTree>;
 
@@ -52,7 +52,7 @@ describe('authGuard', () => {
   it('limpa a sessao e redireciona quando a validacao falha', (done) => {
     const tree = {} as UrlTree;
     router.createUrlTree.and.returnValue(tree);
-    loginService.validarToken.and.returnValue(throwError(() => new Error('falha')));
+    loginService.restaurarSessao.and.returnValue(throwError(() => new Error('falha')));
 
     const result$ = TestBed.runInInjectionContext(() => authGuard({} as any, {} as any)) as Observable<boolean | UrlTree>;
 

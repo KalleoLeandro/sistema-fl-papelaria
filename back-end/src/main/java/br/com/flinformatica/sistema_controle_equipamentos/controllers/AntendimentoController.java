@@ -49,9 +49,8 @@ public class AntendimentoController {
 			@ApiResponse(responseCode = "400", description = "Requisicao invalida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAtendimentoRequest request) {
-		atendimentoService.cadastrar(request);
-		return ResponseEntity.status(HttpStatus.CREATED).build();
+	public ResponseEntity<Integer> cadastrar(@RequestBody CadastrarAtendimentoRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(atendimentoService.cadastrar(request));
 	}
 	
 	/**
@@ -143,3 +142,4 @@ public class AntendimentoController {
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 }
+

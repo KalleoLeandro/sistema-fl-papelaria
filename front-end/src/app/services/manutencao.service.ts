@@ -14,8 +14,8 @@ export class ManutencaoService {
 
   constructor() { }
 
-  public cadastrarManutencao(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.post<any>(`${this.url}/manutencao/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
+  public cadastrarManutencao(formulario: FormGroup<any>): Observable<number> {
+    return this.httpClient.post<number>(`${this.url}/manutencao/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public atualizarManutencao(formulario: FormGroup<any>): Observable<any> {

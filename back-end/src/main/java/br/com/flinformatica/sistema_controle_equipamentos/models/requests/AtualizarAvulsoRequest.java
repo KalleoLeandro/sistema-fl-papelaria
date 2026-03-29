@@ -30,7 +30,6 @@ public class AtualizarAvulsoRequest {
     private String tipo_atendimento;
     private String executores;
     private String descricao;
-    private double valor_servico;
     private String cep;
     private String endereco;
     private int numero;
@@ -48,3 +47,4 @@ public class AtualizarAvulsoRequest {
     private String observacoes;
     private String justificativa_alteracao_data;
 }
+

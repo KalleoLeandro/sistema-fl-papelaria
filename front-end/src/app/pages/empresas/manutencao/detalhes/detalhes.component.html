@@ -1,4 +1,4 @@
-<!-- Begin Page Content -->
+﻿<!-- Begin Page Content -->
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="manutencao-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
@@ -23,6 +23,8 @@
                         <div class="details-actions pdf-hide">
                             <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao"
                                 (click)="alterarManutencao()">Alterar</button>
+                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao"
+                                (click)="abrirFluxoComercial()">Abrir Orcamento</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="
                                     !mostrarSelecao &&
                                     (
@@ -51,10 +53,6 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo Servico</label>
                                 <h6>{{ manutencao?.tipo_servico }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Valor do Servico</label>
-                                <h6>{{ manutencao?.valor_servico | currency:'BRL' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo de Atendimento</label>
@@ -151,3 +149,4 @@
     </div>
 </div>
 <!-- End of Main Content -->
+

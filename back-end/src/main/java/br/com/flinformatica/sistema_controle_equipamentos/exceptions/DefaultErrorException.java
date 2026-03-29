@@ -26,3 +26,4 @@ public class DefaultErrorException extends RuntimeException {
         return status;
     }
 }
+

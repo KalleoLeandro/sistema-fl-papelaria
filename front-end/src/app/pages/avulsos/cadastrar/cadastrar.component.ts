@@ -50,6 +50,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   public historicoObservacoes = '';
   private originalDataInicio = '';
   private originalDataFim = '';
+  private ultimoCnpjConsultado = '';
   private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
 
   public cadastroForm: FormGroup = this.formBuilder.group({
@@ -65,14 +66,13 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     data_fim: ['', Validators.required],
     executores: ['', Validators.required],
     descricao: ['', Validators.required],
-    valor_servico: [null, Validators.required],
     cep: [''],
-    endereco: [{ value: '', disabled: true }],
+    endereco: [''],
     numero: [null, Validators.min(0)],
     complemento: [''],
-    bairro: [{ value: '', disabled: true }],
-    cidade: [{ value: '', disabled: true }],
-    uf: [{ value: '', disabled: true }],
+    bairro: [''],
+    cidade: [''],
+    uf: [''],
     telefone: [''],
     celular: ['', this.apenasNumerosMinLength(11)],
     email: [''],
@@ -96,10 +96,11 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   };
 
   readonly MAX_VALUE = 10000;
-  private lastValidValues: Record<string, number> = { valor_servico: 0 };
+  private lastValidValues: Record<string, number> = { deslocamento: 0, valor_deslocamento: 0 };
 
   constructor() {
-    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
+    const idParam = this.activatedRoute.snapshot.queryParamMap.get('id');
+    this.id = idParam ? Number(idParam) : null;
     this.cadastroForm.controls['id'].patchValue(this.id);
     if (this.id != null && this.id != undefined) {
       this.carregarAtendimentoAvulso();
@@ -167,6 +168,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
       razao?.setValidators([Validators.required]);
     } else {
       razao?.setValue(null);
+      this.ultimoCnpjConsultado = '';
     }
 
     ie?.clearValidators();
@@ -188,6 +190,41 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         error: error => console.log(error)
       });
     }
+  }
+
+  public buscarCnpj() {
+    if (this.cadastroForm.get('tipo_pessoa')?.value !== 'j') {
+      return;
+    }
+
+    const cnpj = (this.cadastroForm.controls['cpf_cnpj'].value || '').replace(/\D/g, '');
+    if (cnpj.length !== 14 || cnpj === this.ultimoCnpjConsultado) {
+      return;
+    }
+
+    this.ultimoCnpjConsultado = cnpj;
+    this.utilsService.buscarDadosPorCnpj(cnpj).subscribe({
+      next: (response) => {
+        const estabelecimento = response?.estabelecimento ?? {};
+        const estado = estabelecimento?.estado ?? {};
+        const cidade = estabelecimento?.cidade ?? {};
+
+        this.cadastroForm.controls['razao_social'].patchValue(response?.razao_social ?? '');
+        this.cadastroForm.controls['nome_cliente'].patchValue(estabelecimento?.nome_fantasia ?? response?.razao_social ?? '');
+        this.cadastroForm.controls['cep'].patchValue(this.formatarCep(estabelecimento?.cep));
+        this.cadastroForm.controls['endereco'].patchValue(this.montarLogradouro(estabelecimento));
+        this.cadastroForm.controls['numero'].patchValue(this.converterNumero(estabelecimento?.numero));
+        this.cadastroForm.controls['complemento'].patchValue(estabelecimento?.complemento ?? '');
+        this.cadastroForm.controls['bairro'].patchValue(estabelecimento?.bairro ?? '');
+        this.cadastroForm.controls['cidade'].patchValue(cidade?.nome ?? '');
+        this.cadastroForm.controls['uf'].patchValue(estado?.sigla ?? '');
+        this.cadastroForm.controls['telefone'].patchValue(this.montarTelefone(estabelecimento?.ddd1, estabelecimento?.telefone1));
+        this.cadastroForm.controls['email'].patchValue(estabelecimento?.email ?? '');
+      },
+      error: () => {
+        this.ultimoCnpjConsultado = '';
+      }
+    });
   }
 
   public consultarExecutores() {
@@ -255,7 +292,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.definirDataHora('inicio', response.data_inicio);
         this.definirDataHora('fim', response.data_fim);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
-        this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['executores'].patchValue(response.executores);
         this.cadastroForm.controls['cep'].patchValue(response.cep);
@@ -319,10 +355,12 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     if (!this.inicioData || !this.inicioHora || !this.fimData || !this.fimHora) {
+      this.toastService.warning('Preencha data e hora de inicio e fim antes de salvar.');
       return false;
     }
 
     if (form.invalid) {
+      this.toastService.warning(this.obterMensagemFormularioInvalido());
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return false;
     }
@@ -333,7 +371,9 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sincronizarDatas();
     this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
     this.avulsoService.cadastrarAvulso(this.cadastroForm).subscribe({
-      next: () => {
+      next: (idCriado) => {
+        this.id = Number(idCriado || 0) || null;
+        this.cadastroForm.controls['id'].patchValue(this.id);
         this.toastService.success('Dados cadastrados com sucesso!');
         this.navegarAposSalvar();
       },
@@ -560,5 +600,82 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     const clone = new Date(data);
     clone.setHours(0, 0, 0, 0);
     return clone;
+  }
+
+  private montarLogradouro(estabelecimento: any): string {
+    const tipo = estabelecimento?.tipo_logradouro ?? '';
+    const logradouro = estabelecimento?.logradouro ?? '';
+    return [tipo, logradouro].filter(Boolean).join(' ').trim();
+  }
+
+  private converterNumero(numero: string | null | undefined): number | null {
+    if (!numero) {
+      return null;
+    }
+
+    const apenasDigitos = String(numero).replace(/\D/g, '');
+    return apenasDigitos ? Number(apenasDigitos) : null;
+  }
+
+  private formatarCep(cep: string | null | undefined): string {
+    const apenasDigitos = (cep ?? '').replace(/\D/g, '');
+    if (apenasDigitos.length !== 8) {
+      return '';
+    }
+
+    return `${apenasDigitos.slice(0, 2)}.${apenasDigitos.slice(2, 5)}-${apenasDigitos.slice(5)}`;
+  }
+
+  private montarTelefone(ddd: string | null | undefined, telefone: string | null | undefined): string {
+    const dddNumerico = (ddd ?? '').replace(/\D/g, '');
+    const telefoneNumerico = (telefone ?? '').replace(/\D/g, '');
+
+    if (!dddNumerico || !telefoneNumerico) {
+      return '';
+    }
+
+    if (telefoneNumerico.length === 8) {
+      return `(${dddNumerico}) ${telefoneNumerico.slice(0, 4)}-${telefoneNumerico.slice(4)}`;
+    }
+
+    if (telefoneNumerico.length === 9) {
+      return `(${dddNumerico}) ${telefoneNumerico.slice(0, 5)}-${telefoneNumerico.slice(5)}`;
+    }
+
+    return `(${dddNumerico}) ${telefoneNumerico}`;
+  }
+
+  private obterMensagemFormularioInvalido(): string {
+    if (this.cadastroForm.controls['nome_cliente'].invalid) {
+      return 'Informe o nome do cliente.';
+    }
+
+    if (this.cadastroForm.controls['cpf_cnpj'].invalid) {
+      return this.cadastroForm.get('tipo_pessoa')?.value === 'j'
+        ? 'Informe o CNPJ do cliente.'
+        : 'Informe o CPF do cliente.';
+    }
+
+    if (this.cadastroForm.controls['razao_social'].invalid) {
+      return 'Informe a razao social.';
+    }
+
+    if (this.cadastroForm.controls['executores'].invalid) {
+      return 'Selecione ao menos um executor.';
+    }
+
+    if (this.cadastroForm.controls['descricao'].invalid) {
+      return 'Informe a descricao da ordem de servico.';
+    }
+
+    if (this.cadastroForm.controls['celular'].hasError('minDigits')) {
+      return 'O celular deve conter ao menos 11 digitos.';
+    }
+
+    if (this.cadastroForm.hasError('intervaloInvalido')) {
+      return 'A data/hora final nao pode ser menor que a inicial.';
+    }
+
+    return 'Revise os campos obrigatorios antes de salvar.';
   }
 }

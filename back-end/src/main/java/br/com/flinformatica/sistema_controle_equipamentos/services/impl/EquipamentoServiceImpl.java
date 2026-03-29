@@ -72,3 +72,4 @@ public class EquipamentoServiceImpl implements EquipamentoService {
 		repository.excluir(id);
 	}
 }
+

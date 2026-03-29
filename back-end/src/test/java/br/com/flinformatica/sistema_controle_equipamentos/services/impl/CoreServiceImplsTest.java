@@ -36,6 +36,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.repositories.AvulsoRep
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EquipamentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ManutencaoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 
 class CoreServiceImplsTest {
 
@@ -44,6 +45,7 @@ class CoreServiceImplsTest {
 	private AvulsoRepository avulsoRepository;
 	private AtendimentoRepository atendimentoRepository;
 	private ManutencaoRepository manutencaoRepository;
+	private FluxoComercialService fluxoComercialService;
 
 	private EmpresaServiceImpl empresaService;
 	private EquipamentoServiceImpl equipamentoService;
@@ -58,12 +60,13 @@ class CoreServiceImplsTest {
 		avulsoRepository = mock(AvulsoRepository.class);
 		atendimentoRepository = mock(AtendimentoRepository.class);
 		manutencaoRepository = mock(ManutencaoRepository.class);
+		fluxoComercialService = mock(FluxoComercialService.class);
 
 		empresaService = new EmpresaServiceImpl(empresaRepository);
 		equipamentoService = new EquipamentoServiceImpl(equipamentoRepository);
-		avulsoService = new AvulsoServiceImpl(avulsoRepository);
-		atendimentoService = new AtendimentoServiceImpl(atendimentoRepository);
-		manutencaoService = new ManutencaoServiceImpl(manutencaoRepository);
+		avulsoService = new AvulsoServiceImpl(avulsoRepository, fluxoComercialService);
+		atendimentoService = new AtendimentoServiceImpl(atendimentoRepository, fluxoComercialService);
+		manutencaoService = new ManutencaoServiceImpl(manutencaoRepository, fluxoComercialService);
 	}
 
 	@Test
@@ -120,6 +123,7 @@ class CoreServiceImplsTest {
 		response.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 11, 0));
 		when(avulsoRepository.listarPorPagina(10, 1)).thenReturn(Map.of("lista", List.of()));
 		when(avulsoRepository.listarPorAtributoEPagina(10, 1, "abc", "nome")).thenReturn(Map.of("lista", List.of("x")));
+		when(avulsoRepository.cadastrar(cadastro)).thenReturn(2);
 		when(avulsoRepository.buscarPorId(2)).thenReturn(response);
 
 		avulsoService.cadastrar(cadastro);
@@ -135,6 +139,7 @@ class CoreServiceImplsTest {
 		assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
 
 		verify(avulsoRepository).cadastrar(cadastro);
+		verify(fluxoComercialService).gerarOrcamentoParaOrigem("AVULSO", 2);
 		verify(avulsoRepository).atualizar(atualizacao);
 		verify(avulsoRepository).alterarStatus(eq(2), eq(4), eq("motivo"), anyString());
 		verify(avulsoRepository).excluir(2);
@@ -150,6 +155,7 @@ class CoreServiceImplsTest {
 		atualizacao.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 15, 0));
 		response.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 14, 0));
 		response.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 15, 0));
+		when(atendimentoRepository.cadastrarAtendimento(cadastro)).thenReturn(7);
 		when(atendimentoRepository.listarPorPagina(10, 1, 7)).thenReturn(Map.of("lista", List.of()));
 		when(atendimentoRepository.buscarPorId(7)).thenReturn(response);
 
@@ -165,6 +171,7 @@ class CoreServiceImplsTest {
 		assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
 
 		verify(atendimentoRepository).cadastrarAtendimento(cadastro);
+		verify(fluxoComercialService).gerarOrcamentoParaOrigem("ATENDIMENTO", 7);
 		verify(atendimentoRepository).atualizar(atualizacao);
 		verify(atendimentoRepository).alterarStatus(eq(7), eq(3), eq("motivo"), anyString());
 		verify(atendimentoRepository).excluir(7);
@@ -180,6 +187,7 @@ class CoreServiceImplsTest {
 		atualizacao.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 12, 0));
 		response.setData_inicio(java.time.LocalDateTime.of(2026, 3, 21, 10, 0));
 		response.setData_fim(java.time.LocalDateTime.of(2026, 3, 21, 12, 0));
+		when(manutencaoRepository.cadastrar(cadastro)).thenReturn(6);
 		when(manutencaoRepository.listarPorPagina(10, 1, 6)).thenReturn(Map.of("lista", List.of()));
 		when(manutencaoRepository.buscarPorId(6)).thenReturn(response);
 
@@ -195,6 +203,7 @@ class CoreServiceImplsTest {
 		assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
 
 		verify(manutencaoRepository).cadastrar(cadastro);
+		verify(fluxoComercialService).gerarOrcamentoParaOrigem("MANUTENCAO", 6);
 		verify(manutencaoRepository).atualizar(atualizacao);
 		verify(manutencaoRepository).alterarStatus(eq(6), eq(1), eq("motivo"), anyString());
 		verify(manutencaoRepository).excluir(6);

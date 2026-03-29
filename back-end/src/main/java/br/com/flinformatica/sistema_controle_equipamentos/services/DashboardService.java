@@ -59,6 +59,12 @@ public interface DashboardService {
 	public List<TipoAtendimentoDTO> retornarQuantidadeAtendimentosPorTipo();
 
 	/**
+	 * Executa o metodo retornarTotalVendasPorMes.
+	 * @return resultado da operacao.
+	 */
+	public List<LucroDTO> retornarTotalVendasPorMes();
+
+	/**
 	 * Executa o metodo retornarContratosCalendario.
 	 * @return resultado da operacao.
 	 */
@@ -73,3 +79,4 @@ public interface DashboardService {
 	
 	
 }
+

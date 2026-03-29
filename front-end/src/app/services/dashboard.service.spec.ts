@@ -36,6 +36,7 @@ describe('DashboardService', () => {
       ['retornarChamadosAtendidosPorMim', '/api/dashboard/retornar-chamados-atendidos-por-mim'],
       ['retornarLucrosPorMes', '/api/dashboard/retornar-por-mes'],
       ['retornarQuantidadeAtendimentosPorTipo', '/api/dashboard/retornar-proporcao-atendimento'],
+      ['retornarVendasPorMes', '/api/dashboard/retornar-vendas-por-mes'],
       ['retornarContratosCalendario', '/api/dashboard/retornar-contratos-calendario'],
       ['retornarAgendaEventos', '/api/dashboard/retornar-agenda-eventos']
     ] as const;

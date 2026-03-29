@@ -28,7 +28,6 @@ public class AvulsoResponse {
     private String executores;    
     private String descricao;
     private String observacoes;
-    private double valor_servico;
     private String cep;
     private String endereco;
     private int numero;
@@ -46,3 +45,4 @@ public class AvulsoResponse {
     private double valor_deslocamento;
     private double total;
 }
+

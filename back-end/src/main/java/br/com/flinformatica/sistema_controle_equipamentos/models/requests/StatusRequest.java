@@ -15,3 +15,4 @@ import lombok.Setter;
 public class StatusRequest {
 	public String motivo_cancelamento;
 }
+

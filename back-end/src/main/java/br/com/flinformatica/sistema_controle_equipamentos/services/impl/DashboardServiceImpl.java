@@ -128,6 +128,15 @@ public class DashboardServiceImpl implements DashboardService{
 	}
 
 	/**
+	 * Executa o metodo retornarTotalVendasPorMes.
+	 * @return resultado da operacao.
+	 */
+	@Override
+	public List<LucroDTO> retornarTotalVendasPorMes() {
+		return repository.retornarTotalVendasPorMes();
+	}
+
+	/**
 	 * Executa o metodo retornarContratosCalendario.
 	 * @return resultado da operacao.
 	 */
@@ -173,3 +182,4 @@ public class DashboardServiceImpl implements DashboardService{
 		}
 	}
 }
+

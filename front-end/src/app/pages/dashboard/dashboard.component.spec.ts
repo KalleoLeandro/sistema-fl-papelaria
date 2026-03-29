@@ -26,7 +26,8 @@ describe('DashboardComponent', () => {
       'retornarChamadosAtrasados',
       'retornarChamadosAtendidosPorMim',
       'retornarLucrosPorMes',
-      'retornarQuantidadeAtendimentosPorTipo'
+      'retornarQuantidadeAtendimentosPorTipo',
+      'retornarVendasPorMes'
     ]);
 
     loginServiceSpy = jasmine.createSpyObj<LoginService>('LoginService', ['getPerfil', 'persistSessionMetadata']);
@@ -42,6 +43,7 @@ describe('DashboardComponent', () => {
     dashboardServiceSpy.retornarChamadosAtendidosPorMim.and.returnValue(of({ total: 0 }));
     dashboardServiceSpy.retornarLucrosPorMes.and.returnValue(of([]));
     dashboardServiceSpy.retornarQuantidadeAtendimentosPorTipo.and.returnValue(of([]));
+    dashboardServiceSpy.retornarVendasPorMes.and.returnValue(of([]));
     loginServiceSpy.getPerfil.and.returnValue(of({ role: 'ADMIN' }));
 
     await TestBed.configureTestingModule({
@@ -130,9 +132,10 @@ describe('DashboardComponent', () => {
     const destroy = jasmine.createSpy('destroy');
     (component as any).areaChart = { destroy } as unknown as Chart;
     (component as any).tipoChart = { destroy } as unknown as Chart;
+    (component as any).vendasChart = { destroy } as unknown as Chart;
 
     component.ngOnDestroy();
 
-    expect(destroy).toHaveBeenCalledTimes(2);
+    expect(destroy).toHaveBeenCalledTimes(3);
   });
 });

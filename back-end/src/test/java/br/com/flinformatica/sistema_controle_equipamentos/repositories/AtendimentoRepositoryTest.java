@@ -108,7 +108,7 @@ class AtendimentoRepositoryTest {
 		repository.excluir(1);
 
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, valor_servico = :valor_servico, descricao = :descricao, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE atendimentos set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
@@ -134,7 +134,7 @@ class AtendimentoRepositoryTest {
 		doThrow(new DataAccessException("falha") {
 			private static final long serialVersionUID = 1L;
 		}).when(namedParameterJdbcTemplate).update(eq(
-				"UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, valor_servico = :valor_servico, descricao = :descricao, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 
 		DefaultErrorException ex = assertThrows(DefaultErrorException.class,
@@ -146,12 +146,12 @@ class AtendimentoRepositoryTest {
 
 	private CadastrarAtendimentoRequest criarCadastroRequest() {
 		return new CadastrarAtendimentoRequest(7, LocalDateTime.of(2026, 3, 21, 14, 0),
-				LocalDateTime.of(2026, 3, 21, 15, 0), "Joao", "REMOTO", "Maria", 200.0, "Suporte", "Criado");
+				LocalDateTime.of(2026, 3, 21, 15, 0), "Joao", "REMOTO", "Maria", "Suporte", "Criado");
 	}
 
 	private AtualizarAtendimentoRequest criarAtualizacaoRequest() {
 		return new AtualizarAtendimentoRequest(1, 7, LocalDateTime.of(2026, 3, 21, 14, 0),
-				LocalDateTime.of(2026, 3, 21, 15, 0), "Joao", "REMOTO", "Maria", 200.0, "Suporte", "Atualizado", null);
+				LocalDateTime.of(2026, 3, 21, 15, 0), "Joao", "REMOTO", "Maria", "Suporte", "Atualizado", null);
 	}
 
 	private ResultSet mockAtendimentoResumoResultSet() throws Exception {
@@ -176,7 +176,6 @@ class AtendimentoRepositoryTest {
 		when(rs.getString("solicitante")).thenReturn("Joao");
 		when(rs.getString("tipo_atendimento")).thenReturn("REMOTO");
 		when(rs.getString("executores")).thenReturn("Maria");
-		when(rs.getDouble("valor_servico")).thenReturn(200.0);
 		when(rs.getString("descricao")).thenReturn("Suporte");
 		when(rs.getString("observacoes")).thenReturn("Criado");
 		when(rs.getInt("status_atendimento")).thenReturn(2);

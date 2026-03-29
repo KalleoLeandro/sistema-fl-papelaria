@@ -13,6 +13,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Atuali
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarManutencaoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ManutencaoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ManutencaoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ManutencaoService;
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +23,7 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 	private final ManutencaoRepository repository;
+	private final FluxoComercialService fluxoComercialService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -29,9 +31,11 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 	 */
 	@Override
 	@Transactional
-	public void cadastrar(CadastrarManutencaoRequest request) {
+	public int cadastrar(CadastrarManutencaoRequest request) {
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		repository.cadastrar(request);
+		int idManutencao = repository.cadastrar(request);
+		fluxoComercialService.gerarOrcamentoParaOrigem("MANUTENCAO", idManutencao);
+		return idManutencao;
 	}
 
 	/**
@@ -160,3 +164,5 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 		repository.excluir(id);
 	}
 }
+
+

@@ -7,14 +7,14 @@ export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state: R
   const authService = inject(LoginService);
   const router = inject(Router);
 
-  return authService.validarToken().pipe(
+  return authService.restaurarSessao().pipe(
     map((isAuthenticated) => {
       if (isAuthenticated) {
         return true;
-      } else {
-        authService.clearSessionMetadata();
-        return router.createUrlTree(['login']);
       }
+
+      authService.clearSessionMetadata();
+      return router.createUrlTree(['login']);
     }),
     catchError(() => {
       authService.clearSessionMetadata();

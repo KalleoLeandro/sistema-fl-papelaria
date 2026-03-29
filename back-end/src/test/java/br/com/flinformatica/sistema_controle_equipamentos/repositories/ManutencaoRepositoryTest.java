@@ -108,7 +108,7 @@ class ManutencaoRepositoryTest {
 		repository.excluir(1);
 
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao, observacoes = :observacoes, executores = :executores WHERE id = :id"),
+				"UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, descricao = :descricao, observacoes = :observacoes, executores = :executores WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE manutencao set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
@@ -146,12 +146,12 @@ class ManutencaoRepositoryTest {
 
 	private CadastrarManutencaoRequest criarCadastroRequest() {
 		return new CadastrarManutencaoRequest(3, LocalDateTime.of(2026, 3, 21, 10, 0),
-				LocalDateTime.of(2026, 3, 21, 12, 0), "PRESENCIAL", "Preventiva", 150.0, "Troca de pasta", "Maria", "Criado");
+				LocalDateTime.of(2026, 3, 21, 12, 0), "PRESENCIAL", "Preventiva", "Troca de pasta", "Maria", "Criado");
 	}
 
 	private AtualizarManutencaoRequest criarAtualizacaoRequest() {
 		return new AtualizarManutencaoRequest(1, 3, LocalDateTime.of(2026, 3, 21, 10, 0),
-				LocalDateTime.of(2026, 3, 21, 12, 0), "PRESENCIAL", "Preventiva", 150.0, "Troca de pasta", "Maria", "Atualizado", null);
+				LocalDateTime.of(2026, 3, 21, 12, 0), "PRESENCIAL", "Preventiva", "Troca de pasta", "Maria", "Atualizado", null);
 	}
 
 	private ResultSet mockManutencaoResultSet() throws Exception {
@@ -162,7 +162,6 @@ class ManutencaoRepositoryTest {
 		when(rs.getTimestamp("data_fim")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 12, 0)));
 		when(rs.getString("tipo_atendimento")).thenReturn("PRESENCIAL");
 		when(rs.getString("tipo_servico")).thenReturn("Preventiva");
-		when(rs.getDouble("valor_servico")).thenReturn(150.0);
 		when(rs.getString("descricao")).thenReturn("Troca de pasta");
 		when(rs.getString("observacoes")).thenReturn("Criado");
 		when(rs.getString("executores")).thenReturn("Maria");

@@ -17,3 +17,4 @@ public class LucroDTO {
 	private String mes;
 	private double valor;
 }
+

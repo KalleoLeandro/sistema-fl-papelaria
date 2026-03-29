@@ -19,3 +19,4 @@ public class LoginDTO {
 	private String senha;
 	private String perfil;
 }
+

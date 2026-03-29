@@ -39,3 +39,4 @@ public class CadastrarEmpresaRequest {
     private String contato;
 
 }
+

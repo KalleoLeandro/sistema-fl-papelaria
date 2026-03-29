@@ -50,8 +50,9 @@ public class GlobalExceptionHandler {
         apiError.setTimestamp(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
         apiError.setStatus(HttpStatus.BAD_REQUEST.value());
         apiError.setError("Bad Request");
-        apiError.setMessage("Erros de validação: " + invalidFields);     
+        apiError.setMessage("Erros de validaÃ§Ã£o: " + invalidFields);     
 
         return new ResponseEntity<>(apiError, HttpStatus.BAD_REQUEST);
     }
 }
+

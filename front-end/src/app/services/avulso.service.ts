@@ -14,8 +14,8 @@ export class AvulsoService {
 
   constructor() { }
 
-  public cadastrarAvulso(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.post<any>(`${this.url}/avulso/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
+  public cadastrarAvulso(formulario: FormGroup<any>): Observable<number> {
+    return this.httpClient.post<number>(`${this.url}/avulso/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarAvulsosPorPagina(page: number, limit: number): Observable<any> {

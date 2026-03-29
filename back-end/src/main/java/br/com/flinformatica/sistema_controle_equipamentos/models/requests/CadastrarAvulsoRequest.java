@@ -29,7 +29,6 @@ public class CadastrarAvulsoRequest {
     private String tipo_atendimento;
     private String executores;
     private String descricao;
-    private double valor_servico;
     private String cep;
     private String endereco;
     private int numero;
@@ -46,3 +45,4 @@ public class CadastrarAvulsoRequest {
     private double total;
     private String observacoes;
 }
+

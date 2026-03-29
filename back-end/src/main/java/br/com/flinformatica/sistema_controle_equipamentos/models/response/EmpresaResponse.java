@@ -38,3 +38,4 @@ public class EmpresaResponse {
 	private String contato;
 
 }
+

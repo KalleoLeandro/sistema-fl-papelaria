@@ -116,6 +116,10 @@
   box-shadow: 0 24px 48px rgba(15, 23, 42, 0.08) !important;
 }
 
+.panel-card-wide {
+  width: 100%;
+}
+
 :host ::ng-deep .metric-card .mat-mdc-card-content,
 :host ::ng-deep .panel-card .mat-mdc-card-content {
   display: block;

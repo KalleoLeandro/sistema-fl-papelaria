@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { QuillModule } from 'ngx-quill';
 
 import { LoginService } from '@services/login.service';
@@ -21,7 +20,7 @@ declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, CurrencyMaskModule, QuillModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -54,7 +53,6 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     data_fim: ['', Validators.required],
     tipo_servico: [''],
     tipo_atendimento: [''],
-    valor_servico: ['', Validators.required],
     descricao: ['', Validators.required],
     executores: [''],
     observacoes: [''],
@@ -78,12 +76,11 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     }
   };
 
-  readonly MAX_VALUE = 10000;
-  private lastValidValues: Record<string, number> = { valor_servico: 0 };
-
   constructor() {
-    this.idEquipamento = this.activatedRoute.snapshot.queryParamMap.get('id_equipamento') as unknown as number;
-    this.idManutencao = this.activatedRoute.snapshot.queryParamMap.get('id_manutencao') as unknown as number;
+    const idEquipamentoParam = this.activatedRoute.snapshot.queryParamMap.get('id_equipamento');
+    const idManutencaoParam = this.activatedRoute.snapshot.queryParamMap.get('id_manutencao');
+    this.idEquipamento = idEquipamentoParam ? Number(idEquipamentoParam) : null;
+    this.idManutencao = idManutencaoParam ? Number(idManutencaoParam) : null;
     this.cadastroForm.controls['id'].patchValue(this.idManutencao);
     this.cadastroForm.controls['id_equipamento'].patchValue(this.idEquipamento);
 
@@ -102,23 +99,13 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     this.restaurarModais();
   }
 
-  onChangePreco(event: any) {
-    const field = event.target.name;
-    const control = this.cadastroForm.get(field);
-    const value = control?.value ?? 0;
-
-    if (value <= this.MAX_VALUE) {
-      this.lastValidValues[field] = value;
-    } else {
-      control?.setValue(this.lastValidValues[field]);
-    }
-  }
-
   public cadastrar() {
     this.sincronizarDatas();
     this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
     this.manutencaoService.cadastrarManutencao(this.cadastroForm).subscribe({
-      next: () => {
+      next: (idCriado) => {
+        this.idManutencao = Number(idCriado || 0) || null;
+        this.cadastroForm.controls['id'].patchValue(this.idManutencao);
         this.toastService.success('Dados cadastrados com sucesso!');
         this.navegarAposSalvar();
       },
@@ -173,10 +160,12 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     });
 
     if (!this.inicioData || !this.inicioHora || !this.fimData || !this.fimHora) {
+      this.toastService.warning('Preencha data e hora de inicio e fim antes de salvar.');
       return false;
     }
 
     if (form.invalid) {
+      this.toastService.warning(this.obterMensagemFormularioInvalido());
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return false;
     }
@@ -192,7 +181,6 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
         this.definirDataHora('fim', response.data_fim);
         this.cadastroForm.controls['tipo_servico'].patchValue(response.tipo_servico);
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
-        this.cadastroForm.controls['valor_servico'].patchValue(response.valor_servico);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
         this.historicoObservacoes = response.observacoes ?? '';
         this.cadastroForm.controls['observacoes'].patchValue('');
@@ -471,5 +459,17 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     const clone = new Date(data);
     clone.setHours(0, 0, 0, 0);
     return clone;
+  }
+
+  private obterMensagemFormularioInvalido(): string {
+    if (this.cadastroForm.controls['descricao'].invalid) {
+      return 'Informe a descricao da manutencao.';
+    }
+
+    if (this.cadastroForm.hasError('intervaloInvalido')) {
+      return 'A data/hora final nao pode ser menor que a inicial.';
+    }
+
+    return 'Revise os campos obrigatorios antes de salvar.';
   }
 }

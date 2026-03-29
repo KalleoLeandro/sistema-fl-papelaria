@@ -20,6 +20,14 @@ export class UtilsService {
     return this.httpClient.get<any>(`https://viacep.com.br/ws/${cep}/json/`).pipe(catchError(this.handleError));
   }
 
+  public buscarDadosPorCnpj(cnpj: string) {
+    return this.httpClient.get<any>(`https://publica.cnpj.ws/cnpj/${cnpj}`, {
+      headers: new HttpHeaders({
+        Accept: 'application/json'
+      })
+    }).pipe(catchError(this.handleError));
+  }
+
   private handleError(error: HttpErrorResponse) {
     return throwError(() => error);
   }

@@ -36,7 +36,8 @@ export class CadastrarComponent {
   public id: number | null = null;
 
   constructor() {
-    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
+    const idParam = this.activatedRoute.snapshot.queryParamMap.get('id');
+    this.id = idParam ? Number(idParam) : null;
     if (this.id != null && this.id != undefined) {
       this.carregarUsuario();
     }

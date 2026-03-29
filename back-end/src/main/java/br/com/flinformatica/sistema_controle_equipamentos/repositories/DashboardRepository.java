@@ -292,7 +292,7 @@ public class DashboardRepository {
 			    "    CASE mes_num " +
 			    "        WHEN 1 THEN 'janeiro' " +
 			    "        WHEN 2 THEN 'fevereiro' " +
-			    "        WHEN 3 THEN 'março' " +
+			    "        WHEN 3 THEN 'marÃ§o' " +
 			    "        WHEN 4 THEN 'abril' " +
 			    "        WHEN 5 THEN 'maio' " +
 			    "        WHEN 6 THEN 'junho' " +
@@ -363,6 +363,46 @@ public class DashboardRepository {
 	}
 
 	/**
+	 * Executa o metodo retornarTotalVendasPorMes.
+	 * @return resultado da operacao.
+	 */
+	public List<LucroDTO> retornarTotalVendasPorMes() {
+		String sql =
+			    "SELECT " +
+			    "    mes_num, " +
+			    "    CASE mes_num " +
+			    "        WHEN 1 THEN 'janeiro' " +
+			    "        WHEN 2 THEN 'fevereiro' " +
+			    "        WHEN 3 THEN 'marco' " +
+			    "        WHEN 4 THEN 'abril' " +
+			    "        WHEN 5 THEN 'maio' " +
+			    "        WHEN 6 THEN 'junho' " +
+			    "        WHEN 7 THEN 'julho' " +
+			    "        WHEN 8 THEN 'agosto' " +
+			    "        WHEN 9 THEN 'setembro' " +
+			    "        WHEN 10 THEN 'outubro' " +
+			    "        WHEN 11 THEN 'novembro' " +
+			    "        WHEN 12 THEN 'dezembro' " +
+			    "    END AS mes, " +
+			    "    SUM(total_geral) AS valor " +
+			    "FROM ( " +
+			    "    SELECT MONTH(data_venda) AS mes_num, total_geral " +
+			    "    FROM vendas " +
+			    "    WHERE data_venda >= DATE_FORMAT(NOW(), '%Y-01-01') " +
+			    "      AND data_venda < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
+			    ") t " +
+			    "GROUP BY mes_num " +
+			    "ORDER BY mes_num";
+
+		try {
+			return namedParameterJdbcTemplate.query(sql, lucroMapper);
+		} catch (DataAccessException e) {
+			e.printStackTrace();
+			throw new DefaultErrorException("Erro ao consultar as vendas por mes na base.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	/**
 	 * Executa o metodo retornarTotalChamadosPorMesPorExecutor.
 	 * @param executorNome valor do parametro executorNome.
 	 * @return resultado da operacao.
@@ -374,7 +414,7 @@ public class DashboardRepository {
 			    "    CASE mes_num " +
 			    "        WHEN 1 THEN 'janeiro' " +
 			    "        WHEN 2 THEN 'fevereiro' " +
-			    "        WHEN 3 THEN 'março' " +
+			    "        WHEN 3 THEN 'marÃ§o' " +
 			    "        WHEN 4 THEN 'abril' " +
 			    "        WHEN 5 THEN 'maio' " +
 			    "        WHEN 6 THEN 'junho' " +
@@ -513,6 +553,19 @@ public class DashboardRepository {
 					UNION ALL
 
 					SELECT
+						'AGENDAMENTO' AS tipo,
+						ag.id AS referencia_id,
+						NULL AS empresa_id,
+						ag.titulo AS titulo,
+						COALESCE(ag.tipo_tarefa, 'Agendamento') AS subtitulo,
+						ag.data_agendamento AS data_evento,
+						ag.concluido AS concluido
+					FROM agendamentos ag
+					WHERE ag.data_agendamento IS NOT NULL
+
+					UNION ALL
+
+					SELECT
 						'ATENDIMENTO' AS tipo,
 						at.id AS referencia_id,
 						at.id_empresa AS empresa_id,
@@ -551,3 +604,4 @@ public class DashboardRepository {
 		}
 	}
 }
+

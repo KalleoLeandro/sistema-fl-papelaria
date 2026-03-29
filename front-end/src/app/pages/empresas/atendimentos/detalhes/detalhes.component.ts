@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
@@ -94,10 +94,16 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     );
   }
 
+  public abrirFluxoComercial() {
+    this.router.navigate(['/comercial/orcamento'], {
+      queryParams: { origemTipo: 'ATENDIMENTO', origemId: this.id }
+    });
+  }
+
   public modalExcluirAtendimento() {
     this.excluir = true;
     this.idExcluir = this.id;
-    this.resposta = "Tem certeza que deseja excluir essa atendimento(Essa operação é irreversível)?";
+    this.resposta = "Tem certeza que deseja excluir essa atendimento(Essa operaÃ§Ã£o Ã© irreversÃ­vel)?";
     document.getElementById("botaoModalEmpresa")?.click();
   }
 
@@ -105,7 +111,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.excluir = false;
     this.atendimentoService.excluirHistoricoAtendimento(this.idExcluir).subscribe({
       next: (response: any) => {
-        this.resposta = "Atendimento excluído com sucesso.";
+        this.resposta = "Atendimento excluÃ­do com sucesso.";
       },
       error: (error: any) => {
         console.log(error);
@@ -139,7 +145,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public salvarStatusAtendimento() {
     if (this.statusSelecionado && (this.statusSelecionado > 4 || this.statusSelecionado < 1)) {
-      console.log('Erro ao gravar status, status inválido');
+      console.log('Erro ao gravar status, status invÃ¡lido');
     }
     if (this.motivo_cancelamento) {
       const dataAgora = new Intl.DateTimeFormat('pt-BR', {
@@ -209,3 +215,4 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
 }
+

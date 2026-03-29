@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -99,6 +99,12 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     );
   }
 
+  public abrirFluxoComercial() {
+    this.router.navigate(['/comercial/orcamento'], {
+      queryParams: { origemTipo: 'MANUTENCAO', origemId: this.id }
+    });
+  }
+
   public alterarStatusManutencao() {
     this.mostrarSelecao = false;
 
@@ -123,7 +129,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public salvarStatusManutencao() {
     if (this.statusSelecionado && (this.statusSelecionado > 4 || this.statusSelecionado < 1)) {
-      console.log('Erro ao gravar status, status inválido');
+      console.log('Erro ao gravar status, status invÃ¡lido');
     }
 
     if (this.motivo_cancelamento) {
@@ -152,7 +158,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   public modalExcluirManutencao() {
-    const confirmou = window.confirm('Tem certeza que deseja excluir esta manutenção? Essa operação é irreversível.');
+    const confirmou = window.confirm('Tem certeza que deseja excluir esta manutenÃ§Ã£o? Essa operaÃ§Ã£o Ã© irreversÃ­vel.');
     if (!confirmou) {
       return;
     }
@@ -163,7 +169,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   public excluirManutencao() {
     this.manutencaoService.excluirManutencao(this.id).subscribe({
       next: () => {
-        this.toastService.success('Manutenção excluída com sucesso.');
+        this.toastService.success('ManutenÃ§Ã£o excluÃ­da com sucesso.');
         this.router.navigate(
           [`/equipamentos/detalhes/${this.id_equipamento}`],
           { queryParams: { id_empresa: this.id_empresa, aba: 2 } }
@@ -171,7 +177,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       },
       error: (error: any) => {
         console.log(error);
-        this.toastService.error(getHttpErrorMessage(error, 'Erro ao excluir a manutenção!'));
+        this.toastService.error(getHttpErrorMessage(error, 'Erro ao excluir a manutenÃ§Ã£o!'));
       }
     });
   }
@@ -209,7 +215,8 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   public exportarPdf() {
     this.pdfExportService.exportElementToPdf(
       document.getElementById('manutencao-detalhes-pdf'),
-      `Manutenção - ${this.manutencao?.id ?? 'Detalhes'}`
+      `ManutenÃ§Ã£o - ${this.manutencao?.id ?? 'Detalhes'}`
     );
   }
 }
+

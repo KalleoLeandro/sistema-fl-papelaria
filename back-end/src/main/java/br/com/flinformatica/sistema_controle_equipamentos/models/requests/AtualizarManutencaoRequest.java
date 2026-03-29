@@ -25,9 +25,9 @@ public class AtualizarManutencaoRequest {
     private LocalDateTime data_fim;
 	private String tipo_atendimento;
 	private String tipo_servico;	
-	private double valor_servico;
-    private String descricao;
-    private String executores;
-    private String observacoes;
-    private String justificativa_alteracao_data;
+	private String descricao;
+	private String executores;
+	private String observacoes;
+	private String justificativa_alteracao_data;
 }
+

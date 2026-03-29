@@ -38,3 +38,4 @@ public class AtualizarEmpresaRequest {
     private String contato;
 
 }
+

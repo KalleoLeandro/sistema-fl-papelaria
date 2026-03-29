@@ -75,7 +75,6 @@
             <th scope="col">CPF/CNPJ</th>
             <th scope="col">Executores</th>
             <th scope="col">Status do Atendimento</th>
-            <th scope="col">Valor do Servico</th>
           </tr>
         </thead>
         <tbody>
@@ -88,7 +87,6 @@
             <td>{{item.cpf_cnpj}}</td>
             <td>{{formatarExecutores(item.executores)}}</td>
             <td>{{item.status_atendimento | statusAtendimento}}</td>
-            <td>{{ item.valor_servico | currency:'BRL':'symbol':'1.2-2' }}</td>
           </tr>
           }
         </tbody>

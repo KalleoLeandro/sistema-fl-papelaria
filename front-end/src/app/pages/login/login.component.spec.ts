@@ -14,9 +14,10 @@ describe('LoginComponent', () => {
   let toastService: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
-    loginService = jasmine.createSpyObj<LoginService>('LoginService', ['validarLogin', 'persistSessionMetadata']);
+    loginService = jasmine.createSpyObj<LoginService>('LoginService', ['validarLogin', 'persistSessionMetadata', 'restaurarSessao']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     toastService = jasmine.createSpyObj<ToastService>('ToastService', ['error']);
+    loginService.restaurarSessao.and.returnValue(of(false));
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -35,6 +36,16 @@ describe('LoginComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('redireciona ao dashboard ao abrir a tela com sessao valida', () => {
+    loginService.restaurarSessao.and.returnValue(of(true));
+
+    fixture = TestBed.createComponent(LoginComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
   it('limpa o estado invalido quando o usuario altera os campos', () => {

@@ -188,6 +188,19 @@ class DashboardRepositoryTest {
 					UNION ALL
 
 					SELECT
+						'AGENDAMENTO' AS tipo,
+						ag.id AS referencia_id,
+						NULL AS empresa_id,
+						ag.titulo AS titulo,
+						COALESCE(ag.tipo_tarefa, 'Agendamento') AS subtitulo,
+						ag.data_agendamento AS data_evento,
+						ag.concluido AS concluido
+					FROM agendamentos ag
+					WHERE ag.data_agendamento IS NOT NULL
+
+					UNION ALL
+
+					SELECT
 						'ATENDIMENTO' AS tipo,
 						at.id AS referencia_id,
 						at.id_empresa AS empresa_id,

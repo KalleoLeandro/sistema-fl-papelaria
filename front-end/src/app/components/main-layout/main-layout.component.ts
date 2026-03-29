@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { Component, HostListener, inject, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -38,8 +38,13 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Empresas', icon: 'fa-industry', route: 'empresas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Usuários', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] }
+    { label: 'Ordens de Servico', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'PDV', icon: 'fa-cash-register', route: 'comercial/pdv', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Orcamentos', icon: 'fa-file-invoice-dollar', route: 'comercial/orcamentos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Produtos', icon: 'fa-boxes-stacked', route: 'produtos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Servicos', icon: 'fa-screwdriver-wrench', route: 'servicos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Usuarios', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV'] }
   ];
 
   ngOnInit(): void {

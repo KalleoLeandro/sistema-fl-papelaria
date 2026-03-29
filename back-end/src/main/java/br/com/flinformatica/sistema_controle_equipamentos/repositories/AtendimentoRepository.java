@@ -37,7 +37,6 @@ public class AtendimentoRepository {
         .solicitante(rs.getString("solicitante"))
         .tipo_atendimento(rs.getString("tipo_atendimento"))
         .executores(rs.getString("executores"))
-        .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
         .observacoes(rs.getString("observacoes"))
         .status_atendimento(rs.getInt("status_atendimento"))
@@ -66,14 +65,13 @@ public class AtendimentoRepository {
 	 */
 	public int cadastrarAtendimento(CadastrarAtendimentoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, tipo_atendimento, executores, valor_servico, descricao, observacoes, id_empresa) values(:data_inicio, :data_fim, :solicitante, :tipo_atendimento, :executores, :valor_servico, :descricao, :observacoes, :id_empresa)";
+		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, tipo_atendimento, executores, descricao, observacoes, id_empresa) values(:data_inicio, :data_fim, :solicitante, :tipo_atendimento, :executores, :descricao, :observacoes, :id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores())
-				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("id_empresa", request.getId_empresa());
@@ -121,10 +119,10 @@ public class AtendimentoRepository {
 			return resultado;
 
 		} catch (EmptyResultDataAccessException e) {
-			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+			throw new DefaultErrorException("Nenhum hist\u00f3rico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
 			e.printStackTrace();
-			throw new DefaultErrorException("Erro ao consultar o histórico de atendimentoss na base de dados.",
+			throw new DefaultErrorException("Erro ao consultar o hist\u00f3rico de atendimentos na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -138,17 +136,17 @@ public class AtendimentoRepository {
 	public AtendimentoResponse buscarPorId(int id) {
 		String sql = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.tipo_atendimento as tipo_atendimento, atendimentos.executores as executores,"
-				+ " atendimentos.valor_servico as valor_servico, atendimentos.descricao as descricao, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento, atendimentos.motivo_cancelamento as motivo_cancelamento "				
+				+ " atendimentos.descricao as descricao, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento, atendimentos.motivo_cancelamento as motivo_cancelamento "				
 				+ "FROM atendimentos WHERE atendimentos.id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
 			return namedParameterJdbcTemplate.<AtendimentoResponse>queryForObject(sql, params, historicoMapper);
 
 		} catch (EmptyResultDataAccessException e) {
-			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+			throw new DefaultErrorException("Nenhum hist\u00f3rico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
 			e.printStackTrace();
-			throw new DefaultErrorException("Erro ao consultar o histórico na base de dados.",
+			throw new DefaultErrorException("Erro ao consultar o hist\u00f3rico na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -159,7 +157,7 @@ public class AtendimentoRepository {
 	 * @param request valor do parametro request.
 	 */
 	public void atualizar(AtualizarAtendimentoRequest request) {
-		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, valor_servico = :valor_servico, descricao = :descricao, observacoes = :observacoes WHERE id = :id";
+		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
 				.addValue("id_empresa", request.getId_empresa())
@@ -168,7 +166,6 @@ public class AtendimentoRepository {
 				.addValue("solicitante", request.getSolicitante())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores())
-				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("id", request.getId());
@@ -218,3 +215,4 @@ public class AtendimentoRepository {
 		}
 	}
 }
+

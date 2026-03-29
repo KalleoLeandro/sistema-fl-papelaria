@@ -12,7 +12,7 @@ public interface ManutencaoService {
 	 * Executa o metodo cadastrar.
 	 * @param request valor do parametro request.
 	 */
-	public void cadastrar(CadastrarManutencaoRequest request);
+	public int cadastrar(CadastrarManutencaoRequest request);
 	
 	/**
 	 * Executa o metodo listarPorPagina.
@@ -51,3 +51,4 @@ public interface ManutencaoService {
 	 */
 	public void excluir(int id);
 }
+

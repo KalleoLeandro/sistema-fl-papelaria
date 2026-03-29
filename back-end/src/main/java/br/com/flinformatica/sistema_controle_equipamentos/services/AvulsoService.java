@@ -12,7 +12,7 @@ public interface AvulsoService {
 	 * Executa o metodo cadastrar.
 	 * @param request valor do parametro request.
 	 */
-	public void cadastrar(CadastrarAvulsoRequest request);
+	public int cadastrar(CadastrarAvulsoRequest request);
 	
 	/**
 	 * Executa o metodo listarPorPagina.
@@ -59,3 +59,4 @@ public interface AvulsoService {
 	public void excluir(int id);
 
 }
+

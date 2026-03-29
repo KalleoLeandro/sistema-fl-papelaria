@@ -14,6 +14,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Cadast
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AvulsoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AvulsoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.AvulsoService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -22,6 +23,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 	private final AvulsoRepository repository;
+	private final FluxoComercialService fluxoComercialService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -29,9 +31,11 @@ public class AvulsoServiceImpl implements AvulsoService {
 	 */
 	@Override
 	@Transactional
-	public void cadastrar(CadastrarAvulsoRequest request) {
+	public int cadastrar(CadastrarAvulsoRequest request) {
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		repository.cadastrar(request);
+		int idAvulso = repository.cadastrar(request);
+		fluxoComercialService.gerarOrcamentoParaOrigem("AVULSO", idAvulso);
+		return idAvulso;
 	}
 
 	/**
@@ -173,3 +177,5 @@ public class AvulsoServiceImpl implements AvulsoService {
 		repository.excluir(id);
 	}
 }
+
+

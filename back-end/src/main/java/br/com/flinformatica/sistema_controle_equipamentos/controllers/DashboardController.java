@@ -159,6 +159,20 @@ public class DashboardController {
 	}
 
 	/**
+	 * Executa o metodo retornarVendasPorMes.
+	 * @return resultado da operacao.
+	 */
+	@GetMapping("/retornar-vendas-por-mes")
+	@Operation(summary = "Retorna vendas por mes", description = "Retorna a serie mensal de faturamento de vendas para exibicao no dashboard.")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "200", description = "Serie retornada com sucesso", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LucroDTO.class)))),
+			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
+			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
+	public ResponseEntity<List<LucroDTO>> retornarVendasPorMes(){		
+		return ResponseEntity.status(HttpStatus.OK).body(dashboardService.retornarTotalVendasPorMes());
+	}
+
+	/**
 	 * Executa o metodo retornarContratosCalendario.
 	 * @return resultado da operacao.
 	 */
@@ -186,3 +200,4 @@ public class DashboardController {
 		return ResponseEntity.status(HttpStatus.OK).body(dashboardService.retornarAgendaEventos());
 	}
 }
+

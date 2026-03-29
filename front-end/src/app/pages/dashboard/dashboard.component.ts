@@ -66,6 +66,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private areaChart: Chart | null = null;
   private tipoChart: Chart | null = null;
+  private vendasChart: Chart | null = null;
 
   public ngOnInit(): void {
     this.loginService.getPerfil().subscribe({
@@ -84,6 +85,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public ngOnDestroy(): void {
     this.areaChart?.destroy();
     this.tipoChart?.destroy();
+    this.vendasChart?.destroy();
   }
 
   public get isAdmin(): boolean {
@@ -105,6 +107,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private carregarDashboard(): void {
     this.carregarGraficoPrincipal();
     this.carregarGraficoTipoAtendimento();
+    this.carregarGraficoVendasPorMes();
 
     if (this.isAdmin) {
       this.carregarMetricasAdmin();
@@ -200,6 +203,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  private carregarGraficoVendasPorMes(): void {
+    this.dashboardService.retornarVendasPorMes().subscribe({
+      next: (response) => {
+        const labels = response.map((item: { mes: string }) => item.mes);
+        const valores = response.map((item: { valor: number }) => item.valor);
+        this.renderVendasChart(labels, valores);
+      },
+      error: (error: any) => console.log(error)
+    });
+  }
+
   private renderAreaChart(labels: string[], valores: number[]): void {
     this.areaChart?.destroy();
     this.areaChart = new Chart('area', {
@@ -268,6 +282,37 @@ export class DashboardComponent implements OnInit, OnDestroy {
         plugins: {
           legend: {
             position: 'bottom'
+          }
+        }
+      }
+    });
+  }
+
+  private renderVendasChart(labels: string[], valores: number[]): void {
+    this.vendasChart?.destroy();
+    this.vendasChart = new Chart('vendas-por-mes', {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Faturamento de vendas',
+          data: valores,
+          borderColor: '#d99e04',
+          backgroundColor: 'rgba(217, 158, 4, 0.18)',
+          fill: true,
+          tension: 0.35,
+          borderWidth: 3,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#d99e04'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: false
           }
         }
       }

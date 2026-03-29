@@ -17,3 +17,4 @@ public class ExecutorResponse {
 	private int id;
 	private String nome;
 }
+

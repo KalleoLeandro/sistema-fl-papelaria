@@ -14,8 +14,8 @@ export class AtendimentoService {
 
   constructor() { }
 
-  public cadastrarAtendimento(formulario: FormGroup<any>): Observable<any> {
-    return this.httpClient.post<any>(`${this.url}/atendimento/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
+  public cadastrarAtendimento(formulario: FormGroup<any>): Observable<number> {
+    return this.httpClient.post<number>(`${this.url}/atendimento/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public atualizarAtendimento(formulario: FormGroup<any>): Observable<any> {

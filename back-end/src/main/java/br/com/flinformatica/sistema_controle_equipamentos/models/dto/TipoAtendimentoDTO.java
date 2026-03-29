@@ -18,3 +18,4 @@ public class TipoAtendimentoDTO {
 	private String tipo;
 	private int quantidade;
 }
+

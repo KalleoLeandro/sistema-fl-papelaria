@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+﻿import { Routes } from '@angular/router';
 import { authGuard } from './guard/auth.guard';
 import { roleGuard } from './guard/role.guard';
 
@@ -16,7 +16,12 @@ export const routes: Routes = [
                 path: 'dashboard', loadComponent: () => import("@pages/dashboard/dashboard.component").then(c => c.DashboardComponent),
             },
             {
-                path: 'agenda', loadComponent: () => import("@pages/agenda/agenda.component").then(c => c.AgendaComponent),
+                path: 'agenda', children: [
+                    { path: '', loadComponent: () => import("@pages/agenda/agenda.component").then(c => c.AgendaComponent) },
+                    { path: 'cadastrar', loadComponent: () => import("@pages/agenda/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'cadastrar/:id', loadComponent: () => import("@pages/agenda/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'detalhes/:id', loadComponent: () => import("@pages/agenda/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
+                ]
             },
             {
                 path: 'empresas',
@@ -58,6 +63,40 @@ export const routes: Routes = [
                     { path: 'listar', loadComponent: () => import("@pages/avulsos/listar/listar.component").then(c => c.ListarComponent) },
                     { path: 'cadastrar', loadComponent: () => import("@pages/avulsos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/avulsos/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
+                ]
+            },
+            {
+                path: 'produtos',
+                canActivate: [roleGuard],
+                data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+                children: [
+                    { path: 'listar', loadComponent: () => import("@pages/produtos/listar/listar.component").then(c => c.ListarComponent) },
+                    { path: 'em-falta', loadComponent: () => import("@pages/produtos/em-falta/em-falta.component").then(c => c.EmFaltaComponent) },
+                    { path: 'cadastrar', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'cadastrar/:id', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                ]
+            },
+            {
+                path: 'servicos',
+                canActivate: [roleGuard],
+                data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+                children: [
+                    { path: 'listar', loadComponent: () => import("@pages/servicos/listar/listar.component").then(c => c.ListarComponent) },
+                    { path: 'cadastrar', loadComponent: () => import("@pages/servicos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'cadastrar/:id', loadComponent: () => import("@pages/servicos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                ]
+            },
+            {
+                path: 'comercial',
+                canActivate: [roleGuard],
+                data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+                children: [
+                    { path: 'orcamento', data: { modo: 'orcamento' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
+                    { path: 'pdv', data: { modo: 'pdv' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
+                    { path: 'orcamentos/listar', loadComponent: () => import("@pages/comercial/orcamentos/listar/listar.component").then(c => c.ListarComponent) },
+                    { path: 'orcamentos/detalhes/:id', data: { readonly: true, detalheTipo: 'orcamento', modo: 'orcamento' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
+                    { path: 'vendas/listar', loadComponent: () => import("@pages/comercial/vendas/listar/listar.component").then(c => c.ListarComponent) },
+                    { path: 'vendas/detalhes/:id', data: { readonly: true, detalheTipo: 'venda', modo: 'orcamento' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
                 ]
             },
             {

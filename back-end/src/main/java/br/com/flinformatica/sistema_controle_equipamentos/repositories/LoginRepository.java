@@ -177,10 +177,10 @@ public class LoginRepository {
 			return resultado;
 
 		} catch (EmptyResultDataAccessException e) {
-			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+			throw new DefaultErrorException("Nenhum hist\u00f3rico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
 			e.printStackTrace();
-			throw new DefaultErrorException("Erro ao consultar o histórico do equipamento na base de dados.",
+			throw new DefaultErrorException("Erro ao consultar o hist\u00f3rico do equipamento na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -196,10 +196,10 @@ public class LoginRepository {
 			return lista;
 
 		} catch (EmptyResultDataAccessException e) {
-			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+			throw new DefaultErrorException("Nenhum hist\u00f3rico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
 			e.printStackTrace();
-			throw new DefaultErrorException("Erro ao consultar o histórico do equipamento na base de dados.",
+			throw new DefaultErrorException("Erro ao consultar o hist\u00f3rico do equipamento na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -242,3 +242,4 @@ public class LoginRepository {
 		}
 	}
 }
+

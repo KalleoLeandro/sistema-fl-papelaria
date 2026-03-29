@@ -56,12 +56,6 @@
             <mat-error *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid">Campo obrigatorio</mat-error>
           </mat-form-field>
 
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Valor do Servico</mat-label>
-            <input matInput type="text" formControlName="valor_servico" name="valor_servico" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
-            <mat-error *ngIf="cadastroForm.controls['valor_servico'].touched && cadastroForm.controls['valor_servico'].invalid">Campo obrigatorio</mat-error>
-          </mat-form-field>
-
           <div class="span-8 executor-row">
             <div class="executor-meta">
               <label>Executores</label>
@@ -97,8 +91,8 @@
         </div>
 
         <div class="app-form-actions">
-          <button mat-flat-button class="btn btn-primary" (click)="$event.preventDefault(); cadastrarAtualizarNovoAtendimento()">{{ id ? 'Atualizar' : 'Cadastrar' }}</button>
-          <button mat-stroked-button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}</button>
+          <button type="button" mat-flat-button class="btn btn-primary" (click)="cadastrarAtualizarNovoAtendimento()">{{ id ? 'Atualizar' : 'Cadastrar' }}</button>
+          <button type="button" mat-stroked-button class="btn btn-warning" (click)="limparFormulario()">{{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}</button>
         </div>
       </form>
     </div>

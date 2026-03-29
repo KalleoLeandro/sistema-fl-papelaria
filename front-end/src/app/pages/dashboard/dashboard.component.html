@@ -138,6 +138,18 @@
                 </mat-card>
             </div>
 
+            <mat-card class="panel-card panel-card-wide">
+                <div class="panel-header">
+                    <div>
+                        <p class="panel-kicker">Comercial</p>
+                        <h2 class="panel-title">Vendas por mês</h2>
+                    </div>
+                </div>
+                <div class="panel-body chart-panel-body">
+                    <canvas id="vendas-por-mes"></canvas>
+                </div>
+            </mat-card>
+
             <mat-card *ngIf="isAdmin" class="panel-card calendar-panel">
                 <div class="panel-header">
                     <div>

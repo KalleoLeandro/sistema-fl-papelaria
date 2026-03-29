@@ -65,13 +65,15 @@ export class CadastrarComponent {
 
 
   constructor() {
-    this.id_empresa = this.activatedRoute.snapshot.queryParamMap.get('id_empresa') as unknown as number;
-    this.id = this.activatedRoute.snapshot.queryParamMap.get('id') as unknown as number;
+    const idEmpresaParam = this.activatedRoute.snapshot.queryParamMap.get('id_empresa');
+    const idParam = this.activatedRoute.snapshot.queryParamMap.get('id');
+    this.id_empresa = idEmpresaParam ? Number(idEmpresaParam) : undefined;
+    this.id = idParam ? Number(idParam) : null;
     if (this.id != null && this.id != undefined) {
       this.carregarEquipamento();
     }
     this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
-    this.cadastroForm.controls['id'].patchValue(this.id_empresa);
+    this.cadastroForm.controls['id'].patchValue(this.id);
   }
 
   public carregarEquipamento() {
@@ -131,6 +133,7 @@ export class CadastrarComponent {
     });
 
     if (form.invalid) {
+      this.toastService.warning(this.obterMensagemFormularioInvalido());
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return false;
     }
@@ -164,6 +167,22 @@ export class CadastrarComponent {
       this.cadastroForm.reset();
       this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
     }
+  }
+
+  private obterMensagemFormularioInvalido(): string {
+    if (this.cadastroForm.controls['nome_maquina'].invalid) {
+      return 'Informe o nome da maquina.';
+    }
+
+    if (this.cadastroForm.controls['setor'].invalid) {
+      return 'Selecione o setor.';
+    }
+
+    if (this.cadastroForm.controls['tipo_equipamento'].invalid) {
+      return 'Selecione o tipo de equipamento.';
+    }
+
+    return 'Revise os campos obrigatorios antes de salvar.';
   }
 }
 

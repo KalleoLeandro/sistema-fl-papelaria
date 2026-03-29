@@ -49,9 +49,8 @@ public class AvulsoController {
 			@ApiResponse(responseCode = "400", description = "Requisicao invalida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarAvulsoRequest request) {
-		avulsoService.cadastrar(request);
-		return ResponseEntity.status(HttpStatus.CREATED).build();
+	public ResponseEntity<Integer> cadastrar(@RequestBody CadastrarAvulsoRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(avulsoService.cadastrar(request));
 	}
 	
 	/**
@@ -163,3 +162,4 @@ public class AvulsoController {
 	}
 
 }
+

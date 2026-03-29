@@ -48,6 +48,10 @@ export class DashboardService {
     return this.httpClient.get<any>(`${this.url}/dashboard/retornar-proporcao-atendimento`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public retornarVendasPorMes(_token?: string): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-vendas-por-mes`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
   public retornarContratosCalendario(_token?: string): Observable<any> {
     return this.httpClient.get<any>(`${this.url}/dashboard/retornar-contratos-calendario`, this.httpOptions).pipe(catchError(this.handleError));
   }

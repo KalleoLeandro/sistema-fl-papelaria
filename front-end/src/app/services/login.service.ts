@@ -4,7 +4,7 @@ import { FormGroup } from '@angular/forms';
 import { LoginCadastro } from '@models/loginCadastro';
 import { LoginReponse } from '@models/loginResponse';
 import { environment } from 'environments/environment';
-import { Observable, catchError, shareReplay, throwError } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay, switchMap, throwError } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -36,6 +36,38 @@ export class LoginService {
 
   public getPerfil(): Observable<any> {
     return this.httpClient.get<any>(`${this.url}/login/retorna-perfil`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public restaurarSessao(): Observable<boolean> {
+    return this.validarToken().pipe(
+      switchMap((tokenValido) => {
+        if (tokenValido) {
+          return this.getPerfil().pipe(
+            map((perfil) => {
+              this.persistSessionMetadata(perfil);
+              return true;
+            })
+          );
+        }
+
+        return this.refreshToken().pipe(
+          map((response) => {
+            this.persistSessionMetadata(response);
+            return true;
+          }),
+          catchError(() => of(false))
+        );
+      }),
+      catchError(() =>
+        this.refreshToken().pipe(
+          map((response) => {
+            this.persistSessionMetadata(response);
+            return true;
+          }),
+          catchError(() => of(false))
+        )
+      )
+    );
   }
 
   public cadastrarUsuario(formulario: FormGroup<any>): Observable<any> {

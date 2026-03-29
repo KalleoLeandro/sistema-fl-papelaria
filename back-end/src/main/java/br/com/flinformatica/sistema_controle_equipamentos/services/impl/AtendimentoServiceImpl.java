@@ -14,6 +14,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Cadast
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AtendimentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AtendimentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.AtendimentoService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -22,6 +23,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 	private final AtendimentoRepository repository;
+	private final FluxoComercialService fluxoComercialService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -29,9 +31,11 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	 */
 	@Override
 	@Transactional
-	public void cadastrar(CadastrarAtendimentoRequest request) {
+	public int cadastrar(CadastrarAtendimentoRequest request) {
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		repository.cadastrarAtendimento(request);
+		int idAtendimento = repository.cadastrarAtendimento(request);
+		fluxoComercialService.gerarOrcamentoParaOrigem("ATENDIMENTO", idAtendimento);
+		return idAtendimento;
 	}
 
 	/**
@@ -160,3 +164,5 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 		repository.excluir(id);
 	}
 }
+
+

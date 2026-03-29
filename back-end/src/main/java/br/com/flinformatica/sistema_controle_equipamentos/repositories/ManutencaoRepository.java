@@ -36,7 +36,6 @@ public class ManutencaoRepository {
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
         .tipo_atendimento(rs.getString("tipo_atendimento"))
         .tipo_servico(rs.getString("tipo_servico"))
-        .valor_servico(rs.getDouble("valor_servico"))
         .descricao(rs.getString("descricao"))
         .observacoes(rs.getString("observacoes"))
         .executores(rs.getString("executores"))
@@ -52,13 +51,12 @@ public class ManutencaoRepository {
 	 */
 	public int cadastrar(CadastrarManutencaoRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, valor_servico, descricao, observacoes, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :valor_servico, :descricao, :observacoes, :id_equipamento, :executores)";
+		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, descricao, observacoes, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :descricao, :observacoes, :id_equipamento, :executores)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())				
 				.addValue("tipo_servico", request.getTipo_servico())
-				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("id_equipamento", request.getId_equipamento())
@@ -106,10 +104,10 @@ public class ManutencaoRepository {
 			return resultado;
 
 		} catch (EmptyResultDataAccessException e) {
-			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+			throw new DefaultErrorException("Nenhum hist\u00f3rico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
 			e.printStackTrace();
-			throw new DefaultErrorException("Erro ao consultar o histórico do equipamento na base de dados.",
+			throw new DefaultErrorException("Erro ao consultar o hist\u00f3rico do equipamento na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -127,9 +125,9 @@ public class ManutencaoRepository {
 			return namedParameterJdbcTemplate.<ManutencaoResponse>queryForObject(sql, params, historicoMapper);
 
 		} catch (EmptyResultDataAccessException e) {
-			throw new DefaultErrorException("Nenhum histórico encontrado.", HttpStatus.NO_CONTENT);
+			throw new DefaultErrorException("Nenhum hist\u00f3rico encontrado.", HttpStatus.NO_CONTENT);
 		} catch (DataAccessException e) {
-			throw new DefaultErrorException("Erro ao consultar o histórico na base de dados.",
+			throw new DefaultErrorException("Erro ao consultar o hist\u00f3rico na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -140,7 +138,7 @@ public class ManutencaoRepository {
 	 * @param request valor do parametro request.
 	 */
 	public void atualizar(AtualizarManutencaoRequest request) {
-		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, valor_servico = :valor_servico, descricao = :descricao, observacoes = :observacoes, executores = :executores WHERE id = :id";
+		String sql = "UPDATE manutencao set id_equipamento = :id_equipamento, data_inicio = :data_inicio, data_fim = :data_fim, tipo_atendimento = :tipo_atendimento, tipo_servico = :tipo_servico, descricao = :descricao, observacoes = :observacoes, executores = :executores WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_equipamento", request.getId_equipamento())
@@ -148,7 +146,6 @@ public class ManutencaoRepository {
 				.addValue("data_fim", request.getData_fim())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("tipo_servico", request.getTipo_servico())	
-				.addValue("valor_servico", request.getValor_servico())
 				.addValue("descricao", request.getDescricao())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("executores", request.getExecutores())
@@ -202,3 +199,4 @@ public class ManutencaoRepository {
 		
 	}
 }
+

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { FormGroup, FormsModule, Validators } from '@angular/forms';
@@ -91,9 +91,15 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     )
   }
 
+  public abrirFluxoComercial() {
+    this.router.navigate(['/comercial/orcamento'], {
+      queryParams: { origemTipo: 'AVULSO', origemId: this.id }
+    });
+  }
+
   public modalExcluirAvulso() {
     this.excluir = true;
-    this.resposta = "Tem certeza que deseja excluir esse atendimento(Essa operação é irreversível)?";
+    this.resposta = "Tem certeza que deseja excluir esse atendimento(Essa operaÃ§Ã£o Ã© irreversÃ­vel)?";
     document.getElementById("botaoModal")?.click();
   }
 
@@ -101,7 +107,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.excluir = false;
     this.avulsoService.excluirAvulso(this.id).subscribe({
       next: (response: any) => {
-        this.resposta = "Atendimento avulso excluído com sucesso.";
+        this.resposta = "Atendimento avulso excluÃ­do com sucesso.";
       },
       error: (error: any) => {
         console.log(error);
@@ -133,7 +139,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public salvarStatusAvulso() {
     if (this.statusSelecionado && (this.statusSelecionado > 4 || this.statusSelecionado < 1)) {
-      console.log('Erro ao gravar status, status inválido');
+      console.log('Erro ao gravar status, status invÃ¡lido');
     }
     if (this.motivo_cancelamento) {
       const dataAgora = new Intl.DateTimeFormat('pt-BR', {
@@ -197,8 +203,9 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   public exportarPdf() {
     this.pdfExportService.exportElementToPdf(
       document.getElementById('avulso-detalhes-pdf'),
-      `Ordem de Serviço - ${this.avulso?.id ?? 'Detalhes'}`
+      `Ordem de ServiÃ§o - ${this.avulso?.id ?? 'Detalhes'}`
     );
   }
 
 }
+

@@ -19,3 +19,4 @@ public class ContratoCalendarioDTO {
 	private LocalDateTime dataFim;
 	private Long diasParaEncerrar;
 }
+

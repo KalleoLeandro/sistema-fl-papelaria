@@ -1,0 +1,53 @@
+.search-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search-field,
+.limit-field {
+  min-width: 260px;
+  flex: 1 1 320px;
+}
+
+.limit-field-wrapper {
+  width: 265px;
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
+.limit-field {
+  width: 265px;
+  display: block;
+  margin: 0;
+}
+
+.actions-col {
+  white-space: nowrap;
+}
+
+.empty-state {
+  text-align: center;
+  color: #64748b;
+  padding: 2rem;
+}
+
+:host ::ng-deep .limit-field .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
+:host ::ng-deep .limit-field .mat-mdc-text-field-wrapper {
+  background: #f8fafc;
+  height: auto;
+}
+
+:host ::ng-deep .limit-field .mdc-line-ripple::before,
+:host ::ng-deep .limit-field .mdc-line-ripple::after {
+  border-bottom-color: #D99E04 !important;
+}
+
+:host ::ng-deep .limit-field .mat-mdc-form-field-flex,
+:host ::ng-deep .limit-field .mat-mdc-form-field-infix {
+  min-height: 0;
+}

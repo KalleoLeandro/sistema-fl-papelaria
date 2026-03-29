@@ -10,7 +10,6 @@ export interface Avulso {
     data_fim: Date;
     executores: string; 
     descricao?: string;
-    valor_servico?: number;
     cep?: string;
     endereco?: string;
     numero?: number;

@@ -126,7 +126,7 @@ class AvulsoRepositoryTest {
 
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
-						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes, valor_servico = :valor_servico, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
+						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
 						+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato,"
 						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id"),
 				any(MapSqlParameterSource.class));
@@ -165,14 +165,14 @@ class AvulsoRepositoryTest {
 	private CadastrarAvulsoRequest criarCadastroRequest() {
 		return new CadastrarAvulsoRequest("Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
-				"REMOTO", "Maria", "Atendimento avulso", 150.0, "01001000", "Rua A", 10, "Casa", "Centro",
+				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
 				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0, "Criado");
 	}
 
 	private AtualizarAvulsoRequest criarAtualizacaoRequest() {
 		return new AtualizarAvulsoRequest(1, "Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
-				"REMOTO", "Maria", "Atendimento avulso", 150.0, "01001000", "Rua A", 10, "Casa", "Centro",
+				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
 				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0, "Atualizado", null);
 	}
 
@@ -184,7 +184,6 @@ class AvulsoRepositoryTest {
 		when(rs.getTimestamp("data_inicio")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 9, 0)));
 		when(rs.getTimestamp("data_fim")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 11, 0)));
 		when(rs.getString("executores")).thenReturn("Maria");
-		when(rs.getDouble("valor_servico")).thenReturn(150.0);
 		when(rs.getInt("status_atendimento")).thenReturn(2);
 		return rs;
 	}
@@ -201,7 +200,6 @@ class AvulsoRepositoryTest {
 		when(rs.getString("tipo_pessoa")).thenReturn("FISICA");
 		when(rs.getString("tipo_atendimento")).thenReturn("REMOTO");
 		when(rs.getString("executores")).thenReturn("Maria");
-		when(rs.getDouble("valor_servico")).thenReturn(150.0);
 		when(rs.getString("cep")).thenReturn("01001000");
 		when(rs.getString("endereco")).thenReturn("Rua A");
 		when(rs.getInt("numero")).thenReturn(10);

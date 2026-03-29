@@ -36,7 +36,7 @@
 
           <mat-form-field appearance="fill" class="span-2 cpf-field form-row-side">
             <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ' : 'CPF' }}</mat-label>
-            <input matInput type="text" formControlName="cpf_cnpj" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j' ? '00.000.000/0000-00' : '000.000.000-00'">
+            <input matInput type="text" formControlName="cpf_cnpj" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j' ? '00.000.000/0000-00' : '000.000.000-00'" (input)="buscarCnpj()">
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="app-field span-3" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
@@ -136,11 +136,6 @@
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Valor do Servico</mat-label>
-            <input matInput type="text" formControlName="valor_servico" name="valor_servico" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Tipo de Atendimento</mat-label>
             <mat-select formControlName="tipo_atendimento">
               <mat-option value="">--Selecione uma opcao--</mat-option>
@@ -148,7 +143,7 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="fill" class="app-field span-2">
+          <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Deslocamento (km)</mat-label>
             <input matInput type="number" formControlName="deslocamento" min="0" name="deslocamento" (input)="onChangePreco($event)">
           </mat-form-field>
@@ -197,8 +192,8 @@
         </div>
 
         <div class="app-form-actions">
-          <button mat-flat-button class="btn btn-primary btn-avulso-primary" (click)="$event.preventDefault(); cadastrarAtualizarAvulso()">{{ id ? 'Atualizar' : 'Cadastrar' }}</button>
-          <button mat-stroked-button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}</button>
+          <button type="button" mat-flat-button class="btn btn-primary btn-avulso-primary" (click)="cadastrarAtualizarAvulso()">{{ id ? 'Atualizar' : 'Cadastrar' }}</button>
+          <button type="button" mat-stroked-button class="btn btn-warning" (click)="limparFormulario()">{{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}</button>
         </div>
       </form>
     </div>

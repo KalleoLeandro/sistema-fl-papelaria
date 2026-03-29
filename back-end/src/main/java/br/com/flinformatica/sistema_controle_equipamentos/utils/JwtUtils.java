@@ -120,7 +120,7 @@ public class JwtUtils implements Serializable {
 			return Jwts.parserBuilder().setSigningKey(getSecretKey()).build().parseClaimsJws(sanitizeToken(token))
 					.getBody();
 		} catch (Exception e) {
-			throw new Exception("Token inválido!", e);
+			throw new Exception("Token invÃ¡lido!", e);
 		}
 	}
 
@@ -315,3 +315,4 @@ public class JwtUtils implements Serializable {
 		return null;
 	}
 }
+

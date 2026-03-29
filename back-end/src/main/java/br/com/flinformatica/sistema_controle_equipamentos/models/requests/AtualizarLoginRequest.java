@@ -21,3 +21,4 @@ public class AtualizarLoginRequest {
 	private String perfil;
 
 }
+

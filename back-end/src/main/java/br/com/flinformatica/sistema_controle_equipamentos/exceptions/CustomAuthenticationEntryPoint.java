@@ -28,7 +28,7 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 		String json = """
 		{
 		    "status": 401,
-		    "message": "Sessão inválida ou expirada.",
+		    "message": "SessÃ£o invÃ¡lida ou expirada.",
 		    "path": "%s"
 		}
 		""".formatted(request.getRequestURI());
@@ -36,3 +36,4 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 		response.getWriter().write(json);
 	}
 }
+

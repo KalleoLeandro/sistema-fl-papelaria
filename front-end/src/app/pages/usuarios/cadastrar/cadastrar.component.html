@@ -50,11 +50,11 @@
         </div>
 
         <div class="form-actions">
-          <button mat-flat-button class="btn btn-primary" [disabled]="cadastroForm.invalid"
-            (click)="$event.preventDefault(); cadastrarAtualizarUsuario()">
+          <button type="button" mat-flat-button class="btn btn-primary" [disabled]="cadastroForm.invalid"
+            (click)="cadastrarAtualizarUsuario()">
             {{ id ? 'Atualizar' : 'Cadastrar' }}
           </button>
-          <button mat-stroked-button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">
+          <button type="button" mat-stroked-button class="btn btn-warning" (click)="limparFormulario()">
             {{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}
           </button>
         </div>
