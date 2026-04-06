@@ -60,7 +60,7 @@ class AvulsoRepositoryTest {
 		}).when(namedParameterJdbcTemplate).update(anyString(), any(MapSqlParameterSource.class), any(KeyHolder.class),
 				any(String[].class));
 
-		int id = repository.cadastrar(request);
+		int id = repository.cadastrar(request, 3);
 
 		assertEquals(5, id);
 	}
@@ -127,7 +127,7 @@ class AvulsoRepositoryTest {
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE avulsos set nome_cliente = :nome_cliente, tipo_pessoa = :tipo_pessoa, cpf_cnpj = :cpf_cnpj, ie = :ie, razao_social = :razao_social, data_inicio = :data_inicio, data_fim = :data_fim,"
 						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes, cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento,"
-						+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato,"
+						+ " bairro = :bairro,cidade = :cidade, uf = :uf, telefone = :telefone, celular = :celular, email = :email, contato = :contato, forma_pagamento = :forma_pagamento,"
 						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
@@ -166,14 +166,14 @@ class AvulsoRepositoryTest {
 		return new CadastrarAvulsoRequest("Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0, "Criado");
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Criado", null);
 	}
 
 	private AtualizarAvulsoRequest criarAtualizacaoRequest() {
 		return new AtualizarAvulsoRequest(1, "Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", 1, 30.0, 180.0, "Atualizado", null);
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null);
 	}
 
 	private ResultSet mockAvulsoResumoResultSet() throws Exception {
@@ -181,6 +181,7 @@ class AvulsoRepositoryTest {
 		when(rs.getInt("id")).thenReturn(1);
 		when(rs.getString("nome_cliente")).thenReturn("Cliente Teste");
 		when(rs.getString("cpf_cnpj")).thenReturn("123");
+		when(rs.getString("forma_pagamento")).thenReturn("PIX");
 		when(rs.getTimestamp("data_inicio")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 9, 0)));
 		when(rs.getTimestamp("data_fim")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 11, 0)));
 		when(rs.getString("executores")).thenReturn("Maria");
@@ -193,6 +194,7 @@ class AvulsoRepositoryTest {
 		when(rs.getInt("id")).thenReturn(1);
 		when(rs.getString("nome_cliente")).thenReturn("Cliente Teste");
 		when(rs.getString("cpf_cnpj")).thenReturn("123");
+		when(rs.getString("forma_pagamento")).thenReturn("PIX");
 		when(rs.getString("ie")).thenReturn("ISENTO");
 		when(rs.getString("razao_social")).thenReturn("Cliente Teste LTDA");
 		when(rs.getTimestamp("data_inicio")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 9, 0)));

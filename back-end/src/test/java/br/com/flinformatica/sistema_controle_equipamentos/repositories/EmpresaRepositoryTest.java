@@ -60,7 +60,7 @@ class EmpresaRepositoryTest {
 		}).when(namedParameterJdbcTemplate).update(anyString(), any(MapSqlParameterSource.class), any(KeyHolder.class),
 				any(String[].class));
 
-		int id = repository.cadastrar(request);
+		int id = repository.cadastrar(request, 3);
 
 		assertEquals(9, id);
 	}

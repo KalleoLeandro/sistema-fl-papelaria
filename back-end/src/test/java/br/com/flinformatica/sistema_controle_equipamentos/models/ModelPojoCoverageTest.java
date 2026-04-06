@@ -217,6 +217,9 @@ class ModelPojoCoverageTest {
 		if (type.equals(HttpStatus.class)) {
 			return HttpStatus.OK;
 		}
+		if (type.equals(List.class)) {
+			return List.of();
+		}
 		throw new IllegalArgumentException("Tipo nao suportado em teste: " + type);
 	}
 }
