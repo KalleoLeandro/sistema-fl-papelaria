@@ -10,6 +10,8 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Atuali
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarServicoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ServicoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ServicoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ServicoService;
 import lombok.RequiredArgsConstructor;
 
@@ -18,11 +20,13 @@ import lombok.RequiredArgsConstructor;
 public class ServicoServiceImpl implements ServicoService {
 
 	private final ServicoRepository repository;
+	private final CurrentUserService currentUserService;
+	private final NotificacaoService notificacaoService;
 
 	@Override
 	@Transactional
 	public void cadastrar(CadastrarServicoRequest request) {
-		repository.cadastrar(request);
+		repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	@Override
@@ -48,6 +52,7 @@ public class ServicoServiceImpl implements ServicoService {
 	public void atualizar(AtualizarServicoRequest request) {
 		repository.buscarPorId(request.getId());
 		repository.atualizar(request);
+		notificacaoService.notificarAlteracao("SERVICO", request.getId(), "atualizou");
 	}
 
 	@Override

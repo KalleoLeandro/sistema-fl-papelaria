@@ -1,11 +1,17 @@
 ﻿<!-- Begin Page Content -->
+<app-form-submit-loader [loading]="exportandoPdf" message="Exportando PDF...">
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="avulso-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
-            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Ordem de Servico #{{avulso?.id}}</h6>
-            <button mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
-                Exportar PDF
-            </button>
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Ordem de Serviço #{{avulso?.id}}</h6>
+            <div class="d-flex align-items-center gap-2 pdf-hide">
+                <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
+                    Voltar
+                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                    Exportar PDF
+                </button>
+            </div>
         </div>
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between gap-3">
@@ -24,7 +30,7 @@
                             <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao"
                                 (click)="alterarAvulso()">Alterar</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao"
-                                (click)="abrirFluxoComercial()">Abrir Orcamento</button>
+                                (click)="abrirFluxoComercial()">Abrir Orçamento</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="
                                     !mostrarSelecao &&
                                     (
@@ -107,11 +113,11 @@
                         <hr>
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Inicio do Servico</label>
+                                <label>Inicio do Serviço</label>
                                 <h6>{{ avulso?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Fim do Servico</label>
+                                <label>Fim do Serviço</label>
                                 <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy HH:mm' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
@@ -133,6 +139,33 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Total</label>
                                 <h6>{{ avulso?.total! }}</h6>
+                            </div>
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="avulso?.forma_pagamento">
+                                <label>Forma de Pagamento</label>
+                                <h6>{{ formaPagamentoLabel(avulso?.forma_pagamento) }}</h6>
+                            </div>
+                        </div>
+                        <div class="row g-4 mt-1" *ngIf="avulso?.pagamentos?.length">
+                            <div class="col-12">
+                                <label>Pagamentos Registrados</label>
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-sm align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>Forma</th>
+                                                <th>Valor</th>
+                                                <th>Data</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr *ngFor="let pagamento of avulso?.pagamentos">
+                                                <td>{{ formaPagamentoLabel(pagamento.forma_pagamento) }}</td>
+                                                <td>{{ pagamento.valor_pago | currency:'BRL':'symbol':'1.2-2' }}</td>
+                                                <td>{{ pagamento.data_pagamento | date:'dd/MM/yyyy HH:mm' }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                         <hr>
@@ -175,6 +208,7 @@
         </div>
     </div>
 </div>
+</app-form-submit-loader>
 
 <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
     <div class="modal-dialog">
@@ -215,6 +249,72 @@
                 <button type="button" *ngIf="statusSelecionado === 0" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
             </div>
             <div class="modal-footer"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCobrancaFinalizacao" tabindex="-1" aria-labelledby="modalCobrancaFinalizacaoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalCobrancaFinalizacaoLabel">Cobrar ordem de servico</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label>Total da ordem</label>
+                        <h6>{{ totalAvulso | currency:'BRL':'symbol':'1.2-2' }}</h6>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Valor pago</label>
+                        <h6>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</h6>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Troco</label>
+                        <h6>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</h6>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <label>Forma de pagamento</label>
+                    <select class="form-control" [(ngModel)]="formaPagamentoCobranca" (ngModelChange)="aoAlterarFormaPagamentoCobranca()">
+                        <option value="PIX">PIX</option>
+                        <option value="BOLETO">Boleto</option>
+                        <option value="CARTAO_CREDITO">Cartao credito</option>
+                        <option value="CARTAO_DEBITO">Cartao debito</option>
+                        <option value="DINHEIRO">Dinheiro</option>
+                        <option value="MULTIPLO">Multiplo</option>
+                    </select>
+                </div>
+
+                <div class="mt-3" *ngIf="pagamentoMultiploAtivo">
+                    <div class="row g-3" *ngFor="let pagamento of pagamentosEdicao; let i = index">
+                        <div class="col-md-5">
+                            <label>Forma</label>
+                            <select class="form-control" [(ngModel)]="pagamento.forma_pagamento">
+                                <option *ngFor="let forma of formasPagamentoDisponiveis" [ngValue]="forma">{{ formaPagamentoLabel(forma) }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label>Valor recebido</label>
+                            <input class="form-control" [(ngModel)]="pagamento.valor_informado" type="number" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="button" class="btn btn-outline-danger btn-sm w-100" (click)="removerPagamentoEdicao(i)">Remover</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <button type="button" class="btn btn-outline-primary" (click)="adicionarPagamentoEdicao()">Adicionar pagamento</button>
+                        <span>Saldo restante: {{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" (click)="confirmarCobrancaFinalizacao()">Confirmar cobranca e finalizar</button>
+            </div>
         </div>
     </div>
 </div>

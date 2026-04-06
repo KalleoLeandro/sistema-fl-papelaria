@@ -2,48 +2,75 @@ import { CommonModule, CurrencyPipe } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { ActivatedRoute, Router } from '@angular/router';
+import { CurrencyMaskModule } from 'ng2-currency-mask';
+import { NgxMaskDirective } from 'ngx-mask';
+
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
+import { Cliente } from '@models/cliente';
 import { Orcamento, OrcamentoItem } from '@models/orcamento';
 import { Produto } from '@models/produto';
 import { ServicoComercial } from '@models/servico-comercial';
-import { Venda } from '@models/venda';
+import { PagamentoVenda, Venda } from '@models/venda';
 import { ComercialService } from '@services/comercial.service';
+import { PdfExportService } from '@services/pdf-export.service';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ProdutoService } from '@services/produto.service';
 import { ServicoComercialService } from '@services/servico-comercial.service';
 import { ToastService } from '@services/toast.service';
+import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-import * as bootstrap from 'bootstrap';
+
+declare const bootstrap: any;
 
 interface ItemEdicao extends OrcamentoItem {
   chave: string;
+  desconto_automatico_valor?: boolean;
+}
+
+interface CatalogoPesquisaItem {
+  tipo_item: 'PRODUTO' | 'SERVICO';
+  id: number;
+  codigo?: string | null;
+  nome: string;
+  descricao?: string | null;
+  valor: number;
+}
+
+interface PagamentoEdicao {
+  forma_pagamento: string;
+  valor_informado: number;
 }
 
 @Component({
   selector: 'app-comercial-orcamento',
-  imports: [CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
+  imports: [CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
   templateUrl: './orcamento.component.html',
   styleUrl: './orcamento.component.css'
 })
 export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
-  private readonly catalogoPageSize = 10;
-  private readonly pdvStorageKey = 'comercial.pdv.orcamentoId';
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly comercialService = inject(ComercialService);
+  private readonly pdfExportService = inject(PdfExportService);
+  private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly produtoService = inject(ProdutoService);
   private readonly servicoService = inject(ServicoComercialService);
   private readonly toastService = inject(ToastService);
-  private readonly movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
+  private readonly utilsService = inject(UtilsService);
   private destroyed = false;
+  private catalogoPesquisaTimeout: ReturnType<typeof setTimeout> | null = null;
+  private contextoDadosCliente = '';
+  private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
 
   public origemTipo = '';
   public origemId = 0;
   public modoPdv = false;
+  public modoEdicao = false;
   public somenteLeitura = false;
   public detalheTipo = '';
   public orcamento: Orcamento | null = null;
@@ -51,36 +78,65 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public produtos: Produto[] = [];
   public servicos: ServicoComercial[] = [];
   public itens: ItemEdicao[] = [];
+  public clienteNome = '';
+  public clienteDocumento = '';
+  public cep = '';
+  public endereco = '';
+  public numero: number | null = null;
+  public complemento = '';
+  public bairro = '';
+  public cidade = '';
+  public uf = '';
+  public telefone = '';
+  public celular = '';
+  public email = '';
+  public contato = '';
   public validadeEm = '';
+  public validadeDate: Date | null = null;
   public descontoFinanceiro = 0;
   public acrescimoFinanceiro = 0;
   public observacoes = '';
   public formaPagamento = 'PIX';
-  public quantidadeParcelas = 1;
-  public dataPrimeiroVencimento = '';
-  public intervaloDias = 30;
   public carregando = false;
   public processando = false;
   public mensagemProcessamento = 'Salvando orcamento...';
   public motivoRejeicao = '';
-  public produtoPesquisa = '';
-  public servicoPesquisa = '';
-  public itemBuscaProdutoIndex: number | null = null;
-  public itemBuscaServicoIndex: number | null = null;
-  public produtoPaginaAtual = 1;
-  public servicoPaginaAtual = 1;
+  public catalogoPesquisa = '';
+  public resultadosCatalogo: CatalogoPesquisaItem[] = [];
+  public indiceResultadoAtivo = 0;
+  public consultandoCliente = false;
+  public clienteEncontrado = false;
+  public clientesEncontrados: Cliente[] = [];
+  public pagamentosEdicao: PagamentoEdicao[] = [];
+  public readonly formasPagamentoDisponiveis = ['PIX', 'BOLETO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'DINHEIRO'];
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
 
   ngOnInit(): void {
     this.modoPdv = this.route.snapshot.data['modo'] === 'pdv' || this.route.snapshot.routeConfig?.path === 'pdv';
+    this.modoEdicao = !!this.route.snapshot.data['edicao'];
     this.somenteLeitura = !!this.route.snapshot.data['readonly'];
     this.detalheTipo = this.route.snapshot.data['detalheTipo'] || '';
     this.origemTipo = (this.route.snapshot.queryParamMap.get('origemTipo') || '').toUpperCase();
     this.origemId = Number(this.route.snapshot.queryParamMap.get('origemId') || '0');
     const orcamentoId = Number(this.route.snapshot.queryParamMap.get('orcamentoId') || '0');
+    const vendaId = Number(this.route.snapshot.queryParamMap.get('vendaId') || '0');
     const detalheId = Number(this.route.snapshot.paramMap.get('id') || '0');
-    this.dataPrimeiroVencimento = this.inputDate(new Date());
     this.carregarCatalogo();
+
+    if (this.modoEdicao && detalheId > 0) {
+      if (this.detalheTipo === 'venda') {
+        this.carregarVendaDetalhe(detalheId);
+        return;
+      }
+
+      this.carregarOrcamentoPorId(detalheId);
+      return;
+    }
+
+    if (!this.modoPdv && orcamentoId > 0) {
+      this.carregarOrcamentoPorId(orcamentoId);
+      return;
+    }
 
     if (this.somenteLeitura && detalheId > 0) {
       if (this.detalheTipo === 'venda') {
@@ -93,52 +149,40 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (this.modoPdv) {
-      if (orcamentoId > 0) {
-        this.carregarOrcamentoPorId(orcamentoId);
+      if (vendaId > 0) {
+        this.carregarVendaDetalhe(vendaId);
         return;
       }
 
-      const orcamentoSalvo = this.recuperarPdvEmSessao();
-      if (orcamentoSalvo > 0) {
-        this.carregarOrcamentoPorId(orcamentoSalvo);
-        return;
-      }
-
-      this.criarOrcamentoPdv();
+      this.inicializarNovaVendaPdv();
       return;
     }
 
     if (!this.origemTipo || !this.origemId) {
-      this.toastService.warning('Informe a origem para carregar o orcamento.');
+      const orcamentoLivreSalvo = this.recuperarOrcamentoLivreEmSessao();
+      if (orcamentoLivreSalvo > 0) {
+        this.carregarOrcamentoPorId(orcamentoLivreSalvo);
+        return;
+      }
+
+      this.criarOrcamentoLivre();
       return;
     }
 
     this.carregarOrcamento();
   }
 
-  ngAfterViewInit(): void {
-    this.moverModaisParaBody(['modalBuscaProduto', 'modalBuscaServico']);
-  }
-
   ngOnDestroy(): void {
     this.destroyed = true;
+    if (this.catalogoPesquisaTimeout) {
+      clearTimeout(this.catalogoPesquisaTimeout);
+      this.catalogoPesquisaTimeout = null;
+    }
     this.restaurarModais();
   }
 
-  public adicionarItem(tipo: 'PRODUTO' | 'SERVICO' = 'SERVICO'): void {
-    this.itens.push({
-      chave: `${Date.now()}-${Math.random()}`,
-      tipo_item: tipo,
-      id_produto: null,
-      id_servico: null,
-      descricao: '',
-      quantidade: 1,
-      valor_unitario: 0,
-      percentual_desconto: 0,
-      valor_desconto: 0,
-      valor_total: 0,
-      ordem: this.itens.length + 1
-    });
+  ngAfterViewInit(): void {
+    this.moverModaisParaBody(['modalSelecaoCliente']);
   }
 
   public removerItem(index: number): void {
@@ -146,125 +190,99 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.reordenarItens();
   }
 
-  public atualizarTipo(index: number): void {
-    const item = this.itens[index];
-    item.id_produto = null;
-    item.id_servico = null;
-    item.descricao = '';
-    item.valor_unitario = 0;
-    this.recalcularItem(item);
+  public aoAlterarPesquisa(): void {
+    this.indiceResultadoAtivo = 0;
+    if (this.catalogoPesquisaTimeout) {
+      clearTimeout(this.catalogoPesquisaTimeout);
+    }
+
+    this.catalogoPesquisaTimeout = setTimeout(() => {
+      this.resultadosCatalogo = this.buscarResultadosCatalogo(this.catalogoPesquisa);
+    }, 120);
   }
 
-  public aplicarProduto(index: number): void {
-    const item = this.itens[index];
-    const produto = this.produtos.find((entry) => entry.id === Number(item.id_produto));
-    if (!produto) {
+  public aoTeclaPesquisa(event: KeyboardEvent): void {
+    if (this.orcamentoBloqueado || this.somenteLeitura) {
       return;
     }
 
-    item.id_servico = null;
-    item.descricao = produto.nome;
-    item.valor_unitario = Number(produto.valor_venda || 0);
-    this.recalcularItem(item);
+    const resultados = this.resultadosCatalogo;
+    if (event.key === 'ArrowDown' && resultados.length) {
+      event.preventDefault();
+      this.indiceResultadoAtivo = Math.min(this.indiceResultadoAtivo + 1, resultados.length - 1);
+      return;
+    }
+
+    if (event.key === 'ArrowUp' && resultados.length) {
+      event.preventDefault();
+      this.indiceResultadoAtivo = Math.max(this.indiceResultadoAtivo - 1, 0);
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const selecionado = resultados[this.indiceResultadoAtivo] || resultados[0];
+      if (!selecionado) {
+        return;
+      }
+
+      this.selecionarResultadoCatalogo(selecionado);
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      this.catalogoPesquisa = '';
+      this.indiceResultadoAtivo = 0;
+      this.resultadosCatalogo = [];
+    }
   }
 
-  public abrirBuscaProduto(index: number): void {
-    if (this.orcamentoBloqueado) {
+  public selecionarResultadoCatalogo(item: CatalogoPesquisaItem): void {
+    if (this.orcamentoBloqueado || this.somenteLeitura) {
       return;
     }
 
-    this.itemBuscaProdutoIndex = index;
-    this.produtoPesquisa = '';
-    this.produtoPaginaAtual = 1;
-    const modalElement = document.getElementById('modalBuscaProduto');
-    if (!modalElement) {
-      return;
+    const itemExistente = this.itens.find((entry) =>
+      entry.tipo_item === item.tipo_item
+      && Number(item.tipo_item === 'PRODUTO' ? entry.id_produto : entry.id_servico) === item.id
+    );
+
+    if (itemExistente) {
+      itemExistente.quantidade = Number(itemExistente.quantidade || 0) + 1;
+      this.recalcularItem(itemExistente);
+    } else {
+      this.itens.push({
+        chave: `${Date.now()}-${Math.random()}`,
+        tipo_item: item.tipo_item,
+        id_produto: item.tipo_item === 'PRODUTO' ? item.id : null,
+        id_servico: item.tipo_item === 'SERVICO' ? item.id : null,
+        descricao: item.nome,
+        quantidade: 1,
+        valor_unitario: Number(item.valor || 0),
+        percentual_desconto: 0,
+        valor_desconto: 0,
+        valor_total: Number(item.valor || 0),
+        ordem: this.itens.length + 1,
+        desconto_automatico_valor: false
+      });
     }
 
-    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    this.catalogoPesquisa = '';
+    this.indiceResultadoAtivo = 0;
+    this.resultadosCatalogo = [];
+    this.reordenarItens();
   }
 
-  public selecionarProduto(produto: Produto): void {
-    if (this.itemBuscaProdutoIndex === null) {
-      return;
-    }
-
-    const item = this.itens[this.itemBuscaProdutoIndex];
-    if (!item) {
-      return;
-    }
-
-    item.tipo_item = 'PRODUTO';
-    item.id_produto = produto.id;
-    item.id_servico = null;
-    item.descricao = produto.nome;
-    item.valor_unitario = Number(produto.valor_venda || 0);
-    this.recalcularItem(item);
-    this.fecharBuscaProduto();
+  public resultadoEstaAtivo(index: number): boolean {
+    return this.indiceResultadoAtivo === index;
   }
 
-  public limparProduto(index: number): void {
-    const item = this.itens[index];
-    item.id_produto = null;
-    item.descricao = '';
-    item.valor_unitario = 0;
-    this.recalcularItem(item);
+  public tipoCatalogoLabel(tipo: string): string {
+    return tipo === 'PRODUTO' ? 'Produto' : 'Servico';
   }
 
-  public abrirBuscaServico(index: number): void {
-    if (this.orcamentoBloqueado) {
-      return;
-    }
-
-    this.itemBuscaServicoIndex = index;
-    this.servicoPesquisa = '';
-    this.servicoPaginaAtual = 1;
-    const modalElement = document.getElementById('modalBuscaServico');
-    if (!modalElement) {
-      return;
-    }
-
-    bootstrap.Modal.getOrCreateInstance(modalElement).show();
-  }
-
-  public selecionarServico(servico: ServicoComercial): void {
-    if (this.itemBuscaServicoIndex === null) {
-      return;
-    }
-
-    const item = this.itens[this.itemBuscaServicoIndex];
-    if (!item) {
-      return;
-    }
-
-    item.tipo_item = 'SERVICO';
-    item.id_servico = servico.id;
-    item.id_produto = null;
-    item.descricao = servico.nome;
-    item.valor_unitario = Number(servico.valor_padrao || 0);
-    this.recalcularItem(item);
-    this.fecharBuscaServico();
-  }
-
-  public limparServico(index: number): void {
-    const item = this.itens[index];
-    item.id_servico = null;
-    item.descricao = '';
-    item.valor_unitario = 0;
-    this.recalcularItem(item);
-  }
-
-  public aplicarServico(index: number): void {
-    const item = this.itens[index];
-    const servico = this.servicos.find((entry) => entry.id === Number(item.id_servico));
-    if (!servico) {
-      return;
-    }
-
-    item.id_produto = null;
-    item.descricao = servico.nome;
-    item.valor_unitario = Number(servico.valor_padrao || 0);
-    this.recalcularItem(item);
+  public formatarCodigoCatalogo(codigo?: string | null): string {
+    return codigo?.trim() || '-';
   }
 
   public recalcularItem(item: ItemEdicao): void {
@@ -276,13 +294,133 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     item.valor_total = Number(Math.max(bruto - Number(item.valor_desconto || 0), 0).toFixed(2));
   }
 
+  public aoAlterarQuantidade(item: ItemEdicao): void {
+    if (item.desconto_automatico_valor) {
+      this.aplicarDescontoAutomaticoPorValor(item);
+      return;
+    }
+
+    this.recalcularItem(item);
+  }
+
+  public aoAlterarValorUnitario(item: ItemEdicao): void {
+    this.aplicarDescontoAutomaticoPorValor(item);
+  }
+
+  public aoAlterarPercentualDesconto(item: ItemEdicao): void {
+    item.desconto_automatico_valor = false;
+    this.recalcularItem(item);
+  }
+
+  public aoAlterarValorDesconto(item: ItemEdicao): void {
+    item.desconto_automatico_valor = false;
+    this.recalcularItem(item);
+  }
+
   public recalcularResumo(): void {
     this.descontoFinanceiro = Number(this.descontoFinanceiro || 0);
     this.acrescimoFinanceiro = Number(this.acrescimoFinanceiro || 0);
   }
 
+  public buscarCliente(): void {
+    const termo = this.clienteDocumento?.trim() || this.clienteNome?.trim();
+    if (!this.clienteEditavel || !termo || this.consultandoCliente) {
+      return;
+    }
+
+    this.consultandoCliente = true;
+    this.comercialService.buscarCliente(termo).subscribe({
+      next: (response) => {
+        this.consultandoCliente = false;
+        if (!response?.length) {
+          this.prepararPreenchimentoManualCliente();
+          return;
+        }
+
+        if (response.length === 1) {
+          this.preencherClienteEncontrado(response[0]);
+          return;
+        }
+
+        this.clientesEncontrados = response;
+        this.abrirModalSelecaoCliente();
+      },
+      error: (error) => {
+        this.consultandoCliente = false;
+        if (error?.status === 404 || error?.status === 204) {
+          this.prepararPreenchimentoManualCliente();
+          return;
+        }
+
+        this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel consultar o cliente.'));
+      }
+    });
+  }
+
+  public buscarCep(): void {
+    const cepNormalizado = (this.cep || '').replace(/\D/g, '');
+    if (!this.clienteEditavel || cepNormalizado.length !== 8) {
+      return;
+    }
+
+    this.utilsService.buscarEnderecoPorCep(cepNormalizado).subscribe({
+      next: (response) => {
+        this.endereco = response?.logradouro || this.endereco;
+        this.bairro = response?.bairro || this.bairro;
+        this.cidade = response?.localidade || this.cidade;
+        this.uf = response?.uf || this.uf;
+      },
+      error: () => {
+        this.toastService.warning('Nao foi possivel localizar o endereco para este CEP.');
+      }
+    });
+  }
+
+  public aoAlterarIdentificacaoCliente(): void {
+    if (this.contextoDadosCliente && this.contextoAtualCliente() !== this.contextoDadosCliente) {
+      this.limparDadosComplementaresCliente();
+      this.contextoDadosCliente = '';
+      this.clienteEncontrado = false;
+    }
+  }
+
+  public selecionarClienteEncontrado(cliente: Cliente): void {
+    this.preencherClienteEncontrado(cliente);
+    this.fecharModalSelecaoCliente();
+  }
+
+  public aoAlterarFormaPagamento(): void {
+    this.formaPagamento = this.determinarFormaPagamentoPrincipal();
+  }
+
+  public formaPagamentoLabel(forma: string | null | undefined): string {
+    const labels: Record<string, string> = {
+      PIX: 'PIX',
+      BOLETO: 'Boleto',
+      CARTAO: 'Cartao credito',
+      CARTAO_CREDITO: 'Cartao credito',
+      CARTAO_DEBITO: 'Cartao debito',
+      DINHEIRO: 'Dinheiro',
+      MULTIPLO: 'Multiplo'
+    };
+    return labels[(forma || '').toUpperCase()] || forma || '-';
+  }
+
+  public aoAlterarValorPagamento(): void {
+    this.formaPagamento = this.determinarFormaPagamentoPrincipal();
+  }
+
+  public onValidadeChange(value: unknown): void {
+    this.validadeEm = this.datepickerValueToInputDate(value);
+    this.validadeDate = this.inputDateToDate(this.validadeEm);
+  }
+
   public salvarOrcamento(): void {
     if (!this.orcamento || this.processando) {
+      return;
+    }
+
+    if (!this.validarValidadeOrcamento()) {
       return;
     }
 
@@ -310,8 +448,55 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  public finalizarVenda(): void {
+    if (!this.venda || this.processando) {
+      return;
+    }
+
+    if (!this.validarPagamentosVenda()) {
+      return;
+    }
+
+    this.processando = true;
+    this.mensagemProcessamento = 'Finalizando venda...';
+    const vendaExistente = this.venda.id > 0;
+    const payloadBase = this.montarPayloadVenda();
+    const requisicao = vendaExistente
+      ? this.comercialService.atualizarVenda({
+          id_venda: this.venda.id,
+          ...payloadBase
+        })
+      : this.comercialService.criarVenda({
+          origem_tipo: this.modoPdv ? 'PDV' : this.venda.origem_tipo || 'LIVRE',
+          ...payloadBase
+        });
+
+    requisicao.subscribe({
+      next: (response) => {
+        this.processando = false;
+        this.toastService.success(vendaExistente ? 'Venda finalizada com sucesso.' : 'Venda criada com sucesso.');
+        this.carregarVendaDetalhe(response.id);
+        if (this.modoPdv) {
+          this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { vendaId: response.id },
+            replaceUrl: true
+          });
+        }
+      },
+      error: (error) => {
+        this.processando = false;
+        this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel atualizar a venda.'));
+      }
+    });
+  }
+
   public aprovarOrcamento(): void {
     if (!this.orcamento || this.processando) {
+      return;
+    }
+
+    if (!this.validarValidadeOrcamento()) {
       return;
     }
 
@@ -348,9 +533,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }).subscribe({
       next: (response) => {
         this.processando = false;
-        this.toastService.success(response.origem_tipo === 'ATENDIMENTO'
-          ? 'Orcamento rejeitado com sucesso.'
-          : 'Orcamento rejeitado e atendimento cancelado com sucesso.');
+        this.toastService.success('Orcamento rejeitado com sucesso.');
         this.preencherOrcamento(response);
       },
       error: (error) => {
@@ -391,29 +574,58 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public voltar(): void {
-    if (this.somenteLeitura) {
-      this.router.navigate([this.detalheTipo === 'venda' ? '/comercial/vendas/listar' : '/comercial/orcamentos/listar']);
+    if (this.somenteLeitura && !this.modoPdv) {
+      this.navigationHistoryService.navigateBack(
+        this.detalheTipo === 'venda' ? '/comercial/vendas/listar' : '/comercial/orcamentos/listar'
+      );
       return;
     }
 
     if (this.modoPdv) {
-      this.router.navigate(['/dashboard']);
+      this.navigationHistoryService.navigateBack('/comercial/vendas/listar');
       return;
     }
 
     switch (this.origemTipo) {
       case 'ATENDIMENTO':
-        this.router.navigate(['/atendimentos/detalhes', this.origemId]);
+        this.navigationHistoryService.navigateBack(`/atendimentos/detalhes/${this.origemId}`, ['/atendimentos/detalhes', this.origemId]);
         return;
       case 'MANUTENCAO':
-        this.router.navigate(['/manutencao/detalhes', this.origemId]);
+        this.navigationHistoryService.navigateBack(`/manutencao/detalhes/${this.origemId}`, ['/manutencao/detalhes', this.origemId]);
         return;
       case 'AVULSO':
-        this.router.navigate(['/avulsos/detalhes', this.origemId]);
+        this.navigationHistoryService.navigateBack(`/avulsos/detalhes/${this.origemId}`, ['/avulsos/detalhes', this.origemId]);
         return;
       default:
-        this.router.navigate(['/dashboard']);
+        this.navigationHistoryService.navigateBack('/dashboard');
     }
+  }
+
+  public exportarPdf(): void {
+    if (this.processando) {
+      return;
+    }
+
+    const elemento = document.getElementById('comercial-detalhes-pdf');
+    const clienteNome = this.clienteNomeExibicao;
+    const titulo = this.ehFluxoVenda
+      ? `Venda - ${this.venda?.id || 'Detalhes'}${clienteNome ? ` - ${clienteNome}` : ''}`
+      : `Orcamento - ${this.orcamento?.id || 'Detalhes'}${clienteNome ? ` - ${clienteNome}` : ''}`;
+
+    this.processando = true;
+    this.mensagemProcessamento = 'Exportando PDF...';
+
+    this.pdfExportService.exportElementToPdf(
+      elemento,
+      titulo
+    ).catch((error) => {
+      console.error('Erro ao exportar PDF comercial:', error);
+      const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';
+      this.toastService.error(message);
+    }).finally(() => {
+      this.processando = false;
+      this.mensagemProcessamento = 'Salvando orcamento...';
+    });
   }
 
   public novoPdv(): void {
@@ -424,63 +636,114 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.venda = null;
     this.orcamento = null;
     this.itens = [];
-    this.validadeEm = '';
+    this.validadeEm = this.todayInputDate();
+    this.validadeDate = this.inputDateToDate(this.validadeEm);
     this.descontoFinanceiro = 0;
     this.acrescimoFinanceiro = 0;
     this.observacoes = '';
     this.motivoRejeicao = '';
-    this.removerPdvEmSessao();
+    this.catalogoPesquisa = '';
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { orcamentoId: null },
+      queryParams: { vendaId: null, orcamentoId: null },
       queryParamsHandling: 'merge',
       replaceUrl: true
-    }).then(() => this.criarOrcamentoPdv());
+    }).then(() => this.inicializarNovaVendaPdv());
   }
 
   public get subtotalItens(): number {
     return this.itens.reduce((total, item) => total + Number(item.valor_total || 0), 0);
   }
 
+  public get totalComercialAtual(): number {
+    return this.ehFluxoVenda ? this.subtotalItens : Number(this.registroAtual?.total_geral || 0);
+  }
+
+  public get ehFluxoVenda(): boolean {
+    return this.modoPdv || this.detalheTipo === 'venda';
+  }
+
+  public get registroAtual(): Orcamento | Venda | null {
+    return this.ehFluxoVenda ? this.venda : this.orcamento;
+  }
+
+  public get clienteNomeExibicao(): string {
+    return this.clienteNome?.trim() || this.registroAtual?.cliente_nome || 'Cliente nao informado';
+  }
+
   public get orcamentoBloqueado(): boolean {
+    if (this.ehFluxoVenda && !this.somenteLeitura) {
+      return false;
+    }
+
     return this.somenteLeitura || this.orcamento?.status === 'APROVADO' || this.orcamento?.status === 'REJEITADO';
   }
 
   public get podeReabrirOrcamento(): boolean {
     return !this.modoPdv
       && this.orcamento?.status === 'REJEITADO'
-      && this.orcamento?.origem_tipo === 'ATENDIMENTO';
+      && this.orcamento?.origem_tipo !== 'PDV';
   }
 
   public get tituloTela(): string {
-    if (this.somenteLeitura) {
-      return this.detalheTipo === 'venda' ? 'Detalhes da venda' : 'Detalhes do orcamento';
+    if (this.somenteLeitura && !this.modoPdv) {
+      return this.detalheTipo === 'venda' ? 'Detalhes da venda' : 'Detalhes do orçamento';
     }
 
-    return this.modoPdv ? 'PDV e venda' : 'Orcamento e venda';
+    if (this.ehFluxoVenda && this.modoEdicao) {
+      return 'Editar venda';
+    }
+
+    if (this.modoPdv) {
+      return 'Venda direta';
+    }
+
+    if (this.modoEdicao) {
+      return 'Editar orçamento';
+    }
+
+    return 'Orçamento';
   }
 
   public get descricaoTela(): string {
     if (this.somenteLeitura && this.detalheTipo === 'venda') {
       return this.venda
-        ? `${this.venda.codigo} para ${this.venda.cliente_nome}`
+        ? `Venda #${this.venda.id} para ${this.clienteNomeExibicao}`
         : 'Consulta detalhada da venda';
+    }
+
+    if (this.modoEdicao && this.detalheTipo === 'venda') {
+      return this.venda
+        ? `Venda #${this.venda.id} para ${this.clienteNomeExibicao}`
+        : 'Edicao da venda';
+    }
+
+    if (this.modoPdv) {
+      return this.venda?.id
+        ? `Venda #${this.venda.id} para ${this.clienteNomeExibicao}`
+        : 'Venda direta no caixa';
+    }
+
+    if (this.modoEdicao) {
+      return this.orcamento
+        ? `Orcamento #${this.orcamento.id} para ${this.clienteNomeExibicao}`
+        : 'Edicao do orçamento';
     }
 
     if (this.somenteLeitura) {
       return this.orcamento
-        ? `${this.orcamento.codigo || 'Rascunho'} para ${this.orcamento.cliente_nome}`
-        : 'Consulta detalhada do orcamento';
+        ? `Orcamento #${this.orcamento.id} para ${this.clienteNomeExibicao}`
+        : 'Consulta detalhada do orçamento';
     }
 
-    if (this.modoPdv) {
+    if (this.orcamento?.origem_tipo === 'LIVRE') {
       return this.orcamento
-        ? `Venda direta para ${this.orcamento.cliente_nome}`
-        : 'Venda direta no caixa';
+        ? `Orcamento #${this.orcamento.id} para ${this.clienteNomeExibicao}`
+        : 'Orçamento livre';
     }
 
     return this.orcamento
-      ? `Orcamento da origem ${this.orcamento.origem_tipo} #${this.origemReferenciaId} para ${this.orcamento.cliente_nome}`
+      ? `Orçamento da origem ${this.orcamento.origem_tipo} #${this.origemReferenciaId} para ${this.clienteNomeExibicao}`
       : '';
   }
 
@@ -492,46 +755,34 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     return Number(this.orcamento.id_atendimento || this.orcamento.id_manutencao || this.orcamento.id_avulso || this.origemId || 0);
   }
 
-  public get produtosFiltrados(): Produto[] {
-    const termo = this.produtoPesquisa.trim().toLowerCase();
-    if (!termo) {
-      return this.produtos.slice(0, 25);
+  public get clienteEditavel(): boolean {
+    if (this.ehFluxoVenda) {
+      return !this.somenteLeitura && !this.orcamentoBloqueado;
     }
 
-    return this.produtos.filter((produto) =>
-      (produto.nome || '').toLowerCase().includes(termo)
-      || (produto.codigo || '').toLowerCase().includes(termo)
-      || (produto.descricao || '').toLowerCase().includes(termo)
-    );
+    return !this.somenteLeitura
+      && !this.orcamentoBloqueado
+      && (this.orcamento?.origem_tipo === 'LIVRE' || this.orcamento?.origem_tipo === 'PDV');
   }
 
-  public get produtosPaginados(): Produto[] {
-    return this.paginarLista(this.produtosFiltrados, this.produtoPaginaAtual);
+  public get pagamentoMultiploAtivo(): boolean {
+    return this.pagamentosPreenchidos.length > 1;
   }
 
-  public get totalPaginasProdutos(): number {
-    return this.totalPaginas(this.produtosFiltrados.length);
+  public get totalPagoInformado(): number {
+    return this.pagamentosEdicao.reduce((total, pagamento) => total + Number(pagamento.valor_informado || 0), 0);
   }
 
-  public get servicosFiltrados(): ServicoComercial[] {
-    const termo = this.servicoPesquisa.trim().toLowerCase();
-    if (!termo) {
-      return [...this.servicos];
-    }
-
-    return this.servicos.filter((servico) =>
-      (servico.nome || '').toLowerCase().includes(termo)
-      || (servico.codigo || '').toLowerCase().includes(termo)
-      || (servico.descricao || '').toLowerCase().includes(termo)
-    );
+  public get pagamentosPreenchidos(): PagamentoEdicao[] {
+    return this.pagamentosEdicao.filter((pagamento) => Number(pagamento.valor_informado || 0) > 0);
   }
 
-  public get servicosPaginados(): ServicoComercial[] {
-    return this.paginarLista(this.servicosFiltrados, this.servicoPaginaAtual);
+  public get trocoPagamento(): number {
+    return Number(Math.max(this.totalPagoInformado - this.totalComercialAtual, 0).toFixed(2));
   }
 
-  public get totalPaginasServicos(): number {
-    return this.totalPaginas(this.servicosFiltrados.length);
+  public get saldoPagamento(): number {
+    return Number(Math.max(this.totalComercialAtual - this.totalPagoInformado, 0).toFixed(2));
   }
 
   public produtoSelecionado(item: ItemEdicao): Produto | undefined {
@@ -542,17 +793,22 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.servicos.find((entry) => entry.id === Number(item.id_servico));
   }
 
-  public mudarPaginaProduto(direcao: number): void {
-    this.produtoPaginaAtual = this.limitarPagina(this.produtoPaginaAtual + direcao, this.totalPaginasProdutos);
-  }
-
-  public mudarPaginaServico(direcao: number): void {
-    this.servicoPaginaAtual = this.limitarPagina(this.servicoPaginaAtual + direcao, this.totalPaginasServicos);
-  }
-
   private carregarCatalogo(): void {
     this.produtoService.listarAtivos().subscribe({ next: (response) => this.produtos = response });
     this.servicoService.listarAtivos().subscribe({ next: (response) => this.servicos = response });
+  }
+
+  private validarValidadeOrcamento(): boolean {
+    if (this.ehFluxoVenda) {
+      return true;
+    }
+
+    if (this.validadeEm?.trim()) {
+      return true;
+    }
+
+    this.toastService.warning('A validade do orçamento e obrigatoria.');
+    return false;
   }
 
   private montarPayloadOrcamento() {
@@ -561,6 +817,19 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       validade_em: this.comercialService.formatarData(this.validadeEm),
       desconto_financeiro: Number(this.descontoFinanceiro || 0),
       acrescimo_financeiro: Number(this.acrescimoFinanceiro || 0),
+      cliente_nome: this.clienteNome,
+      cliente_documento: this.clienteDocumento,
+      cep: this.cep,
+      endereco: this.endereco,
+      numero: this.numero,
+      complemento: this.complemento,
+      bairro: this.bairro,
+      cidade: this.cidade,
+      uf: this.uf,
+      telefone: this.telefone,
+      celular: this.celular,
+      email: this.email,
+      contato: this.contato,
       observacoes: this.observacoes,
       itens: this.itens.map((item, index) => ({
         tipo_item: item.tipo_item,
@@ -568,9 +837,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         id_servico: item.tipo_item === 'SERVICO' ? Number(item.id_servico || 0) || null : null,
         descricao: item.descricao,
         quantidade: Number(item.quantidade || 0),
-        valor_unitario: Number(item.valor_unitario || 0),
-        percentual_desconto: Number(item.percentual_desconto || 0),
-        valor_desconto: Number(item.valor_desconto || 0),
+        valor_unitario: this.valorUnitarioParaPersistencia(item),
+        percentual_desconto: this.percentualDescontoParaPersistencia(item),
+        valor_desconto: this.valorDescontoParaPersistencia(item),
         ordem: index + 1
       }))
     };
@@ -582,14 +851,17 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.mensagemProcessamento = this.modoPdv ? 'Finalizando venda PDV...' : 'Aprovando orcamento e gerando venda...';
+    if (!this.validarPagamentosVenda()) {
+      this.processando = false;
+      return;
+    }
+
+    this.mensagemProcessamento = this.modoPdv ? 'Finalizando venda PDV...' : 'Aprovando orçamento e gerando venda...';
     this.comercialService.aprovarOrcamento({
       id_orcamento: this.orcamento.id,
       forma_pagamento: this.formaPagamento,
-      quantidade_parcelas: Number(this.quantidadeParcelas || 1),
-      data_primeiro_vencimento: this.comercialService.formatarData(this.dataPrimeiroVencimento),
-      intervalo_dias: Number(this.intervaloDias || 30),
-      observacoes: this.observacoes
+      observacoes: this.observacoes,
+      pagamentos: this.montarPagamentosVenda()
     }).subscribe({
       next: (response) => {
         this.processando = false;
@@ -599,7 +871,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (error) => {
         this.processando = false;
-        const message = getHttpErrorMessage(error, 'Nao foi possivel aprovar o orcamento.');
+        const message = getHttpErrorMessage(error, 'Nao foi possivel aprovar o orçamento.');
         if (message.toLowerCase().includes('aprovado')) {
           this.toastService.info(message);
           this.recarregarContexto();
@@ -620,7 +892,26 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: () => {
         this.carregando = false;
-        this.toastService.error('Nao foi possivel carregar o orcamento desta origem.');
+        this.toastService.error('Nao foi possivel carregar o orçamento desta origem.');
+      }
+    });
+  }
+
+  private criarOrcamentoLivre(): void {
+    this.carregando = true;
+    this.comercialService.criarOrcamento().subscribe({
+      next: (response) => {
+        this.preencherOrcamento(response);
+        this.carregando = false;
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { orcamentoId: response.id },
+          replaceUrl: true
+        });
+      },
+      error: (error) => {
+        this.carregando = false;
+        this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel iniciar o orçamento.'));
       }
     });
   }
@@ -629,12 +920,32 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.carregando = true;
     this.comercialService.buscarOrcamentoPorId(id).subscribe({
       next: (response) => {
+        if (this.modoEdicao && this.detalheTipo !== 'venda' && (response.status === 'APROVADO' || response.status === 'REJEITADO')) {
+          this.comercialService.reabrirOrcamento({ id_orcamento: response.id }).subscribe({
+            next: (orcamentoReaberto) => {
+              this.preencherOrcamento(orcamentoReaberto);
+              this.carregando = false;
+            },
+            error: (error) => {
+              this.carregando = false;
+              this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel reabrir o orçamento para edicao.'));
+            }
+          });
+          return;
+        }
+
         this.preencherOrcamento(response);
         this.carregando = false;
       },
       error: () => {
         if (this.modoPdv) {
-          this.removerPdvEmSessao();
+          this.inicializarNovaVendaPdv();
+          return;
+        } else if (!this.origemTipo || !this.origemId) {
+          this.removerOrcamentoLivreEmSessao();
+          this.carregando = false;
+          this.criarOrcamentoLivre();
+          return;
         }
         this.carregando = false;
         this.toastService.error(this.somenteLeitura ? 'Nao foi possivel carregar os detalhes.' : 'Nao foi possivel carregar o PDV.');
@@ -646,20 +957,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.carregando = true;
     this.comercialService.buscarVendaPorId(id).subscribe({
       next: (response) => {
-        this.venda = response;
-        this.formaPagamento = response.forma_pagamento || 'PIX';
-        this.quantidadeParcelas = Number(response.quantidade_parcelas || 1);
-        this.observacoes = response.observacoes || '';
-        this.comercialService.buscarOrcamentoPorId(response.id_orcamento).subscribe({
-          next: (orcamento) => {
-            this.preencherOrcamento(orcamento);
-            this.carregando = false;
-          },
-          error: () => {
-            this.carregando = false;
-            this.toastService.error('Nao foi possivel carregar o orcamento vinculado a venda.');
-          }
-        });
+        this.preencherVenda(response);
+        this.carregando = false;
       },
       error: () => {
         this.carregando = false;
@@ -668,36 +967,52 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private criarOrcamentoPdv(): void {
-    this.carregando = true;
-    this.comercialService.criarOrcamentoPdv().subscribe({
-      next: (response) => {
-        if (this.destroyed || !this.router.url.startsWith('/comercial/pdv')) {
-          return;
-        }
-
-        this.preencherOrcamento(response);
-        this.carregando = false;
-        this.router.navigate([], {
-          relativeTo: this.route,
-          queryParams: { orcamentoId: response.id },
-          replaceUrl: true
-        });
-      },
-      error: () => {
-        if (this.destroyed) {
-          return;
-        }
-
-        this.carregando = false;
-        this.toastService.error('Nao foi possivel iniciar o PDV.');
-      }
-    });
+  private inicializarNovaVendaPdv(): void {
+    this.carregando = false;
+    this.orcamento = null;
+    this.venda = {
+      id: 0,
+      codigo: null,
+      id_orcamento: null,
+      origem_tipo: 'PDV',
+      cliente_nome: 'Consumidor final',
+      cliente_documento: null,
+      status: 'RASCUNHO',
+      data_venda: new Date().toISOString(),
+      forma_pagamento: 'PIX',
+      subtotal: 0,
+      total_desconto: 0,
+      total_acrescimo: 0,
+      total_geral: 0,
+      observacoes: null,
+      itens: [],
+      pagamentos: []
+    };
+    this.clienteNome = this.venda.cliente_nome;
+    this.clienteDocumento = '';
+    this.limparDadosComplementaresCliente();
+    this.formaPagamento = 'PIX';
+    this.inicializarPagamentosEdicao();
+    this.observacoes = '';
+    this.motivoRejeicao = '';
+    this.catalogoPesquisa = '';
+    this.resultadosCatalogo = [];
+    this.indiceResultadoAtivo = 0;
+    this.itens = [];
   }
 
   private recarregarContexto(): void {
-    if (this.modoPdv && this.orcamento?.id) {
-      this.carregarOrcamentoPorId(this.orcamento.id);
+    if (this.modoPdv) {
+      if (this.venda?.id) {
+        this.carregarVendaDetalhe(this.venda.id);
+      } else {
+        this.inicializarNovaVendaPdv();
+      }
+      return;
+    }
+
+    if (this.detalheTipo === 'venda' && this.venda?.id) {
+      this.carregarVendaDetalhe(this.venda.id);
       return;
     }
 
@@ -706,11 +1021,20 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private preencherOrcamento(response: Orcamento): void {
     this.orcamento = response;
-    this.validadeEm = this.inputDate(response.validade_em);
+    this.clienteNome = response.cliente_nome || '';
+    this.clienteDocumento = response.cliente_documento || '';
+    this.limparDadosComplementaresCliente();
+    this.carregarDadosComplementaresCliente();
+    this.validadeEm = this.inputDate(response.validade_em) || this.todayInputDate();
+    this.validadeDate = this.inputDateToDate(this.validadeEm);
     this.descontoFinanceiro = Number(response.desconto_financeiro || 0);
     this.acrescimoFinanceiro = Number(response.acrescimo_financeiro || 0);
     this.observacoes = response.observacoes || '';
+    this.inicializarPagamentosEdicao();
     this.motivoRejeicao = '';
+    this.catalogoPesquisa = '';
+    this.resultadosCatalogo = [];
+    this.indiceResultadoAtivo = 0;
     this.itens = (response.itens || []).map((item, index) => ({
       ...item,
       chave: `${response.id}-${item.id || index}`,
@@ -719,60 +1043,272 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       percentual_desconto: Number(item.percentual_desconto || 0),
       valor_desconto: Number(item.valor_desconto || 0),
       valor_total: Number(item.valor_total || 0),
-      ordem: item.ordem || index + 1
+      ordem: item.ordem || index + 1,
+      desconto_automatico_valor: false
     }));
 
-    if (this.modoPdv) {
+    if ("LIVRE".toLowerCase() === (response.origem_tipo || '').toLowerCase()) {
       if (response.status === 'APROVADO' || response.status === 'REJEITADO') {
-        this.removerPdvEmSessao();
+        this.removerOrcamentoLivreEmSessao();
       } else {
-        this.salvarPdvEmSessao(response.id);
+        this.salvarOrcamentoLivreEmSessao(response.id);
       }
     }
   }
 
-  private salvarPdvEmSessao(id: number | null | undefined): void {
-    if (!this.modoPdv || !id || typeof sessionStorage === 'undefined') {
+  private preencherVenda(response: Venda): void {
+    this.orcamento = null;
+    this.venda = response;
+    this.clienteNome = response.cliente_nome || '';
+    this.clienteDocumento = response.cliente_documento || '';
+    this.limparDadosComplementaresCliente();
+    this.carregarDadosComplementaresCliente();
+    this.formaPagamento = this.normalizarFormaPagamento(response.forma_pagamento || 'PIX');
+    this.inicializarPagamentosEdicao(this.formaPagamento, Number(response.total_geral || 0));
+    this.observacoes = response.observacoes || '';
+    this.motivoRejeicao = '';
+    this.catalogoPesquisa = '';
+    this.resultadosCatalogo = [];
+    this.indiceResultadoAtivo = 0;
+    this.itens = (response.itens || []).map((item, index) => ({
+      ...item,
+      chave: `${response.id || 'nova'}-${item.id || index}`,
+      quantidade: Number(item.quantidade || 0),
+      valor_unitario: Number(item.valor_unitario || 0),
+      percentual_desconto: Number(item.percentual_desconto || 0),
+      valor_desconto: Number(item.valor_desconto || 0),
+      valor_total: Number(item.valor_total || 0),
+      ordem: item.ordem || index + 1,
+      desconto_automatico_valor: false
+    }));
+  }
+
+  private preencherClienteEncontrado(cliente: Cliente, exibirMensagem = true): void {
+    this.clienteEncontrado = true;
+    this.clienteNome = cliente.nome || this.clienteNome;
+    this.clienteDocumento = cliente.documento || this.clienteDocumento;
+    this.cep = cliente.cep || '';
+    this.endereco = cliente.endereco || '';
+    this.numero = cliente.numero ?? null;
+    this.complemento = cliente.complemento || '';
+    this.bairro = cliente.bairro || '';
+    this.cidade = cliente.cidade || '';
+    this.uf = cliente.uf || '';
+    this.telefone = cliente.telefone || '';
+    this.celular = cliente.celular || '';
+    this.email = cliente.email || '';
+    this.contato = cliente.contato || '';
+    this.contextoDadosCliente = this.contextoAtualCliente();
+    if (exibirMensagem) {
+      this.toastService.success('Cliente carregado com sucesso.');
+    }
+  }
+
+  private montarPayloadVenda() {
+    const formaPagamento = this.determinarFormaPagamentoPrincipal();
+    return {
+      cliente_nome: this.clienteNome,
+      cliente_documento: this.clienteDocumento,
+      cep: this.cep,
+      endereco: this.endereco,
+      numero: this.numero,
+      complemento: this.complemento,
+      bairro: this.bairro,
+      cidade: this.cidade,
+      uf: this.uf,
+      telefone: this.telefone,
+      celular: this.celular,
+      email: this.email,
+      contato: this.contato,
+      forma_pagamento: formaPagamento,
+      observacoes: this.observacoes,
+      pagamentos: this.montarPagamentosVenda(),
+      itens: this.itens.map((item, index) => ({
+        tipo_item: item.tipo_item,
+        id_produto: item.tipo_item === 'PRODUTO' ? Number(item.id_produto || 0) || null : null,
+        id_servico: item.tipo_item === 'SERVICO' ? Number(item.id_servico || 0) || null : null,
+        descricao: item.descricao,
+        quantidade: Number(item.quantidade || 0),
+        valor_unitario: this.valorUnitarioParaPersistencia(item),
+        percentual_desconto: this.percentualDescontoParaPersistencia(item),
+        valor_desconto: this.valorDescontoParaPersistencia(item),
+        ordem: index + 1
+      }))
+    };
+  }
+
+  private montarPagamentosVenda(): PagamentoVenda[] {
+    const pagamentos: PagamentoVenda[] = [];
+
+    for (const pagamento of this.pagamentosPreenchidos) {
+      const valorInformado = Number(pagamento.valor_informado || 0);
+      if (!pagamento.forma_pagamento || valorInformado <= 0) {
+        continue;
+      }
+
+      pagamentos.push({
+        forma_pagamento: pagamento.forma_pagamento,
+        valor_pago: Number(valorInformado.toFixed(2))
+      });
+    }
+
+    return pagamentos;
+  }
+
+  private carregarDadosComplementaresCliente(): void {
+    const documento = this.clienteDocumento?.trim();
+    if (!documento) {
       return;
     }
 
-    sessionStorage.setItem(this.pdvStorageKey, String(id));
+    this.comercialService.buscarClientePorDocumento(documento).subscribe({
+      next: (response) => {
+        if (response) {
+          this.preencherClienteEncontrado(response, false);
+        }
+      },
+      error: () => {}
+    });
   }
 
-  private recuperarPdvEmSessao(): number {
-    if (!this.modoPdv || typeof sessionStorage === 'undefined') {
+  private abrirModalSelecaoCliente(): void {
+    const modalElement = document.getElementById('modalSelecaoCliente');
+    if (!modalElement) {
+      return;
+    }
+
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  }
+
+  private fecharModalSelecaoCliente(): void {
+    const modalElement = document.getElementById('modalSelecaoCliente');
+    if (!modalElement) {
+      return;
+    }
+
+    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+  }
+
+  private inicializarPagamentosEdicao(formaPagamento = '', valorTotal = 0): void {
+    const formaNormalizada = this.normalizarFormaPagamento(formaPagamento);
+    this.pagamentosEdicao = this.formasPagamentoDisponiveis.map((forma) => ({
+      forma_pagamento: forma,
+      valor_informado: formaNormalizada && forma === formaNormalizada && formaNormalizada !== 'MULTIPLO'
+        ? Number(valorTotal || 0)
+        : 0
+    }));
+  }
+
+  private determinarFormaPagamentoPrincipal(): string {
+    const pagamentos = this.pagamentosPreenchidos;
+    if (!pagamentos.length) {
+      return this.formaPagamento || 'PIX';
+    }
+
+    if (pagamentos.length === 1) {
+      return pagamentos[0].forma_pagamento || 'PIX';
+    }
+
+    return 'MULTIPLO';
+  }
+
+  private normalizarFormaPagamento(forma: string | null | undefined): string {
+    return (forma || '').toUpperCase() === 'CARTAO' ? 'CARTAO_CREDITO' : (forma || 'PIX');
+  }
+
+  private validarPagamentosVenda(exibirToast = true): boolean {
+    if (!this.pagamentosPreenchidos.length) {
+      if (exibirToast) {
+        this.toastService.warning('Informe ao menos uma forma de pagamento para finalizar a venda.');
+      }
+      return false;
+    }
+
+    if (this.saldoPagamento > 0) {
+      if (exibirToast) {
+        this.toastService.warning('O valor informado ainda nao cobre o total da venda.');
+      }
+      return false;
+    }
+
+    return true;
+  }
+
+  private prepararPreenchimentoManualCliente(): void {
+    this.clienteEncontrado = false;
+    this.clientesEncontrados = [];
+    this.contextoDadosCliente = this.contextoAtualCliente();
+    this.toastService.info('Cliente nao encontrado. Voce pode preencher os dados abaixo manualmente.');
+  }
+
+  private contextoAtualCliente(): string {
+    const nome = this.clienteNome?.trim().toUpperCase() || '';
+    const documento = (this.clienteDocumento || '').replace(/\D/g, '');
+    return `${nome}|${documento}`;
+  }
+
+  private moverModaisParaBody(ids: string[]): void {
+    ids.forEach(id => {
+      const modal = document.getElementById(id);
+      const parent = modal?.parentNode;
+      if (!modal || !parent || parent === document.body) {
+        return;
+      }
+
+      this.movedModals.push({ element: modal, parent, nextSibling: modal.nextSibling });
+      document.body.appendChild(modal);
+    });
+  }
+
+  private restaurarModais(): void {
+    this.movedModals.forEach(({ element, parent, nextSibling }) => {
+      if (nextSibling && parent.contains(nextSibling)) {
+        parent.insertBefore(element, nextSibling);
+      } else {
+        parent.appendChild(element);
+      }
+    });
+    this.movedModals = [];
+  }
+
+  private limparDadosComplementaresCliente(): void {
+    this.clienteEncontrado = false;
+    this.clientesEncontrados = [];
+    this.cep = '';
+    this.endereco = '';
+    this.numero = null;
+    this.complemento = '';
+    this.bairro = '';
+    this.cidade = '';
+    this.uf = '';
+    this.telefone = '';
+    this.celular = '';
+    this.email = '';
+    this.contato = '';
+  }
+
+  private salvarOrcamentoLivreEmSessao(id: number | null | undefined): void {
+    if (!id || typeof sessionStorage === 'undefined') {
+      return;
+    }
+
+    sessionStorage.setItem('comercial.livre.orcamentoId', String(id));
+  }
+
+  private recuperarOrcamentoLivreEmSessao(): number {
+    if (typeof sessionStorage === 'undefined') {
       return 0;
     }
 
-    return Number(sessionStorage.getItem(this.pdvStorageKey) || '0');
+    return Number(sessionStorage.getItem('comercial.livre.orcamentoId') || '0');
   }
 
-  private removerPdvEmSessao(): void {
+  private removerOrcamentoLivreEmSessao(): void {
     if (typeof sessionStorage === 'undefined') {
       return;
     }
 
-    sessionStorage.removeItem(this.pdvStorageKey);
-  }
-
-  private fecharBuscaProduto(): void {
-    const modalElement = document.getElementById('modalBuscaProduto');
-    if (!modalElement) {
-      return;
-    }
-
-    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
-    this.itemBuscaProdutoIndex = null;
-  }
-
-  private fecharBuscaServico(): void {
-    const modalElement = document.getElementById('modalBuscaServico');
-    if (!modalElement) {
-      return;
-    }
-
-    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
-    this.itemBuscaServicoIndex = null;
+    sessionStorage.removeItem('comercial.livre.orcamentoId');
   }
 
   private inputDate(value: string | Date | null | undefined): string {
@@ -790,49 +1326,152 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     return `${date.getFullYear()}-${month}-${day}`;
   }
 
+  private datepickerValueToInputDate(value: unknown): string {
+    if (!value) {
+      return '';
+    }
+
+    const date = value instanceof Date ? value : new Date(String(value));
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+
+    return this.inputDate(date);
+  }
+
+  private inputDateToDate(value: string | null | undefined): Date | null {
+    if (!value) {
+      return null;
+    }
+
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  private todayInputDate(): string {
+    return this.inputDate(new Date());
+  }
+
   private reordenarItens(): void {
     this.itens = this.itens.map((item, index) => ({ ...item, ordem: index + 1 }));
   }
 
-  private paginarLista<T>(lista: T[], paginaAtual: number): T[] {
-    const pagina = this.limitarPagina(paginaAtual, this.totalPaginas(lista.length));
-    const inicio = (pagina - 1) * this.catalogoPageSize;
-    return lista.slice(inicio, inicio + this.catalogoPageSize);
+  private aplicarDescontoAutomaticoPorValor(item: ItemEdicao): void {
+    const valorBase = this.valorBaseItem(item);
+    const valorInformado = Number(item.valor_unitario || 0);
+    const quantidade = Number(item.quantidade || 0);
+
+    if (valorBase > 0 && valorInformado >= 0 && valorInformado < valorBase) {
+      const descontoUnitario = valorBase - valorInformado;
+      item.desconto_automatico_valor = true;
+      item.percentual_desconto = Number(((descontoUnitario / valorBase) * 100).toFixed(2));
+      item.valor_desconto = Number((descontoUnitario * quantidade).toFixed(2));
+      item.valor_total = Number((valorInformado * quantidade).toFixed(2));
+      return;
+    }
+
+    item.desconto_automatico_valor = false;
+    item.percentual_desconto = 0;
+    item.valor_desconto = 0;
+    this.recalcularItem(item);
   }
 
-  private totalPaginas(totalItens: number): number {
-    return Math.max(1, Math.ceil(totalItens / this.catalogoPageSize));
+  private valorBaseItem(item: ItemEdicao): number {
+    if (item.tipo_item === 'PRODUTO') {
+      return Number(this.produtoSelecionado(item)?.valor_venda || 0);
+    }
+
+    return Number(this.servicoSelecionado(item)?.valor_padrao || 0);
   }
 
-  private limitarPagina(pagina: number, totalPaginas: number): number {
-    return Math.min(Math.max(1, pagina), Math.max(1, totalPaginas));
+  private valorUnitarioParaPersistencia(item: ItemEdicao): number {
+    if (!item.desconto_automatico_valor) {
+      return Number(item.valor_unitario || 0);
+    }
+
+    const valorBase = this.valorBaseItem(item);
+    return valorBase > 0 ? valorBase : Number(item.valor_unitario || 0);
   }
 
-  private moverModaisParaBody(ids: string[]): void {
-    ids.forEach((id) => {
-      const modal = document.getElementById(id);
-      const parent = modal?.parentNode;
-      if (!modal || !parent || parent === document.body) {
-        return;
+  private valorDescontoParaPersistencia(item: ItemEdicao): number {
+    if (!item.desconto_automatico_valor) {
+      return Number(item.valor_desconto || 0);
+    }
+
+    const valorBase = this.valorBaseItem(item);
+    const quantidade = Number(item.quantidade || 0);
+    const valorInformado = Number(item.valor_unitario || 0);
+    return Number(Math.max((valorBase - valorInformado) * quantidade, 0).toFixed(2));
+  }
+
+  private percentualDescontoParaPersistencia(item: ItemEdicao): number {
+    if (!item.desconto_automatico_valor) {
+      return Number(item.percentual_desconto || 0);
+    }
+
+    const valorBase = this.valorBaseItem(item);
+    const valorInformado = Number(item.valor_unitario || 0);
+    if (valorBase <= 0 || valorInformado >= valorBase) {
+      return 0;
+    }
+
+    return Number((((valorBase - valorInformado) / valorBase) * 100).toFixed(2));
+  }
+
+  private buscarResultadosCatalogo(termoBruto: string): CatalogoPesquisaItem[] {
+    const termo = termoBruto.trim().toLowerCase();
+    if (!termo || this.orcamentoBloqueado || this.somenteLeitura) {
+      return [];
+    }
+
+    const produtos: CatalogoPesquisaItem[] = [];
+    for (const produto of this.produtos) {
+      if (
+        (produto.nome || '').toLowerCase().includes(termo)
+        || (produto.codigo || '').toLowerCase().includes(termo)
+        || (produto.descricao || '').toLowerCase().includes(termo)
+      ) {
+        produtos.push({
+          tipo_item: 'PRODUTO',
+          id: produto.id,
+          codigo: produto.codigo,
+          nome: produto.nome,
+          descricao: produto.descricao,
+          valor: Number(produto.valor_venda || 0)
+        });
       }
 
-      this.movedModals.push({ element: modal, parent, nextSibling: modal.nextSibling });
-      document.body.appendChild(modal);
-    });
-  }
+      if (produtos.length >= 8) {
+        break;
+      }
+    }
 
-  private restaurarModais(): void {
-    this.movedModals.forEach(({ element, parent, nextSibling }) => {
-      if (nextSibling && parent.contains(nextSibling)) {
-        parent.insertBefore(element, nextSibling);
-        return;
+    if (produtos.length >= 8) {
+      return produtos;
+    }
+
+    const servicos: CatalogoPesquisaItem[] = [];
+    for (const servico of this.servicos) {
+      if (
+        (servico.nome || '').toLowerCase().includes(termo)
+        || (servico.codigo || '').toLowerCase().includes(termo)
+        || (servico.descricao || '').toLowerCase().includes(termo)
+      ) {
+        servicos.push({
+          tipo_item: 'SERVICO',
+          id: servico.id,
+          codigo: servico.codigo,
+          nome: servico.nome,
+          descricao: servico.descricao,
+          valor: Number(servico.valor_padrao || 0)
+        });
       }
 
-      parent.appendChild(element);
-    });
+      if (produtos.length + servicos.length >= 8) {
+        break;
+      }
+    }
 
-    this.movedModals.length = 0;
-    document.body.classList.remove('modal-open');
-    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+    return [...produtos, ...servicos].slice(0, 8);
   }
 }

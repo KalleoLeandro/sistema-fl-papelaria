@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ImagemManagerComponent } from '@components/imagem-manager/imagem-manager.component';
 import { QuillModule } from 'ngx-quill';
 
 import { AtendimentoService } from '@services/atendimento.service';
@@ -15,12 +16,13 @@ import { LoginService } from '@services/login.service';
 import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
+import { CurrencyMaskModule } from 'ng2-currency-mask';
 
 declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, CurrencyMaskModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -54,6 +56,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     tipo_atendimento: ['', Validators.required],
     executores: ['', Validators.required],
     descricao: ['', Validators.required],
+    valor_servico: [null],
     observacoes: [''],
     justificativa_alteracao_data: ['']
   }, { validators: [this.intervaloDatasValidator()] });
@@ -240,6 +243,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
         this.cadastroForm.controls['solicitante'].patchValue(res.solicitante);
         this.cadastroForm.controls['executores'].patchValue(res.executores);
         this.cadastroForm.controls['descricao'].patchValue(res.descricao);
+        this.cadastroForm.controls['valor_servico'].patchValue(res.valor_servico ?? null);
         this.historicoObservacoes = res.observacoes ?? '';
         this.cadastroForm.controls['observacoes'].patchValue('');
         this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
@@ -311,6 +315,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
       this.inicioHora = null;
       this.fimData = null;
       this.fimHora = null;
+      this.cadastroForm.controls['valor_servico'].patchValue(null);
       this.historicoObservacoes = '';
       this.originalDataInicio = '';
       this.originalDataFim = '';

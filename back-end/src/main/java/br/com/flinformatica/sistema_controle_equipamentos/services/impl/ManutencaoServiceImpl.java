@@ -13,8 +13,9 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Atuali
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarManutencaoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ManutencaoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ManutencaoRepository;
-import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ManutencaoService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -23,7 +24,8 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 	private final ManutencaoRepository repository;
-	private final FluxoComercialService fluxoComercialService;
+	private final CurrentUserService currentUserService;
+	private final NotificacaoService notificacaoService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -33,9 +35,7 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 	@Transactional
 	public int cadastrar(CadastrarManutencaoRequest request) {
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		int idManutencao = repository.cadastrar(request);
-		fluxoComercialService.gerarOrcamentoParaOrigem("MANUTENCAO", idManutencao);
-		return idManutencao;
+		return repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	/**
@@ -78,6 +78,7 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
 				dataAlterada ? request.getJustificativa_alteracao_data() : null, false, null));
 		repository.atualizar(request);
+		notificacaoService.notificarAlteracao("MANUTENCAO", request.getId(), "atualizou");
 	}
 
 	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
@@ -152,6 +153,7 @@ public class ManutencaoServiceImpl implements ManutencaoService {
 		ManutencaoResponse atual = repository.buscarPorId(id);
 		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, false, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
+		notificacaoService.notificarAlteracao("MANUTENCAO", id, "alterou o status de");
 	}
 
 	/**

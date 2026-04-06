@@ -50,11 +50,12 @@ public class EquipamentoRepository {
 	 * @param request valor do parametro request.
 	 * @return resultado da operacao.
 	 */
-	public int cadastrar(CadastrarEquipamentoRequest request) {
+	public int cadastrar(CadastrarEquipamentoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO equipamentos(nome_maquina, setor, tipo_equipamento, placa_mae, marca, modelo, numero_serie, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
-				+ ":nome_maquina, :setor, :tipo_equipamento, :placa_mae, :marca, :modelo, :numero_serie, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
-		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_maquina", request.getNome_maquina())
+		String sql = "INSERT INTO equipamentos(id_usuario_criacao, nome_maquina, setor, tipo_equipamento, placa_mae, marca, modelo, numero_serie, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
+				+ ":id_usuario_criacao, :nome_maquina, :setor, :tipo_equipamento, :placa_mae, :marca, :modelo, :numero_serie, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_usuario_criacao", idUsuarioCriacao)
+				.addValue("nome_maquina", request.getNome_maquina())
 				.addValue("setor", request.getSetor())
 				.addValue("tipo_equipamento", request.getTipo_equipamento())
 				.addValue("placa_mae", request.getPlaca_mae())

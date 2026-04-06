@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.response;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -39,10 +40,12 @@ public class AvulsoResponse {
     private String celular;
     private String email;
     private String contato;
+    private String forma_pagamento;
     private int status_atendimento;
     private String motivo_cancelamento;
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
+    private List<PagamentoResponse> pagamentos;
 }
 

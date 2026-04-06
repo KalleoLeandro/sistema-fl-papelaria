@@ -53,7 +53,7 @@ export class ListarComponent implements OnInit {
         this.servicos.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));
       },
-      error: () => this.toastService.error('Nao foi possivel carregar os servicos.')
+      error: () => this.toastService.error('Nao foi possivel carregar os serviços.')
     });
   }
 
@@ -66,17 +66,17 @@ export class ListarComponent implements OnInit {
   }
 
   public excluir(id: number): void {
-    const confirmou = window.confirm('Deseja excluir este servico?');
+    const confirmou = window.confirm('Deseja excluir este serviço?');
     if (!confirmou) {
       return;
     }
 
     this.servicoService.excluir(id).subscribe({
       next: () => {
-        this.toastService.success('Servico excluido com sucesso.');
+        this.toastService.success('Serviço excluido com sucesso.');
         this.carregar();
       },
-      error: () => this.toastService.error('Nao foi possivel excluir o servico.')
+      error: () => this.toastService.error('Nao foi possivel excluir o serviço.')
     });
   }
 

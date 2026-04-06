@@ -1,7 +1,10 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -11,10 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarAvulsoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarAvulsoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PagamentoVendaRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AvulsoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AvulsoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.AvulsoService;
-import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -22,8 +29,11 @@ import lombok.RequiredArgsConstructor;
 public class AvulsoServiceImpl implements AvulsoService {
 
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+	private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 	private final AvulsoRepository repository;
-	private final FluxoComercialService fluxoComercialService;
+	private final CurrentUserService currentUserService;
+	private final ClienteService clienteService;
+	private final NotificacaoService notificacaoService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -32,10 +42,26 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public int cadastrar(CadastrarAvulsoRequest request) {
+		request.setForma_pagamento(normalizarFormaPagamento(request.getForma_pagamento()));
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		int idAvulso = repository.cadastrar(request);
-		fluxoComercialService.gerarOrcamentoParaOrigem("AVULSO", idAvulso);
-		return idAvulso;
+		int id = repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
+		sincronizarPagamentosAvulso(id, request.getForma_pagamento(), request.getPagamentos(), BigDecimal.valueOf(request.getTotal()));
+		clienteService.salvarOuAtualizar(ClienteResponse.builder()
+				.nome(request.getNome_cliente())
+				.documento(request.getCpf_cnpj())
+				.cep(request.getCep())
+				.endereco(request.getEndereco())
+				.numero(request.getNumero())
+				.complemento(request.getComplemento())
+				.bairro(request.getBairro())
+				.cidade(request.getCidade())
+				.uf(request.getUf())
+				.telefone(request.getTelefone())
+				.celular(request.getCelular())
+				.email(request.getEmail())
+				.contato(request.getContato())
+				.build());
+		return id;
 	}
 
 	/**
@@ -82,6 +108,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public void atualizar(AtualizarAvulsoRequest request) {
+		request.setForma_pagamento(normalizarFormaPagamento(request.getForma_pagamento()));
 		AvulsoResponse atual = repository.buscarPorId(request.getId());
 		boolean dataAlterada = houveAlteracaoData(atual.getData_inicio(), request.getData_inicio())
 				|| houveAlteracaoData(atual.getData_fim(), request.getData_fim());
@@ -91,6 +118,23 @@ public class AvulsoServiceImpl implements AvulsoService {
 		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
 				dataAlterada ? request.getJustificativa_alteracao_data() : null, false, null));
 		repository.atualizar(request);
+		sincronizarPagamentosAvulso(request.getId(), request.getForma_pagamento(), request.getPagamentos(), BigDecimal.valueOf(request.getTotal()));
+		clienteService.salvarOuAtualizar(ClienteResponse.builder()
+				.nome(request.getNome_cliente())
+				.documento(request.getCpf_cnpj())
+				.cep(request.getCep())
+				.endereco(request.getEndereco())
+				.numero(request.getNumero())
+				.complemento(request.getComplemento())
+				.bairro(request.getBairro())
+				.cidade(request.getCidade())
+				.uf(request.getUf())
+				.telefone(request.getTelefone())
+				.celular(request.getCelular())
+				.email(request.getEmail())
+				.contato(request.getContato())
+				.build());
+		notificacaoService.notificarAlteracao("AVULSO", request.getId(), "atualizou");
 	}
 
 	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
@@ -140,6 +184,66 @@ public class AvulsoServiceImpl implements AvulsoService {
 		return valor == null || valor.trim().isEmpty();
 	}
 
+	private void sincronizarPagamentosAvulso(int idAvulso, String formaPagamento, List<PagamentoVendaRequest> pagamentosRequest,
+			BigDecimal totalAvulso) {
+		repository.removerPagamentosAvulso(idAvulso);
+
+		BigDecimal total = monetary(totalAvulso);
+		if (total.compareTo(ZERO) <= 0) {
+			return;
+		}
+
+		String formaNormalizada = normalizarFormaPagamento(formaPagamento);
+		if (formaNormalizada == null) {
+			return;
+		}
+
+		if (!"MULTIPLO".equalsIgnoreCase(formaNormalizada)) {
+			repository.inserirPagamentoAvulso(idAvulso, null, LocalDateTime.now(), formaNormalizada, total, null);
+			return;
+		}
+
+		BigDecimal saldoRestante = total;
+		if (pagamentosRequest == null) {
+			return;
+		}
+
+		for (PagamentoVendaRequest pagamento : pagamentosRequest) {
+			if (pagamento == null) {
+				continue;
+			}
+
+			String formaItem = normalizarFormaPagamento(pagamento.getForma_pagamento());
+			BigDecimal valorInformado = monetary(pagamento.getValor_pago());
+			if (formaItem == null || valorInformado.compareTo(ZERO) <= 0 || saldoRestante.compareTo(ZERO) <= 0) {
+				continue;
+			}
+
+			BigDecimal valorAplicado = valorInformado.min(saldoRestante).setScale(2, RoundingMode.HALF_UP);
+			repository.inserirPagamentoAvulso(
+					idAvulso,
+					null,
+					pagamento.getData_pagamento() != null ? pagamento.getData_pagamento() : LocalDateTime.now(),
+					formaItem,
+					valorAplicado,
+					blankToNull(pagamento.getObservacoes()));
+			saldoRestante = saldoRestante.subtract(valorAplicado).setScale(2, RoundingMode.HALF_UP);
+		}
+	}
+
+	private BigDecimal monetary(BigDecimal value) {
+		return value == null ? ZERO : value.setScale(2, RoundingMode.HALF_UP);
+	}
+
+	private String blankToNull(String value) {
+		return value == null || value.trim().isEmpty() ? null : value.trim();
+	}
+
+	private String normalizarFormaPagamento(String value) {
+		String forma = blankToNull(value);
+		return "CARTAO".equalsIgnoreCase(forma) ? "CARTAO_CREDITO" : forma;
+	}
+
 	private String descricaoStatus(int status) {
 		return switch (status) {
 		case 1 -> "AGUARDANDO ATENDIMENTO";
@@ -165,6 +269,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 		AvulsoResponse atual = repository.buscarPorId(id);
 		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, false, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
+		notificacaoService.notificarAlteracao("AVULSO", id, "alterou o status de");
 	}
 
 	/**

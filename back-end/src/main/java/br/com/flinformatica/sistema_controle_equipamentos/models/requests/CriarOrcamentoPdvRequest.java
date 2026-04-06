@@ -15,6 +15,17 @@ public class CriarOrcamentoPdvRequest {
 
 	private String cliente_nome;
 	private String cliente_documento;
+	private String cep;
+	private String endereco;
+	private Integer numero;
+	private String complemento;
+	private String bairro;
+	private String cidade;
+	private String uf;
+	private String telefone;
+	private String celular;
+	private String email;
+	private String contato;
 	private String observacoes;
 }
 

@@ -18,7 +18,6 @@ import lombok.Setter;
 @Setter
 public class PagamentoVendaRequest {
 
-	private Integer numero_parcela;
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")
 	private LocalDateTime data_pagamento;
 	private String forma_pagamento;

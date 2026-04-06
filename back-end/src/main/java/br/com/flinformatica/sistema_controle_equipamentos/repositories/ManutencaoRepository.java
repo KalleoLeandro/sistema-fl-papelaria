@@ -49,10 +49,11 @@ public class ManutencaoRepository {
 	 * @param request valor do parametro request.
 	 * @return resultado da operacao.
 	 */
-	public int cadastrar(CadastrarManutencaoRequest request) {
+	public int cadastrar(CadastrarManutencaoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO manutencao(data_inicio, data_fim, tipo_atendimento, tipo_servico, descricao, observacoes, id_equipamento, executores) values(:data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :descricao, :observacoes, :id_equipamento, :executores)";
+		String sql = "INSERT INTO manutencao(id_usuario_criacao, data_inicio, data_fim, tipo_atendimento, tipo_servico, descricao, observacoes, id_equipamento, executores) values(:id_usuario_criacao, :data_inicio, :data_fim, :tipo_atendimento, :tipo_servico, :descricao, :observacoes, :id_equipamento, :executores)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())				

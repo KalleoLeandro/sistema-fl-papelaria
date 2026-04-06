@@ -83,3 +83,8 @@
         max-width: 100%;
     }
 }
+
+:host ::ng-deep app-imagem-manager .image-panel {
+    border-color: rgba(217, 158, 4, 0.16);
+    background: linear-gradient(180deg, #fffdf8 0%, #f8f3e7 100%);
+}

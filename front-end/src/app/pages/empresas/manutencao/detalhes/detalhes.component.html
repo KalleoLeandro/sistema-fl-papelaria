@@ -1,18 +1,24 @@
 ﻿<!-- Begin Page Content -->
+<app-form-submit-loader [loading]="exportandoPdf" message="Exportando PDF...">
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="manutencao-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
-            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Manutencao</h6>
-            <button mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
-                Exportar PDF
-            </button>
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Manutenção</h6>
+            <div class="d-flex align-items-center gap-2 pdf-hide">
+                <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
+                    Voltar
+                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                    Exportar PDF
+                </button>
+            </div>
         </div>
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between gap-3">
                 <ul class="nav nav-tabs flex-grow-1" id="tabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home"
-                            type="button" role="tab" aria-controls="home" aria-selected="true">Dados da Manutencao</button>
+                            type="button" role="tab" aria-controls="home" aria-selected="true">Dados da Manutenção</button>
                     </li>
                 </ul>
             </div>
@@ -24,7 +30,7 @@
                             <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao"
                                 (click)="alterarManutencao()">Alterar</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao"
-                                (click)="abrirFluxoComercial()">Abrir Orcamento</button>
+                                (click)="abrirFluxoComercial()">Abrir Orçamento</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="
                                     !mostrarSelecao &&
                                     (
@@ -51,7 +57,7 @@
                                 <h6>{{ manutencao?.data_fim | date:'dd/MM/yyyy HH:mm' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Tipo Servico</label>
+                                <label>Tipo Serviço</label>
                                 <h6>{{ manutencao?.tipo_servico }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
@@ -100,6 +106,7 @@
         </div>
     </div>
 </div>
+</app-form-submit-loader>
 
 <div id="modal">
     <button type="button" id="botaoModalEmpresa" data-bs-toggle="modal" data-bs-target="#modalConfirmacaoEmpresa"></button>
@@ -128,7 +135,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modalMotivoCancelamento">Cadastro de Manutencao</h5>
+                <h5 class="modal-title" id="modalMotivoCancelamento">Cadastro de Manutenção</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" *ngIf="statusSelecionado !== 0">

@@ -3,19 +3,21 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import * as bootstrap from 'bootstrap';
 
 import { Equipamento } from '@models/equipamento';
 import { ListaManutencaoResponse } from '@models/listaManutencaoResponse';
 import { EquipamentoService } from '@services/equipamento.service';
 import { ManutencaoService } from '@services/manutencao.service';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { PdfExportService } from '@services/pdf-export.service';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, MatButtonModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -23,6 +25,7 @@ export class DetalhesComponent implements OnInit {
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
   private manutencaoService = inject(ManutencaoService);
+  private navigationHistoryService = inject(NavigationHistoryService);
   private pdfExportService = inject(PdfExportService);
   private activatedRoute = inject(ActivatedRoute);
   private toastService = inject(ToastService);
@@ -42,6 +45,7 @@ export class DetalhesComponent implements OnInit {
   ];
   public limitHistorico = 10;
   public totalPagesHistorico = 0;
+  public exportandoPdf = false;
 
   private id = 0;
   private idExcluir = 0;
@@ -199,10 +203,29 @@ export class DetalhesComponent implements OnInit {
 
   public redirecionar() {}
 
-  public exportarPdf() {
-    this.pdfExportService.exportElementToPdf(
-      document.getElementById('equipamento-detalhes-pdf'),
-      `Equipamento - ${this.equipamento?.nome_maquina ?? 'Detalhes'}`
+  public voltar(): void {
+    this.navigationHistoryService.navigateBack(
+      `/empresas/detalhes/${this.id_empresa}`,
+      ['/empresas/detalhes', this.id_empresa]
     );
+  }
+
+  public exportarPdf() {
+    if (this.exportandoPdf) {
+      return;
+    }
+
+    const elemento = document.getElementById('equipamento-detalhes-pdf');
+    this.exportandoPdf = true;
+    this.pdfExportService.exportElementToPdf(
+      elemento,
+      `Equipamento - ${this.equipamento?.nome_maquina ?? 'Detalhes'}`
+    ).catch((error) => {
+      console.error('Erro ao exportar PDF do equipamento:', error);
+      const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';
+      this.toastService.error(message);
+    }).finally(() => {
+      this.exportandoPdf = false;
+    });
   }
 }

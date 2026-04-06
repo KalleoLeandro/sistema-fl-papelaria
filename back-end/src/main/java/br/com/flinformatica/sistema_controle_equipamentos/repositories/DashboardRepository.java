@@ -292,7 +292,7 @@ public class DashboardRepository {
 			    "    CASE mes_num " +
 			    "        WHEN 1 THEN 'janeiro' " +
 			    "        WHEN 2 THEN 'fevereiro' " +
-			    "        WHEN 3 THEN 'marÃ§o' " +
+			    "        WHEN 3 THEN 'março' " +
 			    "        WHEN 4 THEN 'abril' " +
 			    "        WHEN 5 THEN 'maio' " +
 			    "        WHEN 6 THEN 'junho' " +
@@ -373,7 +373,7 @@ public class DashboardRepository {
 			    "    CASE mes_num " +
 			    "        WHEN 1 THEN 'janeiro' " +
 			    "        WHEN 2 THEN 'fevereiro' " +
-			    "        WHEN 3 THEN 'marco' " +
+			    "        WHEN 3 THEN 'março' " +
 			    "        WHEN 4 THEN 'abril' " +
 			    "        WHEN 5 THEN 'maio' " +
 			    "        WHEN 6 THEN 'junho' " +
@@ -414,7 +414,7 @@ public class DashboardRepository {
 			    "    CASE mes_num " +
 			    "        WHEN 1 THEN 'janeiro' " +
 			    "        WHEN 2 THEN 'fevereiro' " +
-			    "        WHEN 3 THEN 'marÃ§o' " +
+			    "        WHEN 3 THEN 'março' " +
 			    "        WHEN 4 THEN 'abril' " +
 			    "        WHEN 5 THEN 'maio' " +
 			    "        WHEN 6 THEN 'junho' " +

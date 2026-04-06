@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.requests;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 
@@ -40,9 +41,11 @@ public class CadastrarAvulsoRequest {
     private String celular;
     private String email;
     private String contato;
+    private String forma_pagamento;
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
     private String observacoes;
+    private List<PagamentoVendaRequest> pagamentos;
 }
 

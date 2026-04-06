@@ -6,6 +6,7 @@ export interface Atendimento {
     solicitante: string;
     executores: string;
     tipo_atendimento: string;
+    valor_servico: number;
     status_atendimento: number;
     motivo_cancelamento: string;
     descricao: string;

@@ -45,13 +45,14 @@ public class EmpresaRepository {
 	 * @param request valor do parametro request.
 	 * @return resultado da operacao.
 	 */
-	public int cadastrar(CadastrarEmpresaRequest request) {
+	public int cadastrar(CadastrarEmpresaRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO empresas(nome_fantasia, razao_social,cnpj, inscricao, data_inicio, data_fim, "
+		String sql = "INSERT INTO empresas(id_usuario_criacao, nome_fantasia, razao_social,cnpj, inscricao, data_inicio, data_fim, "
 				+ " cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato)"
-				+ " values(:nome_fantasia, :razao_social, :cnpj, :inscricao, :data_inicio, :data_fim,"
+				+ " values(:id_usuario_criacao, :nome_fantasia, :razao_social, :cnpj, :inscricao, :data_inicio, :data_fim,"
 				+ " :cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("nome_fantasia", request.getNome_fantasia())
 				.addValue("razao_social", request.getRazao_social())				
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())

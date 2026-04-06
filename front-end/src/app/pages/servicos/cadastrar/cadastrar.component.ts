@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ServicoPayload, ServicoComercialService } from '@services/servico-comercial.service';
 import { ToastService } from '@services/toast.service';
 
@@ -20,6 +21,7 @@ import { ToastService } from '@services/toast.service';
 export class CadastrarComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly servicoService = inject(ServicoComercialService);
   private readonly toastService = inject(ToastService);
 
@@ -48,7 +50,7 @@ export class CadastrarComponent implements OnInit {
     }
 
     if (!this.form.nome?.trim()) {
-      this.toastService.warning('Informe o nome do servico.');
+      this.toastService.warning('Informe o nome do serviço.');
       return;
     }
 
@@ -58,18 +60,18 @@ export class CadastrarComponent implements OnInit {
 
     request$.subscribe({
       next: () => {
-        this.toastService.success(`Servico ${this.id ? 'atualizado' : 'cadastrado'} com sucesso.`);
+        this.toastService.success(`Serviço ${this.id ? 'atualizado' : 'cadastrado'} com sucesso.`);
         this.router.navigate(['/servicos/listar']);
       },
       error: () => {
         this.salvando = false;
-        this.toastService.error('Nao foi possivel salvar o servico.');
+        this.toastService.error('Nao foi possivel salvar o serviço.');
       }
     });
   }
 
   public voltar(): void {
-    this.router.navigate(['/servicos/listar']);
+    this.navigationHistoryService.navigateBack('/servicos/listar');
   }
 
   private carregar(): void {
@@ -81,7 +83,7 @@ export class CadastrarComponent implements OnInit {
       next: (response) => {
         this.form = { ...response };
       },
-      error: () => this.toastService.error('Nao foi possivel carregar o servico.')
+      error: () => this.toastService.error('Nao foi possivel carregar o serviço.')
     });
   }
 }

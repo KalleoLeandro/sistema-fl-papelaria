@@ -9,7 +9,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Produt
 
 public interface ProdutoService {
 
-	void cadastrar(CadastrarProdutoRequest request);
+	int cadastrar(CadastrarProdutoRequest request);
 
 	Map<String, Object> listarPorPagina(int limit, int page);
 

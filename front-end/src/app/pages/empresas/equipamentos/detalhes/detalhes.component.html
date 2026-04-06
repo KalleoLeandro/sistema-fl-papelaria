@@ -1,11 +1,17 @@
 <!-- Begin Page Content -->
+<app-form-submit-loader [loading]="exportandoPdf" message="Exportando PDF...">
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="equipamento-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
             <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Equipamento - {{equipamento?.nome_maquina}}</h6>
-            <button mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
-                Exportar PDF
-            </button>
+            <div class="d-flex align-items-center gap-2 pdf-hide">
+                <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
+                    Voltar
+                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                    Exportar PDF
+                </button>
+            </div>
         </div>
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between gap-3">
@@ -16,7 +22,7 @@
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile" type="button"
-                            role="tab" aria-controls="profile" aria-selected="false">Manutencoes</button>
+                        role="tab" aria-controls="profile" aria-selected="false">Manutenções</button>
                     </li>
                 </ul>
             </div>
@@ -93,15 +99,15 @@
                         <div class="col-12">
                             <div class="d-flex justify-content-start p-2 gap-2 pdf-hide">
                                 <button mat-flat-button type="button" class="btn btn-primary" (click)="cadastrarNovaManutencao()">
-                                    Cadastrar Nova Manutencao
+                    Cadastrar Nova Manutenção
                                 </button>
                             </div>
                             <table class="table">
                                 <thead class="thead-dark">
                                     <tr>
                                         <th scope="col">N°</th>
-                                        <th scope="col">Inicio da Manutencao</th>
-                                        <th scope="col">Fim da Manutencao</th>
+                                <th scope="col">Inicio da Manutenção</th>
+                                <th scope="col">Fim da Manutenção</th>
                                         <th scope="col">Tipo de Servico</th>
                                         <th scope="col">Detalhar</th>
                                     </tr>
@@ -172,4 +178,5 @@
         </div>
     </div>
 </div>
+</app-form-submit-loader>
 <!-- End of Main Content -->

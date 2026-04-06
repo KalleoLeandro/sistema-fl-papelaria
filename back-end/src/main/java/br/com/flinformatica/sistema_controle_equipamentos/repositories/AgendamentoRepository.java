@@ -35,11 +35,12 @@ public class AgendamentoRepository {
 			.concluido(rs.getBoolean("concluido"))
 			.build();
 
-	public int cadastrar(CadastrarAgendamentoRequest request) {
+	public int cadastrar(CadastrarAgendamentoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO agendamentos(titulo, tipo_tarefa, data_agendamento, detalhes, concluido) "
-				+ "VALUES(:titulo, :tipo_tarefa, :data_agendamento, :detalhes, :concluido)";
+		String sql = "INSERT INTO agendamentos(id_usuario_criacao, titulo, tipo_tarefa, data_agendamento, detalhes, concluido) "
+				+ "VALUES(:id_usuario_criacao, :titulo, :tipo_tarefa, :data_agendamento, :detalhes, :concluido)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("titulo", request.getTitulo())
 				.addValue("tipo_tarefa", request.getTipo_tarefa())
 				.addValue("data_agendamento", request.getData_agendamento())

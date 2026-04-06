@@ -1,11 +1,17 @@
 ﻿<!-- Begin Page Content -->
+<app-form-submit-loader [loading]="exportandoPdf" message="Exportando PDF...">
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="atendimento-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
             <h6 class="m-0 font-weight-bold text-secondary">Detalhes do Atendimento - NÂ°{{atendimento?.id}}</h6>
-            <button mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
-                Exportar PDF
-            </button>
+            <div class="d-flex align-items-center gap-2 pdf-hide">
+                <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
+                    Voltar
+                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                    Exportar PDF
+                </button>
+            </div>
         </div>
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between gap-3">
@@ -53,6 +59,10 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo de Atendimento</label>
                                 <h6>{{ atendimento?.tipo_atendimento }}</h6>
+                            </div>
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Total</label>
+                                <h6>{{ atendimento?.valor_servico | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Status do Atendimento</label>
@@ -147,4 +157,5 @@
 </div>
 
 <!-- End of Main Content -->
+</app-form-submit-loader>
 

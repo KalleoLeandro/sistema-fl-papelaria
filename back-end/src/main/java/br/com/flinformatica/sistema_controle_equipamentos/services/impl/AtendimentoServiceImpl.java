@@ -14,7 +14,8 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Cadast
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AtendimentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AtendimentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.AtendimentoService;
-import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -23,7 +24,8 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 	private final AtendimentoRepository repository;
-	private final FluxoComercialService fluxoComercialService;
+	private final CurrentUserService currentUserService;
+	private final NotificacaoService notificacaoService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -33,9 +35,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	@Transactional
 	public int cadastrar(CadastrarAtendimentoRequest request) {
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		int idAtendimento = repository.cadastrarAtendimento(request);
-		fluxoComercialService.gerarOrcamentoParaOrigem("ATENDIMENTO", idAtendimento);
-		return idAtendimento;
+		return repository.cadastrarAtendimento(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	/**
@@ -78,6 +78,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
 				dataAlterada ? request.getJustificativa_alteracao_data() : null, false, null));
 		repository.atualizar(request);
+		notificacaoService.notificarAlteracao("ATENDIMENTO", request.getId(), "atualizou");
 	}
 
 	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
@@ -152,6 +153,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 		AtendimentoResponse atual = repository.buscarPorId(id);
 		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, false, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
+		notificacaoService.notificarAlteracao("ATENDIMENTO", id, "alterou o status de");
 	}
 
 	/**

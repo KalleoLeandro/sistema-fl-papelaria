@@ -34,6 +34,10 @@ export class AvulsoService {
     return this.httpClient.put<any>(`${this.url}/avulso/atualizar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public atualizarAvulsoPayload(payload: any): Observable<any> {
+    return this.httpClient.put<any>(`${this.url}/avulso/atualizar`, payload, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
   public alterarStatusAtendimento(id: number, status: number, motivo_cancelamento: string): Observable<any> {
     return this.httpClient.put<any>(`${this.url}/avulso/alterar-status`, { motivo_cancelamento: motivo_cancelamento ?? '' }, {
       ...this.httpOptions,

@@ -71,6 +71,31 @@ export class ListarComponent implements OnInit {
     this.router.navigate(['/comercial/vendas/detalhes', id]);
   }
 
+  public editarVenda(id: number): void {
+    this.router.navigate(['/comercial/vendas/editar', id]);
+  }
+
+  public abrirOrcamentos(): void {
+    this.router.navigate(['/comercial/orcamentos/listar']);
+  }
+
+  public novaVenda(): void {
+    this.router.navigate(['/comercial/pdv']);
+  }
+
+  public formaPagamentoLabel(forma: string | null | undefined): string {
+    const labels: Record<string, string> = {
+      PIX: 'PIX',
+      BOLETO: 'Boleto',
+      CARTAO: 'Cartao credito',
+      CARTAO_CREDITO: 'Cartao credito',
+      CARTAO_DEBITO: 'Cartao debito',
+      DINHEIRO: 'Dinheiro',
+      MULTIPLO: 'Multiplo'
+    };
+    return labels[(forma || '').toUpperCase()] || forma || '-';
+  }
+
   public mudarTamanho(event?: MatSelectChange): void {
     if (event) {
       const novoLimite = Number(event.value);

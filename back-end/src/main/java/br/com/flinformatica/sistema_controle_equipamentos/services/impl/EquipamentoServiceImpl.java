@@ -9,7 +9,9 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Atuali
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEquipamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EquipamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EquipamentoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.EquipamentoService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -17,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 public class EquipamentoServiceImpl implements EquipamentoService {
 
 	private final EquipamentoRepository repository;
+	private final CurrentUserService currentUserService;
+	private final NotificacaoService notificacaoService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -25,7 +29,7 @@ public class EquipamentoServiceImpl implements EquipamentoService {
 	@Override
 	@Transactional
 	public void cadastrar(CadastrarEquipamentoRequest request) {
-		repository.cadastrar(request);
+		repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	/**
@@ -60,6 +64,7 @@ public class EquipamentoServiceImpl implements EquipamentoService {
 	@Transactional
 	public void atualizar(AtualizarEquipamentoRequest request) {
 		repository.atualizar(request);
+		notificacaoService.notificarAlteracao("EQUIPAMENTO", request.getId(), "atualizou");
 	}
 
 	/**

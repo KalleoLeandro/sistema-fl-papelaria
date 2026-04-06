@@ -7,9 +7,10 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { AgendamentoService } from '@services/agendamento.service';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ToastService } from '@services/toast.service';
 
 @Component({
@@ -18,7 +19,6 @@ import { ToastService } from '@services/toast.service';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatDatepickerModule,
@@ -35,6 +35,7 @@ export class CadastrarComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly agendamentoService = inject(AgendamentoService);
+  private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly toastService = inject(ToastService);
 
   public agendamentoId: number | null = null;
@@ -94,6 +95,10 @@ export class CadastrarComponent implements OnInit {
     }
 
     this.carregarAgendamento();
+  }
+
+  public voltar(): void {
+    this.navigationHistoryService.navigateBack('/agenda');
   }
 
   public get tituloPagina(): string {

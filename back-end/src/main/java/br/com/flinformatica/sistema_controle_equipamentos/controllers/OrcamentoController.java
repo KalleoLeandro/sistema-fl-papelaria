@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarItensOrcamentoRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CriarOrcamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CriarOrcamentoPdvRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.ReabrirOrcamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.RejeitarOrcamentoRequest;
@@ -49,6 +50,12 @@ public class OrcamentoController {
 			@RequestParam(required = false) String pesquisa,
 			@RequestParam(required = false) String origemTipo) {
 		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.listarOrcamentosPorPagina(limit, page, pesquisa, origemTipo));
+	}
+
+	@PostMapping("/criar")
+	@Operation(summary = "Cria um orcamento livre ou vinculado a uma origem")
+	public ResponseEntity<OrcamentoResponse> criar(@RequestBody(required = false) CriarOrcamentoRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(fluxoComercialService.criarOrcamento(request));
 	}
 
 	@PostMapping("/criar-pdv")

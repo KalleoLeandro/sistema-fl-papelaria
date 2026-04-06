@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Agendamento } from '@models/agendamento';
 import { AgendamentoService } from '@services/agendamento.service';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ToastService } from '@services/toast.service';
 
 @Component({
@@ -17,6 +18,7 @@ export class DetalhesComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly agendamentoService = inject(AgendamentoService);
+  private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly toastService = inject(ToastService);
 
   public agendamento?: Agendamento;
@@ -53,6 +55,10 @@ export class DetalhesComponent implements OnInit {
       },
       error: () => this.toastService.error('Não foi possível excluir o agendamento.')
     });
+  }
+
+  public voltar(): void {
+    this.navigationHistoryService.navigateBack('/agenda');
   }
 
   public formatarData(dataEvento?: string): string {

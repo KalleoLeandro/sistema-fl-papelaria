@@ -56,6 +56,69 @@
                 </div>
 
                 <div class="toolbar-actions">
+                    <div class="notifications-shell">
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="notification-toggle"
+                            [attr.aria-expanded]="notificationsOpen"
+                            (click)="toggleNotifications($event)">
+                            <i class="fa-solid fa-bell text-sm"></i>
+                            @if (quantidadeNaoLidas > 0) {
+                                <span class="notification-badge">{{ quantidadeNaoLidas > 9 ? '9+' : quantidadeNaoLidas }}</span>
+                            }
+                        </button>
+
+                        @if (notificationsOpen) {
+                            <div
+                                class="notifications-panel"
+                                (mousedown)="$event.stopPropagation()"
+                                (click)="$event.stopPropagation()">
+                                <div class="notifications-header">
+                                    <div>
+                                        <p>Notificações</p>
+                                        <span>{{ quantidadeNaoLidas }} não lida(s)</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="notifications-mark-all"
+                                        (mousedown)="$event.stopPropagation()"
+                                        (click)="marcarTodasComoLidas($event)">
+                                        Marcar todas
+                                    </button>
+                                </div>
+
+                                <div class="notifications-list">
+                                    @if (notificacoes.length) {
+                                        @for (notificacao of notificacoes; track notificacao.id) {
+                                            <button
+                                                type="button"
+                                                class="notification-item"
+                                                [class.notification-item-read]="notificacaoEstaLida(notificacao)"
+                                                (mousedown)="$event.stopPropagation()"
+                                                (click)="marcarNotificacaoComoLida(notificacao, $event)">
+                                                <div class="notification-item-copy">
+                                                    <div class="notification-item-title">
+                                                        <strong>{{ notificacao.titulo }}</strong>
+                                                        @if (!notificacaoEstaLida(notificacao)) {
+                                                            <small>Nova</small>
+                                                        }
+                                                    </div>
+                                                    <p>{{ notificacao.mensagem }}</p>
+                                                    <span>{{ notificacao.criado_em | date:'dd/MM/yyyy HH:mm' }}</span>
+                                                </div>
+                                            </button>
+                                        }
+                                    } @else {
+                                        <div class="notifications-empty">
+                                            Nenhuma notificação por enquanto.
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
                     <div class="toolbar-user-chip">
                         <span>Bem-vindo</span>
                         <strong>{{ userName }}</strong>

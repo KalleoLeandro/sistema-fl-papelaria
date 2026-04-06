@@ -129,6 +129,19 @@ public class LoginRepository {
 		}
 	}
 
+	public ExecutorResponse buscarExecutorPorId(int id) {
+		String sql = "SELECT id, nome FROM login WHERE id = :id";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
+
+		try {
+			return namedParameterJdbcTemplate.queryForObject(sql, params, executorMapper);
+		} catch (EmptyResultDataAccessException e) {
+			throw new DefaultErrorException("Nenhum login encontrado.", HttpStatus.NO_CONTENT);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
 	
 	/**
 	 * Executa o metodo cadastrarLogin.

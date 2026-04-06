@@ -56,6 +56,16 @@
             <mat-error *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid">Campo obrigatorio</mat-error>
           </mat-form-field>
 
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Total</mat-label>
+            <input
+              matInput
+              type="text"
+              formControlName="valor_servico"
+              currencyMask
+              [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 1000000}">
+          </mat-form-field>
+
           <div class="span-8 executor-row">
             <div class="executor-meta">
               <label>Executores</label>
@@ -89,6 +99,16 @@
             <div class="app-observacoes-historico">{{ historicoObservacoes }}</div>
           </div>
         </div>
+
+        <app-imagem-manager
+          [entityId]="id"
+          entityType="ATENDIMENTO"
+          categoria="EVIDENCIA"
+          titulo="Imagens de evidência"
+          descricao="Fotos anexadas ao atendimento para documentação e conferência."
+          [tamanhoMaximoPx]="300"
+          textoVazio="Nenhuma evidência cadastrada para este atendimento.">
+        </app-imagem-manager>
 
         <div class="app-form-actions">
           <button type="button" mat-flat-button class="btn btn-primary" (click)="cadastrarAtualizarNovoAtendimento()">{{ id ? 'Atualizar' : 'Cadastrar' }}</button>

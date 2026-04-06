@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { Empresa } from '@models/empresa';
 import { ListaAtendimentoResponse } from '@models/listaAtendimentoResponse';
 import { ListaEquipamementoResponse } from '@models/listaEquipamentoResponse';
@@ -11,6 +12,7 @@ import { EmpresasService } from '@services/empresas.service';
 import { EquipamentoService } from '@services/equipamento.service';
 import { LoginService } from '@services/login.service';
 import { PdfExportService } from '@services/pdf-export.service';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { StatusPipe } from 'app/pipes/status.pipe';
@@ -19,7 +21,7 @@ import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule],
+  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -32,6 +34,7 @@ export class DetalhesComponent {
   private atendimentoService = inject(AtendimentoService);
   private loginService = inject(LoginService);
   private pdfExportService = inject(PdfExportService);
+  private navigationHistoryService = inject(NavigationHistoryService);
   private toastService = inject(ToastService);
   public perfil: string = "";
   public excluir: boolean = false;
@@ -65,6 +68,8 @@ export class DetalhesComponent {
   public limitHistorico = 10;
   public totalPages: number = 0;
   public totalPagesHistorico: number = 0;
+  public exportandoPdf = false;
+  public salvandoInfra = false;
 
   public idExcluir: number = 0;
   private id: number = 0;
@@ -158,14 +163,19 @@ export class DetalhesComponent {
   }
 
   public salvarDadosInfra() {
-    if (this.dadosInfra) {
+    if (this.dadosInfra && !this.salvandoInfra) {
+      this.salvandoInfra = true;
       this.empresaService.salvarDadosInfra(this.dadosInfra, this.id).subscribe({
         next: (response) => {
+          this.toastService.success('Dados de infraestrutura salvos com sucesso.');
           this.resposta = "Dados salvos com sucesso!";
           document.getElementById("botaoModal")?.click();
+          this.salvandoInfra = false;
         },
         error: (error) => {
           console.log(error);
+          this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel salvar os dados de infraestrutura.'));
+          this.salvandoInfra = false;
         }
       });
     }
@@ -339,14 +349,26 @@ export class DetalhesComponent {
   }
 
   public voltar() {
-    this.router.navigate(['/empresas/listar'])
+    this.navigationHistoryService.navigateBack('/empresas/listar');
   }
 
   public exportarPdf() {
+    if (this.exportandoPdf) {
+      return;
+    }
+
+    const elemento = document.getElementById('empresa-detalhes-pdf');
+    this.exportandoPdf = true;
     this.pdfExportService.exportElementToPdf(
-      document.getElementById('empresa-detalhes-pdf'),
+      elemento,
       `Empresa - ${this.empresa?.nome_fantasia ?? 'Detalhes'}`
-    );
+    ).catch((error) => {
+      console.error('Erro ao exportar PDF da empresa:', error);
+      const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';
+      this.toastService.error(message);
+    }).finally(() => {
+      this.exportandoPdf = false;
+    });
   }
 
   formatarExecutores(json: string): string {

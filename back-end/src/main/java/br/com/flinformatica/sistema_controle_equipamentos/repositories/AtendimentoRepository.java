@@ -38,6 +38,7 @@ public class AtendimentoRepository {
         .tipo_atendimento(rs.getString("tipo_atendimento"))
         .executores(rs.getString("executores"))
         .descricao(rs.getString("descricao"))
+        .valor_servico(rs.getDouble("valor_servico"))
         .observacoes(rs.getString("observacoes"))
         .status_atendimento(rs.getInt("status_atendimento"))
         .motivo_cancelamento(rs.getString("motivo_cancelamento"))
@@ -52,6 +53,7 @@ public class AtendimentoRepository {
         .data_fim(rs.getTimestamp("data_fim") != null ? 
             rs.getTimestamp("data_fim").toLocalDateTime() : null)
         .solicitante(rs.getString("solicitante"))
+        .valor_servico(rs.getDouble("valor_servico"))
         .executores(rs.getString("executores"))
         .observacoes(rs.getString("observacoes"))
         .status_atendimento(rs.getInt("status_atendimento"))
@@ -63,16 +65,18 @@ public class AtendimentoRepository {
 	 * @param request valor do parametro request.
 	 * @return resultado da operacao.
 	 */
-	public int cadastrarAtendimento(CadastrarAtendimentoRequest request) {
+	public int cadastrarAtendimento(CadastrarAtendimentoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO atendimentos (data_inicio, data_fim, solicitante, tipo_atendimento, executores, descricao, observacoes, id_empresa) values(:data_inicio, :data_fim, :solicitante, :tipo_atendimento, :executores, :descricao, :observacoes, :id_empresa)";
+		String sql = "INSERT INTO atendimentos (id_usuario_criacao, data_inicio, data_fim, solicitante, tipo_atendimento, executores, descricao, valor_servico, observacoes, id_empresa) values(:id_usuario_criacao, :data_inicio, :data_fim, :solicitante, :tipo_atendimento, :executores, :descricao, :valor_servico, :observacoes, :id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores())
 				.addValue("descricao", request.getDescricao())
+				.addValue("valor_servico", request.getValor_servico())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("id_empresa", request.getId_empresa());
 		try {
@@ -94,7 +98,7 @@ public class AtendimentoRepository {
 	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
 		String sqlList = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
-				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, "
+				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.valor_servico as valor_servico, "
 				+ "atendimentos.executores as executores, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento "
 				+ "FROM atendimentos "
 				+ "WHERE id_empresa = :id_empresa ORDER BY atendimentos.id DESC LIMIT :limit OFFSET :offset";
@@ -136,7 +140,7 @@ public class AtendimentoRepository {
 	public AtendimentoResponse buscarPorId(int id) {
 		String sql = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.tipo_atendimento as tipo_atendimento, atendimentos.executores as executores,"
-				+ " atendimentos.descricao as descricao, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento, atendimentos.motivo_cancelamento as motivo_cancelamento "				
+				+ " atendimentos.descricao as descricao, atendimentos.valor_servico as valor_servico, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento, atendimentos.motivo_cancelamento as motivo_cancelamento "				
 				+ "FROM atendimentos WHERE atendimentos.id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
@@ -157,7 +161,7 @@ public class AtendimentoRepository {
 	 * @param request valor do parametro request.
 	 */
 	public void atualizar(AtualizarAtendimentoRequest request) {
-		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes WHERE id = :id";
+		String sql = "UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, observacoes = :observacoes WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_empresa", request.getId_empresa())
 				.addValue("id_empresa", request.getId_empresa())
@@ -167,6 +171,7 @@ public class AtendimentoRepository {
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores())
 				.addValue("descricao", request.getDescricao())
+				.addValue("valor_servico", request.getValor_servico())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("id", request.getId());
 		try {

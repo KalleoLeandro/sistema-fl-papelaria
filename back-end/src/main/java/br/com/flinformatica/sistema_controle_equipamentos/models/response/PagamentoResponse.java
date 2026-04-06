@@ -16,7 +16,7 @@ public class PagamentoResponse {
 
 	private int id;
 	private String codigo;
-	private int id_parcela;
+	private Integer id_venda;
 	private LocalDateTime data_pagamento;
 	private String forma_pagamento;
 	private BigDecimal valor_pago;

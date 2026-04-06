@@ -9,9 +9,9 @@
         </div>
 
         <div class="page-actions">
-          <a mat-stroked-button class="btn btn-warning" routerLink="/agenda">
+          <button mat-stroked-button type="button" class="btn btn-warning" (click)="voltar()">
             Voltar
-          </a>
+          </button>
           <a
             *ngIf="agendamento"
             mat-flat-button

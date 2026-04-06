@@ -43,20 +43,20 @@ public class ProdutoRepository {
 			.atualizado_em(toLocalDateTime(rs.getTimestamp("atualizado_em")))
 			.build();
 
-	public int cadastrar(CadastrarProdutoRequest request) {
+	public int cadastrar(CadastrarProdutoRequest request, Integer idUsuarioCriacao) {
 		String sql = """
 				INSERT INTO produtos (
-				    codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
+				    id_usuario_criacao, codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
 				    estoque_atual, estoque_minimo, ativo
 				) VALUES (
-				    :codigo, :nome, :descricao, :unidadeMedida, :valorCusto, :valorVenda,
+				    :idUsuarioCriacao, :codigo, :nome, :descricao, :unidadeMedida, :valorCusto, :valorVenda,
 				    :estoqueAtual, :estoqueMinimo, :ativo
 				)
 				""";
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 
 		try {
-			namedParameterJdbcTemplate.update(sql, buildParams(request), keyHolder, new String[] { "id" });
+			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao), keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
 		} catch (DataAccessException exception) {
 			exception.printStackTrace();

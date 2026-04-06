@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideNativeDateAdapter } from '@angular/material/core';
+import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import ptBR from '@angular/common/locales/pt';
 import { provideFlatpickrDefaults } from 'angularx-flatpickr';
 import { Portuguese } from 'flatpickr/dist/l10n/pt.js';
@@ -16,6 +16,20 @@ import { disableAutocompleteGlobal } from '@utils/autocomplete';
 
 registerLocaleData(ptBR);
 
+const APP_DATE_FORMATS = {
+  parse: {
+    dateInput: 'dd/MM/yyyy',
+    timeInput: 'HH:mm'
+  },
+  display: {
+    dateInput: 'dd/MM/yyyy',
+    monthYearLabel: 'MMM yyyy',
+    dateA11yLabel: 'dd/MM/yyyy',
+    monthYearA11yLabel: 'MMMM yyyy',
+    timeInput: 'HH:mm',
+    timeOptionLabel: 'HH:mm'
+  }
+};
 
 export const appConfig: ApplicationConfig = {  
   providers: [provideZoneChangeDetection({ eventCoalescing: true }),
@@ -24,7 +38,7 @@ export const appConfig: ApplicationConfig = {
   provideEnvironmentNgxMask({
     dropSpecialCharacters: false
   }),
-  provideNativeDateAdapter(),
+  provideNativeDateAdapter(APP_DATE_FORMATS),
   provideFlatpickrDefaults({
     enableTime: true,
     time24hr: true,
@@ -42,6 +56,7 @@ export const appConfig: ApplicationConfig = {
     ]
   }),
   { provide: LOCALE_ID, useValue: 'pt-BR' },
+  { provide: MAT_DATE_LOCALE, useValue: 'pt-BR' },
   provideEnvironmentInitializer(disableAutocompleteGlobal()),
   provideRouter(routes)]
 };

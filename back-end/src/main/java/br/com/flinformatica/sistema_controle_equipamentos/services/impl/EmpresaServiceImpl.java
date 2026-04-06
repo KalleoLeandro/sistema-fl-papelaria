@@ -9,7 +9,9 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Atuali
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEmpresaRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EmpresaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.EmpresaService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -17,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 public class EmpresaServiceImpl implements EmpresaService {
 
 	private final EmpresaRepository repository;
+	private final CurrentUserService currentUserService;
+	private final NotificacaoService notificacaoService;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -25,7 +29,7 @@ public class EmpresaServiceImpl implements EmpresaService {
 	@Override
 	@Transactional
 	public void cadastrar(CadastrarEmpresaRequest request) {
-		repository.cadastrar(request);
+		repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	/**
@@ -61,6 +65,7 @@ public class EmpresaServiceImpl implements EmpresaService {
 	@Transactional
 	public void atualizar(AtualizarEmpresaRequest request) {
 		repository.atualizar(request);
+		notificacaoService.notificarAlteracao("EMPRESA", request.getId(), "atualizou");
 	}
 
 	/**
@@ -93,6 +98,7 @@ public class EmpresaServiceImpl implements EmpresaService {
 	@Transactional
 	public void salvarInfraestrutura(String texto, int id) {
 		repository.salvarInfraEstrutura(texto, id);
+		notificacaoService.notificarAlteracao("EMPRESA", id, "atualizou a infraestrutura de");
 	}
 }
 

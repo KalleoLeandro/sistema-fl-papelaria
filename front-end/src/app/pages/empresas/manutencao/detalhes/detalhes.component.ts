@@ -3,12 +3,15 @@ import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { QuillModule } from 'ngx-quill';
 
 import { Manutencao } from '@models/manutencao';
 import { Status } from '@models/status';
+import { ComercialService } from '@services/comercial.service';
 import { LoginService } from '@services/login.service';
 import { ManutencaoService } from '@services/manutencao.service';
+import { NavigationHistoryService } from '@services/navigation-history.service';
 import { PdfExportService } from '@services/pdf-export.service';
 import { ToastService } from '@services/toast.service';
 import { StatusPipe } from 'app/pipes/status.pipe';
@@ -16,7 +19,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, StatusPipe, QuillModule, MatButtonModule],
+  imports: [CommonModule, FormsModule, StatusPipe, QuillModule, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -26,6 +29,8 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   private activatedRoute = inject(ActivatedRoute);
   private loginService = inject(LoginService);
   private pdfExportService = inject(PdfExportService);
+  private comercialService = inject(ComercialService);
+  private navigationHistoryService = inject(NavigationHistoryService);
   private toastService = inject(ToastService);
 
   public manutencao: Manutencao | undefined;
@@ -49,6 +54,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   statusSelecionado: number | null = null;
   public motivo_cancelamento = '';
   public mostrarSelecao = false;
+  public exportandoPdf = false;
 
   public quillConfig = {
     toolbar: {
@@ -100,8 +106,37 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   public abrirFluxoComercial() {
-    this.router.navigate(['/comercial/orcamento'], {
-      queryParams: { origemTipo: 'MANUTENCAO', origemId: this.id }
+    this.comercialService.criarOrcamento({
+      origem_tipo: 'MANUTENCAO',
+      origem_id: this.id
+    }).subscribe({
+      next: (response) => {
+        if (response.status === 'REJEITADO') {
+          const confirmou = window.confirm('Ja existe uma ordem rejeitada para esta manutencao. Deseja reabrir essa ordem?');
+          if (!confirmou) {
+            return;
+          }
+
+          this.comercialService.reabrirOrcamento({ id_orcamento: response.id }).subscribe({
+            next: (orcamentoReaberto) => {
+              this.router.navigate(['/comercial/orcamento'], {
+                queryParams: { origemTipo: 'MANUTENCAO', origemId: this.id, orcamentoId: orcamentoReaberto.id }
+              });
+            },
+            error: (error) => {
+              this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel reabrir o orçamento.'));
+            }
+          });
+          return;
+        }
+
+        this.router.navigate(['/comercial/orcamento'], {
+          queryParams: { origemTipo: 'MANUTENCAO', origemId: this.id, orcamentoId: response.id }
+        });
+      },
+      error: (error) => {
+      this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel abrir o orçamento.'));
+      }
     });
   }
 
@@ -184,6 +219,13 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public redirecionar() {}
 
+  public voltar(): void {
+    this.navigationHistoryService.navigateBack(
+      `/equipamentos/detalhes/${this.id_equipamento}`,
+      ['/equipamentos/detalhes', this.id_equipamento]
+    );
+  }
+
   private moverModaisParaBody(ids: string[]): void {
     ids.forEach(id => {
       const modal = document.getElementById(id);
@@ -213,10 +255,22 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   public exportarPdf() {
+    if (this.exportandoPdf) {
+      return;
+    }
+
+    const elemento = document.getElementById('manutencao-detalhes-pdf');
+    this.exportandoPdf = true;
     this.pdfExportService.exportElementToPdf(
-      document.getElementById('manutencao-detalhes-pdf'),
+      elemento,
       `ManutenÃ§Ã£o - ${this.manutencao?.id ?? 'Detalhes'}`
-    );
+    ).catch((error) => {
+      console.error('Erro ao exportar PDF da manutencao:', error);
+      const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';
+      this.toastService.error(message);
+    }).finally(() => {
+      this.exportandoPdf = false;
+    });
   }
 }
 

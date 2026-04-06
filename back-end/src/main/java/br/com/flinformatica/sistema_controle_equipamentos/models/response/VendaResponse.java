@@ -17,14 +17,13 @@ public class VendaResponse {
 
 	private int id;
 	private String codigo;
-	private int id_orcamento;
+	private Integer id_orcamento;
 	private String origem_tipo;
 	private String cliente_nome;
 	private String cliente_documento;
 	private String status;
 	private LocalDateTime data_venda;
 	private String forma_pagamento;
-	private int quantidade_parcelas;
 	private BigDecimal subtotal;
 	private BigDecimal total_desconto;
 	private BigDecimal total_acrescimo;
@@ -33,6 +32,6 @@ public class VendaResponse {
 	private LocalDateTime criado_em;
 	private LocalDateTime atualizado_em;
 	private List<OrcamentoItemResponse> itens;
-	private List<ParcelaResponse> parcelas;
+	private List<PagamentoResponse> pagamentos;
 }
 

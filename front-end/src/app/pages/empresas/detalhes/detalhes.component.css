@@ -59,9 +59,42 @@ h6 {
 
 .details-infra-shell {
   min-height: 28rem;
-  border: 1px solid rgba(217, 158, 4, 0.16);
-  border-radius: 1rem;
-  background: #fffdfa;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:host ::ng-deep .details-infra-shell quill-editor {
+  display: block !important;
+  width: 100%;
+}
+
+:host ::ng-deep .details-infra-shell .ql-toolbar,
+:host ::ng-deep .details-infra-shell .ql-container {
+  width: 100%;
+  border: 1px solid rgba(217, 158, 4, 0.18);
+  background: linear-gradient(180deg, #fffdf7 0%, #f7f2e3 100%);
+}
+
+:host ::ng-deep .details-infra-shell .ql-toolbar {
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+  border-bottom: 0;
+}
+
+:host ::ng-deep .details-infra-shell .ql-container {
+  min-height: 24rem;
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+  border-top: 1px solid rgba(217, 158, 4, 0.18);
+}
+
+:host ::ng-deep .details-infra-shell .ql-editor {
+  min-height: 24rem;
+  color: rgba(33, 37, 41, 0.82);
+  font-size: 0.96rem;
+  line-height: 1.45;
 }
 
 .details-toolbar {

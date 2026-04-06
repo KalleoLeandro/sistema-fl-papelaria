@@ -60,10 +60,76 @@
   flex-wrap: wrap;
 }
 
-.product-picker {
+.catalog-search {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.catalog-search__field {
+  width: 100%;
+}
+
+.catalog-search__dropdown {
+  position: absolute;
+  top: calc(100% - 8px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  overflow: hidden;
+  border: 1px solid #dbe7f3;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.12);
+}
+
+.catalog-search__option {
+  width: 100%;
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #eef2f7;
+  background: #fff;
+  text-align: left;
+}
+
+.catalog-search__option:last-child {
+  border-bottom: 0;
+}
+
+.catalog-search__option.active,
+.catalog-search__option:hover {
+  background: #eff6ff;
+}
+
+.catalog-search__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.catalog-search__main strong {
+  color: #0f172a;
+}
+
+.catalog-search__main small,
+.catalog-search__type {
+  color: #64748b;
+}
+
+.catalog-search__type {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.catalog-search__price {
+  color: #0f172a;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .form-sections {
@@ -83,14 +149,47 @@
 }
 
 .form-grid mat-form-field,
-.table-field,
-.search-field {
+.table-field {
   width: 100%;
+}
+
+.pagamentos-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.pagamentos-totais {
+  margin-top: 0;
 }
 
 .comercial-table th,
 .comercial-table td {
   min-width: 120px;
+}
+
+.item-type-chip {
+  display: inline-flex;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-weight: 700;
+}
+
+.catalog-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.catalog-item strong {
+  color: #0f172a;
+}
+
+.catalog-item small {
+  color: #64748b;
 }
 
 .actions {
@@ -99,6 +198,75 @@
   margin-top: 1rem;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.actions-inline {
+  justify-content: flex-start;
+  align-items: stretch;
+  margin-top: 0;
+  flex-wrap: nowrap;
+}
+
+.cliente-actions {
+  align-self: stretch;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.cliente-actions .btn {
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding-inline: 1rem;
+}
+
+.consumer-section {
+  padding: 1rem;
+  border: 1px solid #dbe7f3;
+  border-radius: 0.85rem;
+  background: #f8fafc;
+}
+
+.consumer-section__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.consumer-section__header h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1rem;
+}
+
+.consumer-section__header p {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.consumer-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.consumer-badge--found {
+  background: #dcfce7;
+  color: #166534;
 }
 
 .totals-panel {
@@ -131,37 +299,22 @@
   color: #64748b;
 }
 
-.product-search-modal {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.search-field {
-  width: 100%;
-}
-
-.catalog-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.catalog-pagination-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 @media (max-width: 767px) {
-  .catalog-pagination {
+  .catalog-search__option {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .catalog-pagination-actions {
+  .cliente-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+
+  .cliente-actions .btn {
     width: 100%;
-    justify-content: space-between;
+  }
+
+  .consumer-section__header {
+    flex-direction: column;
   }
 }

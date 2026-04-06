@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ImagemManagerComponent } from '@components/imagem-manager/imagem-manager.component';
 import { QuillModule } from 'ngx-quill';
 
 import { LoginService } from '@services/login.service';
@@ -20,7 +21,7 @@ declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -109,7 +110,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
         this.toastService.success('Dados cadastrados com sucesso!');
         this.navegarAposSalvar();
       },
-      error: err => this.toastService.error(getHttpErrorMessage(err, 'Erro ao cadastrar a manutencao!'))
+      error: err => this.toastService.error(getHttpErrorMessage(err, 'Erro ao cadastrar a manutenção!'))
     });
   }
 
@@ -120,7 +121,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
         this.toastService.success('Dados atualizados com sucesso!');
         this.navegarAposSalvar();
       },
-      error: err => this.toastService.error(getHttpErrorMessage(err, 'Erro ao atualizar a manutencao!'))
+      error: err => this.toastService.error(getHttpErrorMessage(err, 'Erro ao atualizar a manutenção!'))
     });
   }
 
@@ -463,7 +464,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
 
   private obterMensagemFormularioInvalido(): string {
     if (this.cadastroForm.controls['descricao'].invalid) {
-      return 'Informe a descricao da manutencao.';
+      return 'Informe a descricao da manutenção.';
     }
 
     if (this.cadastroForm.hasError('intervaloInvalido')) {

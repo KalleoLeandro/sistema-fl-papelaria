@@ -37,7 +37,7 @@ export class ListarComponent implements OnInit {
   public readonly origens = [
     { valor: '', descricao: 'Todas as origens' },
     { valor: 'ATENDIMENTO', descricao: 'Atendimento' },
-    { valor: 'MANUTENCAO', descricao: 'Manutencao' },
+    { valor: 'MANUTENCAO', descricao: 'Manutenção' },
     { valor: 'AVULSO', descricao: 'Avulso' },
     { valor: 'PDV', descricao: 'PDV' }
   ];
@@ -65,7 +65,7 @@ export class ListarComponent implements OnInit {
         this.orcamentos.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));
       },
-      error: () => this.toastService.error('Nao foi possivel carregar os orcamentos.')
+      error: () => this.toastService.error('Nao foi possivel carregar os orçamentos.')
     });
   }
 
@@ -77,6 +77,14 @@ export class ListarComponent implements OnInit {
 
   public abrirDetalhes(id: number): void {
     this.router.navigate(['/comercial/orcamentos/detalhes', id]);
+  }
+
+  public abrirOrcamento(id: number): void {
+    this.router.navigate(['/comercial/orcamentos/editar', id]);
+  }
+
+  public novoOrcamento(): void {
+    this.router.navigate(['/comercial/orcamento']);
   }
 
   public mudarTamanho(): void {

@@ -26,12 +26,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.CaixaFechamentoResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.CaixaResumoPagamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OrigemComercialDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OutboxEventoDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.OrcamentoItemResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.OrcamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.PagamentoResponse;
-import br.com.flinformatica.sistema_controle_equipamentos.models.response.ParcelaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.VendaResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -85,14 +86,13 @@ public class FluxoComercialRepository {
 	private final RowMapper<VendaResponse> vendaMapper = (rs, rowNum) -> VendaResponse.builder()
 			.id(rs.getInt("id"))
 			.codigo(rs.getString("codigo"))
-			.id_orcamento(rs.getInt("id_orcamento"))
+			.id_orcamento((Integer) rs.getObject("id_orcamento"))
 			.origem_tipo(rs.getString("origem_tipo"))
 			.cliente_nome(rs.getString("cliente_nome"))
 			.cliente_documento(rs.getString("cliente_documento"))
 			.status(rs.getString("status"))
 			.data_venda(getLocalDateTime(rs, "data_venda"))
 			.forma_pagamento(rs.getString("forma_pagamento"))
-			.quantidade_parcelas(rs.getInt("quantidade_parcelas"))
 			.subtotal(rs.getBigDecimal("subtotal"))
 			.total_desconto(rs.getBigDecimal("total_desconto"))
 			.total_acrescimo(rs.getBigDecimal("total_acrescimo"))
@@ -101,31 +101,35 @@ public class FluxoComercialRepository {
 			.criado_em(getLocalDateTime(rs, "criado_em"))
 			.atualizado_em(getLocalDateTime(rs, "atualizado_em"))
 			.itens(Collections.emptyList())
-			.parcelas(Collections.emptyList())
-			.build();
-
-	private final RowMapper<ParcelaResponse> parcelaMapper = (rs, rowNum) -> ParcelaResponse.builder()
-			.id(rs.getInt("id"))
-			.numero_parcela(rs.getInt("numero_parcela"))
-			.data_vencimento(rs.getObject("data_vencimento", LocalDate.class))
-			.status(rs.getString("status"))
-			.valor_previsto(rs.getBigDecimal("valor_previsto"))
-			.valor_pago(rs.getBigDecimal("valor_pago"))
-			.saldo_aberto(rs.getBigDecimal("saldo_aberto"))
-			.data_ultimo_pagamento(getLocalDateTime(rs, "data_ultimo_pagamento"))
-			.observacoes(rs.getString("observacoes"))
 			.pagamentos(Collections.emptyList())
 			.build();
 
 	private final RowMapper<PagamentoResponse> pagamentoMapper = (rs, rowNum) -> PagamentoResponse.builder()
 			.id(rs.getInt("id"))
 			.codigo(rs.getString("codigo"))
-			.id_parcela(rs.getInt("id_parcela"))
+			.id_venda((Integer) rs.getObject("id_venda"))
 			.data_pagamento(getLocalDateTime(rs, "data_pagamento"))
 			.forma_pagamento(rs.getString("forma_pagamento"))
 			.valor_pago(rs.getBigDecimal("valor_pago"))
 			.observacoes(rs.getString("observacoes"))
 			.criado_em(getLocalDateTime(rs, "criado_em"))
+			.build();
+
+	private final RowMapper<CaixaResumoPagamentoResponse> caixaResumoPagamentoMapper = (rs, rowNum) -> CaixaResumoPagamentoResponse.builder()
+			.forma_pagamento(rs.getString("forma_pagamento"))
+			.valor_total(rs.getBigDecimal("valor_total"))
+			.valor_recebido(rs.getBigDecimal("valor_recebido"))
+			.build();
+
+	private final RowMapper<CaixaFechamentoResponse> caixaFechamentoMapper = (rs, rowNum) -> CaixaFechamentoResponse.builder()
+			.id(rs.getInt("id"))
+			.data_referencia(rs.getObject("data_referencia", LocalDate.class))
+			.fechado_em(getLocalDateTime(rs, "fechado_em"))
+			.valor_total(rs.getBigDecimal("valor_total"))
+			.valor_informado(rs.getBigDecimal("valor_informado"))
+			.valor_quebra(rs.getBigDecimal("valor_quebra"))
+			.observacoes(rs.getString("observacoes"))
+			.itens(Collections.emptyList())
 			.build();
 
 	public OrigemComercialDTO buscarOrigem(String origemTipo, int origemId) {
@@ -176,12 +180,12 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public Integer buscarIdOrcamentoPorOrigem(String origemTipo, int origemId) {
+	public Integer buscarUltimoIdOrcamentoPorOrigem(String origemTipo, int origemId) {
 		String tipoNormalizado = normalizeOrigem(origemTipo);
 		String sql = switch (tipoNormalizado) {
-		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_atendimento = :origemId";
-		case "MANUTENCAO" -> "SELECT id FROM orcamentos WHERE id_manutencao = :origemId";
-		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId";
+		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_atendimento = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
+		case "MANUTENCAO" -> "SELECT id FROM orcamentos WHERE id_manutencao = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
+		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
 		default -> throw new DefaultErrorException("Origem comercial invalida.", HttpStatus.BAD_REQUEST);
 		};
 		try {
@@ -193,13 +197,30 @@ public class FluxoComercialRepository {
 		}
 	}
 
+	public Integer buscarUltimoIdOrcamentoPorOrigemQualquerStatus(String origemTipo, int origemId) {
+		String tipoNormalizado = normalizeOrigem(origemTipo);
+		String sql = switch (tipoNormalizado) {
+		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_atendimento = :origemId ORDER BY id DESC LIMIT 1";
+		case "MANUTENCAO" -> "SELECT id FROM orcamentos WHERE id_manutencao = :origemId ORDER BY id DESC LIMIT 1";
+		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId ORDER BY id DESC LIMIT 1";
+		default -> throw new DefaultErrorException("Origem comercial invalida.", HttpStatus.BAD_REQUEST);
+		};
+		try {
+			return namedParameterJdbcTemplate.queryForObject(sql, new MapSqlParameterSource("origemId", origemId), Integer.class);
+		} catch (EmptyResultDataAccessException exception) {
+			return null;
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao consultar o ultimo orcamento da origem.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
 	public Integer buscarIdPdvAtivo() {
 		String sql = """
 				SELECT o.id
 				FROM orcamentos o
 				LEFT JOIN vendas v ON v.id_orcamento = o.id
 				WHERE o.origem_tipo = 'PDV'
-				  AND o.status IN ('ABERTO', 'EM_ANALISE')
+				  AND o.status IN ('ABERTO', 'REABERTO')
 				  AND v.id IS NULL
 				ORDER BY o.id DESC
 				LIMIT 1
@@ -213,18 +234,19 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public int inserirOrcamento(String codigo, OrigemComercialDTO origem, String observacoes) {
+	public int inserirOrcamento(String codigo, OrigemComercialDTO origem, String observacoes, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = """
 				INSERT INTO orcamentos (
-					codigo, origem_tipo, id_atendimento, id_manutencao, id_avulso, cliente_nome,
+					id_usuario_criacao, codigo, origem_tipo, id_atendimento, id_manutencao, id_avulso, cliente_nome,
 					cliente_documento, status, observacoes
 				) VALUES (
-					:codigo, :origemTipo, :idAtendimento, :idManutencao, :idAvulso, :clienteNome,
+					:idUsuarioCriacao, :codigo, :origemTipo, :idAtendimento, :idManutencao, :idAvulso, :clienteNome,
 					:clienteDocumento, :status, :observacoes
 				)
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("idUsuarioCriacao", idUsuarioCriacao)
 				.addValue("codigo", codigo)
 				.addValue("origemTipo", origem.getOrigemTipo())
 				.addValue("idAtendimento", "ATENDIMENTO".equals(origem.getOrigemTipo()) ? origem.getOrigemId() : null)
@@ -268,7 +290,7 @@ public class FluxoComercialRepository {
 	}
 
 	public OrcamentoResponse buscarOrcamentoPorOrigem(String origemTipo, int origemId) {
-		Integer id = buscarIdOrcamentoPorOrigem(origemTipo, origemId);
+		Integer id = buscarUltimoIdOrcamentoPorOrigem(origemTipo, origemId);
 		if (id == null) {
 			throw new DefaultErrorException("Orcamento da origem nao encontrado.", HttpStatus.NOT_FOUND);
 		}
@@ -369,12 +391,14 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public void atualizarResumoOrcamento(int idOrcamento, LocalDate validadeEm, BigDecimal descontoFinanceiro,
-			BigDecimal acrescimoFinanceiro, BigDecimal subtotal, BigDecimal totalDesconto, BigDecimal totalAcrescimo,
-			BigDecimal totalGeral, String status, String observacoes) {
+	public void atualizarResumoOrcamento(int idOrcamento, String clienteNome, String clienteDocumento, LocalDate validadeEm,
+			BigDecimal descontoFinanceiro, BigDecimal acrescimoFinanceiro, BigDecimal subtotal, BigDecimal totalDesconto,
+			BigDecimal totalAcrescimo, BigDecimal totalGeral, String status, String observacoes) {
 		String sql = """
 				UPDATE orcamentos
-				SET validade_em = :validadeEm,
+				SET cliente_nome = :clienteNome,
+				    cliente_documento = :clienteDocumento,
+				    validade_em = :validadeEm,
 				    desconto_financeiro = :descontoFinanceiro,
 				    acrescimo_financeiro = :acrescimoFinanceiro,
 				    subtotal = :subtotal,
@@ -386,6 +410,8 @@ public class FluxoComercialRepository {
 				WHERE id = :id
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("clienteNome", clienteNome)
+				.addValue("clienteDocumento", clienteDocumento)
 				.addValue("validadeEm", validadeEm)
 				.addValue("descontoFinanceiro", descontoFinanceiro)
 				.addValue("acrescimoFinanceiro", acrescimoFinanceiro)
@@ -403,44 +429,27 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public void atualizarValorOrcamentoNaOrigem(String origemTipo, int origemId, BigDecimal valor) {
-		String tipoNormalizado = normalizeOrigem(origemTipo);
-		String sql = switch (tipoNormalizado) {
-		case "ATENDIMENTO" -> "UPDATE atendimentos SET valor_orcamento = :valor WHERE id = :origemId";
-		case "MANUTENCAO" -> "UPDATE manutencao SET valor_orcamento = :valor WHERE id = :origemId";
-		case "AVULSO" -> "UPDATE avulsos SET valor_orcamento = :valor WHERE id = :origemId";
-		default -> throw new DefaultErrorException("Origem comercial invalida.", HttpStatus.BAD_REQUEST);
-		};
-		try {
-			namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource()
-					.addValue("valor", valor)
-					.addValue("origemId", origemId));
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao atualizar o valor do orcamento na origem.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
-	public int inserirVenda(String codigo, OrcamentoResponse orcamento, String formaPagamento, int quantidadeParcelas,
-			String observacoes) {
+	public int inserirVenda(String codigo, OrcamentoResponse orcamento, String formaPagamento,
+			String observacoes, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = """
 				INSERT INTO vendas (
-					codigo, id_orcamento, origem_tipo, cliente_nome, cliente_documento, status, forma_pagamento,
-					quantidade_parcelas, subtotal, total_desconto, total_acrescimo, total_geral, observacoes
+					id_usuario_criacao, codigo, id_orcamento, origem_tipo, cliente_nome, cliente_documento, status, forma_pagamento,
+					subtotal, total_desconto, total_acrescimo, total_geral, observacoes
 				) VALUES (
-					:codigo, :idOrcamento, :origemTipo, :clienteNome, :clienteDocumento, :status, :formaPagamento,
-					:quantidadeParcelas, :subtotal, :totalDesconto, :totalAcrescimo, :totalGeral, :observacoes
+					:idUsuarioCriacao, :codigo, :idOrcamento, :origemTipo, :clienteNome, :clienteDocumento, :status, :formaPagamento,
+					:subtotal, :totalDesconto, :totalAcrescimo, :totalGeral, :observacoes
 				)
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("idUsuarioCriacao", idUsuarioCriacao)
 				.addValue("codigo", codigo)
 				.addValue("idOrcamento", orcamento.getId())
 				.addValue("origemTipo", orcamento.getOrigem_tipo())
 				.addValue("clienteNome", orcamento.getCliente_nome())
 				.addValue("clienteDocumento", orcamento.getCliente_documento())
-				.addValue("status", "ABERTA")
+				.addValue("status", "FINALIZADA")
 				.addValue("formaPagamento", formaPagamento)
-				.addValue("quantidadeParcelas", quantidadeParcelas)
 				.addValue("subtotal", orcamento.getSubtotal())
 				.addValue("totalDesconto", orcamento.getTotal_desconto())
 				.addValue("totalAcrescimo", orcamento.getTotal_acrescimo())
@@ -451,6 +460,39 @@ public class FluxoComercialRepository {
 			return keyHolder.getKey().intValue();
 		} catch (DataAccessException exception) {
 			throw new DefaultErrorException("Erro ao gerar a venda.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public int inserirVendaDireta(String origemTipo, String clienteNome, String clienteDocumento, String formaPagamento,
+			BigDecimal subtotal, BigDecimal totalDesconto, BigDecimal totalAcrescimo,
+			BigDecimal totalGeral, String observacoes, String status, Integer idUsuarioCriacao) {
+		KeyHolder keyHolder = new GeneratedKeyHolder();
+		String sql = """
+				INSERT INTO vendas (
+					id_usuario_criacao, codigo, id_orcamento, origem_tipo, cliente_nome, cliente_documento, status, forma_pagamento,
+					subtotal, total_desconto, total_acrescimo, total_geral, observacoes
+				) VALUES (
+					:idUsuarioCriacao, NULL, NULL, :origemTipo, :clienteNome, :clienteDocumento, :status, :formaPagamento,
+					:subtotal, :totalDesconto, :totalAcrescimo, :totalGeral, :observacoes
+				)
+				""";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("idUsuarioCriacao", idUsuarioCriacao)
+				.addValue("origemTipo", origemTipo)
+				.addValue("clienteNome", clienteNome)
+				.addValue("clienteDocumento", clienteDocumento)
+				.addValue("status", status)
+				.addValue("formaPagamento", formaPagamento)
+				.addValue("subtotal", subtotal)
+				.addValue("totalDesconto", totalDesconto)
+				.addValue("totalAcrescimo", totalAcrescimo)
+				.addValue("totalGeral", totalGeral)
+				.addValue("observacoes", observacoes);
+		try {
+			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
+			return keyHolder.getKey().intValue();
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao criar a venda.", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -482,57 +524,19 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public int inserirParcela(int idVenda, int numeroParcela, LocalDate dataVencimento, BigDecimal valorPrevisto) {
-		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = """
-				INSERT INTO parcelas (
-					id_venda, numero_parcela, data_vencimento, status, valor_previsto, valor_pago, saldo_aberto
-				) VALUES (
-					:idVenda, :numeroParcela, :dataVencimento, :status, :valorPrevisto, :valorPago, :saldoAberto
-				)
-				""";
-		MapSqlParameterSource params = new MapSqlParameterSource()
-				.addValue("idVenda", idVenda)
-				.addValue("numeroParcela", numeroParcela)
-				.addValue("dataVencimento", dataVencimento)
-				.addValue("status", "ABERTA")
-				.addValue("valorPrevisto", valorPrevisto)
-				.addValue("valorPago", BigDecimal.ZERO)
-				.addValue("saldoAberto", valorPrevisto);
-		try {
-			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
-			return keyHolder.getKey().intValue();
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao gerar parcela da venda.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
-	public ParcelaResponse buscarParcelaPorNumero(int idVenda, int numeroParcela) {
-		String sql = "SELECT * FROM parcelas WHERE id_venda = :idVenda AND numero_parcela = :numeroParcela";
-		try {
-			return namedParameterJdbcTemplate.queryForObject(sql,
-					new MapSqlParameterSource().addValue("idVenda", idVenda).addValue("numeroParcela", numeroParcela),
-					parcelaMapper);
-		} catch (EmptyResultDataAccessException exception) {
-			throw new DefaultErrorException("Parcela informada nao encontrada.", HttpStatus.NOT_FOUND);
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao consultar a parcela.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
-	public int inserirPagamento(int idParcela, String codigo, LocalDateTime dataPagamento, String formaPagamento,
+	public int inserirPagamento(int idVenda, String codigo, LocalDateTime dataPagamento, String formaPagamento,
 			BigDecimal valorPago, String observacoes) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = """
 				INSERT INTO pagamentos (
-					codigo, id_parcela, data_pagamento, forma_pagamento, valor_pago, observacoes
+					codigo, id_venda, data_pagamento, forma_pagamento, valor_pago, observacoes
 				) VALUES (
-					:codigo, :idParcela, :dataPagamento, :formaPagamento, :valorPago, :observacoes
+					:codigo, :idVenda, :dataPagamento, :formaPagamento, :valorPago, :observacoes
 				)
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("codigo", codigo)
-				.addValue("idParcela", idParcela)
+				.addValue("idVenda", idVenda)
 				.addValue("dataPagamento", dataPagamento)
 				.addValue("formaPagamento", formaPagamento)
 				.addValue("valorPago", valorPago)
@@ -542,28 +546,6 @@ public class FluxoComercialRepository {
 			return keyHolder.getKey().intValue();
 		} catch (DataAccessException exception) {
 			throw new DefaultErrorException("Erro ao registrar pagamento.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
-	public void atualizarParcelaAposPagamento(int idParcela, BigDecimal valorPago, BigDecimal saldoAberto,
-			String status, LocalDateTime dataPagamento) {
-		String sql = """
-				UPDATE parcelas
-				SET valor_pago = :valorPago,
-				    saldo_aberto = :saldoAberto,
-				    status = :status,
-				    data_ultimo_pagamento = :dataPagamento
-				WHERE id = :idParcela
-				""";
-		try {
-			namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource()
-					.addValue("valorPago", valorPago)
-					.addValue("saldoAberto", saldoAberto)
-					.addValue("status", status)
-					.addValue("dataPagamento", dataPagamento)
-					.addValue("idParcela", idParcela));
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao atualizar a parcela.", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -612,42 +594,6 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public void cancelarManutencao(int idManutencao, String motivoCancelamento, String observacoes) {
-		String sql = """
-				UPDATE manutencao
-				SET status_atendimento = 4,
-				    motivo_cancelamento = :motivoCancelamento,
-				    observacoes = :observacoes
-				WHERE id = :id
-				""";
-		try {
-			namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource()
-					.addValue("motivoCancelamento", motivoCancelamento)
-					.addValue("observacoes", observacoes)
-					.addValue("id", idManutencao));
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao cancelar a manutencao vinculada ao orcamento.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
-	public void cancelarAvulso(int idAvulso, String motivoCancelamento, String observacoes) {
-		String sql = """
-				UPDATE avulsos
-				SET status_atendimento = 4,
-				    motivo_cancelamento = :motivoCancelamento,
-				    observacoes = :observacoes
-				WHERE id = :id
-				""";
-		try {
-			namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource()
-					.addValue("motivoCancelamento", motivoCancelamento)
-					.addValue("observacoes", observacoes)
-					.addValue("id", idAvulso));
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao cancelar o avulso vinculado ao orcamento.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
 	public Integer buscarVendaPorOrcamento(int idOrcamento) {
 		try {
 			return namedParameterJdbcTemplate.queryForObject(
@@ -668,11 +614,7 @@ public class FluxoComercialRepository {
 					new MapSqlParameterSource("idVenda", idVenda),
 					vendaMapper);
 			venda.setItens(listarItensVenda(idVenda));
-			List<ParcelaResponse> parcelas = listarParcelasVenda(idVenda);
-			for (ParcelaResponse parcela : parcelas) {
-				parcela.setPagamentos(listarPagamentosParcela(parcela.getId()));
-			}
-			venda.setParcelas(parcelas);
+			venda.setPagamentos(listarPagamentosVenda(idVenda));
 			return venda;
 		} catch (EmptyResultDataAccessException exception) {
 			throw new DefaultErrorException("Venda nao encontrada.", HttpStatus.NOT_FOUND);
@@ -739,21 +681,276 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public List<ParcelaResponse> listarParcelasVenda(int idVenda) {
-		String sql = "SELECT * FROM parcelas WHERE id_venda = :idVenda ORDER BY numero_parcela ASC";
+	public void removerItensVenda(int idVenda) {
+		String sql = "DELETE FROM venda_itens WHERE id_venda = :idVenda";
+		namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource("idVenda", idVenda));
+	}
+
+	public void removerPagamentosVenda(int idVenda) {
+		String sql = "DELETE FROM pagamentos WHERE id_venda = :idVenda";
+		namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource("idVenda", idVenda));
+	}
+
+	public void atualizarVenda(int idVenda, String clienteNome, String clienteDocumento, String formaPagamento,
+			BigDecimal subtotal, BigDecimal totalDesconto, BigDecimal totalAcrescimo,
+			BigDecimal totalGeral, String observacoes) {
+		String sql = """
+				UPDATE vendas
+				SET cliente_nome = :clienteNome,
+				    cliente_documento = :clienteDocumento,
+				    forma_pagamento = :formaPagamento,
+				    subtotal = :subtotal,
+				    total_desconto = :totalDesconto,
+				    total_acrescimo = :totalAcrescimo,
+				    total_geral = :totalGeral,
+				    observacoes = :observacoes
+				WHERE id = :idVenda
+				""";
+		namedParameterJdbcTemplate.update(sql, new MapSqlParameterSource()
+				.addValue("idVenda", idVenda)
+				.addValue("clienteNome", clienteNome)
+				.addValue("clienteDocumento", clienteDocumento)
+				.addValue("formaPagamento", formaPagamento)
+				.addValue("subtotal", subtotal)
+				.addValue("totalDesconto", totalDesconto)
+				.addValue("totalAcrescimo", totalAcrescimo)
+				.addValue("totalGeral", totalGeral)
+				.addValue("observacoes", observacoes));
+	}
+
+	public List<PagamentoResponse> listarPagamentosVenda(int idVenda) {
+		String sql = "SELECT * FROM pagamentos WHERE id_venda = :idVenda ORDER BY data_pagamento ASC, id ASC";
 		try {
-			return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource("idVenda", idVenda), parcelaMapper);
+			return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource("idVenda", idVenda), pagamentoMapper);
 		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao consultar parcelas da venda.", HttpStatus.INTERNAL_SERVER_ERROR);
+			throw new DefaultErrorException("Erro ao consultar pagamentos da venda.", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 
-	public List<PagamentoResponse> listarPagamentosParcela(int idParcela) {
-		String sql = "SELECT * FROM pagamentos WHERE id_parcela = :idParcela ORDER BY data_pagamento ASC, id ASC";
+	public boolean existePagamentoVenda(int idVenda) {
+		String sql = "SELECT COUNT(id) FROM pagamentos WHERE id_venda = :idVenda";
+		Integer total = namedParameterJdbcTemplate.queryForObject(sql, new MapSqlParameterSource("idVenda", idVenda), Integer.class);
+		return total != null && total > 0;
+	}
+
+	public List<CaixaResumoPagamentoResponse> listarResumoCaixaDia(LocalDate dataReferencia) {
+		String sql = """
+				SELECT base.forma_pagamento,
+				       SUM(base.valor_total) AS valor_total,
+				       SUM(base.valor_recebido) AS valor_recebido
+				FROM (
+					SELECT UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
+					       SUM(COALESCE(v.total_geral, 0)) AS valor_total,
+					       SUM(COALESCE(v.total_geral, 0)) AS valor_recebido
+					FROM vendas v
+					WHERE DATE(v.data_venda) = :dataReferencia
+					  AND UPPER(COALESCE(v.status, '')) = 'FINALIZADA'
+					  AND UPPER(COALESCE(v.origem_tipo, '')) = 'PDV'
+					  AND UPPER(COALESCE(v.forma_pagamento, '')) <> 'MULTIPLO'
+					GROUP BY UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO'))
+
+					UNION ALL
+
+					SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
+					       SUM(COALESCE(p.valor_pago, 0)) AS valor_total,
+					       SUM(COALESCE(p.valor_pago, 0)) AS valor_recebido
+					FROM vendas v
+					INNER JOIN pagamentos p ON p.id_venda = v.id
+					WHERE DATE(v.data_venda) = :dataReferencia
+					  AND UPPER(COALESCE(v.status, '')) = 'FINALIZADA'
+					  AND UPPER(COALESCE(v.origem_tipo, '')) = 'PDV'
+					  AND UPPER(COALESCE(v.forma_pagamento, '')) = 'MULTIPLO'
+					GROUP BY UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO'))
+
+					UNION ALL
+
+					SELECT UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
+					       SUM(COALESCE(a.total, 0)) AS valor_total,
+					       SUM(COALESCE(a.total, 0)) AS valor_recebido
+					FROM avulsos a
+					WHERE DATE(a.data_fim) = :dataReferencia
+					  AND a.status_atendimento = 3
+					  AND UPPER(COALESCE(a.forma_pagamento, '')) <> 'MULTIPLO'
+					GROUP BY UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO'))
+
+					UNION ALL
+
+					SELECT UPPER(COALESCE(NULLIF(TRIM(ap.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
+					       SUM(COALESCE(ap.valor_pago, 0)) AS valor_total,
+					       SUM(COALESCE(ap.valor_pago, 0)) AS valor_recebido
+					FROM avulsos a
+					INNER JOIN avulso_pagamentos ap ON ap.id_avulso = a.id
+					WHERE DATE(a.data_fim) = :dataReferencia
+					  AND a.status_atendimento = 3
+					  AND UPPER(COALESCE(a.forma_pagamento, '')) = 'MULTIPLO'
+					GROUP BY UPPER(COALESCE(NULLIF(TRIM(ap.forma_pagamento), ''), 'NAO INFORMADO'))
+				) base
+				GROUP BY base.forma_pagamento
+				ORDER BY base.forma_pagamento ASC
+				""";
 		try {
-			return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource("idParcela", idParcela), pagamentoMapper);
+			return namedParameterJdbcTemplate.query(sql,
+					new MapSqlParameterSource("dataReferencia", dataReferencia),
+					caixaResumoPagamentoMapper);
 		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao consultar pagamentos da parcela.", HttpStatus.INTERNAL_SERVER_ERROR);
+			throw new DefaultErrorException("Erro ao consultar o resumo do caixa do dia.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public List<CaixaFechamentoResponse> listarFechamentosCaixa() {
+		String sql = """
+				SELECT id, data_referencia, fechado_em, valor_total, valor_informado, valor_quebra, observacoes
+				FROM caixa_fechamentos
+				WHERE status = 'FECHADO'
+				ORDER BY data_referencia DESC, id DESC
+				LIMIT 20
+				""";
+		try {
+			List<CaixaFechamentoResponse> fechamentos = namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource(), caixaFechamentoMapper);
+			for (CaixaFechamentoResponse fechamento : fechamentos) {
+				fechamento.setItens(listarItensFechamentoCaixa(fechamento.getId()));
+			}
+			return fechamentos;
+		} catch (DataAccessException exception) {
+			return listarFechamentosCaixaLegado();
+		}
+	}
+
+	private List<CaixaFechamentoResponse> listarFechamentosCaixaLegado() {
+		String sql = """
+				SELECT id,
+				       data_referencia,
+				       fechado_em,
+				       valor_total,
+				       valor_total AS valor_informado,
+				       0.00 AS valor_quebra,
+				       observacoes
+				FROM caixa_fechamentos
+				WHERE status = 'FECHADO'
+				ORDER BY data_referencia DESC, id DESC
+				LIMIT 20
+				""";
+		try {
+			List<CaixaFechamentoResponse> fechamentos = namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource(), caixaFechamentoMapper);
+			for (CaixaFechamentoResponse fechamento : fechamentos) {
+				fechamento.setItens(listarItensFechamentoCaixa(fechamento.getId()));
+			}
+			return fechamentos;
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao consultar os fechamentos de caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public CaixaFechamentoResponse salvarFechamentoCaixa(LocalDate dataReferencia, BigDecimal valorTotal,
+			BigDecimal valorInformado, BigDecimal valorQuebra, String observacoes, Integer idUsuarioFechamento) {
+		String sql = """
+				INSERT INTO caixa_fechamentos (
+					data_referencia, status, fechado_em, valor_total, valor_informado, valor_quebra,
+					observacoes, id_usuario_fechamento
+				) VALUES (
+					:dataReferencia, 'FECHADO', NOW(), :valorTotal, :valorInformado, :valorQuebra,
+					:observacoes, :idUsuarioFechamento
+				)
+				ON DUPLICATE KEY UPDATE
+					id = LAST_INSERT_ID(id),
+					status = 'FECHADO',
+					fechado_em = NOW(),
+					valor_total = VALUES(valor_total),
+					valor_informado = VALUES(valor_informado),
+					valor_quebra = VALUES(valor_quebra),
+					observacoes = VALUES(observacoes),
+					id_usuario_fechamento = VALUES(id_usuario_fechamento)
+				""";
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("dataReferencia", dataReferencia)
+				.addValue("valorTotal", valorTotal)
+				.addValue("valorInformado", valorInformado)
+				.addValue("valorQuebra", valorQuebra)
+				.addValue("observacoes", observacoes)
+				.addValue("idUsuarioFechamento", idUsuarioFechamento);
+		try {
+			namedParameterJdbcTemplate.update(sql, params);
+			return buscarFechamentoCaixaPorData(dataReferencia);
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao fechar o caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public CaixaFechamentoResponse buscarFechamentoCaixaPorData(LocalDate dataReferencia) {
+		String sql = """
+				SELECT id, data_referencia, fechado_em, valor_total, valor_informado, valor_quebra, observacoes
+				FROM caixa_fechamentos
+				WHERE data_referencia = :dataReferencia
+				""";
+		try {
+			return namedParameterJdbcTemplate.queryForObject(sql,
+					new MapSqlParameterSource("dataReferencia", dataReferencia),
+					caixaFechamentoMapper);
+		} catch (EmptyResultDataAccessException exception) {
+			throw new DefaultErrorException("Fechamento de caixa nao encontrado.", HttpStatus.NOT_FOUND);
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao consultar o fechamento de caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public CaixaFechamentoResponse buscarFechamentoCaixaPorId(int idCaixaFechamento) {
+		String sql = """
+				SELECT id, data_referencia, fechado_em, valor_total, valor_informado, valor_quebra, observacoes
+				FROM caixa_fechamentos
+				WHERE id = :idCaixaFechamento
+				""";
+		try {
+			return namedParameterJdbcTemplate.queryForObject(sql,
+					new MapSqlParameterSource("idCaixaFechamento", idCaixaFechamento),
+					caixaFechamentoMapper);
+		} catch (EmptyResultDataAccessException exception) {
+			throw new DefaultErrorException("Fechamento de caixa nao encontrado.", HttpStatus.NOT_FOUND);
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao consultar o fechamento de caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public void substituirItensFechamentoCaixa(int idCaixaFechamento, List<CaixaResumoPagamentoResponse> itens) {
+		String deleteSql = "DELETE FROM caixa_fechamento_itens WHERE id_caixa_fechamento = :idCaixaFechamento";
+		String insertSql = """
+				INSERT INTO caixa_fechamento_itens (
+					id_caixa_fechamento, forma_pagamento, valor_total, quantidade_lancamentos
+				) VALUES (
+					:idCaixaFechamento, :formaPagamento, :valorTotal, 0
+				)
+				""";
+		try {
+			namedParameterJdbcTemplate.update(deleteSql, new MapSqlParameterSource("idCaixaFechamento", idCaixaFechamento));
+			for (CaixaResumoPagamentoResponse item : itens) {
+				BigDecimal valorTotal = item.getValor_recebido() == null ? BigDecimal.ZERO : item.getValor_recebido();
+				if (valorTotal.compareTo(BigDecimal.ZERO) == 0) {
+					continue;
+				}
+				namedParameterJdbcTemplate.update(insertSql, new MapSqlParameterSource()
+						.addValue("idCaixaFechamento", idCaixaFechamento)
+						.addValue("formaPagamento", item.getForma_pagamento())
+						.addValue("valorTotal", valorTotal));
+			}
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao registrar os itens do fechamento de caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public List<CaixaResumoPagamentoResponse> listarItensFechamentoCaixa(int idCaixaFechamento) {
+		String sql = """
+				SELECT forma_pagamento,
+				       valor_total,
+				       valor_total AS valor_recebido
+				FROM caixa_fechamento_itens
+				WHERE id_caixa_fechamento = :idCaixaFechamento
+				ORDER BY forma_pagamento ASC, id ASC
+				""";
+		try {
+			return namedParameterJdbcTemplate.query(sql,
+					new MapSqlParameterSource("idCaixaFechamento", idCaixaFechamento),
+					caixaResumoPagamentoMapper);
+		} catch (DataAccessException exception) {
+			throw new DefaultErrorException("Erro ao consultar itens do fechamento de caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -877,7 +1074,7 @@ public class FluxoComercialRepository {
 	private String normalizeOrigemFilter(String origemTipo) {
 		String origemNormalizada = normalizeOrigem(origemTipo);
 		return switch (origemNormalizada) {
-		case "", "ATENDIMENTO", "MANUTENCAO", "AVULSO", "PDV" -> origemNormalizada.isEmpty() ? null : origemNormalizada;
+		case "", "ATENDIMENTO", "MANUTENCAO", "AVULSO", "PDV", "LIVRE" -> origemNormalizada.isEmpty() ? null : origemNormalizada;
 		default -> null;
 		};
 	}

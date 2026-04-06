@@ -39,15 +39,15 @@ public class ServicoRepository {
 			.atualizado_em(toLocalDateTime(rs.getTimestamp("atualizado_em")))
 			.build();
 
-	public int cadastrar(CadastrarServicoRequest request) {
+	public int cadastrar(CadastrarServicoRequest request, Integer idUsuarioCriacao) {
 		String sql = """
-				INSERT INTO servicos (codigo, nome, descricao, valor_padrao, ativo)
-				VALUES (:codigo, :nome, :descricao, :valorPadrao, :ativo)
+				INSERT INTO servicos (id_usuario_criacao, codigo, nome, descricao, valor_padrao, ativo)
+				VALUES (:idUsuarioCriacao, :codigo, :nome, :descricao, :valorPadrao, :ativo)
 				""";
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 
 		try {
-			namedParameterJdbcTemplate.update(sql, buildParams(request), keyHolder, new String[] { "id" });
+			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao), keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
 		} catch (DataAccessException exception) {
 			exception.printStackTrace();

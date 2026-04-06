@@ -1,4 +1,5 @@
 <!-- Begin Page Content -->
+<app-form-submit-loader [loading]="exportandoPdf || salvandoInfra" [message]="exportandoPdf ? 'Exportando PDF...' : 'Salvando dados de infraestrutura...'">
 <div class="container-fluid">
 
     <div class="card h-100 mb-4" id="empresa-detalhes-pdf">
@@ -6,9 +7,14 @@
             <h6 class="m-0 font-weight-bold text-secondary">
                 {{ empresa?.nome_fantasia }}
             </h6>
-            <button mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
-                Exportar PDF
-            </button>
+            <div class="d-flex align-items-center gap-2 pdf-hide">
+                <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
+                    Voltar
+                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                    Exportar PDF
+                </button>
+            </div>
         </div>
 
         <div class="col-12">
@@ -145,7 +151,7 @@
 
                                 <div class="details-infra-shell mb-2 overflow-hidden">
 
-                                    <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="w-100 h-100"
+                                    <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="w-100"
                                         [readOnly]="perfil === 'USER'">
                                     </quill-editor>
 
@@ -153,7 +159,7 @@
 
                                 <button type="button" class="btn btn-success w-100 pdf-hide"
                                     (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'"
-                                    [disabled]="!dadosInfra">
+                                    [disabled]="!dadosInfra || salvandoInfra">
                                     Salvar Dados Infraestrutura
                                 </button>
 
@@ -244,4 +250,5 @@
         </div>
     </div>
 </div>
+</app-form-submit-loader>
 <!-- End Page Content -->

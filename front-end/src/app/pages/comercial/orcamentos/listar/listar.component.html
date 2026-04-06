@@ -1,13 +1,14 @@
 <div class="container-fluid">
   <div class="card mb-4">
     <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
-      <h6 class="m-0 font-weight-bold text-secondary">Pesquisa de Orcamentos</h6>
+      <h6 class="m-0 font-weight-bold text-secondary">Pesquisa de Orçamentos</h6>
+      <button mat-flat-button type="button" class="btn btn-primary" (click)="novoOrcamento()">Novo orçamento</button>
     </div>
 
     <div class="p-4 search-bar">
       <mat-form-field appearance="fill" class="search-field">
         <mat-label>Pesquisar</mat-label>
-        <input matInput [(ngModel)]="pesquisa" placeholder="Codigo, cliente, documento, origem ou status" (keyup.enter)="pesquisar()" />
+        <input matInput [(ngModel)]="pesquisa" placeholder="ID, cliente, documento ou origem" (keyup.enter)="pesquisar()" />
       </mat-form-field>
       <mat-form-field appearance="fill" class="search-field">
         <mat-label>Origem</mat-label>
@@ -45,10 +46,8 @@
           <thead>
             <tr>
               <th>ID</th>
-              <th>Codigo</th>
               <th>Cliente</th>
               <th>Origem</th>
-              <th>Status</th>
               <th>Total</th>
               <th>Criado em</th>
               <th class="actions-col">Acoes</th>
@@ -58,19 +57,18 @@
             @for (item of orcamentos().lista; track item.id) {
               <tr>
                 <td>{{ item.id }}</td>
-                <td>{{ item.codigo || 'Rascunho' }}</td>
                 <td>{{ item.cliente_nome }}</td>
                 <td>{{ item.origem_tipo }}</td>
-                <td>{{ item.status }}</td>
                 <td>{{ item.total_geral | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td>{{ item.criado_em | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td class="actions-col">
+                  <button type="button" class="btn btn-sm btn-primary" (click)="abrirOrcamento(item.id)">Abrir</button>
                   <button type="button" class="btn btn-sm btn-outline-primary" (click)="abrirDetalhes(item.id)">Detalhes</button>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="empty-state">Nenhum orcamento encontrado.</td>
+                <td colspan="6" class="empty-state">Nenhum orçamento encontrado.</td>
               </tr>
             }
           </tbody>

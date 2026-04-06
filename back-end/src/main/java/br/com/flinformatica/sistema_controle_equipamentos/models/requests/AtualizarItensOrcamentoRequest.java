@@ -24,6 +24,20 @@ public class AtualizarItensOrcamentoRequest {
 	private LocalDate validade_em;
 	private BigDecimal desconto_financeiro;
 	private BigDecimal acrescimo_financeiro;
+	private String cliente_nome;
+	private String cliente_documento;
+	private String cep;
+	private String endereco;
+	private Integer numero;
+	private String complemento;
+	private String bairro;
+	private String cidade;
+	private String uf;
+	private String telefone;
+	private String celular;
+	private String email;
+	private String contato;
+	private String status;
 	private String observacoes;
 	private List<OrcamentoItemRequest> itens;
 }

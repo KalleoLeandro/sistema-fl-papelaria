@@ -26,6 +26,7 @@ public class CadastrarAtendimentoRequest {
     private String tipo_atendimento;
     private String executores;
     private String descricao;
+    private double valor_servico;
     private String observacoes;
 }
 

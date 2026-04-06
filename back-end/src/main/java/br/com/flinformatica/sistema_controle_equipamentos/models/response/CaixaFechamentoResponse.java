@@ -14,17 +14,14 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ParcelaResponse {
+public class CaixaFechamentoResponse {
 
-	private int id;
-	private int numero_parcela;
-	private LocalDate data_vencimento;
-	private String status;
-	private BigDecimal valor_previsto;
-	private BigDecimal valor_pago;
-	private BigDecimal saldo_aberto;
-	private LocalDateTime data_ultimo_pagamento;
+	private Integer id;
+	private LocalDate data_referencia;
+	private LocalDateTime fechado_em;
+	private BigDecimal valor_total;
+	private BigDecimal valor_informado;
+	private BigDecimal valor_quebra;
 	private String observacoes;
-	private List<PagamentoResponse> pagamentos;
+	private List<CaixaResumoPagamentoResponse> itens;
 }
-

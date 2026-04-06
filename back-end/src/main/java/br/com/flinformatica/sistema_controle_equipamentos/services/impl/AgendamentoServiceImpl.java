@@ -10,6 +10,8 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Cadast
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AgendamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AgendamentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.AgendamentoService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -17,11 +19,13 @@ import lombok.RequiredArgsConstructor;
 public class AgendamentoServiceImpl implements AgendamentoService {
 
 	private final AgendamentoRepository repository;
+	private final CurrentUserService currentUserService;
+	private final NotificacaoService notificacaoService;
 
 	@Override
 	@Transactional
 	public void cadastrar(CadastrarAgendamentoRequest request) {
-		repository.cadastrar(request);
+		repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	@Override
@@ -41,6 +45,7 @@ public class AgendamentoServiceImpl implements AgendamentoService {
 	public void atualizar(AtualizarAgendamentoRequest request) {
 		repository.buscarPorId(request.getId());
 		repository.atualizar(request);
+		notificacaoService.notificarAlteracao("AGENDAMENTO", request.getId(), "atualizou");
 	}
 
 	@Override

@@ -20,6 +20,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     || request.url.includes('/login/refresh')
     || request.url.includes('/login/logout')
     || request.url.includes('/login/validar-token');
+  const isNotificationReadRoute = request.method === 'PUT'
+    && request.url.includes('/notificacoes/')
+    && (request.url.includes('/ler') || request.url.includes('/ler-todas'));
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -30,6 +33,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return loginService.refreshToken().pipe(
         switchMap(() => next(request)),
         catchError((refreshError) => {
+          if (isNotificationReadRoute) {
+            return throwError(() => refreshError);
+          }
+
           loginService.clearSessionMetadata();
           void router.navigate(['/login']);
           return throwError(() => refreshError);

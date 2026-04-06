@@ -1,12 +1,12 @@
 ﻿<div class="container-fluid">
   <div class="card mb-4">
     <div class="card-header py-3 mb-2">
-      <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Manutencoes</h6>
+      <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Manutenções</h6>
     </div>
     <div class="col-12">
       <form [formGroup]="cadastroForm" class="app-form">
         <div class="card-header py-3 mb-2">
-          <h6 class="m-0 font-weight-bold text-secondary">Dados da Manutencao</h6>
+          <h6 class="m-0 font-weight-bold text-secondary">Dados da Manutenção</h6>
         </div>
 
         <div class="app-form-grid">
@@ -40,7 +40,7 @@
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Tipo de Servico</mat-label>
+            <mat-label>Tipo de Serviço</mat-label>
             <input matInput type="text" formControlName="tipo_servico" name="tipo_servico">
           </mat-form-field>
 
@@ -84,6 +84,16 @@
             <div class="app-observacoes-historico">{{ historicoObservacoes }}</div>
           </div>
         </div>
+
+        <app-imagem-manager
+          [entityId]="idManutencao"
+          entityType="MANUTENCAO"
+          categoria="EVIDENCIA"
+          titulo="Imagens de evidência"
+          descricao="Fotos anexadas à manutenção para documentação e conferência."
+          [tamanhoMaximoPx]="300"
+          textoVazio="Nenhuma evidência cadastrada para esta manutenção.">
+        </app-imagem-manager>
 
         <div class="app-form-actions">
           <button type="button" mat-flat-button class="btn btn-primary" (click)="cadastrarAtualizarManutencao()">{{ idManutencao ? 'Atualizar' : 'Cadastrar' }}</button>
