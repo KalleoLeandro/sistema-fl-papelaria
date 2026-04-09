@@ -17,6 +17,7 @@ import { LoginService } from '@services/login.service';
 import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
+import { formatDateToTimeText, formatTimeOnBlur, formatTimeOnTyping } from 'app/utils/time-input.util';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
 import { QuillModule } from 'ngx-quill';
@@ -54,8 +55,10 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   public minDate = this.startOfDay(new Date());
   public inicioData: Date | null = null;
   public inicioHora: Date | null = null;
+  public inicioHoraTexto = '';
   public fimData: Date | null = null;
   public fimHora: Date | null = null;
+  public fimHoraTexto = '';
   public historicoObservacoes = '';
   public pagamentosEdicao: PagamentoEdicao[] = [];
   public readonly formasPagamentoDisponiveis = ['PIX', 'BOLETO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'DINHEIRO'];
@@ -536,6 +539,13 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   public onInicioHoraChange(value: Date | null) { this.inicioHora = value; this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
   public onFimDataChange(value: unknown) { this.fimData = this.parseDateOnlyValue(value); this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
   public onFimHoraChange(value: Date | null) { this.fimHora = value; this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
+  public onInicioHoraPickerChange(value: Date | null): void { this.inicioHora = value; this.inicioHoraTexto = formatDateToTimeText(value); this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
+  public onFimHoraPickerChange(value: Date | null): void { this.fimHora = value; this.fimHoraTexto = formatDateToTimeText(value); this.ajustarHoraFimSeNecessario(); this.sincronizarDatas(); }
+  public onTimeInput(event: Event, campo: 'inicio' | 'fim'): void { this.aplicarDigitacaoHora(event, campo, false); }
+  public onTimeBlur(event: Event, campo: 'inicio' | 'fim'): void {
+    this.aplicarDigitacaoHora(event, campo, true);
+    queueMicrotask(() => this.aplicarDigitacaoHora(event, campo, true));
+  }
 
   public getMinFimData(): Date {
     return this.inicioData ?? this.minDate;
@@ -569,8 +579,10 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
       this.inicioData = null;
       this.inicioHora = null;
+      this.inicioHoraTexto = '';
       this.fimData = null;
       this.fimHora = null;
+      this.fimHoraTexto = '';
       this.historicoObservacoes = '';
       this.originalDataInicio = '';
       this.originalDataFim = '';
@@ -654,11 +666,13 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     if (prefixo === 'inicio') {
       this.inicioData = data;
       this.inicioHora = hora;
+      this.inicioHoraTexto = formatDateToTimeText(hora);
       return;
     }
 
     this.fimData = data;
     this.fimHora = hora;
+    this.fimHoraTexto = formatDateToTimeText(hora);
   }
 
   private buildPayloadDate(data: Date | null, hora: Date | null): string {
@@ -685,6 +699,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (fimMinutos < inicioMinutos) {
       this.fimHora = null;
+      this.fimHoraTexto = '';
     }
   }
 
@@ -745,6 +760,25 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     const clone = new Date(data);
     clone.setHours(0, 0, 0, 0);
     return clone;
+  }
+
+  private aplicarDigitacaoHora(event: Event, campo: 'inicio' | 'fim', finalizar: boolean): void {
+    const input = event.target as HTMLInputElement | null;
+    const resultado = finalizar ? formatTimeOnBlur(input?.value ?? '') : formatTimeOnTyping(input?.value ?? '');
+    if (input) {
+      input.value = resultado.displayValue;
+    }
+
+    if (campo === 'inicio') {
+      this.inicioHoraTexto = resultado.displayValue;
+      this.inicioHora = resultado.parsedDate;
+    } else {
+      this.fimHoraTexto = resultado.displayValue;
+      this.fimHora = resultado.parsedDate;
+    }
+
+    this.ajustarHoraFimSeNecessario();
+    this.sincronizarDatas();
   }
 
   private montarLogradouro(estabelecimento: any): string {

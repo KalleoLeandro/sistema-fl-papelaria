@@ -115,7 +115,7 @@
 
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Hora Inicio</mat-label>
-            <input matInput [matTimepicker]="inicioTimePicker" [ngModel]="inicioHora" (ngModelChange)="onInicioHoraChange($event)" [ngModelOptions]="{standalone: true}">
+            <input matInput [matTimepicker]="inicioTimePicker" [value]="inicioHoraTexto" (valueChange)="onInicioHoraPickerChange($event)" (input)="onTimeInput($event, 'inicio')" (blur)="onTimeBlur($event, 'inicio')">
             <mat-timepicker-toggle matIconSuffix [for]="inicioTimePicker"></mat-timepicker-toggle>
             <mat-timepicker #inicioTimePicker></mat-timepicker>
           </mat-form-field>
@@ -129,7 +129,7 @@
 
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Hora Fim</mat-label>
-            <input matInput [matTimepicker]="fimTimePicker" [ngModel]="fimHora" (ngModelChange)="onFimHoraChange($event)" [ngModelOptions]="{standalone: true}" [matTimepickerMin]="getMinFimHora()">
+            <input matInput [matTimepicker]="fimTimePicker" [value]="fimHoraTexto" (valueChange)="onFimHoraPickerChange($event)" (input)="onTimeInput($event, 'fim')" (blur)="onTimeBlur($event, 'fim')" [matTimepickerMin]="getMinFimHora()">
             <mat-timepicker-toggle matIconSuffix [for]="fimTimePicker"></mat-timepicker-toggle>
             <mat-timepicker #fimTimePicker></mat-timepicker>
             <mat-error *ngIf="cadastroForm.hasError('intervaloInvalido')">A data/hora final nao pode ser menor que a inicial</mat-error>

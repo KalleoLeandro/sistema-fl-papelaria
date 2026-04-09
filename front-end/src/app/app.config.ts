@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MAT_DATE_LOCALE, MatDateFormats, provideNativeDateAdapter } from '@angular/material/core';
 import ptBR from '@angular/common/locales/pt';
 import { provideFlatpickrDefaults } from 'angularx-flatpickr';
 import { Portuguese } from 'flatpickr/dist/l10n/pt.js';
@@ -16,18 +16,18 @@ import { disableAutocompleteGlobal } from '@utils/autocomplete';
 
 registerLocaleData(ptBR);
 
-const APP_DATE_FORMATS = {
+const APP_DATE_FORMATS: MatDateFormats = {
   parse: {
-    dateInput: 'dd/MM/yyyy',
-    timeInput: 'HH:mm'
+    dateInput: null,
+    timeInput: null
   },
   display: {
-    dateInput: 'dd/MM/yyyy',
-    monthYearLabel: 'MMM yyyy',
-    dateA11yLabel: 'dd/MM/yyyy',
-    monthYearA11yLabel: 'MMMM yyyy',
-    timeInput: 'HH:mm',
-    timeOptionLabel: 'HH:mm'
+    dateInput: { day: '2-digit', month: '2-digit', year: 'numeric' },
+    monthYearLabel: { month: 'short', year: 'numeric' },
+    dateA11yLabel: { day: '2-digit', month: '2-digit', year: 'numeric' },
+    monthYearA11yLabel: { month: 'long', year: 'numeric' },
+    timeInput: { hour: '2-digit', minute: '2-digit', hour12: false },
+    timeOptionLabel: { hour: '2-digit', minute: '2-digit', hour12: false }
   }
 };
 
