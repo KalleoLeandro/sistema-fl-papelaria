@@ -46,27 +46,26 @@ export class LoginService {
             map((perfil) => {
               this.persistSessionMetadata(perfil);
               return true;
+            }),
+            catchError((error) => {
+              if (this.isAuthenticationError(error)) {
+                return this.tryRefreshSession();
+              }
+
+              return of(this.hasSessionMetadata());
             })
           );
         }
 
-        return this.refreshToken().pipe(
-          map((response) => {
-            this.persistSessionMetadata(response);
-            return true;
-          }),
-          catchError(() => of(false))
-        );
+        return this.tryRefreshSession();
       }),
-      catchError(() =>
-        this.refreshToken().pipe(
-          map((response) => {
-            this.persistSessionMetadata(response);
-            return true;
-          }),
-          catchError(() => of(false))
-        )
-      )
+      catchError((error) => {
+        if (this.isAuthenticationError(error)) {
+          return this.tryRefreshSession();
+        }
+
+        return of(this.hasSessionMetadata());
+      })
     );
   }
 
@@ -115,8 +114,32 @@ export class LoginService {
     sessionStorage.removeItem('perfil');
   }
 
+  public hasSessionMetadata(): boolean {
+    return Boolean(sessionStorage.getItem('userName') || sessionStorage.getItem('perfil'));
+  }
+
+  public isAuthenticationError(error: unknown): error is HttpErrorResponse {
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
+  }
+
   private handleError(error: HttpErrorResponse) {
     return throwError(() => error);
+  }
+
+  private tryRefreshSession(): Observable<boolean> {
+    return this.refreshToken().pipe(
+      map((response) => {
+        this.persistSessionMetadata(response);
+        return true;
+      }),
+      catchError((error) => {
+        if (this.isAuthenticationError(error)) {
+          return of(false);
+        }
+
+        return of(this.hasSessionMetadata());
+      })
+    );
   }
 
   private get httpOptions() {

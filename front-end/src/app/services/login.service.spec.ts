@@ -168,4 +168,18 @@ describe('LoginService', () => {
 
     expect(capturedError?.status).toBe(401);
   });
+
+  it('deve preservar a sessao quando a restauracao falhar por erro nao autenticado', () => {
+    sessionStorage.setItem('userName', 'Maria');
+    sessionStorage.setItem('perfil', 'ADMIN');
+
+    let restaurado: boolean | undefined;
+
+    service.restaurarSessao().subscribe((resultado) => restaurado = resultado);
+
+    const validarTokenRequest = httpMock.expectOne('/api/login/validar-token');
+    validarTokenRequest.flush({ message: 'erro interno' }, { status: 500, statusText: 'Internal Server Error' });
+
+    expect(restaurado).toBeTrue();
+  });
 });

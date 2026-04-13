@@ -37,8 +37,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             return throwError(() => refreshError);
           }
 
-          loginService.clearSessionMetadata();
-          void router.navigate(['/login']);
+          if (loginService.isAuthenticationError(refreshError)) {
+            loginService.clearSessionMetadata();
+            void router.navigate(['/login']);
+          }
+
           return throwError(() => refreshError);
         })
       );

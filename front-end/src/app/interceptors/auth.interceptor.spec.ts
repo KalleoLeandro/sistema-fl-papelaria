@@ -18,6 +18,7 @@ describe('authInterceptor', () => {
     loginServiceSpy = jasmine.createSpyObj<LoginService>('LoginService', [
       'refreshToken',
       'clearSessionMetadata',
+      'isAuthenticationError',
     ]);
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate']);
     routerSpy.navigate.and.resolveTo(true);
@@ -76,6 +77,7 @@ describe('authInterceptor', () => {
     loginServiceSpy.refreshToken.and.returnValue(
       throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }))
     );
+    loginServiceSpy.isAuthenticationError.and.returnValue(true);
 
     httpClient.get('/api/empresa/listar').subscribe({
       next: () => fail('A chamada deveria falhar'),
@@ -89,6 +91,26 @@ describe('authInterceptor', () => {
 
     expect(loginServiceSpy.clearSessionMetadata).toHaveBeenCalled();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('nao deve limpar sessao quando o refresh falhar por erro nao autenticado', () => {
+    loginServiceSpy.refreshToken.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' }))
+    );
+    loginServiceSpy.isAuthenticationError.and.returnValue(false);
+
+    httpClient.get('/api/empresa/listar').subscribe({
+      next: () => fail('A chamada deveria falhar'),
+      error: (error: HttpErrorResponse) => {
+        expect(error.status).toBe(500);
+      },
+    });
+
+    const request = httpMock.expectOne('/api/empresa/listar');
+    request.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    expect(loginServiceSpy.clearSessionMetadata).not.toHaveBeenCalled();
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
   });
 
   it('nao deve tentar refresh em rotas de autenticacao', () => {
