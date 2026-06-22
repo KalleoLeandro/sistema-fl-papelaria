@@ -300,12 +300,17 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 				.map(OrcamentoItemResponse::getValor_total)
 				.reduce(ZERO, BigDecimal::add)
 				.setScale(2, RoundingMode.HALF_UP);
-		BigDecimal totalDesconto = itensNormalizados.stream()
+		BigDecimal descontoItens = itensNormalizados.stream()
 				.map(OrcamentoItemResponse::getValor_desconto)
 				.reduce(ZERO, BigDecimal::add)
 				.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal descontoFinanceiro = monetary(request.getDesconto_financeiro());
+		BigDecimal totalDesconto = descontoItens.add(descontoFinanceiro).setScale(2, RoundingMode.HALF_UP);
 		BigDecimal totalAcrescimo = ZERO;
-		BigDecimal totalGeral = subtotal.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal totalGeral = subtotal.subtract(descontoFinanceiro).setScale(2, RoundingMode.HALF_UP);
+		if (totalGeral.compareTo(ZERO) < 0) {
+			throw new DefaultErrorException("O desconto financeiro nao pode deixar o total da venda negativo.", HttpStatus.BAD_REQUEST);
+		}
 		String origemTipo = blankToNull(request.getOrigem_tipo()) != null ? request.getOrigem_tipo().trim().toUpperCase() : "PDV";
 		String clienteNome = blankToNull(request.getCliente_nome()) != null ? request.getCliente_nome().trim() : "Cliente nao informado";
 
@@ -424,21 +429,42 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	@Transactional
 	public VendaResponse atualizarVenda(AtualizarVendaRequest request) {
 		VendaResponse venda = repository.buscarVendaPorId(request.getId_venda());
-		if (repository.existePagamentoVenda(venda.getId())) {
-			throw new DefaultErrorException("Vendas com pagamentos registrados nao podem ser editadas.", HttpStatus.BAD_REQUEST);
-		}
+		boolean possuiPagamentosRegistrados = repository.existePagamentoVenda(venda.getId());
 
 		List<OrcamentoItemResponse> itensNormalizados = normalizarItens(request.getItens());
 		BigDecimal subtotal = itensNormalizados.stream()
 				.map(OrcamentoItemResponse::getValor_total)
 				.reduce(ZERO, BigDecimal::add)
 				.setScale(2, RoundingMode.HALF_UP);
-		BigDecimal totalDesconto = itensNormalizados.stream()
+		BigDecimal descontoItens = itensNormalizados.stream()
 				.map(OrcamentoItemResponse::getValor_desconto)
 				.reduce(ZERO, BigDecimal::add)
 				.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal descontoFinanceiro = monetary(request.getDesconto_financeiro());
+		BigDecimal totalDesconto = descontoItens.add(descontoFinanceiro).setScale(2, RoundingMode.HALF_UP);
 		BigDecimal totalAcrescimo = ZERO;
-		BigDecimal totalGeral = subtotal.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal totalGeral = subtotal.subtract(descontoFinanceiro).setScale(2, RoundingMode.HALF_UP);
+		if (totalGeral.compareTo(ZERO) < 0) {
+			throw new DefaultErrorException("O desconto financeiro nao pode deixar o total da venda negativo.", HttpStatus.BAD_REQUEST);
+		}
+		if (possuiPagamentosRegistrados) {
+			if (request.getPagamentos() == null || request.getPagamentos().isEmpty()) {
+				throw new DefaultErrorException(
+						"Informe os pagamentos atualizados para editar uma venda que ja possui recebimentos.",
+						HttpStatus.BAD_REQUEST);
+			}
+
+			BigDecimal totalPagoInformado = request.getPagamentos().stream()
+					.map(PagamentoVendaRequest::getValor_pago)
+					.map(this::monetary)
+					.reduce(ZERO, BigDecimal::add)
+					.setScale(2, RoundingMode.HALF_UP);
+			if (totalPagoInformado.compareTo(totalGeral) != 0) {
+				throw new DefaultErrorException(
+						"O total pago informado deve ser igual ao total atualizado da venda.",
+						HttpStatus.BAD_REQUEST);
+			}
+		}
 
 		repository.removerItensVenda(venda.getId());
 		for (OrcamentoItemResponse item : itensNormalizados) {

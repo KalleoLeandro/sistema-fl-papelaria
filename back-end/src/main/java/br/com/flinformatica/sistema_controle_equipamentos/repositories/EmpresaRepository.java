@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.RowMapper;
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEmpresaRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEmpresaRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EmpresaResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -38,6 +39,23 @@ public class EmpresaRepository {
 			.cidade(rs.getString("cidade")).uf(rs.getString("uf")).telefone(rs.getString("telefone"))
 			.celular(rs.getString("celular")).email(rs.getString("email")).contato(rs.getString("contato"))
 			.infraestrutura(rs.getString("infraestrutura"))
+			.build();
+
+	final RowMapper<ClienteResponse> clienteParceiroMapper = (rs, rowNum) -> ClienteResponse.builder()
+			.id(rs.getInt("id"))
+			.nome(rs.getString("nome"))
+			.documento(rs.getString("documento"))
+			.cep(rs.getString("cep"))
+			.endereco(rs.getString("endereco"))
+			.numero((Integer) rs.getObject("numero"))
+			.complemento(rs.getString("complemento"))
+			.bairro(rs.getString("bairro"))
+			.cidade(rs.getString("cidade"))
+			.uf(rs.getString("uf"))
+			.telefone(rs.getString("telefone"))
+			.celular(rs.getString("celular"))
+			.email(rs.getString("email"))
+			.contato(rs.getString("contato"))
 			.build();
 
 	/**
@@ -220,6 +238,76 @@ public class EmpresaRepository {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public ClienteResponse buscarClienteParceiroPorDocumentoNormalizado(String documentoNormalizado) {
+		String sql = """
+				SELECT
+					id,
+					nome_fantasia AS nome,
+					cnpj AS documento,
+					cep,
+					endereco,
+					numero,
+					complemento,
+					bairro,
+					cidade,
+					uf,
+					telefone,
+					celular,
+					email,
+					contato
+				FROM empresas
+				WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cnpj, ''), '.', ''), '/', ''), '-', ''), ' ', '') = :documentoNormalizado
+				ORDER BY nome_fantasia ASC, id ASC
+				LIMIT 1
+				""";
+		try {
+			return namedParameterJdbcTemplate.queryForObject(sql,
+					new MapSqlParameterSource("documentoNormalizado", documentoNormalizado), clienteParceiroMapper);
+		} catch (EmptyResultDataAccessException e) {
+			return null;
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar a empresa parceira.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	public List<ClienteResponse> buscarClientesParceirosPorNome(String termo) {
+		String sql = """
+				SELECT
+					id,
+					nome_fantasia AS nome,
+					cnpj AS documento,
+					cep,
+					endereco,
+					numero,
+					complemento,
+					bairro,
+					cidade,
+					uf,
+					telefone,
+					celular,
+					email,
+					contato
+				FROM empresas
+				WHERE UPPER(COALESCE(nome_fantasia, '')) LIKE UPPER(:termo)
+				   OR UPPER(COALESCE(razao_social, '')) LIKE UPPER(:termo)
+				ORDER BY
+					CASE
+						WHEN UPPER(COALESCE(nome_fantasia, '')) = UPPER(:termoExato) THEN 0
+						WHEN UPPER(COALESCE(razao_social, '')) = UPPER(:termoExato) THEN 1
+						ELSE 2
+					END,
+					nome_fantasia ASC,
+					id ASC
+				""";
+		try {
+			return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource()
+					.addValue("termo", "%" + termo + "%")
+					.addValue("termoExato", termo), clienteParceiroMapper);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar a empresa parceira.", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 

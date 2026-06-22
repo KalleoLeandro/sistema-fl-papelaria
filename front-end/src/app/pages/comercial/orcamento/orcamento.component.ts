@@ -102,12 +102,15 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public mensagemProcessamento = 'Salvando orcamento...';
   public motivoRejeicao = '';
   public catalogoPesquisa = '';
+  public quantidadePesquisa = 1;
   public resultadosCatalogo: CatalogoPesquisaItem[] = [];
+  public atalhosCatalogo: CatalogoPesquisaItem[] = [];
   public indiceResultadoAtivo = 0;
   public consultandoCliente = false;
   public clienteEncontrado = false;
   public clientesEncontrados: Cliente[] = [];
   public pagamentosEdicao: PagamentoEdicao[] = [];
+  public modalPagamentoVendaAberto = false;
   public readonly formasPagamentoDisponiveis = ['PIX', 'BOLETO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'DINHEIRO'];
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
 
@@ -154,18 +157,17 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      if (orcamentoId > 0) {
+        this.carregarOrcamentoParaVenda(orcamentoId);
+        return;
+      }
+
       this.inicializarNovaVendaPdv();
       return;
     }
 
     if (!this.origemTipo || !this.origemId) {
-      const orcamentoLivreSalvo = this.recuperarOrcamentoLivreEmSessao();
-      if (orcamentoLivreSalvo > 0) {
-        this.carregarOrcamentoPorId(orcamentoLivreSalvo);
-        return;
-      }
-
-      this.criarOrcamentoLivre();
+      this.inicializarOrcamentoLivreLocal();
       return;
     }
 
@@ -178,6 +180,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       clearTimeout(this.catalogoPesquisaTimeout);
       this.catalogoPesquisaTimeout = null;
     }
+    this.fecharModalPagamentoVenda();
     this.restaurarModais();
   }
 
@@ -188,6 +191,14 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public removerItem(index: number): void {
     this.itens.splice(index, 1);
     this.reordenarItens();
+  }
+
+  public limparCarrinho(): void {
+    if (this.orcamentoBloqueado || this.somenteLeitura) {
+      return;
+    }
+
+    this.itens = [];
   }
 
   public aoAlterarPesquisa(): void {
@@ -242,13 +253,15 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    const quantidadeAdicionar = this.quantidadePesquisaNormalizada;
+
     const itemExistente = this.itens.find((entry) =>
       entry.tipo_item === item.tipo_item
       && Number(item.tipo_item === 'PRODUTO' ? entry.id_produto : entry.id_servico) === item.id
     );
 
     if (itemExistente) {
-      itemExistente.quantidade = Number(itemExistente.quantidade || 0) + 1;
+      itemExistente.quantidade = Number(itemExistente.quantidade || 0) + quantidadeAdicionar;
       this.recalcularItem(itemExistente);
     } else {
       this.itens.push({
@@ -257,17 +270,18 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         id_produto: item.tipo_item === 'PRODUTO' ? item.id : null,
         id_servico: item.tipo_item === 'SERVICO' ? item.id : null,
         descricao: item.nome,
-        quantidade: 1,
+        quantidade: quantidadeAdicionar,
         valor_unitario: Number(item.valor || 0),
         percentual_desconto: 0,
         valor_desconto: 0,
-        valor_total: Number(item.valor || 0),
+        valor_total: Number((Number(item.valor || 0) * quantidadeAdicionar).toFixed(2)),
         ordem: this.itens.length + 1,
         desconto_automatico_valor: false
       });
     }
 
     this.catalogoPesquisa = '';
+    this.quantidadePesquisa = 1;
     this.indiceResultadoAtivo = 0;
     this.resultadosCatalogo = [];
     this.reordenarItens();
@@ -286,7 +300,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public recalcularItem(item: ItemEdicao): void {
-    const quantidade = Number(item.quantidade || 0);
+    const quantidade = this.normalizarQuantidadeInteira(item.quantidade);
+    item.quantidade = quantidade;
     const valorUnitario = Number(item.valor_unitario || 0);
     const percentual = Number(item.percentual_desconto || 0);
     const bruto = quantidade * valorUnitario;
@@ -295,12 +310,20 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public aoAlterarQuantidade(item: ItemEdicao): void {
+    item.quantidade = this.normalizarQuantidadeInteira(item.quantidade);
+
     if (item.desconto_automatico_valor) {
       this.aplicarDescontoAutomaticoPorValor(item);
       return;
     }
 
     this.recalcularItem(item);
+  }
+
+  public alterarQuantidadeCarrinho(item: ItemEdicao, delta: number): void {
+    const quantidadeAtual = this.normalizarQuantidadeInteira(item.quantidade);
+    item.quantidade = this.normalizarQuantidadeInteira(quantidadeAtual + delta);
+    this.aoAlterarQuantidade(item);
   }
 
   public aoAlterarValorUnitario(item: ItemEdicao): void {
@@ -416,7 +439,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public salvarOrcamento(): void {
-    if (!this.orcamento || this.processando) {
+    if (this.processando) {
       return;
     }
 
@@ -424,36 +447,53 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    const payload = this.montarPayloadOrcamento();
+    if (!this.itens.length) {
+      this.toastService.warning('Adicione ao menos um item antes de salvar o orcamento.');
+      return;
+    }
 
     this.processando = true;
     this.mensagemProcessamento = this.modoPdv ? 'Salvando venda PDV...' : 'Salvando orcamento...';
-    this.comercialService.atualizarItens(payload).subscribe({
-      next: (response) => {
-        this.processando = false;
-        this.toastService.success(this.modoPdv ? 'PDV atualizado com sucesso.' : 'Orcamento atualizado com sucesso.');
-        this.preencherOrcamento(response);
-      },
-      error: (error) => {
-        this.processando = false;
-        const message = getHttpErrorMessage(error, 'Nao foi possivel atualizar o orcamento.');
-        if (message.toLowerCase().includes('aprovado') || message.toLowerCase().includes('rejeitado')) {
-          this.toastService.warning(message);
-          this.recarregarContexto();
-          return;
-        }
-
-        this.toastService.error(message);
+    this.persistirOrcamento(() => {
+      this.processando = false;
+      this.toastService.success(this.modoPdv ? 'PDV atualizado com sucesso.' : 'Orcamento atualizado com sucesso.');
+    }, (error) => {
+      this.processando = false;
+      const message = getHttpErrorMessage(error, 'Nao foi possivel atualizar o orcamento.');
+      if (message.toLowerCase().includes('aprovado') || message.toLowerCase().includes('rejeitado')) {
+        this.toastService.warning(message);
+        this.recarregarContexto();
+        return;
       }
+
+      this.toastService.error(message);
     });
   }
 
   public finalizarVenda(): void {
+    if (!this.venda || this.processando || this.orcamentoBloqueado) {
+      return;
+    }
+
+    this.abrirModalPagamentoVenda();
+  }
+
+  public confirmarFinalizacaoVenda(): void {
     if (!this.venda || this.processando) {
       return;
     }
 
     if (!this.validarPagamentosVenda()) {
+      return;
+    }
+
+    if (!this.venda.id && (this.venda.id_orcamento || this.orcamento?.id)) {
+      this.processando = true;
+      this.mensagemProcessamento = 'Atualizando orcamento e finalizando venda...';
+      this.persistirOrcamento(() => this.executarAprovacaoOrcamento(true), (error) => {
+        this.processando = false;
+        this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel atualizar o orcamento antes de finalizar a venda.'));
+      });
       return;
     }
 
@@ -474,15 +514,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     requisicao.subscribe({
       next: (response) => {
         this.processando = false;
-        this.toastService.success(vendaExistente ? 'Venda finalizada com sucesso.' : 'Venda criada com sucesso.');
-        this.carregarVendaDetalhe(response.id);
-        if (this.modoPdv) {
-          this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { vendaId: response.id },
-            replaceUrl: true
-          });
-        }
+        this.fecharModalPagamentoVenda();
+        this.toastService.success('Venda concluida com sucesso!');
+        this.router.navigate(['/comercial/vendas/listar']);
       },
       error: (error) => {
         this.processando = false;
@@ -506,17 +540,21 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.processando = true;
-    this.mensagemProcessamento = this.modoPdv ? 'Salvando venda PDV...' : 'Salvando orcamento...';
-    this.comercialService.atualizarItens(this.montarPayloadOrcamento()).subscribe({
-      next: (orcamentoAtualizado) => {
-        this.preencherOrcamento(orcamentoAtualizado);
-        this.executarAprovacaoOrcamento();
-      },
-      error: (error) => {
-        this.processando = false;
-        const message = getHttpErrorMessage(error, 'Nao foi possivel salvar o orcamento antes da aprovacao.');
-        this.toastService.error(message);
-      }
+    this.mensagemProcessamento = 'Preparando venda a partir do orcamento...';
+    this.persistirOrcamento(() => {
+      const idOrcamento = this.orcamento?.id || 0;
+      this.processando = false;
+      this.router.navigate(['/comercial/pdv'], {
+        queryParams: {
+          orcamentoId: idOrcamento,
+          origemTipo: this.origemTipo || null,
+          origemId: this.origemId || null
+        }
+      });
+    }, (error) => {
+      this.processando = false;
+      const message = getHttpErrorMessage(error, 'Nao foi possivel preparar a venda a partir do orcamento.');
+      this.toastService.error(message);
     });
   }
 
@@ -597,7 +635,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         this.navigationHistoryService.navigateBack(`/avulsos/detalhes/${this.origemId}`, ['/avulsos/detalhes', this.origemId]);
         return;
       default:
-        this.navigationHistoryService.navigateBack('/dashboard');
+        this.navigationHistoryService.navigateBack('/comercial/orcamentos/listar');
     }
   }
 
@@ -651,12 +689,39 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }).then(() => this.inicializarNovaVendaPdv());
   }
 
+  public alterarQuantidadePesquisa(delta: number): void {
+    this.quantidadePesquisa = this.normalizarQuantidadeInteira(this.quantidadePesquisaNormalizada + delta);
+  }
+
+  public bloquearEntradaQuantidade(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    const teclasPermitidas = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (teclasPermitidas.includes(event.key)) {
+      return;
+    }
+
+    if (!/^\d$/.test(event.key)) {
+      event.preventDefault();
+    }
+  }
+
+  public aoAlterarQuantidadePesquisa(): void {
+    this.quantidadePesquisa = this.quantidadePesquisaNormalizada;
+  }
+
   public get subtotalItens(): number {
     return this.itens.reduce((total, item) => total + Number(item.valor_total || 0), 0);
   }
 
   public get totalComercialAtual(): number {
-    return this.ehFluxoVenda ? this.subtotalItens : Number(this.registroAtual?.total_geral || 0);
+    if (this.ehFluxoVenda || !this.somenteLeitura) {
+      return Number(Math.max(this.subtotalItens - Number(this.descontoFinanceiro || 0) + Number(this.acrescimoFinanceiro || 0), 0).toFixed(2));
+    }
+
+    return Number(this.registroAtual?.total_geral || 0);
   }
 
   public get ehFluxoVenda(): boolean {
@@ -765,6 +830,10 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       && (this.orcamento?.origem_tipo === 'LIVRE' || this.orcamento?.origem_tipo === 'PDV');
   }
 
+  public get quantidadePesquisaNormalizada(): number {
+    return this.normalizarQuantidadeInteira(this.quantidadePesquisa);
+  }
+
   public get pagamentoMultiploAtivo(): boolean {
     return this.pagamentosPreenchidos.length > 1;
   }
@@ -794,8 +863,45 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private carregarCatalogo(): void {
-    this.produtoService.listarAtivos().subscribe({ next: (response) => this.produtos = response });
-    this.servicoService.listarAtivos().subscribe({ next: (response) => this.servicos = response });
+    this.produtoService.listarAtivos().subscribe({
+      next: (response) => {
+        this.produtos = response;
+        this.atualizarAtalhosCatalogo();
+      }
+    });
+    this.servicoService.listarAtivos().subscribe({
+      next: (response) => {
+        this.servicos = response;
+        this.atualizarAtalhosCatalogo();
+      }
+    });
+  }
+
+  private atualizarAtalhosCatalogo(): void {
+    const atalhosProdutos = this.produtos.slice(0, 4).map((produto) => ({
+      tipo_item: 'PRODUTO' as const,
+      id: produto.id,
+      codigo: produto.codigo,
+      nome: produto.nome,
+      descricao: produto.descricao,
+      valor: Number(produto.valor_venda || 0)
+    }));
+
+    const atalhosServicos = this.servicos.slice(0, 2).map((servico) => ({
+      tipo_item: 'SERVICO' as const,
+      id: servico.id,
+      codigo: servico.codigo,
+      nome: servico.nome,
+      descricao: servico.descricao,
+      valor: Number(servico.valor_padrao || 0)
+    }));
+
+    this.atalhosCatalogo = [...atalhosProdutos, ...atalhosServicos].slice(0, 6);
+  }
+
+  private normalizarQuantidadeInteira(valor: unknown): number {
+    const quantidade = Math.trunc(Number(valor));
+    return Number.isFinite(quantidade) && quantidade > 0 ? quantidade : 1;
   }
 
   private validarValidadeOrcamento(): boolean {
@@ -813,7 +919,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private montarPayloadOrcamento() {
     return {
-      id_orcamento: this.orcamento!.id,
+      id_orcamento: this.orcamento?.id || 0,
       validade_em: this.comercialService.formatarData(this.validadeEm),
       desconto_financeiro: Number(this.descontoFinanceiro || 0),
       acrescimo_financeiro: Number(this.acrescimoFinanceiro || 0),
@@ -845,13 +951,62 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  private executarAprovacaoOrcamento(): void {
-    if (!this.orcamento) {
+  private persistirOrcamento(onSuccess: () => void, onError: (error: unknown) => void): void {
+    if (!this.itens.length) {
       this.processando = false;
+      this.toastService.warning('Adicione ao menos um item antes de salvar o orcamento.');
       return;
     }
 
-    if (!this.validarPagamentosVenda()) {
+    if (this.orcamento?.id) {
+      this.comercialService.atualizarItens(this.montarPayloadOrcamento()).subscribe({
+        next: (response) => {
+          this.preencherOrcamento(response);
+          onSuccess();
+        },
+        error: (error) => onError(error)
+      });
+      return;
+    }
+
+    this.comercialService.criarOrcamento({
+      cliente_nome: this.clienteNome,
+      cliente_documento: this.clienteDocumento,
+      cep: this.cep,
+      endereco: this.endereco,
+      numero: this.numero,
+      complemento: this.complemento,
+      bairro: this.bairro,
+      cidade: this.cidade,
+      uf: this.uf,
+      telefone: this.telefone,
+      celular: this.celular,
+      email: this.email,
+      contato: this.contato,
+      observacoes: this.observacoes
+    }).subscribe({
+      next: (response) => {
+        this.preencherOrcamento(response);
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { orcamentoId: response.id },
+          replaceUrl: true
+        });
+
+        this.comercialService.atualizarItens(this.montarPayloadOrcamento()).subscribe({
+          next: (orcamentoAtualizado) => {
+            this.preencherOrcamento(orcamentoAtualizado);
+            onSuccess();
+          },
+          error: (error) => onError(error)
+        });
+      },
+      error: (error) => onError(error)
+    });
+  }
+
+  private executarAprovacaoOrcamento(redirecionarParaLista = false): void {
+    if (!this.orcamento) {
       this.processando = false;
       return;
     }
@@ -866,6 +1021,13 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (response) => {
         this.processando = false;
         this.venda = response;
+        if (redirecionarParaLista) {
+          this.fecharModalPagamentoVenda();
+          this.toastService.success('Venda concluida com sucesso!');
+          this.router.navigate(['/comercial/vendas/listar']);
+          return;
+        }
+
         this.toastService.success(this.modoPdv ? 'Venda PDV gerada com sucesso.' : 'Venda gerada com sucesso.');
         this.recarregarContexto();
       },
@@ -894,6 +1056,49 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         this.carregando = false;
         this.toastService.error('Nao foi possivel carregar o orçamento desta origem.');
       }
+    });
+  }
+
+  private inicializarOrcamentoLivreLocal(): void {
+    this.carregando = false;
+    this.venda = null;
+    this.orcamento = {
+      id: 0,
+      codigo: null,
+      origem_tipo: 'LIVRE',
+      cliente_nome: 'Cliente nao informado',
+      cliente_documento: null,
+      status: 'ABERTO',
+      validade_em: this.comercialService.formatarData(this.todayInputDate()),
+      aprovado_em: null,
+      desconto_financeiro: 0,
+      acrescimo_financeiro: 0,
+      subtotal: 0,
+      total_desconto: 0,
+      total_acrescimo: 0,
+      total_geral: 0,
+      observacoes: null,
+      itens: []
+    };
+    this.clienteNome = '';
+    this.clienteDocumento = '';
+    this.limparDadosComplementaresCliente();
+    this.validadeEm = this.todayInputDate();
+    this.validadeDate = this.inputDateToDate(this.validadeEm);
+    this.descontoFinanceiro = 0;
+    this.acrescimoFinanceiro = 0;
+    this.observacoes = '';
+    this.motivoRejeicao = '';
+    this.catalogoPesquisa = '';
+    this.quantidadePesquisa = 1;
+    this.resultadosCatalogo = [];
+    this.indiceResultadoAtivo = 0;
+    this.itens = [];
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { orcamentoId: null, vendaId: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
     });
   }
 
@@ -942,9 +1147,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           this.inicializarNovaVendaPdv();
           return;
         } else if (!this.origemTipo || !this.origemId) {
-          this.removerOrcamentoLivreEmSessao();
           this.carregando = false;
-          this.criarOrcamentoLivre();
+          this.inicializarOrcamentoLivreLocal();
           return;
         }
         this.carregando = false;
@@ -963,6 +1167,20 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       error: () => {
         this.carregando = false;
         this.toastService.error('Nao foi possivel carregar os detalhes da venda.');
+      }
+    });
+  }
+
+  private carregarOrcamentoParaVenda(id: number): void {
+    this.carregando = true;
+    this.comercialService.buscarOrcamentoPorId(id).subscribe({
+      next: (response) => {
+        this.preencherVendaRascunhoPorOrcamento(response);
+        this.carregando = false;
+      },
+      error: () => {
+        this.carregando = false;
+        this.toastService.error('Nao foi possivel carregar o orcamento para gerar a venda.');
       }
     });
   }
@@ -996,6 +1214,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.observacoes = '';
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
+    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = [];
@@ -1005,6 +1224,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.modoPdv) {
       if (this.venda?.id) {
         this.carregarVendaDetalhe(this.venda.id);
+      } else if (this.orcamento?.id) {
+        this.carregarOrcamentoParaVenda(this.orcamento.id);
       } else {
         this.inicializarNovaVendaPdv();
       }
@@ -1033,6 +1254,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.inicializarPagamentosEdicao();
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
+    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = (response.itens || []).map((item, index) => ({
@@ -1064,15 +1286,66 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.limparDadosComplementaresCliente();
     this.carregarDadosComplementaresCliente();
     this.formaPagamento = this.normalizarFormaPagamento(response.forma_pagamento || 'PIX');
-    this.inicializarPagamentosEdicao(this.formaPagamento, Number(response.total_geral || 0));
     this.observacoes = response.observacoes || '';
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
+    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = (response.itens || []).map((item, index) => ({
       ...item,
       chave: `${response.id || 'nova'}-${item.id || index}`,
+      quantidade: Number(item.quantidade || 0),
+      valor_unitario: Number(item.valor_unitario || 0),
+      percentual_desconto: Number(item.percentual_desconto || 0),
+      valor_desconto: Number(item.valor_desconto || 0),
+      valor_total: Number(item.valor_total || 0),
+      ordem: item.ordem || index + 1,
+      desconto_automatico_valor: false
+    }));
+    const descontoItens = this.itens.reduce((total, item) => total + Number(item.valor_desconto || 0), 0);
+    this.descontoFinanceiro = Number(Math.max(Number(response.total_desconto || 0) - descontoItens, 0).toFixed(2));
+    this.acrescimoFinanceiro = Number(response.total_acrescimo || 0);
+    this.inicializarPagamentosEdicao(this.formaPagamento, Number(response.total_geral || 0), response.pagamentos || []);
+  }
+
+  private preencherVendaRascunhoPorOrcamento(response: Orcamento): void {
+    this.orcamento = response;
+    this.venda = {
+      id: 0,
+      codigo: null,
+      id_orcamento: response.id,
+      origem_tipo: response.origem_tipo || 'LIVRE',
+      cliente_nome: response.cliente_nome || 'Cliente nao informado',
+      cliente_documento: response.cliente_documento || null,
+      status: 'RASCUNHO',
+      data_venda: new Date().toISOString(),
+      forma_pagamento: 'PIX',
+      subtotal: Number(response.subtotal || 0),
+      total_desconto: Number(response.total_desconto || 0),
+      total_acrescimo: Number(response.total_acrescimo || 0),
+      total_geral: Number(response.total_geral || 0),
+      observacoes: response.observacoes || null,
+      itens: [],
+      pagamentos: []
+    };
+    this.clienteNome = response.cliente_nome || '';
+    this.clienteDocumento = response.cliente_documento || '';
+    this.limparDadosComplementaresCliente();
+    this.carregarDadosComplementaresCliente();
+    this.descontoFinanceiro = Number(response.desconto_financeiro || 0);
+    this.acrescimoFinanceiro = Number(response.acrescimo_financeiro || 0);
+    this.observacoes = response.observacoes || '';
+    this.formaPagamento = 'PIX';
+    this.inicializarPagamentosEdicao();
+    this.motivoRejeicao = '';
+    this.catalogoPesquisa = '';
+    this.quantidadePesquisa = 1;
+    this.resultadosCatalogo = [];
+    this.indiceResultadoAtivo = 0;
+    this.itens = (response.itens || []).map((item, index) => ({
+      ...item,
+      chave: `${response.id || 'orc'}-${item.id || index}`,
       quantidade: Number(item.quantidade || 0),
       valor_unitario: Number(item.valor_unitario || 0),
       percentual_desconto: Number(item.percentual_desconto || 0),
@@ -1107,6 +1380,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   private montarPayloadVenda() {
     const formaPagamento = this.determinarFormaPagamentoPrincipal();
     return {
+      desconto_financeiro: Number(this.descontoFinanceiro || 0),
       cliente_nome: this.clienteNome,
       cliente_documento: this.clienteDocumento,
       cep: this.cep,
@@ -1189,8 +1463,35 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     bootstrap.Modal.getOrCreateInstance(modalElement).hide();
   }
 
-  private inicializarPagamentosEdicao(formaPagamento = '', valorTotal = 0): void {
+  public abrirModalPagamentoVenda(): void {
+    this.modalPagamentoVendaAberto = true;
+    document.body.classList.add('modal-open');
+  }
+
+  public fecharModalPagamentoVenda(): void {
+    this.modalPagamentoVendaAberto = false;
+    document.body.classList.remove('modal-open');
+  }
+
+  private inicializarPagamentosEdicao(formaPagamento = '', valorTotal = 0, pagamentos: PagamentoVenda[] = []): void {
     const formaNormalizada = this.normalizarFormaPagamento(formaPagamento);
+    const pagamentosNormalizados = pagamentos
+      .filter((pagamento) => !!pagamento?.forma_pagamento && Number(pagamento?.valor_pago || 0) > 0)
+      .map((pagamento) => ({
+        forma_pagamento: this.normalizarFormaPagamento(pagamento.forma_pagamento || ''),
+        valor_pago: Number(pagamento.valor_pago || 0)
+      }));
+
+    if (pagamentosNormalizados.length) {
+      this.pagamentosEdicao = this.formasPagamentoDisponiveis.map((forma) => ({
+        forma_pagamento: forma,
+        valor_informado: pagamentosNormalizados
+          .filter((pagamento) => pagamento.forma_pagamento === forma)
+          .reduce((total, pagamento) => total + pagamento.valor_pago, 0)
+      }));
+      return;
+    }
+
     this.pagamentosEdicao = this.formasPagamentoDisponiveis.map((forma) => ({
       forma_pagamento: forma,
       valor_informado: formaNormalizada && forma === formaNormalizada && formaNormalizada !== 'MULTIPLO'
@@ -1288,27 +1589,15 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private salvarOrcamentoLivreEmSessao(id: number | null | undefined): void {
-    if (!id || typeof sessionStorage === 'undefined') {
-      return;
-    }
-
-    sessionStorage.setItem('comercial.livre.orcamentoId', String(id));
+    return;
   }
 
   private recuperarOrcamentoLivreEmSessao(): number {
-    if (typeof sessionStorage === 'undefined') {
-      return 0;
-    }
-
-    return Number(sessionStorage.getItem('comercial.livre.orcamentoId') || '0');
+    return 0;
   }
 
   private removerOrcamentoLivreEmSessao(): void {
-    if (typeof sessionStorage === 'undefined') {
-      return;
-    }
-
-    sessionStorage.removeItem('comercial.livre.orcamentoId');
+    return;
   }
 
   private inputDate(value: string | Date | null | undefined): string {

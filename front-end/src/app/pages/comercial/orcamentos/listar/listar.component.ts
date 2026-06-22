@@ -87,6 +87,10 @@ export class ListarComponent implements OnInit {
     this.router.navigate(['/comercial/orcamento']);
   }
 
+  public abrirVendas(): void {
+    this.router.navigate(['/comercial/vendas/listar']);
+  }
+
   public mudarTamanho(): void {
     this.page = 1;
     this.atualizarQueryParams();

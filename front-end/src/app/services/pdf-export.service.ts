@@ -169,58 +169,62 @@ export class PdfExportService {
   }
 
   private buildComercialSelectedPdfContent(source: HTMLElement): HTMLElement {
-    const clone = source.cloneNode(true) as HTMLElement;
-    this.prepareClone(clone);
-    this.removeObservationFields(clone);
-    this.removeVendaGeradaTables(clone);
-
     const wrapper = document.createElement('div');
-    const section = document.createElement('section');
-    section.className = 'pdf-render-shell pdf-page-section';
+    const isVenda = this.isCommercialVenda(source, source);
+    const firstSection = document.createElement('section');
+    firstSection.className = 'pdf-render-shell pdf-page-section';
 
-    const buyerCard = this.findSectionByTitle(clone, ['Dados comerciais']);
-    const buyerFields = this.buildFieldGridFromLabels(buyerCard, [
-      ['Cliente'],
-      ['Documento']
-    ], 'Dados do comprador');
-    if (buyerFields) {
-      section.appendChild(buyerFields);
-    }
-
-    const isVenda = this.isCommercialVenda(source, clone);
-    const contextCard = this.findSectionByTitle(clone, [isVenda ? 'Venda gerada' : 'Dados da venda']);
-    const contextFields = this.buildFieldGridFromLabels(
-      contextCard,
-      isVenda
-        ? [
-            ['Total'],
-            ['Forma de pagamento']
-          ]
-        : [
-            ['Forma de pagamento'],
-            ['Motivo da rejeicao']
-          ],
-      'Dados da venda'
+    const summaryFields = this.buildFieldGridFromEntries(
+      this.extractCommercialSummaryEntries(source),
+      'Resumo'
     );
-    if (contextFields) {
-      section.appendChild(contextFields);
+    if (summaryFields) {
+      firstSection.appendChild(summaryFields);
     }
 
-    const itemsPages = this.buildCommercialItemsPages(clone, isVenda);
+    const buyerFields = this.buildFieldGridFromEntries(
+      this.extractCommercialBuyerEntries(source),
+      'Dados do comprador'
+    );
+    if (buyerFields) {
+      firstSection.appendChild(buyerFields);
+    }
+
+    const configFields = this.buildFieldGridFromEntries(
+      this.extractCommercialConfigEntries(source, isVenda),
+      isVenda ? 'Dados da venda' : 'Dados do orcamento'
+    );
+    if (configFields) {
+      firstSection.appendChild(configFields);
+    }
+
+    const itemsPages = this.buildCommercialItemsPagesFromCards(source, isVenda);
     if (itemsPages.length) {
       const firstItemsBlock = itemsPages.shift();
       if (firstItemsBlock) {
-        section.appendChild(firstItemsBlock);
+        firstSection.appendChild(firstItemsBlock);
       }
     }
 
-    const closingBlock = this.buildCommercialClosingBlock(clone, isVenda);
+    const closingBlock = this.buildFieldGridFromEntries(
+      this.extractCommercialClosingEntries(source, isVenda),
+      'Fechamento'
+    );
     if (closingBlock) {
       const finalItemsPage = itemsPages[itemsPages.length - 1];
-      (finalItemsPage ?? section).appendChild(closingBlock);
+      (finalItemsPage ?? firstSection).appendChild(closingBlock);
     }
 
-    wrapper.appendChild(section);
+    const linkedSaleFields = this.buildFieldGridFromEntries(
+      this.extractCommercialLinkedSaleEntries(source),
+      'Venda gerada'
+    );
+    if (linkedSaleFields) {
+      const finalTarget = itemsPages[itemsPages.length - 1] ?? firstSection;
+      finalTarget.appendChild(linkedSaleFields);
+    }
+
+    wrapper.appendChild(firstSection);
     itemsPages.forEach((itemsPage) => wrapper.appendChild(itemsPage));
     return wrapper;
   }
@@ -600,6 +604,205 @@ export class PdfExportService {
 
     wrapper.appendChild(grid);
     return wrapper;
+  }
+
+  private buildFieldGridFromEntries(
+    entries: Array<{ label: string; value: string; rich?: boolean }>,
+    title: string
+  ): HTMLElement | null {
+    const normalizedEntries = entries.filter((entry) => !!entry.label && !!entry.value && entry.value !== '-');
+    if (!normalizedEntries.length) {
+      return null;
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'pdf-section-heading';
+    wrapper.innerHTML = `<p class="pdf-section-kicker">${title}</p>`;
+
+    const grid = document.createElement('div');
+    grid.className = 'row g-3';
+
+    normalizedEntries.forEach((entry) => {
+      const field = document.createElement('div');
+      field.className = entry.rich ? 'col-12 pdf-full-row' : 'col-lg-4 col-md-6 col-12';
+      field.appendChild(this.createStaticPdfField(entry.label, entry.value, !!entry.rich));
+      grid.appendChild(field);
+    });
+
+    wrapper.appendChild(grid);
+    return wrapper;
+  }
+
+  private extractCommercialSummaryEntries(source: HTMLElement): Array<{ label: string; value: string }> {
+    return Array.from(source.querySelectorAll('.summary-card'))
+      .map((card) => ({
+        label: card.querySelector('span')?.textContent?.trim() || '',
+        value: card.querySelector('strong')?.textContent?.trim() || ''
+      }))
+      .filter((entry) => !!entry.label && !!entry.value);
+  }
+
+  private extractCommercialBuyerEntries(source: HTMLElement): Array<{ label: string; value: string }> {
+    const buyerScope = source.querySelector('.pdv-cliente-section, .consumer-section') as HTMLElement | null;
+    if (!buyerScope) {
+      return [];
+    }
+
+    return [
+      { label: 'Cliente', value: this.findControlValueByLabel(buyerScope, ['Cliente']) },
+      { label: 'Documento', value: this.findControlValueByLabel(buyerScope, ['Documento']) }
+    ].filter((entry) => !!entry.value && entry.value !== '-');
+  }
+
+  private extractCommercialConfigEntries(
+    source: HTMLElement,
+    isVenda: boolean
+  ): Array<{ label: string; value: string; rich?: boolean }> {
+    const entries: Array<{ label: string; value: string; rich?: boolean }> = [];
+
+    if (!isVenda) {
+      const configScope = source.querySelector('.pdv-config-section') as HTMLElement | null;
+      if (configScope) {
+        const simpleEntries = [
+          { label: 'Validade', value: this.findControlValueByLabel(configScope, ['Validade']) },
+          { label: 'Desconto financeiro', value: this.findControlValueByLabel(configScope, ['Desconto financeiro', 'Desconto']) },
+          { label: 'Acrescimo financeiro', value: this.findControlValueByLabel(configScope, ['Acrescimo financeiro']) },
+          { label: 'Motivo da rejeicao', value: this.findControlValueByLabel(configScope, ['Motivo da rejeicao']) }
+        ];
+        entries.push(...simpleEntries.filter((entry) => !!entry.value && entry.value !== '-'));
+
+        const observacoes = this.findControlValueByLabel(configScope, ['Observacoes']);
+        if (observacoes && observacoes !== '-') {
+          entries.push({ label: 'Observacoes', value: observacoes, rich: true });
+        }
+      }
+    }
+
+    return entries;
+  }
+
+  private extractCommercialClosingEntries(source: HTMLElement, isVenda: boolean): Array<{ label: string; value: string }> {
+    const totals = Array.from(source.querySelectorAll('.totals-panel > div'))
+      .map((item) => ({
+        label: item.querySelector('span')?.textContent?.trim() || '',
+        value: item.querySelector('strong')?.textContent?.trim() || ''
+      }))
+      .filter((entry) => !!entry.label && !!entry.value);
+
+    if (isVenda) {
+      return totals;
+    }
+
+    const configScope = source.querySelector('.pdv-config-section') as HTMLElement | null;
+    const extras = configScope
+      ? [
+          { label: 'Desconto financeiro', value: this.findControlValueByLabel(configScope, ['Desconto financeiro', 'Desconto']) },
+          { label: 'Acrescimo financeiro', value: this.findControlValueByLabel(configScope, ['Acrescimo financeiro']) }
+        ].filter((entry) => !!entry.value && entry.value !== '-')
+      : [];
+
+    return [...totals, ...extras];
+  }
+
+  private extractCommercialLinkedSaleEntries(source: HTMLElement): Array<{ label: string; value: string }> {
+    const scope = source.querySelector('.pdv-linked-sale') as HTMLElement | null;
+    if (!scope) {
+      return [];
+    }
+
+    return Array.from(scope.querySelectorAll('.summary-card'))
+      .map((card) => ({
+        label: card.querySelector('span')?.textContent?.trim() || '',
+        value: card.querySelector('strong')?.textContent?.trim() || ''
+      }))
+      .filter((entry) => !!entry.label && !!entry.value);
+  }
+
+  private buildCommercialItemsPagesFromCards(source: HTMLElement, isVenda: boolean): HTMLElement[] {
+    const rows = Array.from(source.querySelectorAll('.pdv-cart-item'))
+      .map((itemCard) => this.extractCommercialItemRowFromCard(itemCard as HTMLElement, isVenda))
+      .filter((row) => row.length > 0);
+
+    if (!rows.length) {
+      return [];
+    }
+
+    const pages: HTMLElement[] = [];
+    const firstPageItems = 10;
+    const nextPageItems = 10;
+    let index = 0;
+
+    const firstRows = rows.slice(0, firstPageItems);
+    if (firstRows.length) {
+      pages.push(this.createCommercialItemsBlock(firstRows, false, isVenda));
+      index = firstPageItems;
+    }
+
+    while (index < rows.length) {
+      const pageRows = rows.slice(index, index + nextPageItems);
+      const page = document.createElement('section');
+      page.className = 'pdf-render-shell pdf-page-section';
+      page.appendChild(this.createCommercialItemsBlock(pageRows, true, isVenda));
+      pages.push(page);
+      index += nextPageItems;
+    }
+
+    return pages;
+  }
+
+  private extractCommercialItemRowFromCard(
+    card: HTMLElement,
+    isVenda: boolean
+  ): Array<{ label: string; value: string }> {
+    const nome = card.querySelector('.pdv-cart-item__info strong')?.textContent?.trim() || '';
+    const valorUnitario = card.querySelector('.pdv-cart-item__info small')?.textContent?.trim() || '';
+    const quantidadeInput = card.querySelector('.pdv-quantity-stepper input') as HTMLInputElement | null;
+    const quantidade = quantidadeInput?.value?.trim() || '';
+
+    const fields: Array<{ label: string; value: string }> = [
+      { label: 'Item', value: nome },
+      { label: 'Valor unitario', value: valorUnitario },
+      { label: 'Quantidade', value: quantidade }
+    ];
+
+    if (!isVenda) {
+      const valorDesconto = this.findControlValueByLabel(card, ['Valor desconto']);
+      const totalItem = card.querySelector('.pdv-cart-item__total strong')?.textContent?.trim() || '';
+
+      if (valorDesconto && valorDesconto !== '-') {
+        fields.push({ label: 'Valor desconto', value: valorDesconto });
+      }
+
+      if (totalItem) {
+        fields.push({ label: 'Total do item', value: totalItem });
+      }
+    }
+
+    return fields.filter((field) => !!field.value);
+  }
+
+  private findControlValueByLabel(scope: HTMLElement, candidateLabels: string[]): string {
+    const normalizedCandidates = candidateLabels.map((label) => this.normalizeTableHeader(label));
+    const containers = Array.from(scope.querySelectorAll('mat-form-field, .mat-mdc-form-field, .pdf-field-static, .totals-panel > div'));
+
+    for (const container of containers) {
+      const label = container.querySelector('mat-label, .mdc-floating-label, label, span')?.textContent?.trim() || '';
+      if (!normalizedCandidates.includes(this.normalizeTableHeader(label))) {
+        continue;
+      }
+
+      const input = container.querySelector('input, textarea, select') as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      const value =
+        input?.value?.trim()
+        || container.querySelector('h6, strong, p, .mat-mdc-select-value-text, .mat-select-value-text')?.textContent?.trim()
+        || '';
+
+      if (value) {
+        return this.normalizePrintedDateValue(value);
+      }
+    }
+
+    return '';
   }
 
   private findSectionByTitle(root: HTMLElement, titles: string[]): HTMLElement | null {

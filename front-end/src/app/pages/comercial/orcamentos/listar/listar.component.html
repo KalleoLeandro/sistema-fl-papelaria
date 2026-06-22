@@ -1,8 +1,11 @@
 <div class="container-fluid">
   <div class="card mb-4">
     <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
-      <h6 class="m-0 font-weight-bold text-secondary">Pesquisa de Orçamentos</h6>
-      <button mat-flat-button type="button" class="btn btn-primary" (click)="novoOrcamento()">Novo orçamento</button>
+      <h6 class="m-0 font-weight-bold text-secondary">Pesquisa de Orcamentos</h6>
+      <div class="header-actions">
+        <button mat-flat-button type="button" class="btn btn-outline-primary" (click)="abrirVendas()">Voltar</button>
+        <button mat-flat-button type="button" class="btn btn-primary" (click)="novoOrcamento()">Novo orcamento</button>
+      </div>
     </div>
 
     <div class="p-4 search-bar">
@@ -68,7 +71,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty-state">Nenhum orçamento encontrado.</td>
+                <td colspan="6" class="empty-state">Nenhum orcamento encontrado.</td>
               </tr>
             }
           </tbody>

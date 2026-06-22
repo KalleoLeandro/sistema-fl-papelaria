@@ -96,6 +96,7 @@ export interface ReabrirOrcamentoPayload {
 
 export interface AtualizarVendaPayload {
   id_venda: number;
+  desconto_financeiro?: number;
   cliente_nome?: string | null;
   cliente_documento?: string | null;
   cep?: string | null;
@@ -117,6 +118,7 @@ export interface AtualizarVendaPayload {
 
 export interface CriarVendaPayload {
   origem_tipo?: string | null;
+  desconto_financeiro?: number;
   cliente_nome?: string | null;
   cliente_documento?: string | null;
   cep?: string | null;

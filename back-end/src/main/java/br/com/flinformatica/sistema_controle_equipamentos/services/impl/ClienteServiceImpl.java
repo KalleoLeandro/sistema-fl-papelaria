@@ -2,12 +2,14 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ClienteRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteService;
 import lombok.RequiredArgsConstructor;
 
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 public class ClienteServiceImpl implements ClienteService {
 
 	private final ClienteRepository clienteRepository;
+	private final EmpresaRepository empresaRepository;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -24,7 +27,11 @@ public class ClienteServiceImpl implements ClienteService {
 		if (documentoNormalizado == null) {
 			return null;
 		}
-		return clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
+		ClienteResponse cliente = clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
+		if (cliente != null) {
+			return cliente;
+		}
+		return empresaRepository.buscarClienteParceiroPorDocumentoNormalizado(documentoNormalizado);
 	}
 
 	@Override
@@ -38,12 +45,19 @@ public class ClienteServiceImpl implements ClienteService {
 		String documentoNormalizado = normalizarDocumento(valor);
 		if (documentoNormalizado != null) {
 			ClienteResponse clientePorDocumento = clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
-			if (clientePorDocumento != null) {
-				return List.of(clientePorDocumento);
+			ClienteResponse empresaPorDocumento = empresaRepository.buscarClienteParceiroPorDocumentoNormalizado(documentoNormalizado);
+			List<ClienteResponse> encontradosPorDocumento = Stream.of(clientePorDocumento, empresaPorDocumento)
+					.filter(cliente -> cliente != null)
+					.toList();
+			if (!encontradosPorDocumento.isEmpty()) {
+				return encontradosPorDocumento;
 			}
 		}
 
-		return clienteRepository.buscarPorNome(valor);
+		return Stream.concat(
+				clienteRepository.buscarPorNome(valor).stream(),
+				empresaRepository.buscarClientesParceirosPorNome(valor).stream())
+				.toList();
 	}
 
 	@Override
