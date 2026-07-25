@@ -65,8 +65,8 @@
                     matTooltipClass="sale-items-tooltip"
                     matTooltipPosition="above"
                     tabindex="0">
-                    {{ item.itens?.length || 0 }}
-                    {{ (item.itens?.length || 0) === 1 ? 'item' : 'itens' }}
+                    {{ item.itens.length }}
+                    {{ item.itens.length === 1 ? 'item' : 'itens' }}
                   </span>
                 </td>
                 <td>{{ item.status }}</td>
