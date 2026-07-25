@@ -61,8 +61,8 @@ describe('ListarClientesComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('carrega pagina dupla com parametros iniciais', () => {
-    expect(component.paginaAtual).toBe(3);
+  it('carrega uma pagina e limita o indice ao total disponivel', () => {
+    expect(component.paginaAtual).toBe(2);
     expect(component.limit).toBe(10);
     expect(component.pagina().lista.length).toBe(1);
     expect(loginService.getPerfil).toHaveBeenCalled();

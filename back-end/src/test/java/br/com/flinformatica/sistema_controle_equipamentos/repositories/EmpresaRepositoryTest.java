@@ -73,7 +73,8 @@ class EmpresaRepositoryTest {
 			return List.of(rowMapper.mapRow(mockEmpresaResultSet(), 1));
 		}).when(namedParameterJdbcTemplate).query(anyString(), any(MapSqlParameterSource.class), any(RowMapper.class));
 
-		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id) FROM empresas"),
+		when(namedParameterJdbcTemplate.queryForObject(
+				eq("SELECT (SELECT COUNT(id) FROM empresas) + (SELECT COUNT(id) FROM clientes)"),
 				any(MapSqlParameterSource.class), eq(Integer.class))).thenReturn(3);
 
 		Map<String, Object> result = repository.listarPorPagina(2, 1);
@@ -179,6 +180,7 @@ class EmpresaRepositoryTest {
 		when(rs.getInt("id")).thenReturn(1);
 		when(rs.getString("nome_fantasia")).thenReturn("Empresa Teste");
 		when(rs.getString("razao_social")).thenReturn("Empresa Teste LTDA");
+		when(rs.getString("tipo_pessoa")).thenReturn("j");
 		when(rs.getString("cnpj")).thenReturn("123");
 		when(rs.getString("inscricao")).thenReturn("999");
 		when(rs.getBoolean("possui_contrato")).thenReturn(true);

@@ -178,11 +178,13 @@ class DashboardRepositoryTest {
 						'ORDEM_SERVICO' AS tipo,
 						a.id AS referencia_id,
 						NULL AS empresa_id,
-						a.nome_cliente AS titulo,
+						COALESCE(c.nome, e.nome_fantasia) AS titulo,
 						'Ordem de servico' AS subtitulo,
 						a.data_inicio AS data_evento,
 						CASE WHEN a.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
 					FROM avulsos a
+					LEFT JOIN clientes c ON c.id = a.id_cliente
+					LEFT JOIN empresas e ON e.id = a.id_empresa
 					WHERE a.data_inicio IS NOT NULL
 
 					UNION ALL
