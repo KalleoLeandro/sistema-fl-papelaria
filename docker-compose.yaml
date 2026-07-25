@@ -95,6 +95,23 @@ services:
     depends_on:
       - back-end
 
+  backup:
+    build:
+      context: ./backup
+    container_name: sistema_controle_equipamentos_backup
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    environment:
+      - TZ=America/Sao_Paulo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - C:/banco_sistema:/backups/c
+      - D:/banco_sistema:/backups/d
+
 networks:
   minharede:
     driver: bridge
