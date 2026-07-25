@@ -154,9 +154,12 @@ public class FluxoComercialRepository {
 					""";
 		} else if ("AVULSO".equals(tipoNormalizado)) {
 			sql = """
-					SELECT a.id AS origem_id, 'AVULSO' AS origem_tipo, a.nome_cliente AS cliente_nome,
-					       a.cpf_cnpj AS cliente_documento, a.observacoes
+					SELECT a.id AS origem_id, 'AVULSO' AS origem_tipo,
+					       COALESCE(c.nome, e.nome_fantasia) AS cliente_nome,
+					       COALESCE(c.documento, e.cnpj) AS cliente_documento, a.observacoes
 					FROM avulsos a
+					LEFT JOIN clientes c ON c.id = a.id_cliente
+					LEFT JOIN empresas e ON e.id = a.id_empresa
 					WHERE a.id = :origemId
 					""";
 		} else {
@@ -655,6 +658,9 @@ public class FluxoComercialRepository {
 				""";
 		try {
 			List<VendaResponse> lista = namedParameterJdbcTemplate.query(sql, params, vendaMapper);
+			Map<Integer, List<OrcamentoItemResponse>> itensPorVenda = listarItensVendas(
+					lista.stream().map(VendaResponse::getId).toList());
+			lista.forEach(venda -> venda.setItens(itensPorVenda.getOrDefault(venda.getId(), Collections.emptyList())));
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlTotal,
 					new MapSqlParameterSource("pesquisa", filtro), Integer.class);
 			Map<String, Object> resultado = new HashMap<>();
@@ -664,6 +670,27 @@ public class FluxoComercialRepository {
 		} catch (DataAccessException exception) {
 			throw new DefaultErrorException("Erro ao listar as vendas.", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	private Map<Integer, List<OrcamentoItemResponse>> listarItensVendas(List<Integer> idsVenda) {
+		if (idsVenda == null || idsVenda.isEmpty()) {
+			return Collections.emptyMap();
+		}
+
+		String sql = """
+				SELECT id_venda, id, tipo_item, id_produto, id_servico, descricao, quantidade, valor_unitario,
+				       percentual_desconto, valor_desconto, valor_total, 1 AS ordem, criado_em, atualizado_em
+				FROM venda_itens
+				WHERE id_venda IN (:idsVenda)
+				ORDER BY id_venda ASC, id ASC
+				""";
+		Map<Integer, List<OrcamentoItemResponse>> itensPorVenda = new HashMap<>();
+		namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource("idsVenda", idsVenda), rs -> {
+			int idVenda = rs.getInt("id_venda");
+			OrcamentoItemResponse item = orcamentoItemMapper.mapRow(rs, rs.getRow());
+			itensPorVenda.computeIfAbsent(idVenda, ignored -> new java.util.ArrayList<>()).add(item);
+		});
+		return itensPorVenda;
 	}
 
 	public List<OrcamentoItemResponse> listarItensVenda(int idVenda) {

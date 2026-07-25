@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Empresa } from '@models/empresa';
+import { Cliente } from '@models/cliente';
 import { environment } from 'environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
 
@@ -32,6 +33,18 @@ export class EmpresasService {
 
   public buscarPorId(id: number | null): Observable<Empresa> {
     return this.httpClient.get<Empresa>(`${this.url}/empresa/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public cadastrarCliente(cliente: Partial<Cliente>): Observable<void> {
+    return this.httpClient.post<void>(`${this.url}/clientes`, cliente, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public atualizarCliente(id: number, cliente: Partial<Cliente>): Observable<void> {
+    return this.httpClient.put<void>(`${this.url}/clientes/${id}`, cliente, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public buscarClientePorId(id: number): Observable<Cliente> {
+    return this.httpClient.get<Cliente>(`${this.url}/clientes/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public excluirEmpresa(id: number | null): Observable<Empresa> {

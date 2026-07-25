@@ -32,6 +32,7 @@
 
 .form-grid {
   display: grid;
+  align-items: start;
   gap: 1rem;
   padding: 1.25rem 1.5rem 1.5rem;
 }
@@ -53,12 +54,33 @@
   grid-column: span 2;
 }
 
+.contract-toggle {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  color: #475569;
+}
+
+.contract-toggle small {
+  color: #64748b;
+}
+
 .form-grid .wide-span {
   grid-column: span 5;
 }
 
 .form-grid .full-span {
   grid-column: span 6;
+}
+
+.client-type-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: #475569;
+  font-weight: 600;
 }
 
 .form-actions {

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,6 +31,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Pagame
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AvulsoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AvulsoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
@@ -44,13 +46,17 @@ class AvulsoServiceImplTest {
 	@Mock
 	private ClienteService clienteService;
 	@Mock
+	private EmpresaRepository empresaRepository;
+	@Mock
 	private NotificacaoService notificacaoService;
 
 	private AvulsoServiceImpl service;
 
 	@BeforeEach
 	void setUp() {
-		service = new AvulsoServiceImpl(repository, currentUserService, clienteService, notificacaoService);
+		service = new AvulsoServiceImpl(repository, currentUserService, clienteService, empresaRepository, notificacaoService);
+		lenient().when(clienteService.buscarPorDocumento(anyString()))
+				.thenReturn(ClienteResponse.builder().id(12).build());
 	}
 
 	@Test
@@ -59,7 +65,7 @@ class AvulsoServiceImplTest {
 		request.setForma_pagamento("CARTAO");
 		request.setTotal(150.0);
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(9);
-		when(repository.cadastrar(request, 9)).thenReturn(44);
+		when(repository.cadastrar(request, 9, 12, null)).thenReturn(44);
 
 		assertEquals(44, service.cadastrar(request));
 
@@ -68,9 +74,7 @@ class AvulsoServiceImplTest {
 		verify(repository).removerPagamentosAvulso(44);
 		verify(repository).inserirPagamentoAvulso(eq(44), eq(null), any(LocalDateTime.class),
 				eq("CARTAO_CREDITO"), eq(new BigDecimal("150.00")), eq(null));
-		ArgumentCaptor<ClienteResponse> clienteCaptor = ArgumentCaptor.forClass(ClienteResponse.class);
-		verify(clienteService).salvarOuAtualizar(clienteCaptor.capture());
-		assertEquals("Cliente A", clienteCaptor.getValue().getNome());
+		verify(clienteService, never()).salvarOuAtualizar(any(ClienteResponse.class));
 	}
 
 	@Test
@@ -83,7 +87,7 @@ class AvulsoServiceImplTest {
 				new PagamentoVendaRequest(null, "DINHEIRO", new BigDecimal("50.00"), null),
 				new PagamentoVendaRequest(null, "BOLETO", BigDecimal.ZERO, null)));
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(9);
-		when(repository.cadastrar(request, 9)).thenReturn(45);
+		when(repository.cadastrar(request, 9, 12, null)).thenReturn(45);
 
 		service.cadastrar(request);
 
@@ -91,6 +95,20 @@ class AvulsoServiceImplTest {
 				eq("PIX"), eq(new BigDecimal("70.00")), eq("pago"));
 		verify(repository).inserirPagamentoAvulso(eq(45), eq(null), any(LocalDateTime.class),
 				eq("DINHEIRO"), eq(new BigDecimal("30.00")), eq(null));
+	}
+
+	@Test
+	void naoDeveSalvarPessoaJuridicaNaTabelaClientes() {
+		CadastrarAvulsoRequest request = requestCadastro();
+		request.setTipo_pessoa("j");
+		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(9);
+		when(empresaRepository.salvarOuAtualizarClienteAvulso(request, 9)).thenReturn(21);
+		when(repository.cadastrar(request, 9, null, 21)).thenReturn(46);
+
+		service.cadastrar(request);
+
+		verify(clienteService, never()).salvarOuAtualizar(any(ClienteResponse.class));
+		verify(empresaRepository).salvarOuAtualizarClienteAvulso(request, 9);
 	}
 
 	@Test
@@ -109,7 +127,7 @@ class AvulsoServiceImplTest {
 
 		assertTrue(request.getObservacoes().contains("Historico"));
 		assertTrue(request.getObservacoes().contains("Agenda do cliente"));
-		verify(repository).atualizar(request);
+		verify(repository).atualizar(request, 12, null);
 		verify(repository).removerPagamentosAvulso(77);
 		verify(notificacaoService).notificarAlteracao("AVULSO", 77, "atualizou");
 	}
@@ -123,7 +141,7 @@ class AvulsoServiceImplTest {
 		when(repository.buscarPorId(77)).thenReturn(AvulsoResponse.builder().data_inicio(inicio).build());
 
 		assertThrows(DefaultErrorException.class, () -> service.atualizar(request));
-		verify(repository, never()).atualizar(request);
+		verify(repository, never()).atualizar(eq(request), any(), any());
 	}
 
 	@Test
@@ -157,6 +175,7 @@ class AvulsoServiceImplTest {
 	private CadastrarAvulsoRequest requestCadastro() {
 		CadastrarAvulsoRequest request = new CadastrarAvulsoRequest();
 		request.setNome_cliente("Cliente A");
+		request.setTipo_pessoa("f");
 		request.setCpf_cnpj("123");
 		request.setData_inicio(LocalDateTime.of(2026, 4, 6, 8, 0));
 		request.setData_fim(LocalDateTime.of(2026, 4, 6, 9, 0));

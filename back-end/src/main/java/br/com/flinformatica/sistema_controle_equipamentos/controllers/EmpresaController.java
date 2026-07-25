@@ -55,7 +55,7 @@ public class EmpresaController {
 		empresaService.cadastrar(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
-	
+
 	/**
 	 * Executa o metodo listarTodasPorPagina.
 	 * @param limit valor do parametro limit.

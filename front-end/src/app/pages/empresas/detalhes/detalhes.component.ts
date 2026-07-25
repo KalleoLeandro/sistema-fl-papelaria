@@ -40,6 +40,7 @@ export class DetalhesComponent {
   public excluir: boolean = false;
   public resposta: string = "";
   public empresa: Empresa | undefined;
+  public pessoaFisica = false;
   public dadosInfra: string | undefined;
   public page: number = 1;
   public pageHistorico: number = 1;
@@ -78,10 +79,15 @@ export class DetalhesComponent {
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
+    this.pessoaFisica = this.activatedRoute.snapshot.data['tipoPessoa'] === 'f';
     if (this.id != null && this.id != undefined) {
-      this.carregarEmpresa();
-      this.carregarEquipamentos();
-      this.carregarHistoricoAtendimentos();
+      if (this.pessoaFisica) {
+        this.carregarCliente();
+      } else {
+        this.carregarEmpresa();
+        this.carregarEquipamentos();
+        this.carregarHistoricoAtendimentos();
+      }
     }
   }
 
@@ -138,6 +144,32 @@ export class DetalhesComponent {
     })
   }
 
+  public carregarCliente() {
+    this.empresaService.buscarClientePorId(this.id).subscribe({
+      next: cliente => {
+        this.empresa = {
+          id: cliente.id,
+          tipo_pessoa: 'f',
+          nome_fantasia: cliente.nome,
+          razao_social: '',
+          cnpj: cliente.documento,
+          cep: cliente.cep,
+          endereco: cliente.endereco,
+          numero: cliente.numero,
+          complemento: cliente.complemento,
+          bairro: cliente.bairro,
+          cidade: cliente.cidade,
+          uf: cliente.uf,
+          telefone: cliente.telefone,
+          celular: cliente.celular,
+          email: cliente.email,
+          contato: cliente.contato
+        } as Empresa;
+      },
+      error: error => this.toastService.error(getHttpErrorMessage(error, 'Erro ao carregar o cliente.'))
+    });
+  }
+
   public carregarEquipamentos() {
     this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id).subscribe({
       next: (response: ListaEquipamementoResponse) => {
@@ -182,7 +214,8 @@ export class DetalhesComponent {
   }
 
   public alterarEmpresa() {
-    this.router.navigate([`/empresas/cadastrar/${this.id}`]);
+    this.router.navigate([`/clientes/cadastrar/${this.id}`],
+      this.pessoaFisica ? { queryParams: { tipo: 'f' } } : undefined);
   }
 
   public modalExcluirEmpresa() {
@@ -199,7 +232,7 @@ export class DetalhesComponent {
     this.empresaService.excluirEmpresa(this.idExcluir).subscribe({
       next: () => {
         this.toastService.success('Empresa excluída com sucesso.');
-        this.router.navigate(['/empresas/listar']);
+        this.router.navigate(['/clientes/listar']);
       },
       error: (error: any) => {
         this.toastService.error(getHttpErrorMessage(error, 'Erro ao excluir a empresa!'));
@@ -344,12 +377,12 @@ export class DetalhesComponent {
 
   public redirecionar() {
     if (!this.resposta.includes("Erro") && this.excluir === false) {
-      this.router.navigate(['/empresas/listar'])
+      this.router.navigate(['/clientes/listar'])
     }
   }
 
   public voltar() {
-    this.navigationHistoryService.navigateBack('/empresas/listar');
+    this.navigationHistoryService.navigateBack('/clientes/listar');
   }
 
   public exportarPdf() {
@@ -361,7 +394,7 @@ export class DetalhesComponent {
     this.exportandoPdf = true;
     this.pdfExportService.exportElementToPdf(
       elemento,
-      `Empresa - ${this.empresa?.nome_fantasia ?? 'Detalhes'}`
+      `${this.pessoaFisica ? 'Cliente' : 'Empresa'} - ${this.empresa?.nome_fantasia ?? 'Detalhes'}`
     ).catch((error) => {
       console.error('Erro ao exportar PDF da empresa:', error);
       const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';

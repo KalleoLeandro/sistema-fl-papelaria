@@ -1,32 +1,27 @@
 <div class="container-fluid">
   <div class="card mb-4">
     <div class="card-header py-3 mb-2">
-      <h6 class="m-0 font-weight-bold text-secondary">Lista de Empresas</h6>
+      <h6 class="m-0 font-weight-bold text-secondary">Lista de Clientes</h6>
     </div>
 
     <div class="col-12">
       <div class="d-flex justify-content-start align-items-end p-2 gap-2 search-toolbar">
-        <mat-form-field appearance="fill" class="search-field col-7">
+        <mat-form-field appearance="fill" class="search-field">
           <mat-label>Pesquisa</mat-label>
           <input
             matInput
             type="search"
-            placeholder="Digite parte do nome da empresa"
+            placeholder="Digite nome, razão social ou documento"
             aria-label="Pesquisar"
             [(ngModel)]="dadosPesquisa"
-            (input)="verificarVazio()">
+            (input)="pesquisarAoDigitar()">
         </mat-form-field>
-        <div class="col-1 d-flex justify-content-end search-button-wrap">
-          <button mat-flat-button type="button" class="btn btn-success" (click)="carregarEmpresas()">
-            Pesquisar
-          </button>
-        </div>
       </div>
 
       <div class="d-flex flex-column justify-content-between w-100 p-4 list-pagination-bar">
         <nav aria-label="Paginacao" class="mt-5 list-pagination-nav">
           <small class="text-secondary">
-            Exibindo {{ paginaEsquerda().lista.length + paginaDireita().lista.length }} itens de {{ totalItens }}
+            Exibindo {{ pagina().lista.length }} itens de {{ totalItens }}
           </small>
 
           <ul class="pagination justify-content-center mt-2">
@@ -47,43 +42,37 @@
         </nav>
       </div>
 
-      <div class="book-shell" [class.book-shell--single]="!paginaDireitaNumero">
+      <div class="book-shell">
         <section class="book-page">
           <div class="book-page-header">
-            <span>Página {{ paginaEsquerdaNumero }}</span>
+            <span>Página {{ paginaAtual }}</span>
+          </div>
+          <div class="book-columns">
+            <span>Cliente</span>
+            <span>Razão social</span>
+            <span>Tipo</span>
           </div>
 
           <div class="book-page-body">
-            @if (paginaEsquerda().lista.length === 0) {
-              <div class="book-empty">Nenhuma empresa encontrada.</div>
+            @if (pagina().lista.length === 0) {
+              <div class="book-empty">Nenhum cliente encontrado.</div>
             } @else {
-              @for (item of paginaEsquerda().lista; track trackEmpresa($index, item)) {
-                <a class="book-line" [routerLink]="['/empresas/detalhes', item.id]" [routerLinkActive]="['active']">
-                  {{ item.nome_fantasia }}
+              @for (item of pagina().lista; track trackCliente($index, item)) {
+                <a class="book-line" [routerLink]="linkCliente(item)" [queryParams]="queryParamsCliente(item)" [routerLinkActive]="['active']">
+                  <span class="client-name">{{ item.nome_fantasia }}</span>
+                  <span class="company-name">{{ item.razao_social || '—' }}</span>
+                  <small class="person-type">{{ item.tipo_pessoa === 'j' ? 'PJ' : 'PF' }}</small>
                 </a>
               }
             }
           </div>
         </section>
 
-        <section class="book-page book-page-right" *ngIf="paginaDireitaNumero">
-          <div class="book-page-header">
-            <span>Página {{ paginaDireitaNumero }}</span>
-          </div>
-
-          <div class="book-page-body">
-            @for (item of paginaDireita().lista; track trackEmpresa($index, item)) {
-              <a class="book-line" [routerLink]="['/empresas/detalhes', item.id]" [routerLinkActive]="['active']">
-                {{ item.nome_fantasia }}
-              </a>
-            }
-          </div>
-        </section>
       </div>
 
       <div class="book-actions">
         <button mat-flat-button type="button" class="btn btn-primary mx-1 my-3" (click)="cadastrarNovo()" *ngIf="perfil != 'USER'">
-          Cadastrar
+          Cadastrar cliente
         </button>
       </div>
 
@@ -97,7 +86,7 @@
 
         <nav aria-label="Paginacao" class="mt-5 list-pagination-nav">
           <small class="text-secondary">
-            Exibindo {{ paginaEsquerda().lista.length + paginaDireita().lista.length }} itens de {{ totalItens }}
+            Exibindo {{ pagina().lista.length }} itens de {{ totalItens }}
           </small>
 
           <ul class="pagination justify-content-center mt-2">

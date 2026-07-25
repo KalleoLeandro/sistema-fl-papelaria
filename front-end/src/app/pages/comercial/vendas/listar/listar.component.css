@@ -34,6 +34,25 @@
   white-space: nowrap;
 }
 
+.sale-items-trigger {
+  display: inline-flex;
+  cursor: help;
+  align-items: center;
+  min-width: 4.75rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgba(217, 158, 4, 0.3);
+  border-radius: 999px;
+  background: rgba(217, 158, 4, 0.08);
+  color: #705214;
+  font-weight: 600;
+  justify-content: center;
+}
+
+.sale-items-trigger:focus-visible {
+  outline: 2px solid #d99e04;
+  outline-offset: 2px;
+}
+
 .empty-state {
   text-align: center;
   color: #64748b;

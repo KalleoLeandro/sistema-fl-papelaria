@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Pagame
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AvulsoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AvulsoRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.AvulsoService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
@@ -33,6 +35,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	private final AvulsoRepository repository;
 	private final CurrentUserService currentUserService;
 	private final ClienteService clienteService;
+	private final EmpresaRepository empresaRepository;
 	private final NotificacaoService notificacaoService;
 
 	/**
@@ -43,24 +46,12 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Transactional
 	public int cadastrar(CadastrarAvulsoRequest request) {
 		request.setForma_pagamento(normalizarFormaPagamento(request.getForma_pagamento()));
-		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		int id = repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
+		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null,
+				request.getStatus_atendimento(), null));
+		ReferenciasCliente referencias = salvarCliente(request);
+		int id = repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual(),
+				referencias.idCliente(), referencias.idEmpresa());
 		sincronizarPagamentosAvulso(id, request.getForma_pagamento(), request.getPagamentos(), BigDecimal.valueOf(request.getTotal()));
-		clienteService.salvarOuAtualizar(ClienteResponse.builder()
-				.nome(request.getNome_cliente())
-				.documento(request.getCpf_cnpj())
-				.cep(request.getCep())
-				.endereco(request.getEndereco())
-				.numero(request.getNumero())
-				.complemento(request.getComplemento())
-				.bairro(request.getBairro())
-				.cidade(request.getCidade())
-				.uf(request.getUf())
-				.telefone(request.getTelefone())
-				.celular(request.getCelular())
-				.email(request.getEmail())
-				.contato(request.getContato())
-				.build());
 		return id;
 	}
 
@@ -116,26 +107,40 @@ public class AvulsoServiceImpl implements AvulsoService {
 			throw new DefaultErrorException("Informe a justificativa da alteracao de horario.", HttpStatus.BAD_REQUEST);
 		}
 		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
-				dataAlterada ? request.getJustificativa_alteracao_data() : null, false, null));
-		repository.atualizar(request);
+				dataAlterada ? request.getJustificativa_alteracao_data() : null, null, null));
+		CadastrarAvulsoRequest dadosCliente = new CadastrarAvulsoRequest();
+		BeanUtils.copyProperties(request, dadosCliente);
+		ReferenciasCliente referencias = salvarCliente(dadosCliente);
+		repository.atualizar(request, referencias.idCliente(), referencias.idEmpresa());
 		sincronizarPagamentosAvulso(request.getId(), request.getForma_pagamento(), request.getPagamentos(), BigDecimal.valueOf(request.getTotal()));
-		clienteService.salvarOuAtualizar(ClienteResponse.builder()
-				.nome(request.getNome_cliente())
-				.documento(request.getCpf_cnpj())
-				.cep(request.getCep())
-				.endereco(request.getEndereco())
-				.numero(request.getNumero())
-				.complemento(request.getComplemento())
-				.bairro(request.getBairro())
-				.cidade(request.getCidade())
-				.uf(request.getUf())
-				.telefone(request.getTelefone())
-				.celular(request.getCelular())
-				.email(request.getEmail())
-				.contato(request.getContato())
-				.build());
 		notificacaoService.notificarAlteracao("AVULSO", request.getId(), "atualizou");
 	}
+
+	private ReferenciasCliente salvarCliente(CadastrarAvulsoRequest request) {
+		if ("j".equalsIgnoreCase(request.getTipo_pessoa())) {
+			int idEmpresa = empresaRepository.salvarOuAtualizarClienteAvulso(
+					request, currentUserService.buscarIdUsuarioAtual());
+			return new ReferenciasCliente(null, idEmpresa);
+		}
+		ClienteResponse salvo = clienteService.buscarPorDocumento(request.getCpf_cnpj());
+		if (salvo != null) {
+			return new ReferenciasCliente(salvo.getId(), null);
+		}
+		ClienteResponse cliente = ClienteResponse.builder()
+				.nome(request.getNome_cliente()).documento(request.getCpf_cnpj())
+				.cep(request.getCep()).endereco(request.getEndereco()).numero(request.getNumero())
+				.complemento(request.getComplemento()).bairro(request.getBairro())
+				.cidade(request.getCidade()).uf(request.getUf()).telefone(request.getTelefone())
+				.celular(request.getCelular()).email(request.getEmail()).contato(request.getContato()).build();
+		clienteService.salvarOuAtualizar(cliente);
+		salvo = clienteService.buscarPorDocumento(request.getCpf_cnpj());
+		if (salvo == null) {
+			throw new DefaultErrorException("Erro ao vincular o cliente à ordem de serviço.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		return new ReferenciasCliente(salvo.getId(), null);
+	}
+
+	private record ReferenciasCliente(Integer idCliente, Integer idEmpresa) {}
 
 	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
 		if (atual == null && novaData == null) {
@@ -148,12 +153,12 @@ public class AvulsoServiceImpl implements AvulsoService {
 	}
 
 	private String montarHistoricoObservacoes(String historicoAtual, String novaObservacao, String justificativaAlteracaoData,
-			boolean registrarAbertura, Integer novoStatus) {
+			Integer statusAbertura, Integer novoStatus) {
 		StringBuilder builder = new StringBuilder();
 		appendBloco(builder, historicoAtual);
-		if (registrarAbertura) {
+		if (statusAbertura != null) {
 			appendBloco(builder, String.format("[%s] Registro aberto com status: %s",
-					LocalDateTime.now().format(DATE_TIME_FORMATTER), descricaoStatus(1)));
+					LocalDateTime.now().format(DATE_TIME_FORMATTER), descricaoStatus(statusAbertura)));
 		}
 		if (novoStatus != null) {
 			appendBloco(builder, String.format("[%s] Status atualizado para: %s",
@@ -267,7 +272,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
 		AvulsoResponse atual = repository.buscarPorId(id);
-		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, false, status);
+		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, null, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
 		notificacaoService.notificarAlteracao("AVULSO", id, "alterou o status de");
 	}

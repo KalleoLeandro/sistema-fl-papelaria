@@ -38,6 +38,12 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
   public idManutencao: number | null;
   public idEquipamento: number | null;
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
+  public readonly statusAtendimento = [
+    { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
+    { id: 2, descricao: 'EM ATENDIMENTO' },
+    { id: 3, descricao: 'FINALIZADO' },
+    { id: 4, descricao: 'CANCELADO' }
+  ];
   public executores = signal<any[]>([]);
   public listaExecutores = signal<any[]>([]);
   public mostrarOutro = signal(false);
@@ -57,6 +63,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     data_fim: ['', Validators.required],
     tipo_servico: [''],
     tipo_atendimento: [''],
+    status_atendimento: [1, Validators.required],
     descricao: ['', Validators.required],
     executores: [''],
     observacoes: [''],
@@ -291,6 +298,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     } else {
       this.cadastroForm.reset();
       this.cadastroForm.controls['id_equipamento'].patchValue(this.idEquipamento);
+      this.cadastroForm.controls['status_atendimento'].patchValue(1);
       this.cadastroForm.controls['observacoes'].patchValue('');
       this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
       this.inicioData = null;

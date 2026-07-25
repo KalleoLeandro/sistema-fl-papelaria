@@ -52,6 +52,15 @@
             </mat-select>
           </mat-form-field>
 
+          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="idManutencao == null">
+            <mat-label>Status do atendimento</mat-label>
+            <mat-select formControlName="status_atendimento">
+              <mat-option *ngFor="let status of statusAtendimento" [value]="status.id">
+                {{ status.descricao }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
           <div class="span-8 executor-row">
             <div class="executor-meta">
               <label>Executores</label>

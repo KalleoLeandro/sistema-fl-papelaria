@@ -67,13 +67,14 @@ public class AtendimentoRepository {
 	 */
 	public int cadastrarAtendimento(CadastrarAtendimentoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO atendimentos (id_usuario_criacao, data_inicio, data_fim, solicitante, tipo_atendimento, executores, descricao, valor_servico, observacoes, id_empresa) values(:id_usuario_criacao, :data_inicio, :data_fim, :solicitante, :tipo_atendimento, :executores, :descricao, :valor_servico, :observacoes, :id_empresa)";
+		String sql = "INSERT INTO atendimentos (id_usuario_criacao, data_inicio, data_fim, solicitante, tipo_atendimento, status_atendimento, executores, descricao, valor_servico, observacoes, id_empresa) values(:id_usuario_criacao, :data_inicio, :data_fim, :solicitante, :tipo_atendimento, :status_atendimento, :executores, :descricao, :valor_servico, :observacoes, :id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim())
 				.addValue("solicitante", request.getSolicitante())
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
+				.addValue("status_atendimento", statusInicial(request.getStatus_atendimento()))
 				.addValue("executores", request.getExecutores())
 				.addValue("descricao", request.getDescricao())
 				.addValue("valor_servico", request.getValor_servico())
@@ -86,6 +87,10 @@ public class AtendimentoRepository {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	private int statusInicial(int status) {
+		return status >= 1 && status <= 4 ? status : 1;
 	}
 	
 	

@@ -46,6 +46,7 @@
               <th>Cliente</th>
               <th>Origem</th>
               <th>Pagamento</th>
+              <th>Itens</th>
               <th>Status</th>
               <th>Total</th>
               <th class="actions-col">Acoes</th>
@@ -58,6 +59,16 @@
                 <td>{{ item.cliente_nome }}</td>
                 <td>{{ item.origem_tipo }}</td>
                 <td>{{ formaPagamentoLabel(item.forma_pagamento) }}</td>
+                <td>
+                  <span class="sale-items-trigger"
+                    [matTooltip]="itensTooltip(item)"
+                    matTooltipClass="sale-items-tooltip"
+                    matTooltipPosition="above"
+                    tabindex="0">
+                    {{ item.itens?.length || 0 }}
+                    {{ (item.itens?.length || 0) === 1 ? 'item' : 'itens' }}
+                  </span>
+                </td>
                 <td>{{ item.status }}</td>
                 <td>{{ item.total_geral | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td class="actions-col">
@@ -67,7 +78,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" class="empty-state">Nenhuma venda encontrada.</td>
+                <td colspan="8" class="empty-state">Nenhuma venda encontrada.</td>
               </tr>
             }
           </tbody>

@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -16,6 +17,7 @@ import org.springframework.jdbc.core.RowMapper;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEmpresaRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarAvulsoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEmpresaRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.EmpresaResponse;
@@ -27,10 +29,38 @@ public class EmpresaRepository {
 
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
+	public int salvarOuAtualizarClienteAvulso(CadastrarAvulsoRequest request, Integer idUsuarioCriacao) {
+		String documento = request.getCpf_cnpj() == null ? "" : request.getCpf_cnpj().replaceAll("\\D", "");
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("id_usuario_criacao", idUsuarioCriacao)
+				.addValue("nome_fantasia", request.getNome_cliente())
+				.addValue("razao_social", request.getRazao_social())
+				.addValue("cnpj", request.getCpf_cnpj()).addValue("ie", request.getIe())
+				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
+				.addValue("numero", request.getNumero()).addValue("complemento", request.getComplemento())
+				.addValue("bairro", request.getBairro()).addValue("cidade", request.getCidade())
+				.addValue("uf", request.getUf()).addValue("telefone", request.getTelefone())
+				.addValue("celular", request.getCelular()).addValue("email", request.getEmail())
+				.addValue("contato", request.getContato()).addValue("documento", documento);
+		namedParameterJdbcTemplate.update("""
+				INSERT INTO empresas (id_usuario_criacao, nome_fantasia, razao_social, cnpj, ie, possui_contrato,
+				cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato)
+				VALUES (:id_usuario_criacao, UPPER(:nome_fantasia), UPPER(:razao_social), :cnpj, :ie, FALSE,
+				:cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)
+				ON DUPLICATE KEY UPDATE
+				id=id
+				""", params);
+		return namedParameterJdbcTemplate.queryForObject(
+				"SELECT id FROM empresas WHERE cnpj_normalizado = :documento",
+				params, Integer.class);
+	}
+
 	final RowMapper<EmpresaResponse> empresaMapper = (rs, rowNum) -> EmpresaResponse.builder().id(rs.getInt("id"))
+			.tipo_pessoa(rs.getString("tipo_pessoa"))
 			.nome_fantasia(rs.getString("nome_fantasia"))
 			.razao_social(rs.getString("razao_social"))
 			.cnpj(rs.getString("cnpj")).inscricao(rs.getString("inscricao"))
+			.possui_contrato(rs.getBoolean("possui_contrato"))
 			.data_inicio(
 					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
 			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)			
@@ -65,15 +95,16 @@ public class EmpresaRepository {
 	 */
 	public int cadastrar(CadastrarEmpresaRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO empresas(id_usuario_criacao, nome_fantasia, razao_social,cnpj, inscricao, data_inicio, data_fim, "
+		String sql = "INSERT INTO empresas(id_usuario_criacao, nome_fantasia, razao_social,cnpj, inscricao, possui_contrato, data_inicio, data_fim, "
 				+ " cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email, contato)"
-				+ " values(:id_usuario_criacao, :nome_fantasia, :razao_social, :cnpj, :inscricao, :data_inicio, :data_fim,"
+				+ " values(:id_usuario_criacao, :nome_fantasia, :razao_social, :cnpj, :inscricao, :possui_contrato, :data_inicio, :data_fim,"
 				+ " :cep, :endereco, :numero, :complemento, :bairro, :cidade, :uf, :telefone, :celular, :email, :contato)";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("nome_fantasia", request.getNome_fantasia())
 				.addValue("razao_social", request.getRazao_social())				
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())
+				.addValue("possui_contrato", Boolean.TRUE.equals(request.getPossui_contrato()))
 				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
 				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
 				.addValue("numero", request.getNumero()).addValue("complemento", request.getComplemento())
@@ -84,6 +115,8 @@ public class EmpresaRepository {
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
+		} catch (DuplicateKeyException e) {
+			throw new DefaultErrorException("CPF ou CNPJ já cadastrado.", HttpStatus.CONFLICT);
 		} catch (DataAccessException e) {
 			e.printStackTrace();
 			throw new DefaultErrorException("Erro ao gravar os dados na base", HttpStatus.INTERNAL_SERVER_ERROR);
@@ -97,14 +130,14 @@ public class EmpresaRepository {
 	 * @return resultado da operacao.
 	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
-		String sqlList = "SELECT * FROM empresas ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
+		String sqlList = consultaClientesUnificados() + " ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit);
 
 		try {
 			List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, empresaMapper);
 
-			String sqlCount = "SELECT COUNT(id) FROM empresas";
+			String sqlCount = "SELECT (SELECT COUNT(id) FROM empresas) + (SELECT COUNT(id) FROM clientes)";
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, new MapSqlParameterSource(),
 					Integer.class);
 
@@ -127,13 +160,14 @@ public class EmpresaRepository {
 	 * @param request valor do parametro request.
 	 */
 	public void atualizar(AtualizarEmpresaRequest request) {
-		String sql = "UPDATE empresas set nome_fantasia = :nome_fantasia, razao_social = :razao_social, cnpj = :cnpj, inscricao = :inscricao, data_inicio = :data_inicio, data_fim = :data_fim,"
+		String sql = "UPDATE empresas set nome_fantasia = :nome_fantasia, razao_social = :razao_social, cnpj = :cnpj, inscricao = :inscricao, possui_contrato = :possui_contrato, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento, bairro = :bairro, cidade = :cidade, uf = :uf,"
 				+ " telefone = :telefone, celular = :celular, email = :email, contato = :contato WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("nome_fantasia", request.getNome_fantasia())
 				.addValue("razao_social", request.getRazao_social())
 				.addValue("cnpj", request.getCnpj()).addValue("inscricao", request.getInscricao())
+				.addValue("possui_contrato", Boolean.TRUE.equals(request.getPossui_contrato()))
 				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
 				.addValue("cep", request.getCep()).addValue("endereco", request.getEndereco())
 				.addValue("numero", request.getNumero()).addValue("complemento", request.getComplemento())
@@ -156,7 +190,7 @@ public class EmpresaRepository {
 	 * @return resultado da operacao.
 	 */
 	public EmpresaResponse buscarPorId(int id) {
-		String sql = "SELECT * FROM empresas WHERE id = :id";
+		String sql = "SELECT e.*, 'j' AS tipo_pessoa FROM empresas e WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 		try {
 			return namedParameterJdbcTemplate.<EmpresaResponse>queryForObject(sql, params, empresaMapper);
@@ -193,17 +227,11 @@ public class EmpresaRepository {
 	 * @return resultado da operacao.
 	 */
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome) {
-		String sqlList = """
-				    SELECT * FROM empresas
-				    /**
-				     * Executa o metodo LOWER.
-				     * @param LOWER(:nome_fantasia valor do parametro LOWER(:nome_fantasia.
-				     * @return resultado da operacao.
-				     */
-				    WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia)
-				    ORDER BY nome_fantasia ASC
-				    LIMIT :limit OFFSET :offset
-				""";
+		String sqlList = "SELECT * FROM (" + consultaClientesUnificados()
+				+ ") clientes_unificados WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia) "
+				+ "OR LOWER(razao_social) LIKE LOWER(:nome_fantasia) "
+				+ "OR LOWER(COALESCE(cnpj, '')) LIKE LOWER(:nome_fantasia) "
+				+ "ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
 
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_fantasia", "%" + nome + "%")
 				.addValue("limit", limit).addValue("offset", (page - 1) * limit);
@@ -211,18 +239,12 @@ public class EmpresaRepository {
 		try {
 			List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, empresaMapper);
 
-			String sqlCount = """
-					    /**
-					     * Executa o metodo COUNT.
-					     * @param LOWER(:nome_fantasia valor do parametro LOWER(:nome_fantasia.
-					     * @return resultado da operacao.
-					     */
-					    SELECT COUNT(id)
-					    FROM empresas
-					    WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia)
-					""";
+			String sqlCount = "SELECT COUNT(*) FROM (" + consultaClientesUnificados()
+					+ ") clientes_unificados WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia) "
+					+ "OR LOWER(razao_social) LIKE LOWER(:nome_fantasia) "
+					+ "OR LOWER(COALESCE(cnpj, '')) LIKE LOWER(:nome_fantasia)";
 
-			MapSqlParameterSource countParams = new MapSqlParameterSource().addValue("nome_fantasia", nome + "%");
+			MapSqlParameterSource countParams = new MapSqlParameterSource().addValue("nome_fantasia", "%" + nome + "%");
 
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, countParams, Integer.class);
 
@@ -241,74 +263,19 @@ public class EmpresaRepository {
 		}
 	}
 
-	public ClienteResponse buscarClienteParceiroPorDocumentoNormalizado(String documentoNormalizado) {
-		String sql = """
-				SELECT
-					id,
-					nome_fantasia AS nome,
-					cnpj AS documento,
-					cep,
-					endereco,
-					numero,
-					complemento,
-					bairro,
-					cidade,
-					uf,
-					telefone,
-					celular,
-					email,
-					contato
-				FROM empresas
-				WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cnpj, ''), '.', ''), '/', ''), '-', ''), ' ', '') = :documentoNormalizado
-				ORDER BY nome_fantasia ASC, id ASC
-				LIMIT 1
+	private String consultaClientesUnificados() {
+		return """
+				SELECT e.id, 'j' AS tipo_pessoa, e.nome_fantasia, e.razao_social, e.cnpj, e.inscricao,
+				       e.infraestrutura, e.possui_contrato, e.data_inicio, e.data_fim, e.cep, e.endereco,
+				       e.numero, e.complemento, e.bairro, e.cidade, e.uf, e.telefone, e.celular, e.email, e.contato
+				FROM empresas e
+				UNION ALL
+				SELECT c.id, 'f' AS tipo_pessoa, c.nome AS nome_fantasia, c.nome AS razao_social,
+				       c.documento AS cnpj, NULL AS inscricao, NULL AS infraestrutura, FALSE AS possui_contrato,
+				       NULL AS data_inicio, NULL AS data_fim, c.cep, c.endereco, c.numero, c.complemento,
+				       c.bairro, c.cidade, c.uf, c.telefone, c.celular, c.email, c.contato
+				FROM clientes c
 				""";
-		try {
-			return namedParameterJdbcTemplate.queryForObject(sql,
-					new MapSqlParameterSource("documentoNormalizado", documentoNormalizado), clienteParceiroMapper);
-		} catch (EmptyResultDataAccessException e) {
-			return null;
-		} catch (DataAccessException e) {
-			throw new DefaultErrorException("Erro ao consultar a empresa parceira.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
-
-	public List<ClienteResponse> buscarClientesParceirosPorNome(String termo) {
-		String sql = """
-				SELECT
-					id,
-					nome_fantasia AS nome,
-					cnpj AS documento,
-					cep,
-					endereco,
-					numero,
-					complemento,
-					bairro,
-					cidade,
-					uf,
-					telefone,
-					celular,
-					email,
-					contato
-				FROM empresas
-				WHERE UPPER(COALESCE(nome_fantasia, '')) LIKE UPPER(:termo)
-				   OR UPPER(COALESCE(razao_social, '')) LIKE UPPER(:termo)
-				ORDER BY
-					CASE
-						WHEN UPPER(COALESCE(nome_fantasia, '')) = UPPER(:termoExato) THEN 0
-						WHEN UPPER(COALESCE(razao_social, '')) = UPPER(:termoExato) THEN 1
-						ELSE 2
-					END,
-					nome_fantasia ASC,
-					id ASC
-				""";
-		try {
-			return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource()
-					.addValue("termo", "%" + termo + "%")
-					.addValue("termoExato", termo), clienteParceiroMapper);
-		} catch (DataAccessException e) {
-			throw new DefaultErrorException("Erro ao consultar a empresa parceira.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
 	}
 
 	/**

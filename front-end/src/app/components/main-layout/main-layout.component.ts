@@ -50,7 +50,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public readonly menuItems = [
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Empresas', icon: 'fa-industry', route: 'empresas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Clientes', icon: 'fa-address-book', route: 'clientes/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Caixa', icon: 'fa-cash-register', route: 'caixa', roles: ['ADMIN', 'DEV'] },

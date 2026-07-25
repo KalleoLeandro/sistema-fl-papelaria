@@ -24,19 +24,41 @@
 
           <mat-form-field appearance="fill" class="span-8 wide-client-field" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
             <mat-label>Razao Social</mat-label>
-            <input matInput type="text" formControlName="razao_social">
+            <input #razaoSocialTrigger="matAutocompleteTrigger" matInput type="text" formControlName="razao_social"
+              [matAutocomplete]="razaoSocialAutocomplete" (input)="pesquisarClienteAoDigitar('razao_social')">
+            <mat-autocomplete #razaoSocialAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
+              (optionSelected)="selecionarClienteAutocomplete($event, 'razao_social')">
+              <mat-option *ngFor="let cliente of clientesRazaoSocialEncontrados" [value]="cliente">
+                <strong>{{ cliente.nome }}</strong>
+                <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
+                <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
+              </mat-option>
+            </mat-autocomplete>
           </mat-form-field>
 
           <div class="span-12"></div>
 
           <mat-form-field appearance="fill" class="span-10 wide-client-field form-row-main">
-            <mat-label>Nome do Cliente</mat-label>
-            <input matInput type="text" formControlName="nome_cliente">
+            <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'Nome Fantasia' : 'Nome do Cliente' }}</mat-label>
+            <input #nomeClienteTrigger="matAutocompleteTrigger" matInput type="text" formControlName="nome_cliente"
+              [matAutocomplete]="nomeClienteAutocomplete" (input)="pesquisarClienteAoDigitar('nome_cliente')">
+            <mat-autocomplete #nomeClienteAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
+              (optionSelected)="selecionarClienteAutocomplete($event, 'nome_cliente')">
+              <mat-option *ngFor="let cliente of clientesNomeEncontrados" [value]="cliente">
+                <strong>{{ cliente.nome }}</strong>
+                <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
+                <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
+              </mat-option>
+            </mat-autocomplete>
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="span-2 cpf-field form-row-side">
             <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ' : 'CPF' }}</mat-label>
-            <input matInput type="text" formControlName="cpf_cnpj" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j' ? '00.000.000/0000-00' : '000.000.000-00'" (input)="aoAlterarDocumento()">
+            <input matInput type="text" formControlName="cpf_cnpj" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j' ? '00.000.000/0000-00' : '000.000.000-00'" (input)="aoAlterarDocumento()" (blur)="validarDocumentoAoSair()">
+            <mat-error *ngIf="cadastroForm.controls['cpf_cnpj'].hasError('required')">Campo obrigatório</mat-error>
+            <mat-error *ngIf="cadastroForm.controls['cpf_cnpj'].hasError('documentoInvalido')">
+              {{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ inválido' : 'CPF inválido' }}
+            </mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="app-field span-3" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
@@ -143,6 +165,15 @@
             </mat-select>
           </mat-form-field>
 
+          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="id == null">
+            <mat-label>Status do atendimento</mat-label>
+            <mat-select formControlName="status_atendimento">
+              <mat-option *ngFor="let status of statusAtendimento" [value]="status.id">
+                {{ status.descricao }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Deslocamento (km)</mat-label>
             <input matInput type="number" formControlName="deslocamento" min="0" name="deslocamento" (input)="onChangePreco($event)">
@@ -181,25 +212,29 @@
           </div>
 
           <div class="span-8 executor-row">
-            <div class="executor-meta">
-              <label>Executores</label>
-              <div class="input-wrapper">
-                <span class="item-lateral">
-                  <button type="button" id="botaoModalBusca" data-bs-toggle="modal" data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
-                </span>
-              </div>
-            </div>
-
-            <table class="table table-borderless executor-table" *ngIf="listaExecutores()">
-              <tbody>
-                @for(item of listaExecutores(); track item.id){
-                <tr>
-                  <td>{{ item.nome }}</td>
-                  <td><button type="button" (click)="removerExecutor(item.id)"><i class="fa-solid fa-xmark"></i></button></td>
-                </tr>
+            <mat-form-field appearance="fill" class="executor-select">
+              <mat-label>Executores</mat-label>
+              <mat-select
+                multiple
+                [ngModel]="executoresSelecionados"
+                (ngModelChange)="aoSelecionarExecutores($event)"
+                [ngModelOptions]="{standalone: true}">
+                @for (item of executores(); track item.id) {
+                  <mat-option [value]="item.id">{{ item.nome }}</mat-option>
                 }
-              </tbody>
-            </table>
+                <mat-option [value]="0">Outros</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="fill" class="executor-other" *ngIf="mostrarOutro()">
+              <mat-label>Nome do outro executor</mat-label>
+              <input
+                matInput
+                type="text"
+                [ngModel]="outroNome()"
+                (ngModelChange)="atualizarOutroExecutor($event)"
+                [ngModelOptions]="{standalone: true}">
+            </mat-form-field>
           </div>
 
           <div class="span-12 app-editor-shell">
@@ -251,53 +286,6 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary modal-close-button" data-bs-dismiss="modal">Cancelar</button>
         <button type="button" class="btn btn-primary modal-confirm-button" (click)="confirmarJustificativaAlteracao()">Confirmar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal fade" id="modalBusca" tabindex="-1" aria-labelledby="modalBusca" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="modalBusca">Cadastro de Atendimentos</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="col-12">
-          <table class="table" *ngIf="listaExecutores()">
-            <thead class="thead-dark">
-              <tr>
-                <th scope="col">Nome</th>
-                <th scope="col">Selecionar</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for(item of executores(); track item.id){
-              <tr>
-                <td>{{ item.nome }}</td>
-                <td><button type="button" (click)="setExecutor(item)"><i class="fa-solid fa-check"></i></button></td>
-              </tr>
-              }
-              <tr>
-                <td>Outros</td>
-                <td><button type="button" (click)="setExecutor({ id: 0, nome: '' })"><i class="fa-solid fa-check"></i></button></td>
-              </tr>
-              <tr *ngIf="mostrarOutro()">
-                <td colspan="2">
-                  <mat-form-field appearance="fill" class="app-field span-6">
-                    <mat-label>Informe o nome</mat-label>
-                    <input matInput type="text" [ngModel]="outroNome()" (ngModelChange)="outroNome.set($event)" [ngModelOptions]="{standalone: true}">
-                  </mat-form-field>
-                  <button mat-flat-button class="btn btn-primary btn-sm modal-confirm-button" (click)="confirmarOutro()" [disabled]="!outroNome()">Adicionar</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="close-modal-escolha" class="btn btn-secondary modal-close-button" data-bs-dismiss="modal">Fechar</button>
       </div>
     </div>
   </div>

@@ -1,8 +1,9 @@
 ﻿import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { Cliente } from '@models/cliente';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -18,10 +19,11 @@ import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { formatDateToTimeText, formatTimeOnBlur, formatTimeOnTyping } from 'app/utils/time-input.util';
+import { cpfCnpjValidator } from '@utils/cpf-cnpj-validator.util';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
 import { QuillModule } from 'ngx-quill';
-import { merge } from 'rxjs';
+import { merge, Subscription } from 'rxjs';
 
 declare const bootstrap: any;
 
@@ -32,7 +34,7 @@ interface PagamentoEdicao {
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgxMaskDirective, CurrencyMaskModule, QuillModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatRadioModule, MatTimepickerModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgxMaskDirective, CurrencyMaskModule, QuillModule, ImagemManagerComponent, MatAutocompleteModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatRadioModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -48,8 +50,15 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   public id: number | null = null;
   private formBuilder = inject(FormBuilder);
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
+  public readonly statusAtendimento = [
+    { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
+    { id: 2, descricao: 'EM ATENDIMENTO' },
+    { id: 3, descricao: 'FINALIZADO' },
+    { id: 4, descricao: 'CANCELADO' }
+  ];
   public executores = signal<any[]>([]);
   public listaExecutores = signal<any[]>([]);
+  public executoresSelecionados: number[] = [];
   public mostrarOutro = signal(false);
   public outroNome = signal('');
   public minDate = this.startOfDay(new Date());
@@ -61,22 +70,34 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   public fimHoraTexto = '';
   public historicoObservacoes = '';
   public pagamentosEdicao: PagamentoEdicao[] = [];
+  public clientesNomeEncontrados: Cliente[] = [];
+  public clientesRazaoSocialEncontrados: Cliente[] = [];
   public readonly formasPagamentoDisponiveis = ['PIX', 'BOLETO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'DINHEIRO'];
   private originalDataInicio = '';
   private originalDataFim = '';
   private ultimoCnpjConsultado = '';
   private ultimoDocumentoClienteConsultado = '';
   private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
+  private autocompleteSubscriptions: Subscription[] = [];
+  private timerBuscaNome: ReturnType<typeof setTimeout> | null = null;
+  private timerBuscaRazaoSocial: ReturnType<typeof setTimeout> | null = null;
+
+  @ViewChild('nomeClienteTrigger', { read: MatAutocompleteTrigger })
+  private nomeClienteTrigger?: MatAutocompleteTrigger;
+
+  @ViewChild('razaoSocialTrigger', { read: MatAutocompleteTrigger })
+  private razaoSocialTrigger?: MatAutocompleteTrigger;
 
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     nome_cliente: ['', Validators.required],
     tipo_pessoa: ['f', Validators.required],
-    cpf_cnpj: ['', Validators.required],
+    cpf_cnpj: ['', [Validators.required, cpfCnpjValidator()]],
     ie: [''],
     razao_social: [''],
     contato: [''],
     tipo_atendimento: [''],
+    status_atendimento: [1, Validators.required],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     executores: ['', Validators.required],
@@ -132,14 +153,55 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     merge(km$, valorKm$).subscribe(() => {
       queueMicrotask(() => this.calcularTotal());
     });
+
   }
 
   ngAfterViewInit(): void {
-    this.moverModaisParaBody(['modalBusca', 'modalJustificativaData', 'modalPagamentosAvulso']);
+    this.moverModaisParaBody(['modalJustificativaData', 'modalPagamentosAvulso']);
   }
 
   ngOnDestroy(): void {
+    this.autocompleteSubscriptions.forEach(subscription => subscription.unsubscribe());
+    if (this.timerBuscaNome) {
+      clearTimeout(this.timerBuscaNome);
+    }
+    if (this.timerBuscaRazaoSocial) {
+      clearTimeout(this.timerBuscaRazaoSocial);
+    }
     this.restaurarModais();
+  }
+
+  public pesquisarClienteAoDigitar(campo: 'nome_cliente' | 'razao_social'): void {
+    const timerAtual = campo === 'nome_cliente' ? this.timerBuscaNome : this.timerBuscaRazaoSocial;
+    if (timerAtual) {
+      clearTimeout(timerAtual);
+    }
+
+    const timer = setTimeout(() => this.buscarClientesAutocomplete(campo), 300);
+    if (campo === 'nome_cliente') {
+      this.timerBuscaNome = timer;
+    } else {
+      this.timerBuscaRazaoSocial = timer;
+    }
+  }
+
+  public selecionarClienteAutocomplete(event: MatAutocompleteSelectedEvent, campo: 'nome_cliente' | 'razao_social'): void {
+    const cliente = event.option.value as Cliente;
+    if (!cliente) {
+      return;
+    }
+
+    this.preencherClientePorDocumento(cliente);
+    if (campo === 'razao_social') {
+      this.cadastroForm.controls['razao_social'].patchValue(cliente.razao_social ?? cliente.nome, { emitEvent: false });
+    }
+
+    this.clientesNomeEncontrados = [];
+    this.clientesRazaoSocialEncontrados = [];
+  }
+
+  public exibirNomeCliente(cliente: Cliente | string | null): string {
+    return typeof cliente === 'string' ? cliente : cliente?.nome ?? '';
   }
 
   apenasNumerosMinLength(min: number) {
@@ -259,7 +321,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     const razao = this.cadastroForm.get('razao_social');
     const ie = this.cadastroForm.get('ie');
 
-    cpfCnpj?.setValidators([Validators.required]);
+    cpfCnpj?.setValidators([Validators.required, cpfCnpjValidator()]);
     cpfCnpj?.setValue('');
     razao?.clearValidators();
     this.ultimoDocumentoClienteConsultado = '';
@@ -269,6 +331,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       razao?.setValue(null);
       this.ultimoCnpjConsultado = '';
+      this.clientesRazaoSocialEncontrados = [];
     }
 
     ie?.clearValidators();
@@ -341,7 +404,9 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.ultimoDocumentoClienteConsultado = documento;
-    this.comercialService.buscarClientePorDocumento(documento).subscribe({
+    this.comercialService.buscarClientePorDocumento(
+      documento, this.cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'j' : 'f'
+    ).subscribe({
       next: cliente => {
         if (cliente) {
           this.preencherClientePorDocumento(cliente);
@@ -364,50 +429,36 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  public setExecutor(item: any) {
-    if (item?.id === 0) {
-      const outro = this.listaExecutores().find(e => e.id === 0);
-      if (outro) {
-        this.outroNome.set(outro.nome);
-      }
-      this.mostrarOutro.set(true);
-      return;
-    }
-
-    this.listaExecutores.update(lista => {
-      const safeLista = Array.isArray(lista) ? lista : [];
-      return safeLista.some(e => e.id === item.id) ? safeLista : [...safeLista, item];
-    });
-
+  public aoSelecionarExecutores(ids: number[]): void {
+    this.executoresSelecionados = ids;
+    const selecionados = this.executores().filter(executor => ids.includes(executor.id));
+    const nomeOutro = this.outroNome().trim();
+    this.mostrarOutro.set(ids.includes(0));
+    this.listaExecutores.set(
+      ids.includes(0) && nomeOutro
+        ? [...selecionados, { id: 0, nome: nomeOutro }]
+        : selecionados
+    );
     this.atualizarExecutoresForm();
   }
 
-  public confirmarOutro() {
-    const nome = this.outroNome().trim();
-    if (!nome) {
-      return;
-    }
-
-    this.listaExecutores.update(lista => {
-      const index = lista.findIndex(e => e.id === 0);
-      if (index !== -1) {
-        return lista.map(e => e.id === 0 ? { id: 0, nome } : e);
-      }
-      return [...lista, { id: 0, nome }];
-    });
-
-    this.outroNome.set('');
-    this.mostrarOutro.set(false);
-    this.atualizarExecutoresForm();
+  public validarDocumentoAoSair(): void {
+    const control = this.cadastroForm.controls['cpf_cnpj'];
+    control.markAsTouched();
+    control.updateValueAndValidity();
+    if (control.valid) this.aoAlterarDocumento();
   }
 
-  public removerExecutor(id: number) {
-    this.listaExecutores.update(lista => lista.filter(item => item.id !== id));
-    this.atualizarExecutoresForm();
+  public atualizarOutroExecutor(nome: string): void {
+    this.outroNome.set(nome);
+    this.aoSelecionarExecutores(this.executoresSelecionados);
   }
 
   private atualizarExecutoresForm() {
-    this.cadastroForm.controls['executores'].patchValue(JSON.stringify(this.listaExecutores()));
+    const lista = this.listaExecutores();
+    this.cadastroForm.controls['executores'].patchValue(
+      lista.length ? JSON.stringify(lista) : ''
+    );
   }
 
   public carregarAtendimentoAvulso() {
@@ -447,7 +498,12 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.historicoObservacoes = response.observacoes ?? '';
         this.cadastroForm.controls['observacoes'].patchValue('');
         this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
-        this.listaExecutores.set(JSON.parse(response.executores));
+        const executoresSalvos = JSON.parse(response.executores || '[]');
+        this.listaExecutores.set(Array.isArray(executoresSalvos) ? executoresSalvos : []);
+        this.executoresSelecionados = this.listaExecutores().map(executor => executor.id);
+        const outro = this.listaExecutores().find(executor => executor.id === 0);
+        this.outroNome.set(outro?.nome ?? '');
+        this.mostrarOutro.set(this.executoresSelecionados.includes(0));
         this.sincronizarDatas();
         this.atualizarDatasOriginais();
       },
@@ -575,6 +631,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.cadastroForm.reset();
       this.cadastroForm.controls['tipo_pessoa'].patchValue('f');
+      this.cadastroForm.controls['status_atendimento'].patchValue(1);
       this.cadastroForm.controls['observacoes'].patchValue('');
       this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
       this.inicioData = null;
@@ -592,6 +649,9 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cadastroForm.controls['forma_pagamento'].patchValue('');
       this.cadastroForm.controls['pagamentos'].patchValue([]);
       this.listaExecutores.set([]);
+      this.executoresSelecionados = [];
+      this.outroNome.set('');
+      this.mostrarOutro.set(false);
       this.atualizarExecutoresForm();
     }
   }
@@ -891,6 +951,11 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private preencherClientePorDocumento(cliente: Cliente): void {
     this.cadastroForm.controls['nome_cliente'].patchValue(cliente.nome ?? '');
+    this.cadastroForm.controls['cpf_cnpj'].patchValue(cliente.documento ?? '');
+    if (this.cadastroForm.get('tipo_pessoa')?.value === 'j') {
+      this.cadastroForm.controls['razao_social'].patchValue(cliente.razao_social ?? '');
+      this.cadastroForm.controls['ie'].patchValue(cliente.ie ?? '');
+    }
     this.cadastroForm.controls['cep'].patchValue(cliente.cep ?? '');
     this.cadastroForm.controls['endereco'].patchValue(cliente.endereco ?? '');
     this.cadastroForm.controls['numero'].patchValue(cliente.numero ?? null);
@@ -902,6 +967,47 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cadastroForm.controls['celular'].patchValue(cliente.celular ?? '');
     this.cadastroForm.controls['email'].patchValue(cliente.email ?? '');
     this.cadastroForm.controls['contato'].patchValue(cliente.contato ?? '');
+  }
+
+  private buscarClientesAutocomplete(campo: 'nome_cliente' | 'razao_social'): void {
+    const valor = this.cadastroForm.controls[campo].value;
+    const termo = typeof valor === 'string' ? valor.trim() : '';
+    if (termo.length < 2) {
+      if (campo === 'nome_cliente') {
+        this.clientesNomeEncontrados = [];
+      } else {
+        this.clientesRazaoSocialEncontrados = [];
+      }
+      return;
+    }
+
+    const tipoPessoa = this.cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'j' : 'f';
+    const subscription = this.comercialService.buscarCliente(termo, tipoPessoa).subscribe({
+      next: clientes => {
+        const resultados = Array.isArray(clientes) ? clientes : [];
+        if (campo === 'nome_cliente') {
+          this.clientesNomeEncontrados = resultados;
+        } else {
+          this.clientesRazaoSocialEncontrados = resultados;
+        }
+
+        if (resultados.length) {
+          setTimeout(() => {
+            const trigger = campo === 'nome_cliente' ? this.nomeClienteTrigger : this.razaoSocialTrigger;
+            trigger?.openPanel();
+          });
+        }
+      },
+      error: () => {
+        if (campo === 'nome_cliente') {
+          this.clientesNomeEncontrados = [];
+        } else {
+          this.clientesRazaoSocialEncontrados = [];
+        }
+      }
+    });
+
+    this.autocompleteSubscriptions.push(subscription);
   }
 
   private preencherDadosPorCnpjSeNecessario(documento: string): void {
@@ -919,6 +1025,11 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (this.cadastroForm.controls['cpf_cnpj'].invalid) {
+      if (this.cadastroForm.controls['cpf_cnpj'].hasError('documentoInvalido')) {
+        return this.cadastroForm.get('tipo_pessoa')?.value === 'j'
+          ? 'Informe um CNPJ válido.'
+          : 'Informe um CPF válido.';
+      }
       return this.cadastroForm.get('tipo_pessoa')?.value === 'j'
         ? 'Informe o CNPJ do cliente.'
         : 'Informe o CPF do cliente.';

@@ -19,6 +19,8 @@ public class ClienteResponse {
 
 	private int id;
 	private String nome;
+	private String razao_social;
+	private String ie;
 	private String documento;
 	private String cep;
 	private String endereco;

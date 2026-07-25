@@ -8,9 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ClienteRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteService;
+import org.springframework.http.HttpStatus;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -23,20 +25,37 @@ public class ClienteServiceImpl implements ClienteService {
 	@Override
 	@Transactional(readOnly = true)
 	public ClienteResponse buscarPorDocumento(String documento) {
+		return buscarPorDocumento(documento, null);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ClienteResponse buscarPorDocumento(String documento, String tipoPessoa) {
 		String documentoNormalizado = normalizarDocumento(documento);
 		if (documentoNormalizado == null) {
 			return null;
 		}
-		ClienteResponse cliente = clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
-		if (cliente != null) {
-			return cliente;
+		if ("j".equalsIgnoreCase(tipoPessoa)) {
+			return clienteRepository.buscarEmpresaPorDocumentoNormalizado(documentoNormalizado);
 		}
-		return empresaRepository.buscarClienteParceiroPorDocumentoNormalizado(documentoNormalizado);
+		return clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ClienteResponse buscarPorId(int id) {
+		return clienteRepository.buscarPorId(id);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public List<ClienteResponse> buscarPorNomeOuDocumento(String termo) {
+		return buscarPorNomeOuDocumento(termo, null);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ClienteResponse> buscarPorNomeOuDocumento(String termo, String tipoPessoa) {
 		String valor = blankToNull(termo);
 		if (valor == null) {
 			return Collections.emptyList();
@@ -44,32 +63,47 @@ public class ClienteServiceImpl implements ClienteService {
 
 		String documentoNormalizado = normalizarDocumento(valor);
 		if (documentoNormalizado != null) {
-			ClienteResponse clientePorDocumento = clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
-			ClienteResponse empresaPorDocumento = empresaRepository.buscarClienteParceiroPorDocumentoNormalizado(documentoNormalizado);
-			List<ClienteResponse> encontradosPorDocumento = Stream.of(clientePorDocumento, empresaPorDocumento)
-					.filter(cliente -> cliente != null)
-					.toList();
-			if (!encontradosPorDocumento.isEmpty()) {
-				return encontradosPorDocumento;
+			ClienteResponse clientePorDocumento = "j".equalsIgnoreCase(tipoPessoa)
+					? clienteRepository.buscarEmpresaPorDocumentoNormalizado(documentoNormalizado)
+					: clienteRepository.buscarPorDocumentoNormalizado(documentoNormalizado);
+			if (clientePorDocumento != null) {
+				return List.of(clientePorDocumento);
 			}
 		}
 
-		return Stream.concat(
-				clienteRepository.buscarPorNome(valor).stream(),
-				empresaRepository.buscarClientesParceirosPorNome(valor).stream())
-				.toList();
+		List<ClienteResponse> resultados = clienteRepository.buscarPorNome(valor);
+		if ("j".equalsIgnoreCase(tipoPessoa)) {
+			return resultados.stream().filter(cliente -> cliente.getId() < 0).toList();
+		}
+		if ("f".equalsIgnoreCase(tipoPessoa)) {
+			return resultados.stream().filter(cliente -> cliente.getId() > 0).toList();
+		}
+		return resultados;
+	}
+
+	@Override
+	@Transactional
+	public void cadastrar(ClienteResponse cliente) {
+		salvar(cliente, true);
 	}
 
 	@Override
 	@Transactional
 	public void salvarOuAtualizar(ClienteResponse cliente) {
+		salvar(cliente, false);
+	}
+
+	private void salvar(ClienteResponse cliente, boolean impedirDocumentoDuplicado) {
 		String nomeNormalizado = cliente == null ? null : blankToNull(cliente.getNome());
 		String documentoOriginal = cliente == null ? null : blankToNull(cliente.getDocumento());
 		String documentoNormalizado = normalizarDocumento(documentoOriginal);
 		if (nomeNormalizado == null) {
 			return;
 		}
-		clienteRepository.salvarOuAtualizar(ClienteResponse.builder()
+		if (impedirDocumentoDuplicado && clienteRepository.existeDocumentoCadastrado(documentoNormalizado)) {
+			throw new DefaultErrorException("CPF ou CNPJ já cadastrado.", HttpStatus.CONFLICT);
+		}
+		ClienteResponse dados = ClienteResponse.builder()
 				.nome(nomeNormalizado)
 				.documento(documentoOriginal)
 				.cep(cliente.getCep())
@@ -83,7 +117,22 @@ public class ClienteServiceImpl implements ClienteService {
 				.celular(blankToNull(cliente.getCelular()))
 				.email(blankToNull(cliente.getEmail()))
 				.contato(blankToNull(cliente.getContato()))
-				.build(), documentoNormalizado);
+				.build();
+		if (impedirDocumentoDuplicado) {
+			clienteRepository.cadastrar(dados, documentoNormalizado);
+		} else {
+			clienteRepository.salvarOuAtualizar(dados, documentoNormalizado);
+		}
+	}
+
+	@Override
+	@Transactional
+	public void atualizar(ClienteResponse cliente) {
+		if (cliente == null || cliente.getId() <= 0 || blankToNull(cliente.getNome()) == null) {
+			return;
+		}
+		cliente.setNome(cliente.getNome().trim());
+		clienteRepository.atualizar(cliente, normalizarDocumento(cliente.getDocumento()));
 	}
 
 	private String blankToNull(String valor) {
