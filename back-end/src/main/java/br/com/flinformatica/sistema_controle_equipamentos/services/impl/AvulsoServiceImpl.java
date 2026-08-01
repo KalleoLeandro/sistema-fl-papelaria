@@ -255,6 +255,8 @@ public class AvulsoServiceImpl implements AvulsoService {
 		case 2 -> "EM ATENDIMENTO";
 		case 3 -> "FINALIZADO";
 		case 4 -> "CANCELADO";
+		case 5 -> "AGENDADO";
+		case 6 -> "CONCLUÍDO";
 		default -> "DESCONHECIDO";
 		};
 	}
@@ -268,7 +270,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public void alterarStatus(int id, int status, String motivo_cancelamento) {
-		if (status > 4) {
+		if (status < 1 || status > 6) {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
 		AvulsoResponse atual = repository.buscarPorId(id);

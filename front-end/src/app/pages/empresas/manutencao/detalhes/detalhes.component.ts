@@ -46,7 +46,9 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public status_atendimento: Array<Status> = [
     { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
+    { id: 5, descricao: 'AGENDADO' },
     { id: 2, descricao: 'EM ATENDIMENTO' },
+    { id: 6, descricao: 'CONCLUÍDO' },
     { id: 3, descricao: 'FINALIZADO' },
     { id: 4, descricao: 'CANCELADO' }
   ];

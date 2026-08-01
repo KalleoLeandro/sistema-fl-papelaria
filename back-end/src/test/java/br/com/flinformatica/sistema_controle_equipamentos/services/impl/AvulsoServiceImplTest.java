@@ -164,12 +164,12 @@ class AvulsoServiceImplTest {
 	void deveAlterarStatusEValidarStatusInvalido() {
 		when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().observacoes("Aberto").build());
 
-		service.alterarStatus(88, 3, null);
+		service.alterarStatus(88, 6, null);
 
-		verify(repository).alterarStatus(eq(88), eq(3), eq(null), contains("FINALIZADO"));
+		verify(repository).alterarStatus(eq(88), eq(6), eq(null), contains("CONCLUÍDO"));
 		verify(notificacaoService).notificarAlteracao("AVULSO", 88, "alterou o status de");
-		assertThrows(DefaultErrorException.class, () -> service.alterarStatus(88, 6, null));
-		verify(repository, never()).alterarStatus(eq(88), eq(6), eq(null), anyString());
+		assertThrows(DefaultErrorException.class, () -> service.alterarStatus(88, 7, null));
+		verify(repository, never()).alterarStatus(eq(88), eq(7), eq(null), anyString());
 	}
 
 	private CadastrarAvulsoRequest requestCadastro() {
