@@ -268,17 +268,19 @@
                     <div class="col-12 col-sm-6">
                         <mat-form-field appearance="fill" class="w-100">
                             <mat-label>Data inicial</mat-label>
-                            <input id="dataInicialRelatorio" matInput [matDatepicker]="pickerDataInicialRelatorio" [(ngModel)]="dataInicialRelatorio" placeholder="Selecione a data inicial">
+                            <input id="dataInicialRelatorio" name="dataInicialRelatorio" matInput [matDatepicker]="pickerDataInicialRelatorio" [(ngModel)]="dataInicialRelatorio" (input)="aplicarMascaraData($event)" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa">
                             <mat-datepicker-toggle matIconSuffix [for]="pickerDataInicialRelatorio"></mat-datepicker-toggle>
                             <mat-datepicker #pickerDataInicialRelatorio></mat-datepicker>
+                            <mat-error>Informe uma data válida no formato dd/mm/aaaa</mat-error>
                         </mat-form-field>
                     </div>
                     <div class="col-12 col-sm-6">
                         <mat-form-field appearance="fill" class="w-100">
                             <mat-label>Data final</mat-label>
-                            <input id="dataFinalRelatorio" matInput [matDatepicker]="pickerDataFinalRelatorio" [(ngModel)]="dataFinalRelatorio" [min]="dataInicialRelatorio" placeholder="Selecione a data final">
+                            <input id="dataFinalRelatorio" name="dataFinalRelatorio" matInput [matDatepicker]="pickerDataFinalRelatorio" [(ngModel)]="dataFinalRelatorio" [min]="dataInicialRelatorio" (input)="aplicarMascaraData($event)" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa">
                             <mat-datepicker-toggle matIconSuffix [for]="pickerDataFinalRelatorio"></mat-datepicker-toggle>
                             <mat-datepicker #pickerDataFinalRelatorio></mat-datepicker>
+                            <mat-error>Informe uma data válida e posterior à data inicial</mat-error>
                         </mat-form-field>
                     </div>
                 </div>

@@ -430,6 +430,20 @@ export class DetalhesComponent implements OnDestroy {
       || this.dataFinalRelatorio.getTime() < this.dataInicialRelatorio.getTime();
   }
 
+  public aplicarMascaraData(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '').slice(0, 8);
+    const maskedValue = digits.length <= 2
+      ? digits
+      : digits.length <= 4
+        ? `${digits.slice(0, 2)}/${digits.slice(2)}`
+        : `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    if (input.value !== maskedValue) {
+      input.value = maskedValue;
+      queueMicrotask(() => input.dispatchEvent(new Event('input', { bubbles: true })));
+    }
+  }
+
   public ngOnDestroy(): void {
     const modalElement = document.getElementById('modalRelatorioPeriodo');
     if (modalElement) {

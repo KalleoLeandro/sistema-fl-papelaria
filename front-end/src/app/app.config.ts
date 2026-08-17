@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { MAT_DATE_LOCALE, MatDateFormats, provideNativeDateAdapter } from '@angular/material/core';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE, MatDateFormats } from '@angular/material/core';
 import ptBR from '@angular/common/locales/pt';
 import { provideFlatpickrDefaults } from 'angularx-flatpickr';
 import { Portuguese } from 'flatpickr/dist/l10n/pt.js';
@@ -13,6 +13,7 @@ import { provideEnvironmentNgxMask } from 'ngx-mask';
 import { routes } from './app.routes';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { disableAutocompleteGlobal } from '@utils/autocomplete';
+import { PtBrDateAdapter } from './config/pt-br-date-adapter';
 
 registerLocaleData(ptBR);
 
@@ -38,7 +39,8 @@ export const appConfig: ApplicationConfig = {
   provideEnvironmentNgxMask({
     dropSpecialCharacters: false
   }),
-  provideNativeDateAdapter(APP_DATE_FORMATS),
+  { provide: DateAdapter, useClass: PtBrDateAdapter },
+  { provide: MAT_DATE_FORMATS, useValue: APP_DATE_FORMATS },
   provideFlatpickrDefaults({
     enableTime: true,
     time24hr: true,
