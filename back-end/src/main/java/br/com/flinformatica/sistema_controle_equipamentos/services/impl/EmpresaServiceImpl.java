@@ -2,6 +2,7 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
 import java.util.Map;
 import java.util.Locale;
+import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -132,6 +133,23 @@ public class EmpresaServiceImpl implements EmpresaService {
 	public void salvarInfraestrutura(String texto, int id) {
 		repository.salvarInfraEstrutura(texto, id);
 		notificacaoService.notificarAlteracao("EMPRESA", id, "atualizou a infraestrutura de");
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<String, Object> buscarRelatorioPeriodoClientes(int id, String tipoPessoa, LocalDate dataInicial, LocalDate dataFinal) {
+		if (dataInicial == null || dataFinal == null || dataFinal.isBefore(dataInicial)) {
+			throw new DefaultErrorException("Informe um periodo de datas valido.", HttpStatus.BAD_REQUEST);
+		}
+		boolean pessoaFisica = "f".equalsIgnoreCase(tipoPessoa);
+		if (pessoaFisica) {
+			if (clienteRepository.buscarPorId(id) == null) {
+				throw new DefaultErrorException("Cliente nao encontrado.", HttpStatus.NOT_FOUND);
+			}
+		} else {
+			repository.buscarPorId(id);
+		}
+		return repository.buscarRelatorioPeriodoClientes(id, pessoaFisica, dataInicial, dataFinal);
 	}
 }
 

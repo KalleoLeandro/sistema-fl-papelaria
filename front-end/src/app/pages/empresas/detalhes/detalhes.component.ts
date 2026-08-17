@@ -1,6 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
@@ -21,11 +24,11 @@ import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
-export class DetalhesComponent {
+export class DetalhesComponent implements OnDestroy {
 
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
@@ -71,11 +74,15 @@ export class DetalhesComponent {
   public totalPagesHistorico: number = 0;
   public exportandoPdf = false;
   public salvandoInfra = false;
+  public dataInicialRelatorio: Date | null = null;
+  public dataFinalRelatorio: Date | null = null;
 
   public idExcluir: number = 0;
   private id: number = 0;
 
   private tipoExclusao: number = 0;
+  private modalRelatorioParent: Node | null = null;
+  private modalRelatorioNextSibling: Node | null = null;
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
@@ -402,6 +409,91 @@ export class DetalhesComponent {
     }).finally(() => {
       this.exportandoPdf = false;
     });
+  }
+
+  public abrirModalRelatorioPeriodo(): void {
+    const modalElement = document.getElementById('modalRelatorioPeriodo');
+    if (modalElement) {
+      // O MatSidenav cria um contexto de empilhamento próprio. Levar o modal ao
+      // body evita que o backdrop global do Bootstrap fique acima dele.
+      if (modalElement.parentNode !== document.body) {
+        this.modalRelatorioParent = modalElement.parentNode;
+        this.modalRelatorioNextSibling = modalElement.nextSibling;
+        document.body.appendChild(modalElement);
+      }
+      bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    }
+  }
+
+  public get periodoRelatorioInvalido(): boolean {
+    return !this.dataInicialRelatorio || !this.dataFinalRelatorio
+      || this.dataFinalRelatorio.getTime() < this.dataInicialRelatorio.getTime();
+  }
+
+  public ngOnDestroy(): void {
+    const modalElement = document.getElementById('modalRelatorioPeriodo');
+    if (modalElement) {
+      bootstrap.Modal.getInstance(modalElement)?.dispose();
+      this.restaurarModalRelatorio(modalElement);
+    }
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('padding-right');
+  }
+
+  private restaurarModalRelatorio(modalElement: HTMLElement): void {
+    if (!this.modalRelatorioParent || modalElement.parentNode !== document.body) {
+      return;
+    }
+    if (this.modalRelatorioNextSibling?.parentNode === this.modalRelatorioParent) {
+      this.modalRelatorioParent.insertBefore(modalElement, this.modalRelatorioNextSibling);
+    } else {
+      this.modalRelatorioParent.appendChild(modalElement);
+    }
+  }
+
+  public exportarPdfPeriodo(): void {
+    if (!this.empresa || this.exportandoPdf) {
+      return;
+    }
+    if (!this.dataInicialRelatorio || !this.dataFinalRelatorio) {
+      this.toastService.error('Informe a data inicial e a data final.');
+      return;
+    }
+    if (this.dataFinalRelatorio.getTime() < this.dataInicialRelatorio.getTime()) {
+      this.toastService.error('A data final deve ser igual ou posterior à data inicial.');
+      return;
+    }
+
+    const dataInicial = this.formatarDataRelatorio(this.dataInicialRelatorio);
+    const dataFinal = this.formatarDataRelatorio(this.dataFinalRelatorio);
+
+    const modalElement = document.getElementById('modalRelatorioPeriodo');
+    if (modalElement) {
+      bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+    }
+    this.exportandoPdf = true;
+    this.empresaService.buscarRelatorioPeriodoClientes(this.id, this.pessoaFisica ? 'f' : 'j', dataInicial, dataFinal).subscribe({
+      next: relatorio => {
+        this.pdfExportService.exportCompanyPeriodReport(
+          this.empresa!, dataInicial, dataFinal, relatorio
+        ).catch(error => {
+          console.error('Erro ao exportar relatório do período:', error);
+          this.toastService.error('Não foi possível gerar o PDF do período.');
+        }).finally(() => this.exportandoPdf = false);
+      },
+      error: error => {
+        this.toastService.error(getHttpErrorMessage(error, 'Não foi possível carregar os dados do período.'));
+        this.exportandoPdf = false;
+      }
+    });
+  }
+
+  private formatarDataRelatorio(data: Date): string {
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
   }
 
   formatarExecutores(json: string): string {

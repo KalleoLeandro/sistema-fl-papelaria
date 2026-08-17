@@ -1,11 +1,261 @@
 import { Injectable } from '@angular/core';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { Empresa } from '@models/empresa';
+import { RegistroRelatorioCliente, RelatorioPeriodoClientes } from '@models/relatorio-periodo-clientes';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PdfExportService {
+  public async exportCompanyPeriodReport(
+    empresa: Empresa,
+    dataInicial: string,
+    dataFinal: string,
+    relatorio: RelatorioPeriodoClientes
+  ): Promise<void> {
+    const source = document.createElement('div');
+    const groups: Array<{ title: string; singular: string; records: RegistroRelatorioCliente[]; kind: string }> = [
+      { title: 'Atendimentos', singular: 'Atendimento', records: relatorio.atendimentos || [], kind: 'atendimento' },
+      { title: 'Manutenções', singular: 'Manutenção', records: relatorio.manutencoes || [], kind: 'manutencao' },
+      { title: 'Ordens de serviço', singular: 'Ordem de serviço', records: relatorio.ordensServico || [], kind: 'ordem' }
+    ];
+    const total = groups.reduce((sum, group) => sum + group.records.reduce(
+      (groupSum, record) => groupSum + Number(group.kind === 'ordem' ? record.total || 0 : record.valor_servico || 0), 0
+    ), 0);
+
+    source.appendChild(this.buildPeriodExecutiveSummary(empresa, dataInicial, dataFinal, groups, total));
+
+    groups.forEach(group => {
+      // Cada registro recebe uma folha exclusiva para que o conteúdo de um
+      // atendimento, manutenção ou ordem de serviço não seja dividido.
+      const pages = this.chunk(group.records, 1);
+      pages.forEach((records) => {
+        const section = document.createElement('section');
+        section.className = 'pdf-render-shell pdf-page-section pdf-period-report-page';
+        this.setPeriodHeaderData(section, empresa, dataInicial, dataFinal);
+        const title = document.createElement('h2');
+        title.className = 'pdf-section-title';
+        title.textContent = records.length
+          ? `${group.singular} nº ${records[0].id}`
+          : group.title;
+        section.appendChild(title);
+
+        records.forEach(record => section.appendChild(this.buildReportRecord(record, group.kind)));
+        source.appendChild(section);
+      });
+    });
+
+    try {
+      await this.exportElementToPdf(source, `Relatório do período - ${empresa.nome_fantasia}`);
+    } finally {
+      source.remove();
+    }
+  }
+
+  private buildReportRecord(record: RegistroRelatorioCliente, kind: string): HTMLElement {
+    const block = document.createElement('div');
+    block.className = 'pdf-section-heading';
+    const values = [
+      ['Número', String(record.id)],
+      ['Início', this.formatReportDateTime(record.data_inicio)],
+      ['Fim', this.formatReportDateTime(record.data_fim)],
+      ['Tipo de atendimento', record.tipo_atendimento || '—'],
+      ['Status', this.reportStatus(record.status_atendimento)],
+      ...(kind === 'atendimento' ? [['Solicitante', record.solicitante || '—'], ['Valor', this.reportCurrency(record.valor_servico)]] : []),
+      ...(kind === 'manutencao' ? [['Equipamento', record.equipamento || '—'], ['Setor', record.setor || '—'], ['Tipo de serviço', record.tipo_servico || '—'], ['Valor', this.reportCurrency(record.valor_servico)]] : []),
+      ...(kind === 'ordem' ? [['Forma de pagamento', record.forma_pagamento || '—'], ['Valor', this.reportCurrency(record.total)]] : []),
+      ['Executores', this.reportExecutors(record.executores)]
+    ];
+    const fieldsGrid = document.createElement('div');
+    fieldsGrid.className = 'pdf-period-fields-grid';
+    values.forEach(([label, value]) => fieldsGrid.appendChild(this.reportHeading(label, value)));
+    block.appendChild(fieldsGrid);
+    const description = this.reportRichHeading('Descrição do serviço', record.descricao);
+    description.classList.add('pdf-period-description-box');
+    block.appendChild(description);
+    block.appendChild(this.reportRichHeading('Observações', record.observacoes));
+    return block;
+  }
+
+  private buildPeriodExecutiveSummary(
+    empresa: Empresa,
+    dataInicial: string,
+    dataFinal: string,
+    groups: Array<{ title: string; records: RegistroRelatorioCliente[]; kind: string }>,
+    total: number
+  ): HTMLElement {
+    const section = document.createElement('section');
+    section.className = 'pdf-render-shell pdf-page-section pdf-period-report-page pdf-period-executive-page';
+    this.setPeriodHeaderData(section, empresa, dataInicial, dataFinal);
+
+    const title = document.createElement('h2');
+    title.className = 'pdf-section-title pdf-executive-title';
+    title.textContent = 'Resumo executivo';
+    section.appendChild(title);
+
+    const totalRecords = groups.reduce((sum, group) => sum + group.records.length, 0);
+    const kpiGrid = document.createElement('div');
+    kpiGrid.className = 'pdf-executive-kpi-grid';
+    [
+      ['Total de registros', totalRecords],
+      ['Atendimentos', groups[0]?.records.length || 0],
+      ['Manutenções', groups[1]?.records.length || 0],
+      ['Ordens de serviço', groups[2]?.records.length || 0]
+    ].forEach(([label, value]) => {
+      const card = document.createElement('div');
+      card.className = 'pdf-executive-kpi';
+      card.appendChild(this.reportHeading(String(label), String(value)));
+      kpiGrid.appendChild(card);
+    });
+    section.appendChild(kpiGrid);
+
+    const valueBand = document.createElement('div');
+    valueBand.className = 'pdf-executive-value-band';
+    const valueLabel = document.createElement('span');
+    valueLabel.textContent = 'Valor total dos serviços no período';
+    const value = document.createElement('strong');
+    value.textContent = this.reportCurrency(total);
+    valueBand.append(valueLabel, value);
+    section.appendChild(valueBand);
+
+    const panels = document.createElement('div');
+    panels.className = 'pdf-executive-panels';
+    const allRecords = groups.flatMap(group => group.records);
+    const attendanceCategories = this.countReportCategories(allRecords.map(record => record.tipo_atendimento));
+    if (attendanceCategories.length) {
+      panels.appendChild(this.buildReportDistributionPanel('Atendimentos por categoria', attendanceCategories));
+    }
+    const maintenanceTypes = this.countReportCategories((groups[1]?.records || []).map(record => record.tipo_servico));
+    if (maintenanceTypes.length) {
+      panels.appendChild(this.buildReportDistributionPanel('Manutenções por tipo', maintenanceTypes));
+    }
+    if (panels.children.length) {
+      section.appendChild(panels);
+    }
+    return section;
+  }
+
+  private countReportCategories(values: Array<string | undefined>): Array<{ label: string; count: number; percentage: number }> {
+    const counts = new Map<string, number>();
+    values.map(value => value?.trim()).filter((value): value is string => Boolean(value)).forEach(value => {
+      counts.set(value, (counts.get(value) || 0) + 1);
+    });
+    const total = Array.from(counts.values()).reduce((sum, count) => sum + count, 0);
+    return Array.from(counts.entries())
+      .map(([label, count]) => ({ label, count, percentage: total ? Math.round((count / total) * 100) : 0 }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'pt-BR'))
+      .slice(0, 6);
+  }
+
+  private buildReportDistributionPanel(
+    title: string,
+    categories: Array<{ label: string; count: number; percentage: number }>
+  ): HTMLElement {
+    const panel = document.createElement('div');
+    panel.className = 'pdf-executive-panel';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    panel.appendChild(heading);
+    categories.forEach(category => {
+      const row = document.createElement('div');
+      row.className = 'pdf-executive-bar-row';
+      const label = document.createElement('span');
+      label.className = 'pdf-executive-bar-label';
+      label.textContent = category.label;
+      const track = document.createElement('div');
+      track.className = 'pdf-executive-bar-track';
+      const fill = document.createElement('div');
+      fill.className = 'pdf-executive-bar-fill';
+      fill.style.width = `${category.percentage}%`;
+      track.appendChild(fill);
+      const percentage = document.createElement('span');
+      percentage.className = 'pdf-executive-bar-percentage';
+      percentage.textContent = `${category.percentage}%`;
+      row.append(label, track, percentage);
+      panel.appendChild(row);
+    });
+    return panel;
+  }
+
+  private reportHeading(label: string, value: string): HTMLElement {
+    const field = document.createElement('div');
+    const labelElement = document.createElement('label');
+    const valueElement = document.createElement('p');
+    labelElement.textContent = label;
+    valueElement.textContent = value;
+    field.append(labelElement, valueElement);
+    return field;
+  }
+
+  private chunk<T>(records: T[], size: number): T[][] {
+    return Array.from({ length: Math.ceil(records.length / size) }, (_, index) => records.slice(index * size, (index + 1) * size));
+  }
+
+  private setPeriodHeaderData(section: HTMLElement, empresa: Empresa, dataInicial: string, dataFinal: string): void {
+    section.dataset['periodClientName'] = empresa.nome_fantasia || 'Cliente';
+    section.dataset['periodDocumentLabel'] = empresa.tipo_pessoa === 'f' ? 'CPF' : 'CNPJ';
+    section.dataset['periodDocument'] = empresa.cnpj || '—';
+    section.dataset['periodInterval'] = `${this.formatReportDate(dataInicial)} - ${this.formatReportDate(dataFinal)}`;
+  }
+
+  private formatReportDate(value: string): string {
+    const [year, month, day] = value.split('-');
+    return `${day}/${month}/${year}`;
+  }
+
+  private formatReportDateTime(value: string | Date | null): string {
+    if (!value) return '—';
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+  }
+
+  private reportStatus(status?: number): string {
+    return ({ 1: 'Aguardando atendimento', 2: 'Em atendimento', 3: 'Finalizado', 4: 'Cancelado' } as Record<number, string>)[status || 0] || '—';
+  }
+
+  private reportExecutors(value?: string): string {
+    if (!value) return '—';
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.map(item => item.nome || item.name || item).join(', ') : value;
+    } catch { return value; }
+  }
+
+  private reportCurrency(value?: number): string {
+    return value == null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  }
+
+  private reportRichHeading(label: string, html?: string): HTMLElement {
+    const field = document.createElement('div');
+    const labelElement = document.createElement('label');
+    const content = document.createElement('div');
+    labelElement.textContent = label;
+    content.className = 'details-richtext';
+    content.innerHTML = this.sanitizeReportRichText(html);
+    if (!content.textContent?.trim()) {
+      content.textContent = '—';
+    }
+    field.append(labelElement, content);
+    return field;
+  }
+
+  private sanitizeReportRichText(html?: string): string {
+    if (!html) return '';
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    template.content.querySelectorAll('script, style, iframe, object, embed').forEach(element => element.remove());
+    template.content.querySelectorAll('*').forEach(element => {
+      Array.from(element.attributes).forEach(attribute => {
+        const name = attribute.name.toLowerCase();
+        const value = attribute.value.trim().toLowerCase();
+        if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) {
+          element.removeAttribute(attribute.name);
+        }
+      });
+    });
+    return template.innerHTML;
+  }
+
   public async exportElementToPdf(source: HTMLElement | null, title: string): Promise<void> {
     if (!source) {
       return;
@@ -71,7 +321,9 @@ export class PdfExportService {
     if (pageSections.length) {
       clone.classList.add('pdf-render-content');
       pageSections.forEach((section) => {
-        section.prepend(this.createPdfHeader(logoBase64, title, generatedAt));
+        section.prepend(section.classList.contains('pdf-period-report-page')
+          ? this.createPeriodPdfHeader(section, logoBase64, generatedAt)
+          : this.createPdfHeader(logoBase64, title, generatedAt));
       });
       host.appendChild(clone);
     } else {
@@ -1562,6 +1814,47 @@ export class PdfExportService {
     return header;
   }
 
+  private createPeriodPdfHeader(section: HTMLElement, logoBase64: string, generatedAt: string): HTMLElement {
+    const header = document.createElement('div');
+    header.className = 'pdf-render-header pdf-period-header';
+
+    const brand = document.createElement('div');
+    brand.className = 'pdf-render-brand';
+    if (logoBase64) {
+      const logo = document.createElement('img');
+      logo.src = logoBase64;
+      logo.alt = 'Logo';
+      brand.appendChild(logo);
+    } else {
+      const fallback = document.createElement('span');
+      fallback.className = 'pdf-render-brand-text';
+      fallback.textContent = 'GI';
+      brand.appendChild(fallback);
+    }
+
+    const heading = document.createElement('div');
+    heading.className = 'pdf-render-heading pdf-period-heading';
+    const documentLine = document.createElement('p');
+    documentLine.className = 'pdf-period-document';
+    documentLine.textContent = `${section.dataset['periodDocumentLabel']}: ${section.dataset['periodDocument']}`;
+    const clientName = document.createElement('h1');
+    clientName.className = 'pdf-render-title pdf-period-client-name';
+    clientName.textContent = section.dataset['periodClientName'] || 'Cliente';
+    const reportTitle = document.createElement('p');
+    reportTitle.className = 'pdf-period-report-title';
+    reportTitle.textContent = 'Relatório do período';
+    const interval = document.createElement('p');
+    interval.className = 'pdf-period-interval';
+    interval.textContent = section.dataset['periodInterval'] || '';
+    heading.append(documentLine, clientName, reportTitle, interval);
+
+    const metadata = document.createElement('p');
+    metadata.className = 'pdf-render-subtitle pdf-period-generated-at';
+    metadata.textContent = `Gerado em ${generatedAt}`;
+    header.append(brand, heading, metadata);
+    return header;
+  }
+
   private sanitizeCloneMarkup(clone: HTMLElement): void {
     const allowedClasses = [
       /^row$/,
@@ -1899,6 +2192,233 @@ export class PdfExportService {
         font-weight: 700 !important;
         text-transform: uppercase;
         letter-spacing: 0.12em;
+      }
+
+      .pdf-render-content .pdf-period-report-page label {
+        font-size: 13px;
+        line-height: 1.35;
+      }
+
+      .pdf-render-content .pdf-period-report-page p {
+        font-size: 17px;
+        line-height: 1.55;
+      }
+
+      .pdf-render-content .pdf-period-report-page .pdf-section-title {
+        font-size: 24px;
+        line-height: 1.3;
+      }
+
+      .pdf-render-content .pdf-period-header {
+        display: grid;
+        grid-template-columns: 170px minmax(0, 1fr) 170px;
+        align-items: center;
+      }
+
+      .pdf-render-content .pdf-period-heading {
+        text-align: center;
+      }
+
+      .pdf-render-content .pdf-period-document {
+        margin: 0 0 4px;
+        color: #6b7280 !important;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .pdf-render-content .pdf-period-client-name {
+        margin: 2px 0 8px;
+        font-size: 30px;
+        text-align: center;
+      }
+
+      .pdf-render-content .pdf-period-report-title {
+        margin: 0;
+        color: #111827 !important;
+        font-size: 16px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+
+      .pdf-render-content .pdf-period-interval {
+        margin: 4px 0 0;
+        color: #9a6700 !important;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .pdf-render-content .pdf-period-generated-at {
+        align-self: end;
+        text-align: right;
+        font-size: 10px;
+      }
+
+      .pdf-render-content .pdf-executive-title {
+        margin: 28px 0 18px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .pdf-render-content .pdf-executive-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .pdf-render-content .pdf-executive-kpi {
+        position: relative;
+        overflow: hidden;
+        padding: 15px 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #f7f8f9;
+      }
+
+      .pdf-render-content .pdf-executive-kpi::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: #c19a2e;
+      }
+
+      .pdf-render-content .pdf-executive-kpi label {
+        margin: 0;
+        color: #8a9099 !important;
+        font-size: 10px;
+      }
+
+      .pdf-render-content .pdf-executive-kpi p {
+        margin: 10px 0 0;
+        color: #16202e !important;
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      .pdf-render-content .pdf-executive-value-band {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-top: 16px;
+        padding: 21px 25px;
+        border-radius: 14px;
+        background: #16202e;
+      }
+
+      .pdf-render-content .pdf-executive-value-band span {
+        color: #9fb0c4 !important;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .pdf-render-content .pdf-executive-value-band strong {
+        color: #d8ad33 !important;
+        font-size: 27px;
+        font-weight: 800;
+      }
+
+      .pdf-render-content .pdf-executive-panels {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .pdf-render-content .pdf-executive-panels > :only-child {
+        grid-column: 1 / -1;
+      }
+
+      .pdf-render-content .pdf-executive-panel {
+        padding: 18px 20px;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #f7f8f9;
+      }
+
+      .pdf-render-content .pdf-executive-panel h3 {
+        margin: 0 0 15px;
+        color: #16202e !important;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .pdf-render-content .pdf-executive-bar-row {
+        display: grid;
+        grid-template-columns: minmax(100px, 1.2fr) minmax(80px, 1fr) 42px;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .pdf-render-content .pdf-executive-bar-row:last-child {
+        margin-bottom: 0;
+      }
+
+      .pdf-render-content .pdf-executive-bar-label,
+      .pdf-render-content .pdf-executive-bar-percentage {
+        color: #1e2733 !important;
+        font-size: 12px;
+      }
+
+      .pdf-render-content .pdf-executive-bar-percentage {
+        color: #8a9099 !important;
+        text-align: right;
+      }
+
+      .pdf-render-content .pdf-executive-bar-track {
+        height: 9px;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #e6e8eb;
+      }
+
+      .pdf-render-content .pdf-executive-bar-fill {
+        height: 100%;
+        border-radius: 6px;
+        background: #16202e;
+      }
+
+      .pdf-render-content .pdf-period-fields-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 26px;
+        row-gap: 8px;
+        margin-bottom: 22px;
+      }
+
+      .pdf-render-content .pdf-period-fields-grid > div {
+        min-width: 0;
+      }
+
+      .pdf-render-content .pdf-period-fields-grid label {
+        margin-top: 10px;
+      }
+
+      .pdf-render-content .pdf-period-fields-grid p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .pdf-render-content .pdf-period-description-box {
+        margin: 18px 0 24px;
+        padding: 18px 20px;
+        border: 2px solid #d99e04;
+        border-radius: 14px;
+        background: #fffaf0;
+      }
+
+      .pdf-render-content .pdf-period-description-box label {
+        margin-top: 0;
+        color: #8a5d00 !important;
       }
 
       .pdf-render-content [class*="col-"]:first-child > label,

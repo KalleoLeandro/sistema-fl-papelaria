@@ -1,6 +1,8 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
 
 import java.util.Map;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -125,6 +127,16 @@ public class EmpresaController {
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<EmpresaResponse> buscarPorId(@PathVariable int id){		
 		return ResponseEntity.status(HttpStatus.OK).body(empresaService.buscarPorId(id));
+	}
+
+	@GetMapping("/{id}/relatorio-periodo-clientes")
+	@Operation(summary = "Dados consolidados da empresa por periodo", description = "Retorna atendimentos, manutencoes e ordens de servico vinculados a empresa no intervalo informado.")
+	public ResponseEntity<Map<String, Object>> buscarRelatorioPeriodoClientes(
+			@PathVariable int id,
+			@RequestParam(defaultValue = "j") String tipoPessoa,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicial,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFinal) {
+		return ResponseEntity.ok(empresaService.buscarRelatorioPeriodoClientes(id, tipoPessoa, dataInicial, dataFinal));
 	}
 	
 	/**

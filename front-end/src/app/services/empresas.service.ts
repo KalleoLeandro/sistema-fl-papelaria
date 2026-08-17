@@ -5,6 +5,7 @@ import { Empresa } from '@models/empresa';
 import { Cliente } from '@models/cliente';
 import { environment } from 'environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
+import { RelatorioPeriodoClientes } from '@models/relatorio-periodo-clientes';
 
 @Injectable({
   providedIn: 'root'
@@ -53,6 +54,14 @@ export class EmpresasService {
 
   public salvarDadosInfra(dadosInfra: string, id: number): Observable<any> {
     return this.httpClient.post<any>(`${this.url}/empresa/salvar-infra/${id}`, dadosInfra, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public buscarRelatorioPeriodoClientes(id: number, tipoPessoa: 'f' | 'j', dataInicial: string, dataFinal: string): Observable<RelatorioPeriodoClientes> {
+    const params = { tipoPessoa, dataInicial, dataFinal };
+    return this.httpClient.get<RelatorioPeriodoClientes>(`${this.url}/empresa/${id}/relatorio-periodo-clientes`, {
+      ...this.httpOptions,
+      params
+    }).pipe(catchError(this.handleError));
   }
 
   private handleError(error: HttpErrorResponse) {

@@ -693,6 +693,12 @@
   z-index: 2090 !important;
 }
 
+/* Overlays do Angular Material (datepicker, select, autocomplete) precisam
+   ficar acima dos modais Bootstrap enquanto um modal estiver aberto. */
+body.modal-open .cdk-overlay-container {
+  z-index: 3200 !important;
+}
+
 .mat-mdc-card {
   box-shadow: none !important;
 }

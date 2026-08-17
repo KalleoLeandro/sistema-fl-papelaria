@@ -14,6 +14,9 @@
                 <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
                     Exportar PDF
                 </button>
+                <button *ngIf="empresa" mat-flat-button type="button" class="btn btn-primary" (click)="abrirModalRelatorioPeriodo()">
+                    Exportar PDF do período
+                </button>
             </div>
         </div>
 
@@ -251,4 +254,42 @@
     </div>
 </div>
 </app-form-submit-loader>
+
+<div class="modal fade" id="modalRelatorioPeriodo" tabindex="-1" aria-labelledby="tituloModalRelatorioPeriodo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloModalRelatorioPeriodo">Exportar PDF do período</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary mb-3">O PDF reunirá atendimentos, manutenções e ordens de serviço da empresa.</p>
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <mat-form-field appearance="fill" class="w-100">
+                            <mat-label>Data inicial</mat-label>
+                            <input id="dataInicialRelatorio" matInput [matDatepicker]="pickerDataInicialRelatorio" [(ngModel)]="dataInicialRelatorio" placeholder="Selecione a data inicial">
+                            <mat-datepicker-toggle matIconSuffix [for]="pickerDataInicialRelatorio"></mat-datepicker-toggle>
+                            <mat-datepicker #pickerDataInicialRelatorio></mat-datepicker>
+                        </mat-form-field>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <mat-form-field appearance="fill" class="w-100">
+                            <mat-label>Data final</mat-label>
+                            <input id="dataFinalRelatorio" matInput [matDatepicker]="pickerDataFinalRelatorio" [(ngModel)]="dataFinalRelatorio" [min]="dataInicialRelatorio" placeholder="Selecione a data final">
+                            <mat-datepicker-toggle matIconSuffix [for]="pickerDataFinalRelatorio"></mat-datepicker-toggle>
+                            <mat-datepicker #pickerDataFinalRelatorio></mat-datepicker>
+                        </mat-form-field>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" (click)="exportarPdfPeriodo()" [disabled]="periodoRelatorioInvalido">
+                    Exportar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- End Page Content -->

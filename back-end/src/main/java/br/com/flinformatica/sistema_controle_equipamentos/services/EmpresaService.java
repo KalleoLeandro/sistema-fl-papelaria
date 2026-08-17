@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
 
 import java.util.Map;
+import java.time.LocalDate;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarEmpresaRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarEmpresaRequest;
@@ -55,6 +56,8 @@ public interface EmpresaService {
 	 * @param id valor do parametro id.
 	 */
 	public void salvarInfraestrutura(String texto, int id);
+
+	public Map<String, Object> buscarRelatorioPeriodoClientes(int id, String tipoPessoa, LocalDate dataInicial, LocalDate dataFinal);
 
 }
 
