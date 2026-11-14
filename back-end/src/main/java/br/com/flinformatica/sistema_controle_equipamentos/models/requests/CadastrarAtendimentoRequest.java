@@ -24,7 +24,15 @@ public class CadastrarAtendimentoRequest {
     private LocalDateTime data_fim;
     private String solicitante;
     private String tipo_atendimento;
+    private int status_atendimento = 1;
     private String executores;
-    private double valor_servico;
     private String descricao;
+    private double valor_servico;
+    private String observacoes;
+
+	public CadastrarAtendimentoRequest(int idEmpresa, LocalDateTime inicio, LocalDateTime fim, String solicitante,
+			String tipoAtendimento, String executores, String descricao, double valorServico, String observacoes) {
+		this(idEmpresa, inicio, fim, solicitante, tipoAtendimento, 1, executores, descricao, valorServico, observacoes);
+	}
 }
+

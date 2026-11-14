@@ -19,3 +19,4 @@ public class LoginAtualizacaoResponse {
 	private String login;	
 	private String perfil;
 }
+

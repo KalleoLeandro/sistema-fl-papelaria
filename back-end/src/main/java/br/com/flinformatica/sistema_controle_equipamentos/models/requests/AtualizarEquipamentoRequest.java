@@ -30,3 +30,4 @@ public class AtualizarEquipamentoRequest {
 	private String observacoes;
 }
 
+

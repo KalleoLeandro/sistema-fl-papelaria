@@ -11,7 +11,9 @@ export class StatusPipe implements PipeTransform {
       1: 'AGUARDANDO ATENDIMENTO',
       2: 'EM ATENDIMENTO',
       3: 'FINALIZADO',
-      4: 'CANCELADO'
+      4: 'CANCELADO',
+      5: 'AGENDADO',
+      6: 'CONCLUÍDO'
     };
 
     return map[value] || 'DESCONHECIDO';

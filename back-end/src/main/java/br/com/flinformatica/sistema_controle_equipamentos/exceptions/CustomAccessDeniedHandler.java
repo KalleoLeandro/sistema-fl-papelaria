@@ -12,6 +12,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 
+    /**
+     * Executa o metodo handle.
+     * @param request valor do parametro request.
+     * @param response valor do parametro response.
+     * @param accessDeniedException valor do parametro accessDeniedException.
+     * @throws IOException em caso de falha na execucao.
+     */
     @Override
     public void handle(HttpServletRequest request,
                        HttpServletResponse response,
@@ -23,7 +30,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         String json = """
         {
             "status": 403,
-            "message": "Acesso negado: você não tem permissão para acessar este recurso.",
+            "message": "Acesso negado: vocÃª nÃ£o tem permissÃ£o para acessar este recurso.",
             "path": "%s"
         }
         """.formatted(request.getRequestURI());
@@ -31,3 +38,4 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         response.getWriter().write(json);
     }
 }
+

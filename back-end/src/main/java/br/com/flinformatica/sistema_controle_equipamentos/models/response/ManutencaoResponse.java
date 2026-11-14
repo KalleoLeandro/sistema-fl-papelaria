@@ -23,11 +23,12 @@ public class ManutencaoResponse {
 	private LocalDateTime data_fim;
 	private String tipo_servico;
 	private String tipo_atendimento;
-	private double valor_servico;
 	private String descricao;
+	private String observacoes;
 	private String executores;
 	private int status_atendimento; 
 	private String motivo_cancelamento;
 	
 
 }
+

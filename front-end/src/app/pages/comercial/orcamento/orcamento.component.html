@@ -1,0 +1,354 @@
+<div class="container-fluid">
+  <app-form-submit-loader [loading]="processando" [message]="mensagemProcessamento">
+    <div class="card comercial-card" id="comercial-detalhes-pdf">
+      <div class="comercial-header">
+        <div>
+          <small class="eyebrow">Fluxo comercial</small>
+          <h2>{{ tituloTela }}</h2>
+        </div>
+        <div class="toolbar-actions">
+          <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
+            Exportar PDF
+          </button>
+          <button *ngIf="modoPdv && !somenteLeitura" mat-flat-button type="button" class="btn btn-outline-primary" (click)="novoPdv()" [disabled]="processando || carregando">Novo PDV</button>
+          <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
+        </div>
+      </div>
+
+      <div *ngIf="registroAtual as dados; else loadingState" class="content-stack">
+          <section class="summary-grid">
+            <article class="summary-card">
+              <span>{{ ehFluxoVenda ? 'Venda' : 'Orcamento' }}</span>
+              <strong>{{ ehFluxoVenda ? (venda?.id || 'Nova venda') : (orcamento?.id || 'Novo orcamento') }}</strong>
+            </article>
+            <article class="summary-card summary-card--cliente">
+              <span>Cliente</span>
+              <strong>{{ clienteNomeExibicao }}</strong>
+            </article>
+            <article class="summary-card">
+              <span>{{ ehFluxoVenda ? 'Total atual' : 'Total do orcamento' }}</span>
+              <strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong>
+            </article>
+            <article *ngIf="!ehFluxoVenda" class="summary-card">
+              <span>Validade</span>
+              <strong>{{ validadeDate ? (validadeDate | date:'dd/MM/yyyy') : '-' }}</strong>
+            </article>
+          </section>
+
+          <section class="pdv-layout">
+            <div class="pdv-main-column">
+              <article class="editor-card pdv-search-card">
+                <div class="editor-toolbar pdv-search-toolbar">
+                  <div>
+                    <h3>{{ ehFluxoVenda ? 'Adicionar itens' : 'Montar orcamento' }}</h3>
+                    <p>{{ ehFluxoVenda ? 'Pesquise no catalogo para montar a venda com mais clareza.' : 'Pesquise no catalogo para montar o orcamento no mesmo fluxo da venda.' }}</p>
+                  </div>
+                </div>
+
+                <div class="pdv-search-controls">
+                  <mat-form-field appearance="fill" class="catalog-search__field">
+                    <mat-label>Pesquisar produto ou servico</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="catalogoPesquisa"
+                      (ngModelChange)="aoAlterarPesquisa()"
+                      (keydown)="aoTeclaPesquisa($event)"
+                      [disabled]="orcamentoBloqueado"
+                      placeholder="Digite nome, codigo ou descricao" />
+                  </mat-form-field>
+
+                  <div class="pdv-quantity-control">
+                    <span>Quantidade</span>
+                    <div class="pdv-quantity-stepper">
+                      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="alterarQuantidadePesquisa(-1)" [disabled]="orcamentoBloqueado">-</button>
+                      <input [(ngModel)]="quantidadePesquisa" type="text" inputmode="numeric" pattern="[0-9]*" (keydown)="bloquearEntradaQuantidade($event)" (ngModelChange)="aoAlterarQuantidadePesquisa()" [disabled]="orcamentoBloqueado" />
+                      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="alterarQuantidadePesquisa(1)" [disabled]="orcamentoBloqueado">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div *ngIf="catalogoPesquisa.trim()" class="pdv-search-stage">
+                  <div *ngIf="resultadosCatalogo.length; else pdvEstadoInicial" class="pdv-results">
+                    <button
+                      type="button"
+                      class="pdv-result-card"
+                      *ngFor="let resultado of resultadosCatalogo; let i = index"
+                      [class.active]="resultadoEstaAtivo(i)"
+                      (click)="selecionarResultadoCatalogo(resultado)">
+                      <div class="pdv-result-card__main">
+                        <span class="catalog-search__type">{{ tipoCatalogoLabel(resultado.tipo_item) }}</span>
+                        <strong>{{ resultado.nome }}</strong>
+                        <small>{{ formatarCodigoCatalogo(resultado.codigo) }}</small>
+                      </div>
+                      <div class="pdv-result-card__meta">
+                        <span class="pdv-result-card__price">{{ resultado.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+                        <span class="pdv-result-card__action">Adicionar</span>
+                      </div>
+                    </button>
+                  </div>
+                  <ng-template #pdvEstadoInicial>
+                    <div *ngIf="catalogoPesquisa.trim()" class="pdv-empty-search">
+                      <div class="empty-state">
+                        Nenhum item encontrado para esta pesquisa.
+                      </div>
+                    </div>
+                  </ng-template>
+                </div>
+
+                <details class="pdv-section pdv-cliente-section" [open]="!clienteEncontrado">
+                  <summary>
+                    <div>
+                      <strong>Cliente</strong>
+                    </div>
+                  </summary>
+                  <div class="pdv-section__content form-grid">
+                    <mat-form-field appearance="fill">
+                      <mat-label>Cliente</mat-label>
+                      <input matInput [(ngModel)]="clienteNome" (ngModelChange)="aoAlterarIdentificacaoCliente()" (keyup.enter)="buscarCliente()" [disabled]="!clienteEditavel" />
+                    </mat-form-field>
+                    <mat-form-field appearance="fill">
+                      <mat-label>Documento</mat-label>
+                      <input
+                        matInput
+                        [(ngModel)]="clienteDocumento"
+                        (ngModelChange)="aoAlterarIdentificacaoCliente()"
+                        [mask]="'000.000.000-00||00.000.000/0000-00'"
+                        [disabled]="!clienteEditavel"
+                        (blur)="buscarCliente()"
+                        (keyup.enter)="buscarCliente()" />
+                    </mat-form-field>
+                    <div class="actions actions-inline cliente-actions">
+                      <button mat-flat-button type="button" class="btn btn-outline-primary" (click)="buscarCliente()" [disabled]="!clienteEditavel || consultandoCliente || (!clienteDocumento.trim() && !clienteNome.trim())">
+                        {{ consultandoCliente ? 'Consultando...' : 'Buscar por nome ou documento' }}
+                      </button>
+                    </div>
+                  </div>
+                </details>
+
+                <details *ngIf="!ehFluxoVenda" class="pdv-section pdv-config-section" open>
+                  <summary>
+                    <div>
+                      <strong>Configuracoes do orcamento</strong>
+                    </div>
+                  </summary>
+                  <div class="pdv-section__content form-grid">
+                    <mat-form-field appearance="fill">
+                      <mat-label>Validade</mat-label>
+                      <input
+                        matInput
+                        [matDatepicker]="validadePickerPdv"
+                        [ngModel]="validadeDate"
+                        (ngModelChange)="onValidadeChange($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        [required]="!modoPdv"
+                        [disabled]="orcamentoBloqueado"
+                      />
+                      <mat-datepicker-toggle matIconSuffix [for]="validadePickerPdv"></mat-datepicker-toggle>
+                      <mat-datepicker #validadePickerPdv></mat-datepicker>
+                    </mat-form-field>
+                    <mat-form-field appearance="fill">
+                      <mat-label>Desconto financeiro</mat-label>
+                      <input matInput [(ngModel)]="descontoFinanceiro" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="recalcularResumo()" [disabled]="orcamentoBloqueado" />
+                    </mat-form-field>
+                    <mat-form-field appearance="fill">
+                      <mat-label>Acrescimo financeiro</mat-label>
+                      <input matInput [(ngModel)]="acrescimoFinanceiro" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="recalcularResumo()" [disabled]="orcamentoBloqueado" />
+                    </mat-form-field>
+                    <mat-form-field appearance="fill" class="full">
+                      <mat-label>Observacoes</mat-label>
+                      <textarea matInput [(ngModel)]="observacoes" rows="4" [disabled]="orcamentoBloqueado"></textarea>
+                    </mat-form-field>
+                    <mat-form-field appearance="fill" class="full">
+                      <mat-label>Motivo da rejeicao</mat-label>
+                      <textarea matInput [(ngModel)]="motivoRejeicao" rows="3" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'"></textarea>
+                    </mat-form-field>
+                  </div>
+                </details>
+              </article>
+            </div>
+
+            <aside class="editor-card pdv-cart-card">
+              <div class="pdv-cart-card__header">
+                <div>
+                  <h3>Carrinho</h3>
+                  <p>{{ itens.length }} {{ itens.length === 1 ? 'item' : 'itens' }} {{ ehFluxoVenda ? 'na venda' : 'no orcamento' }}</p>
+                </div>
+                <button *ngIf="itens.length && !somenteLeitura" type="button" class="btn btn-outline-danger btn-sm" (click)="limparCarrinho()" [disabled]="orcamentoBloqueado">
+                  Limpar
+                </button>
+              </div>
+
+              <div *ngIf="itens.length; else carrinhoVazio" class="pdv-cart-content">
+                <div class="pdv-cart-items">
+                  <article class="pdv-cart-item" *ngFor="let item of itens; let i = index">
+                    <div class="pdv-cart-item__body">
+                      <div class="pdv-cart-item__row">
+                        <div class="pdv-cart-item__main">
+                          <div class="pdv-cart-item__info">
+                            <strong>{{ item.tipo_item === 'PRODUTO' ? produtoSelecionado(item)?.nome : servicoSelecionado(item)?.nome }}</strong>
+                            <small>{{ item.valor_unitario | currency:'BRL':'symbol':'1.2-2' }}</small>
+                          </div>
+                        </div>
+
+                        <div class="pdv-cart-item__meta">
+                          <div class="pdv-quantity-control pdv-cart-quantity-control">
+                            <div class="pdv-quantity-stepper pdv-quantity-stepper--compact" style="height: 44px; overflow: hidden; align-items: stretch; box-sizing: border-box;">
+                              <button type="button" class="btn btn-outline-secondary btn-sm" style="height: 100%; min-height: 0; padding: 0; line-height: 1; display: flex; align-items: center; justify-content: center;" (click)="alterarQuantidadeCarrinho(item, -1)" [disabled]="orcamentoBloqueado">-</button>
+                              <input [(ngModel)]="item.quantidade" type="text" inputmode="numeric" pattern="[0-9]*" (keydown)="bloquearEntradaQuantidade($event)" (ngModelChange)="aoAlterarQuantidade(item)" [disabled]="orcamentoBloqueado" />
+                              <button type="button" class="btn btn-outline-secondary btn-sm" style="height: 100%; min-height: 0; padding: 0; line-height: 1; display: flex; align-items: center; justify-content: center;" (click)="alterarQuantidadeCarrinho(item, 1)" [disabled]="orcamentoBloqueado">+</button>
+                            </div>
+                          </div>
+
+                          <button *ngIf="!somenteLeitura" type="button" class="btn btn-sm btn-outline-danger" style="height: 44px; min-height: 44px; align-self: start; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;" (click)="removerItem(i)" [disabled]="orcamentoBloqueado">
+                            Remover
+                          </button>
+                        </div>
+                      </div>
+
+                    </div>
+                  </article>
+                </div>
+
+                <div class="totals-panel">
+                  <div><span>Subtotal dos itens</span><strong>{{ subtotalItens | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+                  <div><span>{{ ehFluxoVenda ? 'Total da venda' : 'Total do orcamento' }}</span><strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+                </div>
+
+                <div *ngIf="!somenteLeitura && ehFluxoVenda" class="actions">
+                  <button mat-flat-button type="button" class="btn btn-success" (click)="finalizarVenda()" [disabled]="orcamentoBloqueado">
+                    Finalizar venda
+                  </button>
+                </div>
+
+                <div *ngIf="!somenteLeitura && !ehFluxoVenda" class="actions pdv-budget-actions">
+                  <button mat-flat-button type="button" class="btn btn-primary" (click)="salvarOrcamento()" [disabled]="orcamentoBloqueado">
+                    Salvar orcamento
+                  </button>
+                  <button *ngIf="podeReabrirOrcamento" mat-flat-button type="button" class="btn btn-outline-secondary" (click)="reabrirOrcamento()">
+                    Reabrir orcamento
+                  </button>
+                  <button mat-flat-button type="button" class="btn btn-danger" (click)="rejeitarOrcamento()" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'">
+                    {{ dados.status === 'REJEITADO' ? 'Orcamento rejeitado' : 'Rejeitar orcamento' }}
+                  </button>
+                  <button mat-flat-button type="button" class="btn btn-success" (click)="aprovarOrcamento()" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'">
+                    {{ dados.status === 'APROVADO' ? 'Orcamento aprovado' : 'Ir para venda' }}
+                  </button>
+                </div>
+
+                <section *ngIf="venda && !ehFluxoVenda" class="pdv-linked-sale">
+                  <div class="editor-toolbar">
+                    <h4>Venda gerada</h4>
+                    <span class="sale-code">ID {{ venda.id }}</span>
+                  </div>
+                  <div class="summary-grid">
+                    <article class="summary-card">
+                      <span>Total</span>
+                      <strong>{{ venda.total_geral | currency:'BRL':'symbol':'1.2-2' }}</strong>
+                    </article>
+                    <article class="summary-card">
+                      <span>Forma de pagamento</span>
+                      <strong>{{ formaPagamentoLabel(venda.forma_pagamento) }}</strong>
+                    </article>
+                  </div>
+                </section>
+              </div>
+
+              <ng-template #carrinhoVazio>
+                <div class="pdv-cart-empty">
+                  <div class="pdv-cart-empty__icon"></div>
+                  <strong>{{ ehFluxoVenda ? 'Seu carrinho esta vazio' : 'Seu orcamento ainda nao tem itens' }}</strong>
+                  <p>{{ ehFluxoVenda ? 'Pesquise um item ou toque em um atalho para comecar a venda.' : 'Pesquise um item para comecar a montar o orcamento.' }}</p>
+                </div>
+              </ng-template>
+            </aside>
+          </section>
+      </div>
+    </div>
+  </app-form-submit-loader>
+</div>
+
+<div class="modal fade" id="modalSelecaoCliente" tabindex="-1" aria-labelledby="modalSelecaoClienteLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalSelecaoClienteLabel">Selecionar cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Encontramos mais de um cliente. Escolha qual voce quer usar nesta venda.</p>
+
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Documento</th>
+                <th>Contato</th>
+                <th class="actions-col">Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let cliente of clientesEncontrados">
+                <td>{{ cliente.nome }}</td>
+                <td>{{ cliente.documento || '-' }}</td>
+                <td>{{ cliente.celular || cliente.telefone || cliente.email || '-' }}</td>
+                <td class="actions-col">
+                  <button type="button" class="btn btn-sm btn-primary" (click)="selecionarClienteEncontrado(cliente)">Usar este</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="modalPagamentoVendaAberto" class="modal d-block" tabindex="-1" aria-labelledby="modalPagamentoVendaLabel" aria-hidden="true" style="background: rgba(15, 23, 42, 0.45);" (click)="fecharModalPagamentoVenda()">
+  <div class="modal-dialog modal-lg modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalPagamentoVendaLabel">Finalizar venda</h5>
+        <button type="button" class="btn-close" (click)="fecharModalPagamentoVenda()" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="pagamentos-grid">
+          <mat-form-field appearance="fill" *ngFor="let pagamento of pagamentosEdicao">
+            <mat-label>{{ formaPagamentoLabel(pagamento.forma_pagamento) }}</mat-label>
+            <input matInput [(ngModel)]="pagamento.valor_informado" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="aoAlterarValorPagamento()" [disabled]="orcamentoBloqueado || processando" />
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Desconto</mat-label>
+            <input matInput [(ngModel)]="descontoFinanceiro" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="recalcularResumo()" [disabled]="orcamentoBloqueado || processando" />
+          </mat-form-field>
+        </div>
+
+        <div class="totals-panel pagamentos-totais">
+          <div><span>Total da venda</span><strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+          <div><span>Total informado</span><strong>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+          <div><span>Saldo</span><strong>{{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+          <div><span>Troco</span><strong>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+        </div>
+
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>Observacoes</mat-label>
+          <textarea matInput [(ngModel)]="observacoes" rows="3" [disabled]="orcamentoBloqueado || processando"></textarea>
+        </mat-form-field>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="fecharModalPagamentoVenda()" [disabled]="processando">Cancelar</button>
+        <button type="button" class="btn btn-success" (click)="confirmarFinalizacaoVenda()" [disabled]="orcamentoBloqueado || processando">
+          Finalizar venda
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #loadingState>
+  <div class="loading-state">{{ carregando ? (ehFluxoVenda ? 'Carregando venda...' : 'Carregando orcamento...') : (ehFluxoVenda ? 'Venda indisponivel.' : 'Orcamento indisponivel.') }}</div>
+</ng-template>

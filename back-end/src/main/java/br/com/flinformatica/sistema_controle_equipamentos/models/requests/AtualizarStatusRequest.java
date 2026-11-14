@@ -15,3 +15,4 @@ public class AtualizarStatusRequest {
 	private String status;
 	private String motivo;
 }
+

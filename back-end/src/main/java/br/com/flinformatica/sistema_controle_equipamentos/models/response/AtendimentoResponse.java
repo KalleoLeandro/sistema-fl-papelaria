@@ -24,9 +24,11 @@ public class AtendimentoResponse {
 	private String solicitante;
 	private String tipo_atendimento;
 	private String executores;	
-	private double valor_servico;
 	private String descricao;
+	private double valor_servico;
+	private String observacoes;
 	private int status_atendimento;
 	private String motivo_cancelamento;
 
 }
+

@@ -24,13 +24,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	private final JwtUtils jwtUtils;
 	
 
+	/**
+	 * Executa o metodo doFilterInternal.
+	 * @param request valor do parametro request.
+	 * @param response valor do parametro response.
+	 * @param filterChain valor do parametro filterChain.
+	 * @throws ServletException em caso de falha na execucao.
+	 * @throws IOException em caso de falha na execucao.
+	 */
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
 		try {
 			String token = jwtUtils.resolveToken(request);			
 
-			if (token != null && jwtUtils.validateToken(token)) {
+			if (token != null && jwtUtils.validateAccessToken(token)) {
 				Authentication auth = jwtUtils.getAuthentication(token);
 				SecurityContextHolder.getContext().setAuthentication(auth);
 			}
@@ -44,3 +52,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	}
 
 }
+

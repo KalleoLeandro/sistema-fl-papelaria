@@ -23,8 +23,15 @@ public class CadastrarManutencaoRequest {
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")
     private LocalDateTime data_fim;
 	private String tipo_atendimento;
+    private int status_atendimento = 1;
     private String tipo_servico;
-    private double valor_servico;
-    private String descricao;
-    private String executores;
+	private String descricao;
+	private String executores;
+	private String observacoes;
+
+	public CadastrarManutencaoRequest(int idEquipamento, LocalDateTime inicio, LocalDateTime fim,
+			String tipoAtendimento, String tipoServico, String descricao, String executores, String observacoes) {
+		this(idEquipamento, inicio, fim, tipoAtendimento, 1, tipoServico, descricao, executores, observacoes);
+	}
 }
+

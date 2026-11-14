@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.requests;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 
@@ -30,7 +31,6 @@ public class AtualizarAvulsoRequest {
     private String tipo_atendimento;
     private String executores;
     private String descricao;
-    private double valor_servico;
     private String cep;
     private String endereco;
     private int numero;
@@ -42,7 +42,12 @@ public class AtualizarAvulsoRequest {
     private String celular;
     private String email;
     private String contato;
+    private String forma_pagamento;
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
+    private String observacoes;
+    private String justificativa_alteracao_data;
+    private List<PagamentoVendaRequest> pagamentos;
 }
+

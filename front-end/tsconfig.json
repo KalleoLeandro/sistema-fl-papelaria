@@ -4,28 +4,33 @@
   "compileOnSave": false,
   "compilerOptions": {
     "outDir": "./dist/out-tsc",
-    "baseUrl": "src",
     "paths": {
+      "app/*": [
+        "./src/app/*"
+      ],
+      "environments/*": [
+        "./src/environments/*"
+      ],
       "@components/*": [
-        "app/components/*"
+        "./src/app/components/*"
       ],
       "@pages/*": [
-        "app/pages/*"
+        "./src/app/pages/*"
       ],
       "@services/*": [
-        "app/services/*"
+        "./src/app/services/*"
       ],
       "@models/*": [
-        "app/models/*"
+        "./src/app/models/*"
       ],
       "@environments/*": [
-        "app/environments/*"
+        "./src/environments/*"
       ],
       "@utils/*": [
-        "app/utils/*"
+        "./src/app/utils/*"
       ],
       "@guards/*": [
-        "app/guards/*"
+        "./src/app/guard/*"
       ]
     },
     "strict": true,

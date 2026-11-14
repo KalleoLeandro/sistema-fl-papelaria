@@ -1,3 +1,11 @@
+export interface PagamentoAvulso {
+    id?: number;
+    data_pagamento?: string | Date | null;
+    forma_pagamento?: string | null;
+    valor_pago: number;
+    observacoes?: string | null;
+}
+
 export interface Avulso {
     id: number;    
     nome_cliente: string;
@@ -10,7 +18,6 @@ export interface Avulso {
     data_fim: Date;
     executores: string; 
     descricao?: string;
-    valor_servico?: number;
     cep?: string;
     endereco?: string;
     numero?: number;
@@ -22,9 +29,12 @@ export interface Avulso {
     celular?: string;
     email?: string;
     tipo_atendimento: string;
+    forma_pagamento?: string;
     status_atendimento: number;
     motivo_cancelamento: string;
+    observacoes?: string;
     deslocamento: number;
     valor_deslocamento: number;
     total: number;
+    pagamentos?: PagamentoAvulso[];
 }

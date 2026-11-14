@@ -8,16 +8,47 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Manute
 
 public interface ManutencaoService {
 	
-	public void cadastrar(CadastrarManutencaoRequest request, String token);
+	/**
+	 * Executa o metodo cadastrar.
+	 * @param request valor do parametro request.
+	 */
+	public int cadastrar(CadastrarManutencaoRequest request);
 	
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPagina(int limit, int page, int id);
 	
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public ManutencaoResponse buscarPorId(int id);
 	
-	public void atualizar(AtualizarManutencaoRequest request, String token);
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
+	public void atualizar(AtualizarManutencaoRequest request);
 	
-	public void alterarStatus(int id, int status, String motivo_cancelamento, String token);
+	/**
+	 * Executa o metodo alterarStatus.
+	 * @param id valor do parametro id.
+	 * @param status valor do parametro status.
+	 * @param motivo_cancelamento valor do parametro motivo_cancelamento.
+	 */
+	public void alterarStatus(int id, int status, String motivo_cancelamento);
 
 	
-	public void excluir(int id, String token);
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
+	public void excluir(int id);
 }
+

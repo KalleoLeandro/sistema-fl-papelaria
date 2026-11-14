@@ -1,401 +1,348 @@
-<!-- Begin Page Content -->
-<div class="container-fluid">
-    <!-- Page Heading -->
-    <div class="card mb-4">
+﻿<div class="container-fluid">
+  <div class="card mb-4">
+    <div class="card-header py-3 mb-2">
+      <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Atendimentos Avulsos</h6>
+    </div>
+    <div class="col-12">
+      <form [formGroup]="cadastroForm" class="app-form">
+        <input type="hidden" name="id" id="id" formControlName="id">
+
         <div class="card-header py-3 mb-2">
-            <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Ordem de Serviços</h6>
+          <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
         </div>
-        <div class="col-12">
-            <form [formGroup]="cadastroForm" autocomplete="off">
-                <input type="text" name="id" id="id" formControlName="id">
-                <div class="card-header py-3 mb-2">
-                    <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
-                </div>
-                <div class="row g-3 align-items-start">
-                    <!-- Tipo Pessoa -->
-                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
-                        <label>Tipo</label>
-                        <div class="d-flex gap-3 mt-1">
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="f"
-                                    (change)="onTipoPessoaChange('f')">
-                                <label class="form-check-label">Física</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" formControlName="tipo_pessoa" value="j"
-                                    (change)="onTipoPessoaChange('j')">
-                                <label class="form-check-label">Jurídica</label>
-                            </div>
-                        </div>
-                    </div>
 
-                    <!-- Razão Social -->
-                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12"
-                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-                        <div class="form-group">
-                            <label>Razão Social</label>
-                            <input type="text" formControlName="razao_social" class="form-control">
-                        </div>
-                    </div>
+        <div class="app-form-grid">
+          <div class="span-3">
+            <label>Tipo de Pessoa</label>
+            <mat-radio-group class="app-radio-group" [ngModel]="cadastroForm.get('tipo_pessoa')?.value" (ngModelChange)="cadastroForm.get('tipo_pessoa')?.patchValue($event); onTipoPessoaChange($event)" [ngModelOptions]="{standalone: true}">
+              <mat-radio-button value="f">Pessoa Fisica</mat-radio-button>
+              <mat-radio-button value="j">Pessoa Juridica</mat-radio-button>
+            </mat-radio-group>
+          </div>
 
-                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12" style="min-height: 90px;">
-                        <div class="form-group">
-                            <label *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'f'">Nome do Cliente</label>
-                            <label *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">Nome Fantasia</label>
-                            <input type="text" formControlName="nome_cliente" class="form-control">
-                            <small
-                                *ngIf="cadastroForm.controls['nome_cliente'].touched && cadastroForm.controls['nome_cliente'].invalid"
-                                class="text-danger">
-                                Campo obrigatório
-                            </small>
-                        </div>
-                    </div>
+          <div class="span-1" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'"></div>
 
-                    <!-- CPF / CNPJ -->
-                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12">
-                        <div class="form-group">
-                            <label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ' : 'CPF' }}</label>
-                            <input type="text" formControlName="cpf_cnpj" class="form-control" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j'
-                       ? '00.000.000/0000-00'
-                       : '000.000.000-00'">
-                        </div>
-                    </div>
+          <mat-form-field appearance="fill" class="span-8 wide-client-field" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+            <mat-label>Razao Social</mat-label>
+            <input #razaoSocialTrigger="matAutocompleteTrigger" matInput type="text" formControlName="razao_social"
+              [matAutocomplete]="razaoSocialAutocomplete" (input)="pesquisarClienteAoDigitar('razao_social')">
+            <mat-autocomplete #razaoSocialAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
+              (optionSelected)="selecionarClienteAutocomplete($event, 'razao_social')">
+              <mat-option *ngFor="let cliente of clientesRazaoSocialEncontrados" [value]="cliente">
+                <strong>{{ cliente.nome }}</strong>
+                <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
+                <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
 
-                    <!-- IE -->
-                    <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12"
-                        *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-                        <div class="form-group">
-                            <label>Inscrição Estadual</label>
-                            <input type="text" formControlName="ie" class="form-control">
-                        </div>
-                    </div>
+          <div class="span-12"></div>
 
-                </div>
-                <div class="row">
-                    <div class="col-2">
-                        <div class="form-group">
-                            <label>Cep</label>
-                            <input type="text" formControlName="cep" class="form-control" name="cep" mask="00.000-000"
-                                (input)="buscarCep()">
-                        </div>
-                    </div>
-                    <div class="col-5">
-                        <div class="form-group">
-                            <label>Endereço</label>
-                            <input type="text" formControlName="endereco" class="form-control" name="endereco">
-                        </div>
-                    </div>
-                    <div class="col-1">
-                        <div class="form-group">
-                            <label>
-                                Número
-                            </label>
-                            <input type="number" formControlName="numero" class="form-control" name="numero" min="0"
-                                step="1"
-                                onkeydown="return event.key !== 'e' && event.key !== 'E' && event.key !== '-' && event.key !== '+';">
-                        </div>
-                    </div>
-                    <div class="col-4">
-                        <div class="form-group">
-                            <label>Complemento</label>
-                            <input type="text" formControlName="complemento" class="form-control" name="complemento">
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-3">
-                        <div class="form-group">
-                            <label>
-                                Bairro
-                            </label>
-                            <input type="text" formControlName="bairro" class="form-control" name="bairro">
-                        </div>
-                    </div>
-                    <div class="col-8">
-                        <div class="form-group">
-                            <label>
-                                Cidade
-                            </label>
-                            <input type="text" formControlName="cidade" class="form-control" name="cidade">
-                        </div>
-                    </div>
-                    <div class="col-1">
-                        <div class="form-group">
-                            <label>
-                                UF
-                            </label>
-                            <input type="text" formControlName="uf" class="form-control" name="uf">
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-2">
-                        <div class="form-group">
-                            <label>
-                                Telefone
-                            </label>
-                            <input type="text" formControlName="telefone" class="form-control" name="telefone"
-                                mask="(00) 0000-0000">
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="form-group">
-                            <label>
-                                Celular
-                            </label>
-                            <input type="text" formControlName="celular" class="form-control" name="celular"
-                                mask="(00) 00000-0000">
-                            <small *ngIf="cadastroForm.controls['celular'].touched 
-          && cadastroForm.controls['celular'].hasError('minDigits')" class="text-danger">
-                                Mínimo de 11 dígitos(sem a formatação)
-                            </small>
-                        </div>
-                    </div>
-                    <div class="col-3">
-                        <div class="form-group">
-                            <label>
-                                Email
-                            </label>
-                            <input type="email" formControlName="email" class="form-control" name="email">
-                        </div>
-                    </div>
-                    <div class="col-5" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-                        <div class="form-group">
-                            <label>
-                                Contato
-                            </label>
-                            <input type="text" formControlName="contato" class="form-control" name="contato">
-                        </div>
-                    </div>
-                </div>
-                <div class="card-header py-3 mb-2">
-                    <h6 class="m-0 font-weight-bold text-secondary">Dados do Atendimento</h6>
-                </div>
-                <div class="row">
-                    <div class="col-3">
-                        <div class="form-group">
-                            <label>
-                                Data Início
-                            </label>
-                            <input class="form-control" type="text" [enableTime]="true" [time24hr]="true"
-                                [altInput]="true" [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr
-                                formControlName="data_inicio" placeholder="Selecione a data e hora" />
-                            <small
-                                *ngIf="cadastroForm.controls['data_inicio'].touched && cadastroForm.controls['data_inicio'].invalid"
-                                class="text-danger">Campo obrigatório</small>
-                        </div>
-                    </div>
-                    <div class="col-3">
-                        <div class="form-group">
-                            <label>
-                                Data Fim
-                            </label>
-                            <input class="form-control" type="text" [enableTime]="true" [time24hr]="true"
-                                [altInput]="true" [altFormat]="'d/m/Y H:i'" [dateFormat]="'d/m/Y H:i'" mwlFlatpickr
-                                formControlName="data_fim" placeholder="Selecione a data e hora" />
-                            <small
-                                *ngIf="cadastroForm.controls['data_fim'].touched && cadastroForm.controls['data_fim'].invalid"
-                                class="text-danger">Campo obrigatório</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="form-group col-3">
-                        <label>Executores</label>
-                        <div class="input-wrapper">
-                            <span class="item-lateral">
-                                <button type="button" id="botaoModalBusca" data-bs-toggle="modal"
-                                    data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
-                            </span>
-                        </div>
-                        <small
-                            *ngIf="cadastroForm.controls['executores'].touched && cadastroForm.controls['executores'].invalid"
-                            class="text-danger">
-                            Campo obrigatório
-                        </small>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="form-group col-3">
-                        <table class="table table-borderless" *ngIf="listaExecutores">
-                            <thead class="thead-dark">
-                                <tr>
-                                </tr>
-                                <tr>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for(item of listaExecutores(); track item){
-                                <tr>
-                                    <td>{{ item.nome }}</td>
-                                    <td><button type="button" (click)="removerExecutor(item.id)"><i
-                                                class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-3">
-                        <div class="form-group">
-                            <label>
-                                Valor do Serviço
-                            </label>
-                            <input type="text" formControlName="valor_servico" class="form-control" name="valor_servico"
-                                currencyMask
-                                [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}"
-                                (input)="onChangePreco($event)">
-                            <small
-                                *ngIf="cadastroForm.controls['valor_servico'].touched && cadastroForm.controls['valor_servico'].invalid"
-                                class="text-danger">Campo obrigatório</small>
-                        </div>
-                    </div>
-                    <div class="form-group col-2">
-                        <label>
-                            Tipo de Atendimento
-                        </label>
-                        <select class="form-control" formControlName="tipo_atendimento">
-                            <option value="" selected="true">--Selecione uma opção--</option>
-                            <option *ngFor="let item of tipo_atendimento; let i = index" [value]="item">{{item}}
-                            </option>
-                        </select>
-                        <small
-                            *ngIf="cadastroForm.controls['tipo_atendimento'].touched && cadastroForm.controls['tipo_atendimento'].invalid"
-                            class="text-danger">Campo obrigatório</small>
-                    </div>
-                    <div class="row">
+          <mat-form-field appearance="fill" class="span-10 wide-client-field form-row-main">
+            <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'Nome Fantasia' : 'Nome do Cliente' }}</mat-label>
+            <input #nomeClienteTrigger="matAutocompleteTrigger" matInput type="text" formControlName="nome_cliente"
+              [matAutocomplete]="nomeClienteAutocomplete" (input)="pesquisarClienteAoDigitar('nome_cliente')">
+            <mat-autocomplete #nomeClienteAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
+              (optionSelected)="selecionarClienteAutocomplete($event, 'nome_cliente')">
+              <mat-option *ngFor="let cliente of clientesNomeEncontrados" [value]="cliente">
+                <strong>{{ cliente.nome }}</strong>
+                <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
+                <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
 
-                        <!-- KM -->
-                        <div class="form-group col-2">
-                            <label>Deslocamento (Km)</label>
-                            <input type="number" formControlName="deslocamento" step="1" min="0" class="form-control">
-                            <small *ngIf="cadastroForm.controls['deslocamento'].touched 
-      && cadastroForm.controls['deslocamento'].invalid" class="text-danger">Campo obrigatório</small>
-                        </div>
+          <mat-form-field appearance="fill" class="span-2 cpf-field form-row-side">
+            <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ' : 'CPF' }}</mat-label>
+            <input matInput type="text" formControlName="cpf_cnpj" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j' ? '00.000.000/0000-00' : '000.000.000-00'" (input)="aoAlterarDocumento()" (blur)="validarDocumentoAoSair()">
+            <mat-error *ngIf="cadastroForm.controls['cpf_cnpj'].hasError('required')">Campo obrigatório</mat-error>
+            <mat-error *ngIf="cadastroForm.controls['cpf_cnpj'].hasError('documentoInvalido')">
+              {{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ inválido' : 'CPF inválido' }}
+            </mat-error>
+          </mat-form-field>
 
-                        <!-- Valor do KM -->
-                        <div class="form-group col-2">
-                            <label>Valor do Deslocamento</label>
-                            <input type="text" formControlName="valor_deslocamento" class="form-control" currencyMask
-                                [options]="{ prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000 }">
-                        </div>
+          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
+            <mat-label>Inscricao Estadual</mat-label>
+            <input matInput type="text" formControlName="ie">
+          </mat-form-field>
 
-                        <!-- Total -->
-                        <div class="form-group col-2">
-                            <label>Total</label>
-                            <input type="text" formControlName="total" class="form-control" currencyMask
-                                [options]="{ prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 100000 }">
-                        </div>
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>CEP</mat-label>
+            <input matInput type="text" formControlName="cep" mask="00.000-000" (input)="buscarCep()">
+          </mat-form-field>
 
-                    </div>
+          <mat-form-field appearance="fill" class="app-field span-6">
+            <mat-label>Endereco</mat-label>
+            <input matInput type="text" formControlName="endereco">
+          </mat-form-field>
 
-                    <div class="row">
-                        <div class="form-group">
-                            <div class="row">
-                                <label>Descrição</label>
-                                <quill-editor formControlName="descricao" [modules]="quillConfig"
-                                    placeholder="Digite a descrição" class="editor-250"></quill-editor>
-                            </div>
-                            <small
-                                *ngIf="cadastroForm.controls['descricao'].touched && cadastroForm.controls['descricao'].invalid"
-                                class="text-danger">Campo obrigatório</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="botoes mt-5 mb-3">
-                    <button class="btn btn-primary" (click)="cadastrarAtualizarAvulso()">
-                        {{ id ? 'Atualizar' : 'Cadastrar' }}
-                    </button>
-                    <button class="btn btn-warning" (click)="$event.preventDefault(); limparFormulario()">{{ id ?
-                        'Restaurar Campos' : 'Limpar Formulário'}}</button>
-                </div>
-                <div id="modal">
-                    <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao">
-                    </button>
-                </div>
-            </form>
+          <mat-form-field appearance="fill" class="app-field span-2">
+            <mat-label>Numero</mat-label>
+            <input matInput type="number" formControlName="numero" min="0">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-4">
+            <mat-label>Complemento</mat-label>
+            <input matInput type="text" formControlName="complemento">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-4">
+            <mat-label>Bairro</mat-label>
+            <input matInput type="text" formControlName="bairro">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-4">
+            <mat-label>Cidade</mat-label>
+            <input matInput type="text" formControlName="cidade">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-2">
+            <mat-label>UF</mat-label>
+            <input matInput type="text" formControlName="uf">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Telefone</mat-label>
+            <input matInput type="text" formControlName="telefone" mask="(00) 0000-0000">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Celular</mat-label>
+            <input matInput type="text" formControlName="celular" mask="(00) 00000-0000">
+            <mat-error *ngIf="cadastroForm.controls['celular'].hasError('minDigits')">Minimo de 11 digitos</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-4">
+            <mat-label>Email</mat-label>
+            <input matInput type="email" formControlName="email">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-4">
+            <mat-label>Contato</mat-label>
+            <input matInput type="text" formControlName="contato">
+          </mat-form-field>
         </div>
+
+        <div class="card-header py-3 mb-2">
+          <h6 class="m-0 font-weight-bold text-secondary">Dados do Atendimento</h6>
+        </div>
+
+        <div class="app-form-grid">
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Data Inicio</mat-label>
+            <input matInput [matDatepicker]="inicioDatePicker" [ngModel]="inicioData" (ngModelChange)="onInicioDataChange($event)" [ngModelOptions]="{standalone: true}">
+            <mat-datepicker-toggle matIconSuffix [for]="inicioDatePicker"></mat-datepicker-toggle>
+            <mat-datepicker #inicioDatePicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Hora Inicio</mat-label>
+            <input matInput [matTimepicker]="inicioTimePicker" [value]="inicioHora" (valueChange)="onInicioHoraPickerChange($event)" (input)="onTimeInput($event, 'inicio')" (blur)="onTimeBlur($event, 'inicio')">
+            <mat-timepicker-toggle matIconSuffix [for]="inicioTimePicker"></mat-timepicker-toggle>
+            <mat-timepicker #inicioTimePicker></mat-timepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Data Fim</mat-label>
+            <input matInput [matDatepicker]="fimDatePicker" [ngModel]="fimData" (ngModelChange)="onFimDataChange($event)" [ngModelOptions]="{standalone: true}" [min]="getMinFimData()">
+            <mat-datepicker-toggle matIconSuffix [for]="fimDatePicker"></mat-datepicker-toggle>
+            <mat-datepicker #fimDatePicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Hora Fim</mat-label>
+            <input matInput [matTimepicker]="fimTimePicker" [value]="fimHora" (valueChange)="onFimHoraPickerChange($event)" (input)="onTimeInput($event, 'fim')" (blur)="onTimeBlur($event, 'fim')" [matTimepickerMin]="getMinFimHora()">
+            <mat-timepicker-toggle matIconSuffix [for]="fimTimePicker"></mat-timepicker-toggle>
+            <mat-timepicker #fimTimePicker></mat-timepicker>
+            <mat-error *ngIf="cadastroForm.hasError('intervaloInvalido')">A data/hora final nao pode ser menor que a inicial</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Tipo de Atendimento</mat-label>
+            <mat-select formControlName="tipo_atendimento">
+              <mat-option value="">--Selecione uma opcao--</mat-option>
+              <mat-option *ngFor="let item of tipo_atendimento" [value]="item">{{ item }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="id == null">
+            <mat-label>Status do atendimento</mat-label>
+            <mat-select formControlName="status_atendimento">
+              <mat-option *ngFor="let status of statusAtendimento" [value]="status.id">
+                {{ status.descricao }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Deslocamento (km)</mat-label>
+            <input matInput type="number" formControlName="deslocamento" min="0" name="deslocamento" (input)="onChangePreco($event)">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Valor Deslocamento</mat-label>
+            <input matInput type="text" formControlName="valor_deslocamento" name="valor_deslocamento" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Total</mat-label>
+            <input matInput type="text" formControlName="total" name="total" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3">
+            <mat-label>Forma de Pagamento</mat-label>
+            <mat-select formControlName="forma_pagamento" (selectionChange)="aoAlterarFormaPagamento()">
+              <mat-option value="">--Selecione uma opcao--</mat-option>
+              <mat-option value="PIX">PIX</mat-option>
+              <mat-option value="BOLETO">Boleto</mat-option>
+              <mat-option value="CARTAO_CREDITO">Cartao credito</mat-option>
+              <mat-option value="CARTAO_DEBITO">Cartao debito</mat-option>
+              <mat-option value="DINHEIRO">Dinheiro</mat-option>
+              <mat-option value="MULTIPLO">Multiplo</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <div class="span-6 d-flex align-items-center gap-3" *ngIf="pagamentoMultiploAtivo">
+            <button type="button" class="btn btn-outline-primary" (click)="abrirModalPagamentosAvulso()">Informar pagamentos</button>
+            <span>
+              Pago: {{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }} |
+              Saldo: {{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }} |
+              Troco: {{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="span-8 executor-row">
+            <mat-form-field appearance="fill" class="executor-select">
+              <mat-label>Executores</mat-label>
+              <mat-select
+                multiple
+                [ngModel]="executoresSelecionados"
+                (ngModelChange)="aoSelecionarExecutores($event)"
+                [ngModelOptions]="{standalone: true}">
+                @for (item of executores(); track item.id) {
+                  <mat-option [value]="item.id">{{ item.nome }}</mat-option>
+                }
+                <mat-option [value]="0">Outros</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="fill" class="executor-other" *ngIf="mostrarOutro()">
+              <mat-label>Nome do outro executor</mat-label>
+              <input
+                matInput
+                type="text"
+                [ngModel]="outroNome()"
+                (ngModelChange)="atualizarOutroExecutor($event)"
+                [ngModelOptions]="{standalone: true}">
+            </mat-form-field>
+          </div>
+
+          <div class="span-12 app-editor-shell">
+            <label>Descricao</label>
+            <quill-editor formControlName="descricao" [modules]="quillConfig" class="editor-250" placeholder="Digite a descricao"></quill-editor>
+          </div>
+
+          <div class="span-12">
+            <label>Observacoes</label>
+            <div class="app-observacoes-historico">{{ historicoObservacoes }}</div>
+          </div>
+        </div>
+
+        <div class="app-form-actions">
+          <button type="button" mat-flat-button class="btn btn-primary btn-avulso-primary" (click)="cadastrarAtualizarAvulso()">{{ id ? 'Atualizar' : 'Cadastrar' }}</button>
+          <button type="button" mat-stroked-button class="btn btn-warning" (click)="limparFormulario()">{{ id ? 'Restaurar Campos' : 'Limpar Formulario' }}</button>
+        </div>
+
+        <app-imagem-manager
+          [entityId]="id"
+          entityType="AVULSO"
+          categoria="EVIDENCIA"
+          titulo="Imagens de evidência"
+          descricao="Fotos anexadas à ordem de serviço para documentação e conferência."
+          [tamanhoMaximoPx]="300"
+          textoVazio="Nenhuma evidência cadastrada para esta ordem de serviço.">
+        </app-imagem-manager>
+      </form>
     </div>
-
+  </div>
 </div>
 
-<!-- Button trigger modal -->
-
-<!-- Modal -->
-<div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-labelledby="modalConfirmacao" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalConfirmacao">Cadastro de Atendimentos</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <span>{{resposta}}</span>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                    (click)="redirecionar()">Fechar</button>
-            </div>
+<div class="modal fade" id="modalJustificativaData" tabindex="-1" aria-labelledby="modalJustificativaDataLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalJustificativaDataLabel">Justificar alteracao de horario</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div [formGroup]="cadastroForm">
+          <mat-form-field appearance="fill" class="app-field span-12">
+            <mat-label>Justificativa</mat-label>
+            <textarea matInput formControlName="justificativa_alteracao_data" rows="4" placeholder="Informe o motivo da alteracao"></textarea>
+            <mat-error *ngIf="cadastroForm.controls['justificativa_alteracao_data'].touched && !cadastroForm.controls['justificativa_alteracao_data'].value">Campo obrigatorio</mat-error>
+          </mat-form-field>
         </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close-button" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary modal-confirm-button" (click)="confirmarJustificativaAlteracao()">Confirmar</button>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Modal -->
-<div class="modal fade" id="modalBusca" tabindex="-1" aria-labelledby="modalBusca" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalBusca">Cadastro de Atendimentos</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="col-12">
-                    <table class="table" *ngIf="listaExecutores">
-                        <thead class="thead-dark">
-                            <tr>
-                                <th scope="col">Nome</th>
-                                <th scope="col">Selecionar</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for(item of executores(); track item){
-                            <tr>
-                                <td>{{ item.nome }}</td>
-                                <td><button type="button" (click)="setExecutor(item)"><i
-                                            class="fa-solid fa-check"></i></button></td>
-                            </tr>
-                            }
-                            <tr>
-                                <td>Outros</td>
-                                <td><button type="button" (click)="setExecutor({ id: 0, nome: '' })"><i
-                                            class="fa-solid fa-check"></i></button></td>
-                            </tr>
-                            <tr *ngIf="mostrarOutro()">
-                                <td colspan="2">
-                                    <input type="text" class="form-control mb-2" placeholder="Informe o nome"
-                                        [value]="outroNome()" (input)="outroNome.set($any($event.target).value)" />
-
-                                    <button class="btn btn-primary btn-sm" (click)="confirmarOutro()"
-                                        [disabled]="!outroNome()">
-                                        Adicionar
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" id="close-modal-escolha" class="btn btn-secondary"
-                    data-bs-dismiss="modal">Fechar</button>
-            </div>
+<div class="modal fade" id="modalPagamentosAvulso" tabindex="-1" aria-labelledby="modalPagamentosAvulsoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalPagamentosAvulsoLabel">Pagamentos da ordem de servico</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label>Total</label>
+            <h6>{{ totalAvulso | currency:'BRL':'symbol':'1.2-2' }}</h6>
+          </div>
+          <div class="col-md-4">
+            <label>Total informado</label>
+            <h6>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</h6>
+          </div>
+          <div class="col-md-4">
+            <label>Troco</label>
+            <h6>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</h6>
+          </div>
         </div>
+
+        <div class="app-form-grid mt-3">
+          <ng-container *ngFor="let pagamento of pagamentosEdicao; let i = index">
+            <mat-form-field appearance="fill" class="app-field span-4">
+              <mat-label>Forma de pagamento</mat-label>
+              <mat-select [(ngModel)]="pagamento.forma_pagamento" [ngModelOptions]="{standalone: true}">
+                <mat-option *ngFor="let forma of formasPagamentoDisponiveis" [value]="forma">{{ formaPagamentoLabel(forma) }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="fill" class="app-field span-4">
+              <mat-label>Valor informado</mat-label>
+              <input matInput [(ngModel)]="pagamento.valor_informado" [ngModelOptions]="{standalone: true}" type="text" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left'}">
+            </mat-form-field>
+
+            <div class="span-4 d-flex align-items-center">
+              <button type="button" class="btn btn-outline-danger btn-sm" (click)="removerPagamentoEdicao(i)">Remover</button>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <button type="button" class="btn btn-outline-primary" (click)="adicionarPagamentoEdicao()">Adicionar forma de pagamento</button>
+          <span>Saldo restante: {{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="confirmarPagamentosAvulso()">Confirmar</button>
+      </div>
     </div>
+  </div>
 </div>
-
-
-
-<!-- /.container-fluid -->
-
-<!-- End of Main Content -->

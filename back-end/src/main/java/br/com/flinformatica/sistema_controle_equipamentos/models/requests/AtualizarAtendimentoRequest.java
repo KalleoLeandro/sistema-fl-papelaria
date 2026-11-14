@@ -26,6 +26,9 @@ public class AtualizarAtendimentoRequest {
     private String solicitante;
     private String tipo_atendimento;
     private String executores;
+    private String descricao;
     private double valor_servico;
-    private String descricao;    
+    private String observacoes;
+    private String justificativa_alteracao_data;
 }
+

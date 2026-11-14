@@ -21,6 +21,7 @@ public class AtualizarEmpresaRequest {
 	private String razao_social;
 	private String cnpj;
 	private String inscricao;	
+	private Boolean possui_contrato;
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")
 	private LocalDateTime data_inicio;
 	@JsonFormat(pattern = "dd/MM/yyyy HH:mm")
@@ -38,3 +39,4 @@ public class AtualizarEmpresaRequest {
     private String contato;
 
 }
+

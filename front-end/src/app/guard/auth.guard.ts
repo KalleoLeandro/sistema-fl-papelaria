@@ -6,19 +6,18 @@ import { map, catchError, of } from 'rxjs';
 export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
   const authService = inject(LoginService);
   const router = inject(Router);
-  const token: string = sessionStorage.getItem('token') || '';
 
-  return authService.validarToken(token).pipe(
+  return authService.restaurarSessao().pipe(
     map((isAuthenticated) => {
       if (isAuthenticated) {
         return true;
-      } else {
-        sessionStorage.clear();
-        return router.createUrlTree(['login']);
       }
+
+      authService.clearSessionMetadata();
+      return router.createUrlTree(['login']);
     }),
     catchError(() => {
-      sessionStorage.clear();        
+      authService.clearSessionMetadata();
       return of(router.createUrlTree(['login']));
     })
   );  

@@ -18,3 +18,4 @@ public class DefaultErrorResponse {
     private String message;
     private int status;
 }
+

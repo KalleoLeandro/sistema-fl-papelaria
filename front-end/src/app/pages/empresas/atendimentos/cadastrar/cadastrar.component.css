@@ -1,79 +1,284 @@
-.content {    
-    min-height: 100vh;  
-    display: flex;
-    flex-direction: column;  
-    color: white;
+.page-shell {
+  padding: 1.5rem;
 }
 
-form{
-    display: flex;
+.page-card {
+  margin-bottom: 1rem;
+}
+
+.page-heading,
+.section-heading {
+  background: transparent;
+}
+
+.page-heading h2,
+.section-heading h3 {
+  margin: 0;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.empresa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+.section-card {
+  box-shadow: none;
+}
+
+.form-grid {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.form-grid-empresa {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.form-grid-empresa mat-form-field,
+.form-grid-empresa .grid-span-3 {
+  grid-column: span 3;
+}
+
+.form-grid-empresa .grid-span-4 {
+  grid-column: span 4;
+}
+
+.form-grid-empresa .full-span {
+  grid-column: 1 / -1;
+}
+
+.executor-block label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #475569;
+  font-weight: 700;
+}
+
+.executor-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  background: #fff;
+  color: #212529;
+}
+
+.executor-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.executor-meta {
+  flex: 0 0 auto;
+  min-width: 9rem;
+}
+
+table.executor-table {
+  display: block;
+  flex: 1 1 auto;
+  width: auto;
+  margin-bottom: 0;
+  margin-top: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+table.executor-table tbody {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  background: transparent !important;
+}
+
+table.executor-table tr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  padding: 0.35rem 0.55rem 0.35rem 0.8rem;
+  border: 1px solid rgba(217, 158, 4, 0.16);
+  border-radius: 999px;
+  background: #fffdfa;
+}
+
+table.executor-table td {
+  padding: 0 !important;
+  border: 0 !important;
+  vertical-align: middle;
+  background: transparent !important;
+}
+
+table.executor-table td:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #334155;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+table.executor-table td:last-child {
+  flex: 0 0 auto;
+}
+
+table.executor-table button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8c6a18;
+}
+
+.modal-confirm-button {
+  border-color: #d99e04 !important;
+  background: linear-gradient(135deg, #2c2517 0%, #d99e04 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 12px 24px rgba(217, 158, 4, 0.2);
+}
+
+.modal-confirm-button:hover,
+.modal-confirm-button:focus,
+.modal-confirm-button:active {
+  border-color: #c08a02 !important;
+  background: linear-gradient(135deg, #241f13 0%, #c99103 100%) !important;
+  color: #fff !important;
+}
+
+.modal-close-button {
+  border-color: #6b7280 !important;
+  background: #fff !important;
+  color: #374151 !important;
+  box-shadow: none !important;
+}
+
+.modal-close-button:hover,
+.modal-close-button:focus,
+.modal-close-button:active {
+  border-color: #4b5563 !important;
+  background: #f8fafc !important;
+  color: #111827 !important;
+}
+
+.editor-shell label,
+.app-editor-shell label {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  color: #475569;
+  font-weight: 700;
+}
+
+.editor-shell quill-editor,
+.app-editor-shell quill-editor {
+  display: block;
+  width: 100%;
+}
+
+.editor-shell :is(.ql-toolbar, .ql-container),
+.app-editor-shell :is(.ql-toolbar, .ql-container) {
+  width: 100%;
+}
+
+.app-observacoes-historico {
+  min-height: 8rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid #d6b35a;
+  border-radius: 1rem;
+  background: #fff8e7;
+  color: #5b4520;
+  white-space: pre-wrap;
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-start;
+}
+
+#id {
+  display: none;
+}
+
+:host ::ng-deep .mat-mdc-form-field {
+  width: 100%;
+}
+
+:host ::ng-deep .mat-mdc-text-field-wrapper {
+  background: #f8fafc;
+}
+
+:host ::ng-deep .mdc-line-ripple::before,
+:host ::ng-deep .mdc-line-ripple::after {
+  border-bottom-color: #d99e04 !important;
+}
+
+:host ::ng-deep .mat-mdc-form-field.mat-focused .mat-mdc-floating-label,
+:host ::ng-deep .mat-mdc-form-field .mdc-floating-label--float-above {
+  color: #7c5a16 !important;
+}
+
+:host ::ng-deep .mat-mdc-select-arrow,
+:host ::ng-deep .mat-datepicker-toggle,
+:host ::ng-deep .mat-timepicker-toggle {
+  color: #7c5a16 !important;
+}
+
+@media screen and (max-width: 1200px) {
+  .form-grid-empresa {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid-empresa mat-form-field,
+  .form-grid-empresa .grid-span-3,
+  .form-grid-empresa .grid-span-4,
+  .form-grid-empresa .full-span {
+    grid-column: span 1;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .page-shell {
+    padding: 1rem;
+  }
+
+  .empresa-form,
+  .form-grid {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .form-grid-empresa {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions {
     flex-direction: column;
-    justify-content: center;
-    padding: 5px 15px;
-}
+  }
 
-.form-check-input:checked {
-    background-color: var(--color-primary) !important; /* verde Bootstrap */
-    border-color: #28a745 !important;
-}
-  
+  .executor-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
 
-.btn-cadastrar{
-    width: 20% !important;
-}
-
-.botoes{
-    margin-top: 25px;
-     display: flex; 
-     flex-direction: row; 
-     justify-content: space-around;
-}
-
-input, select{
-    margin: 10px 0;
-}
-
-span, .modal-title {
-    color: rgb(33, 37, 41);
-}
-
-#id{
-    display: none;    
-}
-
-#botaoModal{
-    display: none;
-    visibility: hidden;
-}
-
-textarea {
-  resize: none;
-}
-
-.input-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem; /* distância entre input e item */
-}
-
-/* Input mantém 100% da largura que já tinha no layout */
-.input-wrapper .form-control {
-  flex: none;     /* NÃO deixa o input encolher */
-  width: 100%;    /* mantém exatamente a largura original */
-}
-
-/* Estilo opcional do item ao lado */
-.item-lateral {
-  display: flex;
-  align-items: center;
-  font-size: 1.2rem;
-}
-
-.hidden {
-    display: none;
-}
-
-.selecao {
-    color: blue;
-    cursor: pointer;
+  .executor-meta {
+    min-width: 0;
+  }
 }

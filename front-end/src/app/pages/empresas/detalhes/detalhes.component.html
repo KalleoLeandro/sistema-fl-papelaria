@@ -1,17 +1,28 @@
 <!-- Begin Page Content -->
+<app-form-submit-loader [loading]="exportandoPdf || salvandoInfra" [message]="exportandoPdf ? 'Exportando PDF...' : 'Salvando dados de infraestrutura...'">
 <div class="container-fluid">
 
-    <div class="card h-100 mb-4">
-        <div class="card-header py-3 mb-2">
+    <div class="card h-100 mb-4" id="empresa-detalhes-pdf">
+        <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
             <h6 class="m-0 font-weight-bold text-secondary">
                 {{ empresa?.nome_fantasia }}
             </h6>
+            <div class="d-flex align-items-center gap-2 pdf-hide">
+                <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
+                    Voltar
+                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                    Exportar PDF
+                </button>
+                <button *ngIf="empresa" mat-flat-button type="button" class="btn btn-primary" (click)="abrirModalRelatorioPeriodo()">
+                    Exportar PDF do período
+                </button>
+            </div>
         </div>
 
         <div class="col-12">
 
-            <!-- TABS -->
-            <ul class="nav nav-tabs" id="tabs" role="tablist">
+            <ul class="nav nav-tabs" id="tabs" role="tablist" *ngIf="!pessoaFisica">
                 <li class="nav-item">
                     <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#home">
                         Dados Básicos
@@ -32,32 +43,30 @@
             <div class="mt-2 p-4">
                 <div class="tab-content">
 
-                    <!-- ================= TAB DADOS BÁSICOS ================= -->
-                    <div class="tab-pane fade show active" id="home">
+                    <div class="tab-pane fade show active details-pane" id="home">
 
                         <div class="row">
 
-                            <!-- ===== COLUNA ESQUERDA (70%) ===== -->
-                            <div class="col-12 col-xl-8">
+                            <div [class]="pessoaFisica ? 'col-12' : 'col-12 col-xl-8'">
 
-                                <div class="row g-1">
+                                <div class="row g-3">
 
                                     <div class="col-lg-4 col-md-6 col-12">
-                                        <label>Nome Fantasia</label>
+                                        <label>{{ pessoaFisica ? 'Nome do Cliente' : 'Nome Fantasia' }}</label>
                                         <h6>{{ empresa?.nome_fantasia }}</h6>
                                     </div>
 
-                                    <div class="col-lg-4 col-md-6 col-12">
+                                    <div class="col-lg-4 col-md-6 col-12" *ngIf="!pessoaFisica">
                                         <label>Razão Social</label>
                                         <h6>{{ empresa?.razao_social }}</h6>
                                     </div>
 
                                     <div class="col-lg-4 col-md-6 col-12">
-                                        <label>CNPJ</label>
+                                        <label>{{ pessoaFisica ? 'CPF' : 'CNPJ' }}</label>
                                         <h6>{{ empresa?.cnpj }}</h6>
                                     </div>
 
-                                    <div class="col-lg-4 col-md-6 col-12">
+                                    <div class="col-lg-4 col-md-6 col-12" *ngIf="!pessoaFisica">
                                         <label>IE</label>
                                         <h6>{{ empresa?.inscricao }}</h6>
                                     </div>
@@ -114,10 +123,9 @@
 
                                 </div>
 
-                                <hr>
+                                <hr class="details-divider" *ngIf="!pessoaFisica">
 
-                                <!-- CONTRATO -->
-                                <div class="row g-1 mb-3">
+                                <div class="row g-3 mb-3" *ngIf="!pessoaFisica">
                                     <div class="col-md-6 col-12">
                                         <label>Início do Contrato</label>
                                         <h6>{{ empresa?.data_inicio | date:'dd/MM/yyyy' }}</h6>
@@ -129,54 +137,49 @@
                                     </div>
                                 </div>
 
-                                <!-- BOTÕES -->
-                                <div class="d-flex gap-2 mb-3">
-                                    <button class="btn btn-info btn-sm" (click)="alterarEmpresa()">
+                                <div class="d-flex gap-2 mb-3 pdf-hide">
+                                    <button mat-flat-button type="button" class="btn btn-action-edit" (click)="alterarEmpresa()">
                                         Alterar
                                     </button>
-                                    <button class="btn btn-danger btn-sm" (click)="modalExcluirEmpresa()">
+                                    <button *ngIf="!pessoaFisica" mat-flat-button type="button" class="btn btn-action-delete" (click)="modalExcluirEmpresa()">
                                         Excluir
                                     </button>
                                 </div>
 
                             </div>
 
-                            <!-- ===== COLUNA DIREITA (30%) ===== -->
-                            <div class="col-12 col-xl-4 ps-xl-3 mt-4 mt-xl-0">
+                            <div class="col-12 col-xl-4 ps-xl-3 mt-4 mt-xl-0" *ngIf="!pessoaFisica">
 
                                 <label class="mb-2">Informações Gerais Infraestrutura</label>
 
-                                <!-- CONTAINER DO QUILL -->
-                                <div class="border rounded mb-2 overflow-hidden" style="height: 450px;">
+                                <div class="details-infra-shell mb-2 overflow-hidden">
 
-                                    <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="w-100 h-100"
+                                    <quill-editor [(ngModel)]="dadosInfra" [modules]="quillConfig" class="w-100"
                                         [readOnly]="perfil === 'USER'">
                                     </quill-editor>
 
                                 </div>
 
-                                <!-- BOTÃO FORA DO EDITOR -->
-                                <button type="button" class="btn btn-success w-100"
+                                <button type="button" class="btn btn-success w-100 pdf-hide"
                                     (click)="$event.preventDefault(); salvarDadosInfra()" *ngIf="perfil !== 'USER'"
-                                    [disabled]="!dadosInfra">
+                                    [disabled]="!dadosInfra || salvandoInfra">
                                     Salvar Dados Infraestrutura
                                 </button>
 
                             </div>
 
-
                         </div>
                     </div>
 
-                    <!-- ================= TAB EQUIPAMENTOS ================= -->
-                    <div class="tab-pane fade" id="profile">
+                    <div class="tab-pane fade details-pane" id="profile" *ngIf="!pessoaFisica">
 
-                        <div class="d-flex p-2">
-                            <button class="btn btn-primary" (click)="cadastrarNovoEquipamento()">
+                        <div class="d-flex p-2 pdf-hide details-toolbar">
+                            <button mat-flat-button type="button" class="btn btn-primary" (click)="cadastrarNovoEquipamento()">
                                 Cadastrar Novo Equipamento
                             </button>
                         </div>
 
+                        <div class="details-table-shell">
                         <table class="table">
                             <thead>
                                 <tr>
@@ -198,18 +201,19 @@
                                 }
                             </tbody>
                         </table>
+                        </div>
 
                     </div>
 
-                    <!-- ================= TAB ATENDIMENTOS ================= -->
-                    <div class="tab-pane fade" id="historico-atendimento">
+                    <div class="tab-pane fade details-pane" id="historico-atendimento" *ngIf="!pessoaFisica">
 
-                        <div class="d-flex p-2">
-                            <button class="btn btn-primary" (click)="cadastrarNovoAtendimento()">
+                        <div class="d-flex p-2 pdf-hide details-toolbar">
+                            <button mat-flat-button type="button" class="btn btn-primary" (click)="cadastrarNovoAtendimento()">
                                 Cadastrar Novo Atendimento
                             </button>
                         </div>
 
+                        <div class="details-table-shell">
                         <table class="table">
                             <thead>
                                 <tr>
@@ -240,10 +244,52 @@
                                 }
                             </tbody>
                         </table>
+                        </div>
 
                     </div>
 
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+</app-form-submit-loader>
+
+<div class="modal fade" id="modalRelatorioPeriodo" tabindex="-1" aria-labelledby="tituloModalRelatorioPeriodo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloModalRelatorioPeriodo">Exportar PDF do período</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary mb-3">O PDF reunirá atendimentos, manutenções e ordens de serviço da empresa.</p>
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <mat-form-field appearance="fill" class="w-100">
+                            <mat-label>Data inicial</mat-label>
+                            <input id="dataInicialRelatorio" name="dataInicialRelatorio" matInput [matDatepicker]="pickerDataInicialRelatorio" [(ngModel)]="dataInicialRelatorio" (input)="aplicarMascaraData($event)" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa">
+                            <mat-datepicker-toggle matIconSuffix [for]="pickerDataInicialRelatorio"></mat-datepicker-toggle>
+                            <mat-datepicker #pickerDataInicialRelatorio></mat-datepicker>
+                            <mat-error>Informe uma data válida no formato dd/mm/aaaa</mat-error>
+                        </mat-form-field>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <mat-form-field appearance="fill" class="w-100">
+                            <mat-label>Data final</mat-label>
+                            <input id="dataFinalRelatorio" name="dataFinalRelatorio" matInput [matDatepicker]="pickerDataFinalRelatorio" [(ngModel)]="dataFinalRelatorio" [min]="dataInicialRelatorio" (input)="aplicarMascaraData($event)" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa">
+                            <mat-datepicker-toggle matIconSuffix [for]="pickerDataFinalRelatorio"></mat-datepicker-toggle>
+                            <mat-datepicker #pickerDataFinalRelatorio></mat-datepicker>
+                            <mat-error>Informe uma data válida e posterior à data inicial</mat-error>
+                        </mat-form-field>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" (click)="exportarPdfPeriodo()" [disabled]="periodoRelatorioInvalido">
+                    Exportar PDF
+                </button>
             </div>
         </div>
     </div>

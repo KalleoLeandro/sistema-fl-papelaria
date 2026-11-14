@@ -45,11 +45,17 @@ public class EquipamentoRepository {
 			.build();
 
 	
-	public int cadastrar(CadastrarEquipamentoRequest request) {
+	/**
+	 * Executa o metodo cadastrar.
+	 * @param request valor do parametro request.
+	 * @return resultado da operacao.
+	 */
+	public int cadastrar(CadastrarEquipamentoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO equipamentos(nome_maquina, setor, tipo_equipamento, placa_mae, marca, modelo, numero_serie, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
-				+ ":nome_maquina, :setor, :tipo_equipamento, :placa_mae, :marca, :modelo, :numero_serie, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
-		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_maquina", request.getNome_maquina())
+		String sql = "INSERT INTO equipamentos(id_usuario_criacao, nome_maquina, setor, tipo_equipamento, placa_mae, marca, modelo, numero_serie, processador, memoria, hd_ssd, fonte, gabinete, id_empresa, observacoes) values("
+				+ ":id_usuario_criacao, :nome_maquina, :setor, :tipo_equipamento, :placa_mae, :marca, :modelo, :numero_serie, :processador, :memoria, :hd_ssd, :fonte, :gabinete, :id_empresa, :observacoes)";
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_usuario_criacao", idUsuarioCriacao)
+				.addValue("nome_maquina", request.getNome_maquina())
 				.addValue("setor", request.getSetor())
 				.addValue("tipo_equipamento", request.getTipo_equipamento())
 				.addValue("placa_mae", request.getPlaca_mae())
@@ -74,6 +80,13 @@ public class EquipamentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo listarPorPagina.
+	 * @param limit valor do parametro limit.
+	 * @param page valor do parametro page.
+	 * @param id_empresa valor do parametro id_empresa.
+	 * @return resultado da operacao.
+	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id_empresa) {
 		String sqlList = "SELECT * FROM equipamentos WHERE id_empresa = :id_empresa ORDER BY id DESC LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -104,6 +117,11 @@ public class EquipamentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo buscarPorId.
+	 * @param id valor do parametro id.
+	 * @return resultado da operacao.
+	 */
 	public EquipamentoResponse buscarPorId(int id) {
 		String sql = "SELECT * FROM equipamentos WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -119,6 +137,10 @@ public class EquipamentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo atualizar.
+	 * @param request valor do parametro request.
+	 */
 	public void atualizar(AtualizarEquipamentoRequest request) {
 		String sql = "UPDATE equipamentos set id_empresa = :id_empresa, nome_maquina = :nome_maquina, setor = :setor, tipo_equipamento = :tipo_equipamento, "
 				+ "placa_mae = :placa_mae, marca = :marca, modelo = :modelo, numero_serie = :numero_serie, processador = :processador, memoria = :memoria, hd_ssd = :hd_ssd, fonte = :fonte, "
@@ -148,6 +170,10 @@ public class EquipamentoRepository {
 	}
 	
 	
+	/**
+	 * Executa o metodo excluir.
+	 * @param id valor do parametro id.
+	 */
 	public void excluir(Integer id) {
 		String sql = "DELETE FROM equipamentos WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
@@ -159,3 +185,4 @@ public class EquipamentoRepository {
 		}
 	}
 }
+

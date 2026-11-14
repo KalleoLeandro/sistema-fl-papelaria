@@ -20,3 +20,4 @@ public class CadastroLoginRequest {
 	private String perfil;
 
 }
+

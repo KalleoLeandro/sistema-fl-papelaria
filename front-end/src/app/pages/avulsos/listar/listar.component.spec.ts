@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 
 import { ListarComponent } from './listar.component';
 
@@ -8,7 +10,8 @@ describe('ListarComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ListarComponent]
+      imports: [ListarComponent],
+      providers: [provideHttpClient(), provideRouter([])]
     })
     .compileComponents();
 

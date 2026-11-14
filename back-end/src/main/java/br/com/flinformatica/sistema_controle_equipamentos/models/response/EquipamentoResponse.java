@@ -31,3 +31,4 @@ public class EquipamentoResponse {
 	private int id_empresa;
 	private String observacoes;
 }
+
