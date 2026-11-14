@@ -2,8 +2,10 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Empresa } from '@models/empresa';
+import { Cliente } from '@models/cliente';
 import { environment } from 'environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
+import { RelatorioPeriodoClientes } from '@models/relatorio-periodo-clientes';
 
 @Injectable({
   providedIn: 'root'
@@ -34,12 +36,32 @@ export class EmpresasService {
     return this.httpClient.get<Empresa>(`${this.url}/empresa/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public cadastrarCliente(cliente: Partial<Cliente>): Observable<void> {
+    return this.httpClient.post<void>(`${this.url}/clientes`, cliente, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public atualizarCliente(id: number, cliente: Partial<Cliente>): Observable<void> {
+    return this.httpClient.put<void>(`${this.url}/clientes/${id}`, cliente, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public buscarClientePorId(id: number): Observable<Cliente> {
+    return this.httpClient.get<Cliente>(`${this.url}/clientes/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
   public excluirEmpresa(id: number | null): Observable<Empresa> {
     return this.httpClient.delete<any>(`${this.url}/empresa/excluir/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public salvarDadosInfra(dadosInfra: string, id: number): Observable<any> {
     return this.httpClient.post<any>(`${this.url}/empresa/salvar-infra/${id}`, dadosInfra, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public buscarRelatorioPeriodoClientes(id: number, tipoPessoa: 'f' | 'j', dataInicial: string, dataFinal: string): Observable<RelatorioPeriodoClientes> {
+    const params = { tipoPessoa, dataInicial, dataFinal };
+    return this.httpClient.get<RelatorioPeriodoClientes>(`${this.url}/empresa/${id}/relatorio-periodo-clientes`, {
+      ...this.httpOptions,
+      params
+    }).pipe(catchError(this.handleError));
   }
 
   private handleError(error: HttpErrorResponse) {

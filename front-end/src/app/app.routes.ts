@@ -24,20 +24,31 @@ export const routes: Routes = [
                 ]
             },
             {
+                path: 'clientes',
+                children: [
+                    {
+                        path: 'cadastrar', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] }, loadComponent: () => import('@pages/clientes/cadastrar/cadastrar-cliente.component').then(c => c.CadastrarClienteComponent)
+                    },
+                    {
+                        path: 'cadastrar/:id', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] }, loadComponent: () => import('@pages/clientes/cadastrar/cadastrar-cliente.component').then(c => c.CadastrarClienteComponent)
+                    },
+                    {
+                        path: 'listar', loadComponent: () => import('@pages/clientes/listar/listar-clientes.component').then(c => c.ListarClientesComponent)
+                    },
+                    {
+                        path: 'detalhes/:id', data: { tipoPessoa: 'f' }, loadComponent: () => import('@pages/empresas/detalhes/detalhes.component').then(c => c.DetalhesComponent)
+                    },
+                ]
+            },
+            {
                 path: 'empresas',
                 children: [
                     {
-                        path: 'cadastrar', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] }, loadComponent: () => import('@pages/empresas/cadastrar/cadastrar.component').then(c => c.CadastrarComponent)
-                    },
-                    {
-                        path: 'cadastrar/:id', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] }, loadComponent: () => import('@pages/empresas/cadastrar/cadastrar.component').then(c => c.CadastrarComponent)
-                    },
-                    {
-                        path: 'listar', loadComponent: () => import('@pages/empresas/listar/listar.component').then(c => c.ListarComponent)
-                    },
-                    {
                         path: 'detalhes/:id', loadComponent: () => import('@pages/empresas/detalhes/detalhes.component') .then(c => c.DetalhesComponent)
-                    }
+                    },
+                    { path: 'listar', redirectTo: '/clientes/listar', pathMatch: 'full' },
+                    { path: 'cadastrar', redirectTo: '/clientes/cadastrar', pathMatch: 'full' },
+                    { path: 'cadastrar/:id', redirectTo: '/clientes/cadastrar/:id', pathMatch: 'full' }
                 ]
             },
             {

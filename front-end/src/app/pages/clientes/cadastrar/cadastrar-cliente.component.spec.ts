@@ -4,20 +4,20 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { provideEnvironmentNgxMask } from 'ngx-mask';
 
-import { CadastrarComponent } from './cadastrar.component';
+import { CadastrarClienteComponent } from './cadastrar-cliente.component';
 
-describe('CadastrarComponent', () => {
-  let component: CadastrarComponent;
-  let fixture: ComponentFixture<CadastrarComponent>;
+describe('CadastrarClienteComponent', () => {
+  let component: CadastrarClienteComponent;
+  let fixture: ComponentFixture<CadastrarClienteComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CadastrarComponent],
+      imports: [CadastrarClienteComponent],
       providers: [provideHttpClient(), provideRouter([]), provideEnvironmentNgxMask(), provideNativeDateAdapter()]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(CadastrarComponent);
+    fixture = TestBed.createComponent(CadastrarClienteComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

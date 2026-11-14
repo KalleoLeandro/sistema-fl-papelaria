@@ -26,6 +26,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Equipa
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ServicoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AgendamentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EmpresaRepository;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.ClienteRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.EquipamentoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.ServicoRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
@@ -42,6 +43,8 @@ class DelegatingServicesImplTest {
 	private AgendamentoRepository agendamentoRepository;
 	@Mock
 	private EmpresaRepository empresaRepository;
+	@Mock
+	private ClienteRepository clienteRepository;
 	@Mock
 	private EquipamentoRepository equipamentoRepository;
 	@Mock
@@ -72,7 +75,8 @@ class DelegatingServicesImplTest {
 
 	@Test
 	void deveCobrirFluxosBasicosDeEmpresa() {
-		EmpresaServiceImpl service = new EmpresaServiceImpl(empresaRepository, currentUserService, notificacaoService);
+		EmpresaServiceImpl service = new EmpresaServiceImpl(
+				empresaRepository, clienteRepository, currentUserService, notificacaoService);
 		CadastrarEmpresaRequest cadastrar = new CadastrarEmpresaRequest();
 		AtualizarEmpresaRequest atualizar = new AtualizarEmpresaRequest();
 		atualizar.setId(20);

@@ -7,9 +7,13 @@ CREATE TABLE empresas (
     nome_fantasia VARCHAR(100) NOT NULL,
     razao_social VARCHAR(100) NOT NULL,
     cnpj VARCHAR(20),
+    cnpj_normalizado VARCHAR(20) GENERATED ALWAYS AS (
+        NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(cnpj, '.', ''), '/', ''), '-', ''), ' ', ''), '')
+    ) STORED,
     ie VARCHAR(20),
     inscricao VARCHAR(10),
     infraestrutura TEXT,
+    possui_contrato BOOLEAN NOT NULL DEFAULT FALSE,
     data_inicio DATETIME NULL,
     data_fim DATETIME NULL,
     endereco VARCHAR(100),
@@ -22,8 +26,26 @@ CREATE TABLE empresas (
     telefone VARCHAR(20),
     celular VARCHAR(20),
     email VARCHAR(64),
-    contato VARCHAR(100)
+    contato VARCHAR(100),
+    CONSTRAINT uq_empresas_cnpj_normalizado UNIQUE (cnpj_normalizado)
 );
+
+DELIMITER //
+CREATE TRIGGER trg_empresas_nomes_upper_insert
+BEFORE INSERT ON empresas
+FOR EACH ROW
+BEGIN
+    SET NEW.nome_fantasia = UPPER(TRIM(NEW.nome_fantasia));
+    SET NEW.razao_social = UPPER(TRIM(NEW.razao_social));
+END//
+CREATE TRIGGER trg_empresas_nomes_upper_update
+BEFORE UPDATE ON empresas
+FOR EACH ROW
+BEGIN
+    SET NEW.nome_fantasia = UPPER(TRIM(NEW.nome_fantasia));
+    SET NEW.razao_social = UPPER(TRIM(NEW.razao_social));
+END//
+DELIMITER ;
 
 CREATE TABLE equipamentos (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -88,29 +110,15 @@ CREATE TABLE atendimentos (
 CREATE TABLE avulsos (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_usuario_criacao INT NULL,
-    nome_cliente VARCHAR(100) NOT NULL,
-    razao_social VARCHAR(100),
+    id_cliente INT NULL,
+    id_empresa INT NULL,
     data_inicio DATETIME NULL,
     data_fim DATETIME NULL,
-    tipo_pessoa CHAR NOT NULL,
-    cpf_cnpj VARCHAR(20) NOT NULL,
-    ie VARCHAR(20),
     executores TEXT NOT NULL,
     descricao TEXT NOT NULL,
     observacoes TEXT,
     valor_servico DECIMAL(10,2) DEFAULT 0.00,
     valor_orcamento DECIMAL(10,2) DEFAULT 0.00,
-    endereco VARCHAR(100),
-    numero INT,
-    complemento VARCHAR(50),
-    bairro VARCHAR(100),
-    cidade VARCHAR(100),
-    uf VARCHAR(2),
-    cep VARCHAR(15),
-    telefone VARCHAR(20),
-    celular VARCHAR(20),
-    email VARCHAR(64),
-    contato VARCHAR(100),
     forma_pagamento VARCHAR(30),
     tipo_atendimento VARCHAR(20),
     status_atendimento INT DEFAULT 1,
@@ -153,6 +161,14 @@ CREATE TABLE clientes (
     atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_clientes_documento_normalizado UNIQUE (documento_normalizado)
 );
+
+ALTER TABLE avulsos
+    ADD CONSTRAINT fk_avulsos_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id),
+    ADD CONSTRAINT fk_avulsos_empresa FOREIGN KEY (id_empresa) REFERENCES empresas(id),
+    ADD CONSTRAINT chk_avulsos_cliente CHECK (
+        (id_cliente IS NOT NULL AND id_empresa IS NULL)
+        OR (id_cliente IS NULL AND id_empresa IS NOT NULL)
+    );
 
 CREATE TABLE agendamentos (
     id INT PRIMARY KEY AUTO_INCREMENT,

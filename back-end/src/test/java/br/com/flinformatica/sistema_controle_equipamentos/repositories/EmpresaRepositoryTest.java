@@ -73,7 +73,8 @@ class EmpresaRepositoryTest {
 			return List.of(rowMapper.mapRow(mockEmpresaResultSet(), 1));
 		}).when(namedParameterJdbcTemplate).query(anyString(), any(MapSqlParameterSource.class), any(RowMapper.class));
 
-		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id) FROM empresas"),
+		when(namedParameterJdbcTemplate.queryForObject(
+				eq("SELECT (SELECT COUNT(id) FROM empresas) + (SELECT COUNT(id) FROM clientes)"),
 				any(MapSqlParameterSource.class), eq(Integer.class))).thenReturn(3);
 
 		Map<String, Object> result = repository.listarPorPagina(2, 1);
@@ -125,7 +126,7 @@ class EmpresaRepositoryTest {
 		repository.excluir(1);
 
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE empresas set nome_fantasia = :nome_fantasia, razao_social = :razao_social, cnpj = :cnpj, inscricao = :inscricao, data_inicio = :data_inicio, data_fim = :data_fim,"
+				"UPDATE empresas set nome_fantasia = :nome_fantasia, razao_social = :razao_social, cnpj = :cnpj, inscricao = :inscricao, possui_contrato = :possui_contrato, data_inicio = :data_inicio, data_fim = :data_fim,"
 						+ " cep = :cep, endereco = :endereco, numero = :numero, complemento = :complemento, bairro = :bairro, cidade = :cidade, uf = :uf,"
 						+ " telefone = :telefone, celular = :celular, email = :email, contato = :contato WHERE id = :id"),
 				any(MapSqlParameterSource.class));
@@ -161,14 +162,14 @@ class EmpresaRepositoryTest {
 	}
 
 	private CadastrarEmpresaRequest criarCadastroRequest() {
-		return new CadastrarEmpresaRequest("Empresa Teste", "Empresa Teste LTDA", "123", "999",
+		return new CadastrarEmpresaRequest("Empresa Teste", "Empresa Teste LTDA", "123", "999", true,
 				LocalDateTime.of(2026, 3, 21, 10, 0), LocalDateTime.of(2026, 12, 21, 18, 0), "01001000",
 				"Rua A", 123, "Sala 2", "Centro", "Sao Paulo", "SP", "1111-1111", "99999-9999",
 				"contato@empresa.com", "Maria");
 	}
 
 	private AtualizarEmpresaRequest criarAtualizacaoRequest() {
-		return new AtualizarEmpresaRequest(1, "Empresa Teste", "Empresa Teste LTDA", "123", "999",
+		return new AtualizarEmpresaRequest(1, "Empresa Teste", "Empresa Teste LTDA", "123", "999", true,
 				LocalDateTime.of(2026, 3, 21, 10, 0), LocalDateTime.of(2026, 12, 21, 18, 0), "01001000",
 				"Rua A", 123, "Sala 2", "Centro", "Sao Paulo", "SP", "1111-1111", "99999-9999",
 				"contato@empresa.com", "Maria");
@@ -179,8 +180,10 @@ class EmpresaRepositoryTest {
 		when(rs.getInt("id")).thenReturn(1);
 		when(rs.getString("nome_fantasia")).thenReturn("Empresa Teste");
 		when(rs.getString("razao_social")).thenReturn("Empresa Teste LTDA");
+		when(rs.getString("tipo_pessoa")).thenReturn("j");
 		when(rs.getString("cnpj")).thenReturn("123");
 		when(rs.getString("inscricao")).thenReturn("999");
+		when(rs.getBoolean("possui_contrato")).thenReturn(true);
 		when(rs.getTimestamp("data_inicio")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 21, 10, 0)));
 		when(rs.getTimestamp("data_fim")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 12, 21, 18, 0)));
 		when(rs.getString("cep")).thenReturn("01001000");

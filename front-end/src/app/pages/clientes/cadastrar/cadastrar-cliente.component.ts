@@ -4,17 +4,20 @@ import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModu
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { NgxMaskDirective } from 'ngx-mask';
 import { EmpresasService } from '@services/empresas.service';
 import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
+import { cpfCnpjValidator } from '@utils/cpf-cnpj-validator.util';
 
 @Component({
-  selector: 'app-cadastrar',
+  selector: 'app-cadastrar-cliente',
   imports: [
     CommonModule,
     FormsModule,
@@ -22,14 +25,16 @@ import { getHttpErrorMessage } from 'app/utils/http-error.util';
     NgxMaskDirective,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatDatepickerModule,
     MatFormFieldModule,
-    MatInputModule
+    MatInputModule,
+    MatRadioModule
   ],
-  templateUrl: './cadastrar.component.html',
-  styleUrl: './cadastrar.component.css'
+  templateUrl: './cadastrar-cliente.component.html',
+  styleUrl: './cadastrar-cliente.component.css'
 })
-export class CadastrarComponent {
+export class CadastrarClienteComponent {
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
@@ -40,13 +45,15 @@ export class CadastrarComponent {
   public minDate = this.criarDataHoje();
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
+    tipo_pessoa: ['f', Validators.required],
     nome_fantasia: ['', Validators.required],
-    razao_social: ['', Validators.required],
-    cnpj: [''],
+    razao_social: [''],
+    cnpj: ['', [Validators.required, cpfCnpjValidator()]],
     inscricao: [''],
     contato: [''],
-    data_inicio: ['', Validators.required],
-    data_fim: ['', [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this), this.dataFinalMaiorOuIgualInicialValidator.bind(this)]],
+    possui_contrato: [false],
+    data_inicio: [''],
+    data_fim: [''],
     cep: [''],
     endereco: [''],
     numero: [null, Validators.min(0)],
@@ -66,14 +73,46 @@ export class CadastrarComponent {
   private ultimoCnpjConsultado = '';
 
   constructor() {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
+    const idParam = this.activatedRoute.snapshot.paramMap.get('id');
+    this.id = idParam ? Number(idParam) : null;
+    const tipoParam = this.activatedRoute.snapshot.queryParamMap.get('tipo');
+    this.cadastroForm.controls['tipo_pessoa'].setValue(tipoParam === 'f' ? 'f' : (this.id ? 'j' : 'f'));
+    this.atualizarValidadoresTipoPessoa();
     this.cadastroForm.get('data_inicio')?.valueChanges.subscribe(() => {
       this.cadastroForm.get('data_fim')?.updateValueAndValidity({ emitEvent: false });
     });
 
     if (this.id != null && this.id != undefined) {
-      this.carregarEmpresa();
+      this.tipoPessoa === 'f' ? this.carregarClientePf() : this.carregarEmpresa();
+    } else {
+      this.atualizarValidadoresContrato();
     }
+  }
+
+  public get tipoPessoa(): 'f' | 'j' {
+    return this.cadastroForm.controls['tipo_pessoa'].value === 'j' ? 'j' : 'f';
+  }
+
+  public aoAlterarTipoPessoa(tipo: 'f' | 'j'): void {
+    if (this.id !== null) {
+      return;
+    }
+    this.cadastroForm.controls['tipo_pessoa'].setValue(tipo, { emitEvent: false });
+    if (tipo === 'f') {
+      this.cadastroForm.controls['razao_social'].reset();
+      this.aoAlterarContrato(false);
+    }
+    this.ultimoCnpjConsultado = '';
+    this.atualizarValidadoresTipoPessoa();
+  }
+
+  public aoAlterarContrato(possuiContrato: boolean): void {
+    this.cadastroForm.controls['possui_contrato'].setValue(possuiContrato, { emitEvent: false });
+    if (!possuiContrato) {
+      this.cadastroForm.controls['data_inicio'].reset();
+      this.cadastroForm.controls['data_fim'].reset();
+    }
+    this.atualizarValidadoresContrato();
   }
 
   apenasNumerosMinLength(min: number) {
@@ -109,6 +148,9 @@ export class CadastrarComponent {
   }
 
   public buscarCnpj() {
+    if (this.tipoPessoa !== 'j') {
+      return;
+    }
     const cnpj = (this.cadastroForm.controls['cnpj'].value || '').replace(/\D/g, '');
     if (cnpj.length !== 14 || cnpj === this.ultimoCnpjConsultado) {
       return;
@@ -156,8 +198,11 @@ export class CadastrarComponent {
         this.cadastroForm.controls['razao_social'].patchValue(response.razao_social);
         this.cadastroForm.controls['cnpj'].patchValue(response.cnpj);
         this.cadastroForm.controls['inscricao'].patchValue(response.inscricao);
-        this.cadastroForm.controls['data_inicio'].patchValue(new Date(response.data_inicio));
-        this.cadastroForm.controls['data_fim'].patchValue(new Date(response.data_fim));
+        const possuiContrato = response.possui_contrato ?? Boolean(response.data_inicio || response.data_fim);
+        this.cadastroForm.controls['possui_contrato'].patchValue(possuiContrato);
+        this.cadastroForm.controls['data_inicio'].patchValue(response.data_inicio ? new Date(response.data_inicio) : null);
+        this.cadastroForm.controls['data_fim'].patchValue(response.data_fim ? new Date(response.data_fim) : null);
+        this.atualizarValidadoresContrato();
         this.cadastroForm.controls['cep'].patchValue(response.cep);
         this.cadastroForm.controls['endereco'].patchValue(response.endereco);
         this.cadastroForm.controls['numero'].patchValue(response.numero || null);
@@ -176,7 +221,55 @@ export class CadastrarComponent {
     });
   }
 
+  public validarDocumentoAoSair(): void {
+    const control = this.cadastroForm.controls['cnpj'];
+    control.markAsTouched();
+    control.updateValueAndValidity();
+    if (control.valid) this.buscarCnpj();
+  }
+
+  public carregarClientePf(): void {
+    if (!this.id) {
+      return;
+    }
+    this.empresaService.buscarClientePorId(this.id).subscribe({
+      next: cliente => {
+        this.cadastroForm.patchValue({
+          id: cliente.id,
+          tipo_pessoa: 'f',
+          nome_fantasia: cliente.nome,
+          razao_social: '',
+          cnpj: cliente.documento,
+          inscricao: '',
+          contato: cliente.contato ?? '',
+          possui_contrato: false,
+          data_inicio: null,
+          data_fim: null,
+          cep: cliente.cep ?? '',
+          endereco: cliente.endereco ?? '',
+          numero: cliente.numero ?? null,
+          complemento: cliente.complemento ?? '',
+          bairro: cliente.bairro ?? '',
+          cidade: cliente.cidade ?? '',
+          uf: cliente.uf ?? '',
+          telefone: cliente.telefone ?? '',
+          celular: cliente.celular ?? '',
+          email: cliente.email ?? ''
+        });
+        this.atualizarValidadoresTipoPessoa();
+        this.atualizarValidadoresContrato();
+      },
+      error: error => this.toastService.error(getHttpErrorMessage(error, 'Erro ao carregar o cliente.'))
+    });
+  }
+
   public verificarDatas() {
+    if (!this.cadastroForm.controls['possui_contrato'].value) {
+      this.cadastroForm.controls['data_inicio'].setValue(null);
+      this.cadastroForm.controls['data_fim'].setValue(null);
+      return;
+    }
+
     const dataInicio = this.cadastroForm.controls['data_inicio'].value;
     if (dataInicio instanceof Date) {
       this.cadastroForm.controls['data_inicio'].patchValue(this.formatarDataSemHora(dataInicio));
@@ -207,6 +300,10 @@ export class CadastrarComponent {
   public cadastrarAtualizarEmpresa() {
     if (this.verificarFormularioValido()) {
       this.verificarDatas();
+      if (this.tipoPessoa === 'f') {
+        this.salvarClientePf();
+        return;
+      }
       this.id !== null && this.id !== undefined
         ? this.empresaService.atualizarEmpresa(this.cadastroForm).subscribe({
           next: () => {
@@ -231,14 +328,16 @@ export class CadastrarComponent {
 
   public limparFormulario() {
     if (this.id !== null && this.id !== undefined) {
-      this.carregarEmpresa();
+      this.tipoPessoa === 'f' ? this.carregarClientePf() : this.carregarEmpresa();
     } else {
-      this.cadastroForm.reset();
+      this.cadastroForm.reset({ tipo_pessoa: 'f', possui_contrato: false });
+      this.atualizarValidadoresTipoPessoa();
+      this.atualizarValidadoresContrato();
     }
   }
 
   public redirecionar() {
-    this.router.navigate([`/empresas/listar`]);
+    this.router.navigate([`/clientes/listar`]);
   }
 
   public isInvalid(controlName: string): boolean {
@@ -290,6 +389,10 @@ export class CadastrarComponent {
   }
 
   private validarIntervaloDatas(group: AbstractControl): ValidationErrors | null {
+    if (!group.get('possui_contrato')?.value) {
+      return null;
+    }
+
     const dataInicio = group.get('data_inicio')?.value;
     const dataFim = group.get('data_fim')?.value;
 
@@ -309,6 +412,57 @@ export class CadastrarComponent {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     return hoje;
+  }
+
+  private atualizarValidadoresContrato(): void {
+    const possuiContrato = this.tipoPessoa === 'j' && Boolean(this.cadastroForm.controls['possui_contrato'].value);
+    const dataInicio = this.cadastroForm.controls['data_inicio'];
+    const dataFim = this.cadastroForm.controls['data_fim'];
+
+    dataInicio.setValidators(possuiContrato ? [Validators.required] : []);
+    dataFim.setValidators(possuiContrato
+      ? [Validators.required, this.dataNaoPodeSerPassadaValidator.bind(this), this.dataFinalMaiorOuIgualInicialValidator.bind(this)]
+      : []);
+
+    dataInicio.updateValueAndValidity({ emitEvent: false });
+    dataFim.updateValueAndValidity({ emitEvent: false });
+    this.cadastroForm.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private atualizarValidadoresTipoPessoa(): void {
+    const razaoSocial = this.cadastroForm.controls['razao_social'];
+    razaoSocial.setValidators(this.tipoPessoa === 'j' ? [Validators.required] : []);
+    razaoSocial.updateValueAndValidity({ emitEvent: false });
+    this.cadastroForm.controls['cnpj'].updateValueAndValidity({ emitEvent: false });
+  }
+
+  private salvarClientePf(): void {
+    const valor = this.cadastroForm.getRawValue();
+    const cliente = {
+      nome: valor.nome_fantasia,
+      documento: valor.cnpj,
+      cep: valor.cep,
+      endereco: valor.endereco,
+      numero: valor.numero,
+      complemento: valor.complemento,
+      bairro: valor.bairro,
+      cidade: valor.cidade,
+      uf: valor.uf,
+      telefone: valor.telefone,
+      celular: valor.celular,
+      email: valor.email,
+      contato: valor.contato
+    };
+    const operacao = this.id
+      ? this.empresaService.atualizarCliente(this.id, cliente)
+      : this.empresaService.cadastrarCliente(cliente);
+    operacao.subscribe({
+      next: () => {
+        this.toastService.success(this.id ? 'Cliente atualizado com sucesso!' : 'Cliente cadastrado com sucesso!');
+        this.redirecionar();
+      },
+      error: error => this.toastService.error(getHttpErrorMessage(error, 'Erro ao salvar o cliente!'))
+    });
   }
 
   private montarLogradouro(estabelecimento: any): string {

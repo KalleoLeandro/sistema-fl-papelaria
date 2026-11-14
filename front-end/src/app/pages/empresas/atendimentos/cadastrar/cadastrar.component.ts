@@ -41,7 +41,14 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
   public mostrarOutro = signal(false);
   public outroNome = signal('');
   public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
-  public minDate = this.startOfDay(new Date());
+  public readonly statusAtendimento = [
+    { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
+    { id: 5, descricao: 'AGENDADO' },
+    { id: 2, descricao: 'EM ATENDIMENTO' },
+    { id: 6, descricao: 'CONCLUÍDO' },
+    { id: 3, descricao: 'FINALIZADO' },
+    { id: 4, descricao: 'CANCELADO' }
+  ];
   public inicioData: Date | null = null;
   public inicioHora: Date | null = null;
   public inicioHoraTexto = '';
@@ -57,6 +64,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     data_fim: ['', Validators.required],
     solicitante: ['', Validators.required],
     tipo_atendimento: ['', Validators.required],
+    status_atendimento: [1, Validators.required],
     executores: ['', Validators.required],
     descricao: ['', Validators.required],
     valor_servico: [null],
@@ -306,8 +314,8 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     queueMicrotask(() => this.aplicarDigitacaoHora(event, campo, true));
   }
 
-  public getMinFimData(): Date {
-    return this.inicioData ?? this.minDate;
+  public getMinFimData(): Date | null {
+    return this.inicioData;
   }
 
   public getMinFimHora(): Date | null {
@@ -335,6 +343,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
     } else {
       this.cadastroForm.reset();
       this.cadastroForm.controls['id_empresa'].patchValue(this.id_empresa);
+      this.cadastroForm.controls['status_atendimento'].patchValue(1);
       this.cadastroForm.controls['observacoes'].patchValue('');
       this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
       this.inicioData = null;

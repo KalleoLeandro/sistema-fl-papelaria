@@ -134,6 +134,8 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 		case 2 -> "EM ATENDIMENTO";
 		case 3 -> "FINALIZADO";
 		case 4 -> "CANCELADO";
+		case 5 -> "AGENDADO";
+		case 6 -> "CONCLUÍDO";
 		default -> "DESCONHECIDO";
 		};
 	}
@@ -147,7 +149,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	@Override
 	@Transactional
 	public void alterarStatus(int id, int status, String motivo_cancelamento) {
-		if (status > 4) {
+		if (status < 1 || status > 6) {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
 		AtendimentoResponse atual = repository.buscarPorId(id);

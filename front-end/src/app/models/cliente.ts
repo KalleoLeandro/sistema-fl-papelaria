@@ -1,6 +1,8 @@
 export interface Cliente {
   id: number;
   nome: string;
+  razao_social?: string | null;
+  ie?: string | null;
   documento: string;
   cep?: string | null;
   endereco?: string | null;

@@ -109,13 +109,13 @@ class AtendimentoServiceImplTest {
 	void deveAlterarStatusEValidarStatusInvalido() {
 		when(repository.buscarPorId(10)).thenReturn(AtendimentoResponse.builder().observacoes("Aberto").build());
 
-		service.alterarStatus(10, 3, null);
+		service.alterarStatus(10, 5, null);
 
-		verify(repository).alterarStatus(org.mockito.ArgumentMatchers.eq(10), org.mockito.ArgumentMatchers.eq(3),
-				org.mockito.ArgumentMatchers.isNull(), contains("FINALIZADO"));
+		verify(repository).alterarStatus(org.mockito.ArgumentMatchers.eq(10), org.mockito.ArgumentMatchers.eq(5),
+				org.mockito.ArgumentMatchers.isNull(), contains("AGENDADO"));
 		verify(notificacaoService).notificarAlteracao("ATENDIMENTO", 10, "alterou o status de");
-		assertThrows(DefaultErrorException.class, () -> service.alterarStatus(10, 5, null));
-		verify(repository, never()).alterarStatus(org.mockito.ArgumentMatchers.eq(10), org.mockito.ArgumentMatchers.eq(5),
+		assertThrows(DefaultErrorException.class, () -> service.alterarStatus(10, 7, null));
+		verify(repository, never()).alterarStatus(org.mockito.ArgumentMatchers.eq(10), org.mockito.ArgumentMatchers.eq(7),
 				org.mockito.ArgumentMatchers.isNull(), anyString());
 	}
 }

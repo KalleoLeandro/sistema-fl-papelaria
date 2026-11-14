@@ -21,7 +21,7 @@
 
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Hora Inicio</mat-label>
-            <input matInput [matTimepicker]="inicioTimePicker" [value]="inicioHoraTexto" (valueChange)="onInicioHoraPickerChange($event)" (input)="onTimeInput($event, 'inicio')" (blur)="onTimeBlur($event, 'inicio')">
+            <input matInput [matTimepicker]="inicioTimePicker" [value]="inicioHora" (valueChange)="onInicioHoraPickerChange($event)" (input)="onTimeInput($event, 'inicio')" (blur)="onTimeBlur($event, 'inicio')">
             <mat-timepicker-toggle matIconSuffix [for]="inicioTimePicker"></mat-timepicker-toggle>
             <mat-timepicker #inicioTimePicker></mat-timepicker>
           </mat-form-field>
@@ -35,7 +35,7 @@
 
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Hora Fim</mat-label>
-            <input matInput [matTimepicker]="fimTimePicker" [value]="fimHoraTexto" (valueChange)="onFimHoraPickerChange($event)" (input)="onTimeInput($event, 'fim')" (blur)="onTimeBlur($event, 'fim')" [matTimepickerMin]="getMinFimHora()">
+            <input matInput [matTimepicker]="fimTimePicker" [value]="fimHora" (valueChange)="onFimHoraPickerChange($event)" (input)="onTimeInput($event, 'fim')" (blur)="onTimeBlur($event, 'fim')" [matTimepickerMin]="getMinFimHora()">
             <mat-timepicker-toggle matIconSuffix [for]="fimTimePicker"></mat-timepicker-toggle>
             <mat-timepicker #fimTimePicker></mat-timepicker>
             <mat-error *ngIf="cadastroForm.hasError('intervaloInvalido')">A data/hora final nao pode ser menor que a inicial</mat-error>
@@ -48,6 +48,15 @@
               <mat-option *ngFor="let item of tipo_atendimento" [value]="item">{{ item }}</mat-option>
             </mat-select>
             <mat-error *ngIf="cadastroForm.controls['tipo_atendimento'].touched && cadastroForm.controls['tipo_atendimento'].invalid">Campo obrigatorio</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="id == null">
+            <mat-label>Status do atendimento</mat-label>
+            <mat-select formControlName="status_atendimento">
+              <mat-option *ngFor="let status of statusAtendimento" [value]="status.id">
+                {{ status.descricao }}
+              </mat-option>
+            </mat-select>
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="app-field span-3">

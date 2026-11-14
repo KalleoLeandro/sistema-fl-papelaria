@@ -8,6 +8,8 @@ describe('StatusPipe', () => {
     expect(pipe.transform(2)).toBe('EM ATENDIMENTO');
     expect(pipe.transform(3)).toBe('FINALIZADO');
     expect(pipe.transform(4)).toBe('CANCELADO');
+    expect(pipe.transform(5)).toBe('AGENDADO');
+    expect(pipe.transform(6)).toBe('CONCLUÍDO');
   });
 
   it('retorna desconhecido para status nao mapeado', () => {

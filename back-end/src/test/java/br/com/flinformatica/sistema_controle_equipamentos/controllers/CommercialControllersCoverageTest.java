@@ -90,13 +90,13 @@ class CommercialControllersCoverageTest {
 		ClienteService clienteService = mock(ClienteService.class);
 		ClienteController clienteController = new ClienteController(clienteService);
 		ClienteResponse cliente = ClienteResponse.builder().nome("Ana").build();
-		when(clienteService.buscarPorDocumento("123")).thenReturn(cliente);
-		when(clienteService.buscarPorNomeOuDocumento("Ana")).thenReturn(List.of(cliente));
-		when(clienteService.buscarPorNomeOuDocumento("vazio")).thenReturn(List.of());
-		assertEquals(cliente, clienteController.buscarPorDocumento("123").getBody());
-		assertEquals(HttpStatus.NO_CONTENT, clienteController.buscarPorDocumento("999").getStatusCode());
-		assertEquals(List.of(cliente), clienteController.buscarPorNomeOuDocumento("Ana").getBody());
-		assertEquals(HttpStatus.NO_CONTENT, clienteController.buscarPorNomeOuDocumento("vazio").getStatusCode());
+		when(clienteService.buscarPorDocumento("123", "f")).thenReturn(cliente);
+		when(clienteService.buscarPorNomeOuDocumento("Ana", "f")).thenReturn(List.of(cliente));
+		when(clienteService.buscarPorNomeOuDocumento("vazio", "f")).thenReturn(List.of());
+		assertEquals(cliente, clienteController.buscarPorDocumento("123", "f").getBody());
+		assertEquals(HttpStatus.NO_CONTENT, clienteController.buscarPorDocumento("999", "f").getStatusCode());
+		assertEquals(List.of(cliente), clienteController.buscarPorNomeOuDocumento("Ana", "f").getBody());
+		assertEquals(List.of(), clienteController.buscarPorNomeOuDocumento("vazio", "f").getBody());
 
 		NotificacaoService notificacaoService = mock(NotificacaoService.class);
 		NotificacaoController notificacaoController = new NotificacaoController(notificacaoService);

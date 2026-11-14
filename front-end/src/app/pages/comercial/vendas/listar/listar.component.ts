@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSelectChange } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ListaPaginada } from '@models/lista-paginada';
 import { Venda } from '@models/venda';
@@ -14,7 +15,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-comercial-vendas-listar',
-  imports: [CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -94,6 +95,25 @@ export class ListarComponent implements OnInit {
       MULTIPLO: 'Multiplo'
     };
     return labels[(forma || '').toUpperCase()] || forma || '-';
+  }
+
+  public itensTooltip(venda: Venda): string {
+    const itens = Array.isArray(venda.itens) ? venda.itens : [];
+    if (!itens.length) {
+      return 'Nenhum item registrado';
+    }
+
+    return itens.map(item => {
+      const quantidade = Number(item.quantidade || 0).toLocaleString('pt-BR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3
+      });
+      const total = Number(item.valor_total || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+      return `• ${quantidade} × ${item.descricao} — ${total}`;
+    }).join('\n');
   }
 
   public mudarTamanho(event?: MatSelectChange): void {

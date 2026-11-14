@@ -1,5 +1,5 @@
 .page-shell {
-  padding: 1.5rem;
+  padding: 1rem;
 }
 
 .page-card {
@@ -22,8 +22,8 @@
 .empresa-form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.5rem;
+  gap: 0.85rem;
+  padding: 1rem;
 }
 
 .section-card {
@@ -32,8 +32,8 @@
 
 .form-grid {
   display: grid;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 1.5rem;
+  gap: 0.65rem 1rem;
+  padding: 0.85rem 1rem 1rem;
 }
 
 .form-grid-empresa {
@@ -62,7 +62,7 @@
 .editor-shell label,
 .app-editor-shell label {
   display: block;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.4rem;
   color: #475569;
   font-weight: 700;
 }
@@ -74,7 +74,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 1rem;
   background: #f8fafc;
-  padding: 1rem 1.25rem;
+  padding: 0.55rem 0.85rem;
 }
 
 .executor-action {
@@ -90,14 +90,15 @@
 }
 
 .executor-row {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 1fr);
+  align-items: start;
   gap: 1rem;
 }
 
-.executor-meta {
-  flex: 0 0 auto;
-  min-width: 9rem;
+.executor-select,
+.executor-other {
+  width: 100%;
 }
 
 table.executor-table {
@@ -316,11 +317,7 @@ button[mat-flat-button].btn-avulso-primary {
   }
 
   .executor-row {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     gap: 0.5rem;
-  }
-
-  .executor-meta {
-    min-width: 0;
   }
 }

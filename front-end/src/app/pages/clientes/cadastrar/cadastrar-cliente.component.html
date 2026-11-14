@@ -1,7 +1,7 @@
 <div class="page-shell">
   <div class="card page-card">
     <div class="card-header py-3 mb-2 page-heading">
-      <h2>Cadastro de Empresas</h2>
+      <h2>Cadastro de Cliente</h2>
     </div>
 
     <form [formGroup]="cadastroForm" class="empresa-form">
@@ -9,28 +9,43 @@
 
       <div class="card section-card">
         <div class="card-header py-3 mb-2 section-heading">
-          <h3>Dados da Empresa</h3>
+          <h3>Dados do Cliente</h3>
         </div>
 
         <div class="form-grid form-grid-empresa">
-          <mat-form-field appearance="fill" class="full-span">
+          <div class="full-span client-type-field">
+            <label>Tipo de Pessoa</label>
+            <mat-radio-group class="app-radio-group" [value]="tipoPessoa" [disabled]="id !== null"
+              (change)="aoAlterarTipoPessoa($event.value)">
+              <mat-radio-button value="f">Pessoa Física</mat-radio-button>
+              <mat-radio-button value="j">Pessoa Jurídica</mat-radio-button>
+            </mat-radio-group>
+          </div>
+
+          <mat-form-field appearance="fill" class="full-span" *ngIf="tipoPessoa === 'j'">
             <mat-label>Razão Social</mat-label>
             <input matInput type="text" formControlName="razao_social">
             <mat-error *ngIf="isInvalid('razao_social')">Campo obrigatório</mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="full-span">
-            <mat-label>Nome Fantasia</mat-label>
+            <mat-label>{{ tipoPessoa === 'j' ? 'Nome Fantasia' : 'Nome do Cliente' }}</mat-label>
             <input matInput type="text" formControlName="nome_fantasia">
             <mat-error *ngIf="isInvalid('nome_fantasia')">Campo obrigatório</mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="fill">
-            <mat-label>CNPJ</mat-label>
-            <input matInput type="text" formControlName="cnpj" mask="00.000.000/0000-00" (input)="buscarCnpj()">
+            <mat-label>{{ tipoPessoa === 'j' ? 'CNPJ' : 'CPF' }}</mat-label>
+            <input matInput type="text" formControlName="cnpj"
+              [mask]="tipoPessoa === 'j' ? '00.000.000/0000-00' : '000.000.000-00'"
+              (input)="buscarCnpj()" (blur)="validarDocumentoAoSair()">
+            <mat-error *ngIf="cadastroForm.controls['cnpj'].hasError('required')">Campo obrigatório</mat-error>
+            <mat-error *ngIf="cadastroForm.controls['cnpj'].hasError('documentoInvalido')">
+              {{ tipoPessoa === 'j' ? 'CNPJ inválido' : 'CPF inválido' }}
+            </mat-error>
           </mat-form-field>
 
-          <mat-form-field appearance="fill">
+          <mat-form-field appearance="fill" *ngIf="tipoPessoa === 'j'">
             <mat-label>IE</mat-label>
             <input matInput type="text" formControlName="inscricao" maxlength="10">
           </mat-form-field>
@@ -101,13 +116,21 @@
         </div>
       </div>
 
-      <div class="card section-card">
+      <div class="card section-card" *ngIf="tipoPessoa === 'j'">
         <div class="card-header py-3 mb-2 section-heading">
-          <h3>Dados do Atendimento</h3>
+          <h3>Dados do Contrato</h3>
         </div>
 
         <div class="form-grid form-grid-atendimento">
-          <mat-form-field appearance="fill">
+          <div class="contract-toggle">
+            <mat-checkbox formControlName="possui_contrato"
+              (change)="aoAlterarContrato($event.checked)">
+              Possui contrato
+            </mat-checkbox>
+            <small>Marque para informar o período de vigência do contrato.</small>
+          </div>
+
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.get('possui_contrato')?.value">
             <mat-label>Início do Contrato</mat-label>
             <input matInput [matDatepicker]="pickerInicio" formControlName="data_inicio" placeholder="Selecione a data">
             <mat-datepicker-toggle matIconSuffix [for]="pickerInicio"></mat-datepicker-toggle>
@@ -116,7 +139,7 @@
             <mat-error *ngIf="hasDateRangeError('data_inicio')">A data inicial não pode ser maior que a data final</mat-error>
           </mat-form-field>
 
-          <mat-form-field appearance="fill">
+          <mat-form-field appearance="fill" *ngIf="cadastroForm.get('possui_contrato')?.value">
             <mat-label>Fim do Contrato</mat-label>
             <input matInput [matDatepicker]="pickerFim" [min]="minDate" formControlName="data_fim" placeholder="Selecione a data">
             <mat-datepicker-toggle matIconSuffix [for]="pickerFim"></mat-datepicker-toggle>
@@ -131,7 +154,7 @@
 
       <div class="form-actions">
         <button mat-flat-button class="primary-action" type="button" (click)="cadastrarAtualizarEmpresa()">
-          Cadastrar
+          {{ id ? 'Salvar alterações' : 'Cadastrar cliente' }}
         </button>
         <button mat-stroked-button class="secondary-action" type="button" (click)="limparFormulario()">
           {{ id ? 'Restaurar Campos' : 'Limpar Formulário' }}

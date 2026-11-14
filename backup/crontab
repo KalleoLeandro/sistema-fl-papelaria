@@ -1,0 +1,1 @@
+*/5 * * * * /usr/local/bin/backup-databases >> /tmp/backup-cron.log 2>&1

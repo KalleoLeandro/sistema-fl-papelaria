@@ -18,11 +18,13 @@ import lombok.Setter;
 public class EmpresaResponse {
 
 	private int id;
+	private String tipo_pessoa;
 	private String nome_fantasia;
 	private String razao_social;
 	private String cnpj;
 	private String inscricao;
 	private String infraestrutura;	
+	private boolean possui_contrato;
 	private LocalDateTime data_inicio;	
     private LocalDateTime data_fim;
 	private String cep;

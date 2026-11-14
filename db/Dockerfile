@@ -1,8 +1,8 @@
-FROM mysql:latest
+FROM mysql:9.7.1
 
 ENV MYSQL_ROOT_USER="root"
 ENV MYSQL_ROOT_PASSWORD="root"
 
-COPY init.sql /docker-entrypoint-initdb.d/
+COPY init.sql /docker-entrypoint-initdb.d/01-init.sql
 
 EXPOSE 3306

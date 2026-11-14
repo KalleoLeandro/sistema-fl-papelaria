@@ -5,7 +5,7 @@ import { Cliente } from '@models/cliente';
 import { ListaPaginada } from '@models/lista-paginada';
 import { Orcamento } from '@models/orcamento';
 import { PagamentoVenda, Venda } from '@models/venda';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 
 export interface OrcamentoItemPayload {
   tipo_item: string;
@@ -217,12 +217,17 @@ export class ComercialService {
     return this.httpClient.get<Venda>(`${this.url}/vendas/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarClientePorDocumento(documento: string): Observable<Cliente | null> {
-    return this.httpClient.get<Cliente | null>(`${this.url}/clientes/buscar-por-documento?documento=${encodeURIComponent(documento)}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarClientePorDocumento(documento: string, tipoPessoa?: 'f' | 'j'): Observable<Cliente | null> {
+    const tipo = tipoPessoa ? `&tipoPessoa=${tipoPessoa}` : '';
+    return this.httpClient.get<Cliente | null>(`${this.url}/clientes/buscar-por-documento?documento=${encodeURIComponent(documento)}${tipo}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarCliente(termo: string): Observable<Cliente[]> {
-    return this.httpClient.get<Cliente[]>(`${this.url}/clientes/buscar?termo=${encodeURIComponent(termo)}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarCliente(termo: string, tipoPessoa?: 'f' | 'j'): Observable<Cliente[]> {
+    const tipo = tipoPessoa ? `&tipoPessoa=${tipoPessoa}` : '';
+    return this.httpClient.get<Cliente[] | null>(`${this.url}/clientes/buscar?termo=${encodeURIComponent(termo)}${tipo}`, this.httpOptions).pipe(
+      map(clientes => Array.isArray(clientes) ? clientes : []),
+      catchError(this.handleError)
+    );
   }
 
   public atualizarVenda(payload: AtualizarVendaPayload): Observable<Venda> {

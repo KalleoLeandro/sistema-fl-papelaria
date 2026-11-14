@@ -28,6 +28,7 @@ public class CadastrarAvulsoRequest {
     private String ie;
     private String razao_social;
     private String tipo_atendimento;
+    private int status_atendimento = 1;
     private String executores;
     private String descricao;
     private String cep;
@@ -47,5 +48,16 @@ public class CadastrarAvulsoRequest {
     private double total;
     private String observacoes;
     private List<PagamentoVendaRequest> pagamentos;
+
+	public CadastrarAvulsoRequest(String nomeCliente, LocalDateTime inicio, LocalDateTime fim, String tipoPessoa,
+			String cpfCnpj, String ie, String razaoSocial, String tipoAtendimento, String executores,
+			String descricao, String cep, String endereco, int numero, String complemento, String bairro,
+			String cidade, String uf, String telefone, String celular, String email, String contato,
+			String formaPagamento, int deslocamento, double valorDeslocamento, double total,
+			String observacoes, List<PagamentoVendaRequest> pagamentos) {
+		this(nomeCliente, inicio, fim, tipoPessoa, cpfCnpj, ie, razaoSocial, tipoAtendimento, 1, executores,
+				descricao, cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email,
+				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos);
+	}
 }
 
