@@ -73,8 +73,8 @@
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Executores</label>
-                                @for(item of listaExecutores; track item){
-                                <h6>{{ item?.nome}}</h6>
+                                @for(item of listaExecutores; track item; let i = $index){
+                                <h6>{{ item?.nome}} <small class="text-muted">({{item.principal === true || (item.principal === undefined && i === 0) ? 'Principal' : 'Secundario'}})</small></h6>
                                 }
                             </div>
                         </div>

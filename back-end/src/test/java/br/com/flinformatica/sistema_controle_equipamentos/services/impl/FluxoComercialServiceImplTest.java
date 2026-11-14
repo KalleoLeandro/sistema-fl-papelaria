@@ -412,6 +412,22 @@ class FluxoComercialServiceImplTest {
 		assertThrows(DefaultErrorException.class, () -> service.fecharCaixa(invalido));
 	}
 
+	@Test
+	void fechaSemQuebraAoConferirLiquidoMesmoComTroco() {
+		LocalDate data = LocalDate.of(2026, 10, 26);
+		var resumo = List.of(CaixaResumoPagamentoResponse.builder().forma_pagamento("DINHEIRO")
+				.valor_recebido(new BigDecimal("80.00")).valor_entregue(new BigDecimal("100.00"))
+				.valor_troco(new BigDecimal("20.00")).build());
+		when(repository.listarResumoCaixaDia(data)).thenReturn(resumo);
+		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(1);
+		when(repository.salvarFechamentoCaixa(data, new BigDecimal("80.00"), new BigDecimal("80.00"),
+				new BigDecimal("0.00"), null, 1)).thenReturn(CaixaFechamentoResponse.builder().id(1).build());
+		when(repository.listarItensFechamentoCaixa(1)).thenReturn(resumo);
+		service.fecharCaixa(new FecharCaixaRequest(data, new BigDecimal("80.00"), null));
+		verify(repository).salvarFechamentoCaixa(data, new BigDecimal("80.00"), new BigDecimal("80.00"),
+				new BigDecimal("0.00"), null, 1);
+	}
+
 	private AtualizarItensOrcamentoRequest requestItens() {
 		AtualizarItensOrcamentoRequest request = new AtualizarItensOrcamentoRequest();
 		request.setValidade_em(LocalDate.of(2026, 4, 30));

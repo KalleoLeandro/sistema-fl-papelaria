@@ -204,5 +204,8 @@ public class ManutencaoRepository {
 		}
 		
 	}
+    public void bloquear(int id) {
+        namedParameterJdbcTemplate.queryForObject("SELECT id FROM manutencao WHERE id = :id FOR UPDATE", new MapSqlParameterSource("id", id), Integer.class);
+    }
 }
 

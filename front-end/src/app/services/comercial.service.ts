@@ -142,6 +142,8 @@ export interface CaixaResumoPagamento {
   forma_pagamento: string;
   valor_total: number;
   valor_recebido: number;
+  valor_entregue?: number;
+  valor_troco?: number;
 }
 
 export interface CaixaFechado {

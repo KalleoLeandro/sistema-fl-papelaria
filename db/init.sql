@@ -122,9 +122,12 @@ CREATE TABLE avulsos (
     forma_pagamento VARCHAR(30),
     tipo_atendimento VARCHAR(20),
     status_atendimento INT DEFAULT 1,
+    status_alterado_em DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
     motivo_cancelamento TEXT,
     deslocamento INT,
     valor_deslocamento DECIMAL(10,2) DEFAULT 0.00,
+    desconto_recebimento DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    observacoes_recebimento TEXT NULL,
     total DECIMAL(10,2) DEFAULT 0.00
 );
 
@@ -135,6 +138,7 @@ CREATE TABLE avulso_pagamentos (
     data_pagamento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     forma_pagamento VARCHAR(30) NOT NULL,
     valor_pago DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    troco DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     observacoes TEXT,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -321,6 +325,7 @@ CREATE TABLE pagamentos (
     data_pagamento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     forma_pagamento VARCHAR(30) NOT NULL,
     valor_pago DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    troco DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     observacoes TEXT,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_pagamentos_venda FOREIGN KEY (id_venda) REFERENCES vendas(id) ON DELETE CASCADE
@@ -348,6 +353,7 @@ CREATE TABLE caixa_fechamento_itens (
     id_caixa_fechamento INT NOT NULL,
     forma_pagamento VARCHAR(30) NOT NULL,
     valor_total DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    valor_troco DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     quantidade_lancamentos INT NOT NULL DEFAULT 0,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -392,3 +398,133 @@ SELECT 'Master User', 'admin', 'admin', 'ADMIN'
 WHERE NOT EXISTS (
     SELECT 1 FROM login WHERE login = 'admin'
 );
+
+CREATE TABLE IF NOT EXISTS fornecedores (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    tipo_pessoa VARCHAR(1) NOT NULL,
+    documento VARCHAR(18) NOT NULL,
+    nome_fantasia VARCHAR(120) NULL,
+    razao_social VARCHAR(120) NOT NULL,
+    inscricao_estadual VARCHAR(14) NULL,
+    inscricao_municipal VARCHAR(15) NULL,
+    cep VARCHAR(8) NULL,
+    endereco VARCHAR(120) NULL,
+    numero VARCHAR(60) NULL,
+    complemento VARCHAR(120) NULL,
+    bairro VARCHAR(60) NULL,
+    cidade VARCHAR(60) NULL,
+    uf VARCHAR(2) NULL,
+    telefone VARCHAR(20) NULL,
+    celular VARCHAR(20) NULL,
+    email VARCHAR(254) NULL,
+    contato VARCHAR(120) NULL,
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uk_fornecedores_documento UNIQUE (documento),
+    INDEX idx_fornecedores_nome (razao_social)
+);
+
+CREATE TABLE IF NOT EXISTS financeiro_titulos (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ tipo VARCHAR(7) NOT NULL,
+ descricao VARCHAR(255) NOT NULL,
+ entidade_nome VARCHAR(120) NOT NULL,
+ id_fornecedor INT NULL,
+ categoria VARCHAR(40) NOT NULL,
+ competencia DATE NOT NULL,
+ vencimento DATE NOT NULL,
+ valor DECIMAL(12,2) NOT NULL,
+ observacoes VARCHAR(2000) NULL,
+ cancelado BOOLEAN NOT NULL DEFAULT FALSE,
+ id_usuario_criacao INT NULL,
+ criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CONSTRAINT fk_financeiro_fornecedor FOREIGN KEY(id_fornecedor) REFERENCES fornecedores(id),
+ INDEX idx_financeiro_titulos_periodo(tipo,vencimento), INDEX idx_financeiro_competencia(competencia,categoria)
+);
+CREATE TABLE IF NOT EXISTS financeiro_baixas (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ id_titulo INT NOT NULL,
+ data_pagamento DATE NOT NULL,
+ valor DECIMAL(12,2) NOT NULL,
+ forma_pagamento VARCHAR(30) NOT NULL,
+ observacoes VARCHAR(1000) NULL,
+ estornado BOOLEAN NOT NULL DEFAULT FALSE,
+ motivo_estorno VARCHAR(500) NULL,
+ id_usuario_criacao INT NULL,
+ criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ estornado_em DATETIME NULL,
+ CONSTRAINT fk_financeiro_baixa_titulo FOREIGN KEY(id_titulo) REFERENCES financeiro_titulos(id),
+ INDEX idx_financeiro_baixas_data(data_pagamento), INDEX idx_financeiro_baixas_titulo(id_titulo,estornado)
+);
+CREATE TABLE IF NOT EXISTS financeiro_vencimentos (
+ origem_tipo VARCHAR(8) NOT NULL,
+ origem_id INT NOT NULL,
+ vencimento DATE NOT NULL,
+ atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(origem_tipo,origem_id)
+);
+SET @ddl = IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='venda_itens' AND COLUMN_NAME='valor_custo_unitario'), 'SELECT 1', 'ALTER TABLE venda_itens ADD COLUMN valor_custo_unitario DECIMAL(12,2) NULL');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- Uma venda gerada a partir de OS substitui a OS no financeiro: nao somar duas receitas.
+CREATE OR REPLACE VIEW financeiro_documentos AS
+ SELECT 'VENDA' AS origem_tipo,v.id AS origem_id,'RECEBER' AS tipo,CONCAT('Venda #',COALESCE(v.codigo,v.id)) AS descricao,
+ v.cliente_nome AS entidade_nome,NULL AS id_fornecedor,'RECEITA_VENDAS' AS categoria,
+ DATE(v.data_venda) AS competencia,COALESCE(p.vencimento,DATE(v.data_venda)) AS vencimento,
+ v.total_geral AS valor,v.total_geral+v.total_desconto AS valor_bruto,v.total_desconto AS desconto,
+ FALSE AS cancelado,o.id_avulso AS id_os
+ FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
+ LEFT JOIN financeiro_vencimentos p ON p.origem_tipo='VENDA' AND p.origem_id=v.id
+ WHERE v.status='FINALIZADA'
+ UNION ALL
+ SELECT 'OS',a.id,'RECEBER',CONCAT('OS #',a.id),COALESCE(c.nome,e.nome_fantasia,'Cliente nao informado'),NULL,'RECEITA_OS',
+ DATE(COALESCE(a.data_fim,a.status_alterado_em,a.data_inicio)),
+ COALESCE(p.vencimento,DATE(COALESCE(a.data_fim,a.status_alterado_em,a.data_inicio))),
+ GREATEST(a.total-a.desconto_recebimento,0),a.total,a.desconto_recebimento,FALSE,a.id
+ FROM avulsos a LEFT JOIN clientes c ON c.id=a.id_cliente LEFT JOIN empresas e ON e.id=a.id_empresa
+ LEFT JOIN financeiro_vencimentos p ON p.origem_tipo='OS' AND p.origem_id=a.id
+ WHERE a.status_atendimento IN (3,6) AND NOT EXISTS
+ (SELECT 1 FROM vendas v JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=a.id AND v.status='FINALIZADA')
+ UNION ALL
+ SELECT 'MANUAL',t.id,t.tipo,t.descricao,t.entidade_nome,t.id_fornecedor,t.categoria,t.competencia,t.vencimento,t.valor,t.valor,0,t.cancelado,NULL
+ FROM financeiro_titulos t;
+
+CREATE OR REPLACE VIEW financeiro_movimentos AS
+ SELECT 'VENDA' AS origem_tipo,d.origem_id,'RECEBER' AS tipo,d.descricao,d.entidade_nome,d.categoria,
+ DATE(p.data_pagamento) AS data_movimento,p.valor_pago AS valor,p.forma_pagamento,FALSE AS legado,NULL AS id_baixa
+ FROM financeiro_documentos d JOIN pagamentos p ON p.id_venda=d.origem_id WHERE d.origem_tipo='VENDA'
+ UNION ALL
+ -- Usar pagamentos da OS vinculada somente se nenhuma venda vinculada possui recebimentos.
+ SELECT 'VENDA',d.origem_id,'RECEBER',d.descricao,d.entidade_nome,d.categoria,DATE(p.data_pagamento),p.valor_pago,p.forma_pagamento,FALSE,NULL
+ FROM financeiro_documentos d JOIN avulso_pagamentos p ON p.id_avulso=d.id_os
+ WHERE d.origem_tipo='VENDA'
+ AND d.origem_id=(SELECT MIN(v.id) FROM vendas v JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=d.id_os AND v.status='FINALIZADA')
+ AND NOT EXISTS(SELECT 1 FROM pagamentos pg JOIN vendas v ON v.id=pg.id_venda JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=d.id_os AND v.status='FINALIZADA')
+ UNION ALL
+ -- Legados explicitamente identificados como pagos, sem gerar lancamentos ficticios.
+ SELECT 'VENDA',v.id,'RECEBER',d.descricao,d.entidade_nome,d.categoria,DATE(v.data_venda),v.total_geral,v.forma_pagamento,TRUE,NULL
+ FROM vendas v JOIN financeiro_documentos d ON d.origem_tipo='VENDA' AND d.origem_id=v.id
+ WHERE v.origem_tipo='PDV' AND d.id_os IS NULL
+ AND UPPER(TRIM(v.forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO')
+ AND NOT EXISTS(SELECT 1 FROM pagamentos p WHERE p.id_venda=v.id)
+ UNION ALL
+ SELECT 'OS',a.id,'RECEBER',CONCAT('OS #',a.id),COALESCE(c.nome,e.nome_fantasia,'Cliente nao informado'),'RECEITA_OS',DATE(p.data_pagamento),p.valor_pago,p.forma_pagamento,FALSE,NULL
+ FROM avulso_pagamentos p JOIN avulsos a ON a.id=p.id_avulso LEFT JOIN clientes c ON c.id=a.id_cliente LEFT JOIN empresas e ON e.id=a.id_empresa
+ WHERE NOT EXISTS(SELECT 1 FROM vendas v JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=a.id AND v.status='FINALIZADA')
+ UNION ALL
+ SELECT 'OS',a.id,'RECEBER',d.descricao,d.entidade_nome,d.categoria,DATE(COALESCE(a.data_fim,a.status_alterado_em)),d.valor,a.forma_pagamento,TRUE,NULL
+ FROM avulsos a JOIN financeiro_documentos d ON d.origem_tipo='OS' AND d.origem_id=a.id
+ WHERE UPPER(TRIM(a.forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO')
+ AND NOT EXISTS(SELECT 1 FROM avulso_pagamentos p WHERE p.id_avulso=a.id)
+ UNION ALL
+ SELECT 'MANUAL',t.id,t.tipo,t.descricao,t.entidade_nome,t.categoria,b.data_pagamento,b.valor,b.forma_pagamento,FALSE,b.id
+ FROM financeiro_baixas b JOIN financeiro_titulos t ON t.id=b.id_titulo WHERE b.estornado=FALSE;
+
+CREATE OR REPLACE VIEW financeiro_contas AS
+ SELECT d.*,COALESCE(m.valor_baixado,0) AS valor_baixado,GREATEST(d.valor-COALESCE(m.valor_baixado,0),0) AS saldo,
+ CASE WHEN d.cancelado THEN 'CANCELADO' WHEN COALESCE(m.valor_baixado,0)>=d.valor THEN 'QUITADO'
+ WHEN COALESCE(m.valor_baixado,0)>0 THEN 'PARCIAL' ELSE 'ABERTO' END AS situacao
+ FROM financeiro_documentos d LEFT JOIN
+ (SELECT origem_tipo,origem_id,SUM(valor) AS valor_baixado FROM financeiro_movimentos GROUP BY origem_tipo,origem_id) m
+ ON m.origem_tipo=d.origem_tipo AND m.origem_id=d.origem_id;

@@ -40,20 +40,22 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public toastService = inject(ToastService);
   public isMobile = false;
   public sidebarOpened = true;
+  public ordensExpanded = this.route.url.startsWith('/avulsos');
+  public financeiroExpanded = this.route.url.startsWith('/financeiro') || this.route.url.startsWith('/caixa');
   public notificacoes: Notificacao[] = [];
   public quantidadeNaoLidas = 0;
   public notificationsOpen = false;
   private notificacoesSubscription?: Subscription;
   private notificacoesInicializadas = false;
-  private readonly localReadNotificationIds = new Set<string>();
 
   public readonly menuItems = [
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Clientes', icon: 'fa-address-book', route: 'clientes/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Fornecedores', icon: 'fa-truck', route: 'fornecedores/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Caixa', icon: 'fa-cash-register', route: 'caixa', roles: ['ADMIN', 'DEV'] },
+    { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV'] },
     { label: 'Produtos', icon: 'fa-boxes-stacked', route: 'produtos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Serviços', icon: 'fa-screwdriver-wrench', route: 'servicos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Usuarios', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV'] }
@@ -130,14 +132,8 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       quantidade: this.notificacaoService.contarNaoLidas()
     }).subscribe({
       next: ({ notificacoes, quantidade }) => {
-        const notificacoesNormalizadas = (notificacoes ?? []).map((item) =>
-          this.localReadNotificationIds.has(item.id)
-            ? { ...item, lida: true, lida_em: item.lida_em ?? new Date().toISOString() }
-            : item
-        );
-        const quantidadeBackend = quantidade?.quantidade ?? 0;
-        const quantidadeLocal = notificacoesNormalizadas.filter((item) => !item.lida).length;
-        const novaQuantidade = Math.min(quantidadeBackend, quantidadeLocal);
+        const notificacoesNormalizadas = notificacoes ?? [];
+        const novaQuantidade = quantidade?.quantidade ?? 0;
         if (this.notificacoesInicializadas && exibirToast && novaQuantidade > this.quantidadeNaoLidas) {
           const diferenca = novaQuantidade - this.quantidadeNaoLidas;
           this.toastService.info(
@@ -154,6 +150,9 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.log(error);
+        if (!exibirToast) {
+          this.toastService.error('Não foi possível carregar as notificações. Tente novamente.');
+        }
       }
     });
   }
@@ -169,7 +168,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   public notificacaoEstaLida(notificacao: Notificacao): boolean {
-    return Boolean(notificacao?.lida) || this.localReadNotificationIds.has(notificacao?.id ?? '');
+    return Boolean(notificacao?.lida);
   }
 
   public marcarNotificacaoComoLida(notificacao: Notificacao, event?: Event): void {
@@ -180,19 +179,17 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const agora = new Date().toISOString();
-    this.localReadNotificationIds.add(notificacao.id);
-
-    this.notificacoes = this.notificacoes.map((item) =>
-      item.id === notificacao.id ? { ...item, lida: true, lida_em: item.lida_em ?? agora } : item
-    );
-    this.quantidadeNaoLidas = Math.max(0, this.quantidadeNaoLidas - 1);
-    this.changeDetectorRef.detectChanges();
-
     this.notificacaoService.marcarComoLida(notificacao.id).subscribe({
-      next: () => {},
+      next: () => {
+        const agora = new Date().toISOString();
+        this.notificacoes = this.notificacoes.map((item) =>
+          item.id === notificacao.id ? { ...item, lida: true, lida_em: item.lida_em ?? agora } : item
+        );
+        this.carregarNotificacoes(false);
+      },
       error: (error) => {
         console.log(error);
+        this.toastService.error('Não foi possível marcar a notificação como lida. Tente novamente.');
       }
     });
   }
@@ -205,21 +202,19 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const agora = new Date().toISOString();
-    this.notificacoes.forEach((item) => this.localReadNotificationIds.add(item.id));
-
-    this.notificacoes = this.notificacoes.map((item) => ({
-      ...item,
-      lida: true,
-      lida_em: item.lida_em ?? agora
-    }));
-    this.quantidadeNaoLidas = 0;
-    this.changeDetectorRef.detectChanges();
-
     this.notificacaoService.marcarTodasComoLidas().subscribe({
-      next: () => {},
+      next: () => {
+        const agora = new Date().toISOString();
+        this.notificacoes = this.notificacoes.map((item) => ({
+          ...item, lida: true, lida_em: item.lida_em ?? agora
+        }));
+        this.quantidadeNaoLidas = 0;
+        this.changeDetectorRef.detectChanges();
+        this.carregarNotificacoes(false);
+      },
       error: (error) => {
         console.log(error);
+        this.toastService.error('Não foi possível marcar todas as notificações como lidas. Tente novamente.');
       }
     });
   }

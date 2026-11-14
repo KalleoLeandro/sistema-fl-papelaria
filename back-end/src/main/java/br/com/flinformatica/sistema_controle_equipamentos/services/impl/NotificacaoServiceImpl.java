@@ -209,6 +209,6 @@ public class NotificacaoServiceImpl implements NotificacaoService {
 		Update historicoUpdate = new Update()
 				.set("lido", true)
 				.set("lidoEm", lidoEm);
-		mongoTemplate.updateFirst(historicoQuery, historicoUpdate, "historico_eventos");
+		mongoTemplate.findAndModify(historicoQuery, historicoUpdate, Document.class, "historico_eventos");
 	}
 }

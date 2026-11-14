@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import br.com.flinformatica.sistema_controle_equipamentos.utils.ExecutoresUtils;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.BeanUtils;
@@ -16,6 +17,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErro
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarAvulsoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarAvulsoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PagamentoVendaRequest;
+import br.com.flinformatica.sistema_controle_equipamentos.utils.PagamentosUtils;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ClienteResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AvulsoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AvulsoRepository;
@@ -45,13 +47,17 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public int cadastrar(CadastrarAvulsoRequest request) {
-		request.setForma_pagamento(normalizarFormaPagamento(request.getForma_pagamento()));
+        request.setExecutores(ExecutoresUtils.cadastrar(request.getExecutores()));
+        validarPermissaoStatus(request.getStatus_atendimento());
+        if (request.getStatus_atendimento() == 6) throw new DefaultErrorException("A OS precisa passar por Finalizado antes de Concluido.", HttpStatus.BAD_REQUEST);
+        exigirRecebimentoParaConcluir(request.getStatus_atendimento());
+        if (isBlank(request.getExecutores())) request.setExecutores("[]");
+		request.setForma_pagamento(null);
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null,
 				request.getStatus_atendimento(), null));
 		ReferenciasCliente referencias = salvarCliente(request);
 		int id = repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual(),
 				referencias.idCliente(), referencias.idEmpresa());
-		sincronizarPagamentosAvulso(id, request.getForma_pagamento(), request.getPagamentos(), BigDecimal.valueOf(request.getTotal()));
 		return id;
 	}
 
@@ -100,7 +106,13 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Transactional
 	public void atualizar(AtualizarAvulsoRequest request) {
 		request.setForma_pagamento(normalizarFormaPagamento(request.getForma_pagamento()));
-		AvulsoResponse atual = repository.buscarPorId(request.getId());
+        repository.bloquear(request.getId());
+        AvulsoResponse atual = repository.buscarPorId(request.getId());
+        request.setExecutores(ExecutoresUtils.atualizar(atual.getExecutores(), request.getExecutores()));
+        if ((atual.getStatus_atendimento() == 6 || (atual.getPagamentos() != null && !atual.getPagamentos().isEmpty()))
+                && monetary(BigDecimal.valueOf(atual.getTotal())).compareTo(monetary(BigDecimal.valueOf(request.getTotal()))) != 0) {
+            throw new DefaultErrorException("Uma OS com recebimento registrado nao pode ter o total alterado pelo cadastro.", HttpStatus.CONFLICT);
+        }
 		boolean dataAlterada = houveAlteracaoData(atual.getData_inicio(), request.getData_inicio())
 				|| houveAlteracaoData(atual.getData_fim(), request.getData_fim());
 		if (dataAlterada && isBlank(request.getJustificativa_alteracao_data())) {
@@ -112,7 +124,6 @@ public class AvulsoServiceImpl implements AvulsoService {
 		BeanUtils.copyProperties(request, dadosCliente);
 		ReferenciasCliente referencias = salvarCliente(dadosCliente);
 		repository.atualizar(request, referencias.idCliente(), referencias.idEmpresa());
-		sincronizarPagamentosAvulso(request.getId(), request.getForma_pagamento(), request.getPagamentos(), BigDecimal.valueOf(request.getTotal()));
 		notificacaoService.notificarAlteracao("AVULSO", request.getId(), "atualizou");
 	}
 
@@ -140,7 +151,29 @@ public class AvulsoServiceImpl implements AvulsoService {
 		return new ReferenciasCliente(salvo.getId(), null);
 	}
 
-	private record ReferenciasCliente(Integer idCliente, Integer idEmpresa) {}
+	@Override
+    @Transactional(readOnly = true)
+    public List<AvulsoResponse> listarQuadro() {
+        return repository.listarQuadro();
+    }
+    @Override
+    @Transactional
+    public void moverNoQuadro(int id, int status, String motivo) {
+        validarPermissaoStatus(status);
+        exigirRecebimentoParaConcluir(status);
+        if (status == 4 && isBlank(motivo)) {
+            throw new DefaultErrorException("Informe o motivo do cancelamento.", HttpStatus.BAD_REQUEST);
+        }
+        repository.bloquear(id);
+        AvulsoResponse atual = repository.buscarPorId(id);
+        if (atual.getStatus_atendimento() == status) return;
+        alterarStatus(id, status, motivo);
+        if (status == 2) {
+            var usuario = currentUserService.buscarUsuarioAtual();
+            repository.atribuirExecutor(id, usuario.getId(), usuario.getNome());
+        }
+    }
+    private record ReferenciasCliente(Integer idCliente, Integer idEmpresa) {}
 
 	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
 		if (atual == null && novaData == null) {
@@ -189,52 +222,63 @@ public class AvulsoServiceImpl implements AvulsoService {
 		return valor == null || valor.trim().isEmpty();
 	}
 
-	private void sincronizarPagamentosAvulso(int idAvulso, String formaPagamento, List<PagamentoVendaRequest> pagamentosRequest,
-			BigDecimal totalAvulso) {
-		repository.removerPagamentosAvulso(idAvulso);
+    private void exigirRecebimentoParaConcluir(int status) {
+        if (status == 6) throw new DefaultErrorException("Para concluir, finalize a OS e confirme o pagamento.", HttpStatus.BAD_REQUEST);
+    }
 
-		BigDecimal total = monetary(totalAvulso);
-		if (total.compareTo(ZERO) <= 0) {
-			return;
-		}
-
-		String formaNormalizada = normalizarFormaPagamento(formaPagamento);
-		if (formaNormalizada == null) {
-			return;
-		}
-
-		if (!"MULTIPLO".equalsIgnoreCase(formaNormalizada)) {
-			repository.inserirPagamentoAvulso(idAvulso, null, LocalDateTime.now(), formaNormalizada, total, null);
-			return;
-		}
-
-		BigDecimal saldoRestante = total;
-		if (pagamentosRequest == null) {
-			return;
-		}
-
-		for (PagamentoVendaRequest pagamento : pagamentosRequest) {
-			if (pagamento == null) {
-				continue;
-			}
-
-			String formaItem = normalizarFormaPagamento(pagamento.getForma_pagamento());
-			BigDecimal valorInformado = monetary(pagamento.getValor_pago());
-			if (formaItem == null || valorInformado.compareTo(ZERO) <= 0 || saldoRestante.compareTo(ZERO) <= 0) {
-				continue;
-			}
-
-			BigDecimal valorAplicado = valorInformado.min(saldoRestante).setScale(2, RoundingMode.HALF_UP);
-			repository.inserirPagamentoAvulso(
-					idAvulso,
-					null,
-					pagamento.getData_pagamento() != null ? pagamento.getData_pagamento() : LocalDateTime.now(),
-					formaItem,
-					valorAplicado,
-					blankToNull(pagamento.getObservacoes()));
-			saldoRestante = saldoRestante.subtract(valorAplicado).setScale(2, RoundingMode.HALF_UP);
-		}
-	}
+    @Override
+    @Transactional
+    public void concluir(int id, br.com.flinformatica.sistema_controle_equipamentos.models.requests.ConcluirAvulsoRequest request) {
+        validarPermissaoStatus(6);
+        repository.bloquear(id);
+        AvulsoResponse atual = repository.buscarPorId(id);
+        if (atual.getStatus_atendimento() != 3) {
+            throw new DefaultErrorException("A OS precisa estar em Finalizado antes de concluir.", HttpStatus.CONFLICT);
+        }
+        BigDecimal total = monetary(BigDecimal.valueOf(atual.getTotal()));
+        if (total.signum() < 0 || request.getTotal_esperado() == null || total.compareTo(request.getTotal_esperado()) != 0) {
+            throw new DefaultErrorException("O total da OS mudou. Atualize o quadro e confira o recebimento.", HttpStatus.CONFLICT);
+        }
+        BigDecimal desconto = request.getDesconto();
+        if (desconto == null || desconto.signum() < 0 || desconto.compareTo(total) > 0) {
+            throw new DefaultErrorException("O desconto deve estar entre zero e o total da OS.", HttpStatus.BAD_REQUEST);
+        }
+        desconto = monetary(desconto);
+        total = total.subtract(desconto);
+        if (request.getPagamentos() == null || request.getPagamentos().size() > 20) {
+            throw new DefaultErrorException("Informe os pagamentos.", HttpStatus.BAD_REQUEST);
+        }
+        var formas = java.util.Set.of("PIX", "BOLETO", "CARTAO_CREDITO", "CARTAO_DEBITO", "DINHEIRO");
+        BigDecimal entregue = ZERO;
+        for (var pagamento : request.getPagamentos()) {
+            if (pagamento == null || pagamento.getValor_pago() == null || pagamento.getValor_pago().signum() < 0) {
+                throw new DefaultErrorException("Pagamento invalido.", HttpStatus.BAD_REQUEST);
+            }
+            String forma = normalizarFormaPagamento(pagamento.getForma_pagamento());
+            forma = forma == null ? "" : forma.toUpperCase(java.util.Locale.ROOT);
+            if (!formas.contains(forma)) throw new DefaultErrorException("Forma de pagamento invalida.", HttpStatus.BAD_REQUEST);
+            pagamento.setForma_pagamento(forma);
+            entregue = entregue.add(monetary(pagamento.getValor_pago()));
+        }
+        if (entregue.compareTo(total) < 0) throw new DefaultErrorException("Os pagamentos nao cobrem o total da OS.", HttpStatus.BAD_REQUEST);
+        var pagamentos = PagamentosUtils.descontarTroco(request.getPagamentos(), total);
+        repository.removerPagamentosAvulso(id);
+        var agora = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"));
+        for (var item : pagamentos) {
+            var pagamento = item.pagamento();
+            if (pagamento.getValor_pago().signum() == 0 && item.troco().signum() == 0) continue;
+            int idPagamento = repository.inserirPagamentoAvulso(id, null,
+                pagamento.getData_pagamento() == null ? agora : pagamento.getData_pagamento(),
+                pagamento.getForma_pagamento(), pagamento.getValor_pago(), blankToNull(pagamento.getObservacoes()));
+            if (item.troco().signum() > 0) repository.registrarTrocoPagamento(idPagamento, item.troco());
+        }
+        var formasUsadas = request.getPagamentos().stream().filter(p -> p.getValor_pago().signum() > 0)
+            .map(PagamentoVendaRequest::getForma_pagamento).distinct().toList();
+        repository.salvarDadosRecebimento(id, desconto, blankToNull(request.getObservacoes()));
+        repository.salvarFormaPagamento(id, formasUsadas.size() > 1 ? "MULTIPLO" : formasUsadas.isEmpty() ? null : formasUsadas.get(0));
+        repository.alterarStatus(id, 6, "", montarHistoricoObservacoes(atual.getObservacoes(), null, null, null, 6));
+        notificacaoService.notificarAlteracao("AVULSO", id, "concluiu");
+    }
 
 	private BigDecimal monetary(BigDecimal value) {
 		return value == null ? ZERO : value.setScale(2, RoundingMode.HALF_UP);
@@ -248,6 +292,14 @@ public class AvulsoServiceImpl implements AvulsoService {
 		String forma = blankToNull(value);
 		return "CARTAO".equalsIgnoreCase(forma) ? "CARTAO_CREDITO" : forma;
 	}
+
+    private void validarPermissaoStatus(int status) {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (status == 6 && authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_USER".equals(authority.getAuthority()))) {
+            throw new DefaultErrorException("Seu perfil nao permite concluir ordens de servico. Utilize Finalizado ou Cancelado.", HttpStatus.FORBIDDEN);
+        }
+    }
 
 	private String descricaoStatus(int status) {
 		return switch (status) {
@@ -270,9 +322,12 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public void alterarStatus(int id, int status, String motivo_cancelamento) {
+        validarPermissaoStatus(status);
+        exigirRecebimentoParaConcluir(status);
 		if (status < 1 || status > 6) {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
+		repository.bloquear(id);
 		AvulsoResponse atual = repository.buscarPorId(id);
 		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, null, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);

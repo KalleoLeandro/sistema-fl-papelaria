@@ -44,6 +44,15 @@ class AvulsoRepositoryTest {
 
 	private AvulsoRepository repository;
 
+    @Test
+    void devePersistirExecutorEmJsonCompativelComPesquisa() {
+        repository.atribuirExecutor(15, 9, "Ana \"Silva\"");
+        var params = org.mockito.ArgumentCaptor.forClass(MapSqlParameterSource.class);
+        verify(namedParameterJdbcTemplate).update(eq("UPDATE avulsos SET executores = :executores WHERE id = :id"), params.capture());
+        assertEquals(15, params.getValue().getValue("id"));
+        assertEquals("[{\"id\":9,\"nome\":\"Ana \\\"Silva\\\"\",\"principal\":true}]", params.getValue().getValue("executores"));
+    }
+
 	@BeforeEach
 	void setUp() {
 		repository = new AvulsoRepository(namedParameterJdbcTemplate);
@@ -126,11 +135,11 @@ class AvulsoRepositoryTest {
 
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE avulsos set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
-						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes, forma_pagamento = :forma_pagamento,"
+						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes,"
 						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE avulsos set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE avulsos set status_alterado_em = CASE WHEN status_atendimento <> :status_atendimento THEN :agora ELSE status_alterado_em END, status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM avulsos WHERE id = :id"),
 				any(MapSqlParameterSource.class));

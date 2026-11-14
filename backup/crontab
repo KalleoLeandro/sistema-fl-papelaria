@@ -1,1 +1,3 @@
-*/5 * * * * /usr/local/bin/backup-databases >> /tmp/backup-cron.log 2>&1
+# Horario local do container: America/Sao_Paulo (definido no Compose).
+# Executar as 00:00, 04:00, 08:00, 12:00, 16:00 e 20:00.
+0 */4 * * * /usr/local/bin/backup-databases >> /tmp/backup-cron.log 2>&1

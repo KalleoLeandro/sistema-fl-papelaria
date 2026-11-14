@@ -75,28 +75,7 @@
               [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 1000000}">
           </mat-form-field>
 
-          <div class="span-8 executor-row">
-            <div class="executor-meta">
-              <label>Executores</label>
-              <div class="input-wrapper">
-                <span class="item-lateral">
-                  <button type="button" id="botaoModalBusca" data-bs-toggle="modal" data-bs-target="#modalBusca"><i class="fa-solid fa-search"></i></button>
-                </span>
-              </div>
-              <small *ngIf="cadastroForm.controls['executores'].touched && cadastroForm.controls['executores'].invalid" class="text-danger">Campo obrigatorio</small>
-            </div>
-
-            <table class="table table-borderless executor-table" *ngIf="listaExecutores()">
-              <tbody>
-                @for(item of listaExecutores(); track item.id){
-                <tr>
-                  <td>{{ item.nome }}</td>
-                  <td><button type="button" (click)="removerExecutor(item.id)"><i class="fa-solid fa-xmark"></i></button></td>
-                </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <div class="span-12"><app-executores [value]="listaExecutores()" [usuarios]="executores()" [edicao]="!!id" (valueChange)="receberExecutores($event)"></app-executores></div>
 
           <div class="span-12 app-editor-shell">
             <label>Descricao</label>

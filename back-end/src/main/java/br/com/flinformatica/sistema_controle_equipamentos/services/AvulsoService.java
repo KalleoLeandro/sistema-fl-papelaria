@@ -7,6 +7,9 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Cadast
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.AvulsoResponse;
 
 public interface AvulsoService {
+    void concluir(int id, br.com.flinformatica.sistema_controle_equipamentos.models.requests.ConcluirAvulsoRequest request);
+    java.util.List<AvulsoResponse> listarQuadro();
+    void moverNoQuadro(int id, int status, String motivo);
 	
 	/**
 	 * Executa o metodo cadastrar.

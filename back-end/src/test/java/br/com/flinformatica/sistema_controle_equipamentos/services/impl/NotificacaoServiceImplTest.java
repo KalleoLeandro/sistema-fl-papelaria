@@ -125,7 +125,7 @@ class NotificacaoServiceImplTest {
 
 		service.marcarComoLida(id.toHexString());
 
-		verify(mongoTemplate).updateFirst(any(Query.class), any(Update.class), eq("historico_eventos"));
+		verify(mongoTemplate).findAndModify(any(Query.class), any(Update.class), eq(Document.class), eq("historico_eventos"));
 	}
 
 	@Test
@@ -148,7 +148,7 @@ class NotificacaoServiceImplTest {
 		service.limparNotificacoesAntigas();
 
 		verify(mongoTemplate).updateMulti(any(Query.class), any(Update.class), eq("notificacoes"));
-		verify(mongoTemplate).updateFirst(any(Query.class), any(Update.class), eq("historico_eventos"));
+		verify(mongoTemplate).findAndModify(any(Query.class), any(Update.class), eq(Document.class), eq("historico_eventos"));
 		verify(mongoTemplate).remove(any(Query.class), eq("notificacoes"));
 	}
 }

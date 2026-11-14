@@ -1,1 +1,234 @@
-# sistema_controle_equipamentos
+<div align="center">
+
+# 🛠️ Sistema de Controle de Equipamentos
+
+### Gestão de equipamentos, atendimento técnico, ordens de serviço, vendas e financeiro
+
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-19-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+
+![MySQL](https://img.shields.io/badge/MySQL-Dados_relacionais-4479A1?logo=mysql&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Auditoria-47A248?logo=mongodb&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-Eventos-FF6600?logo=rabbitmq&logoColor=white)
+
+**Uma aplicação para acompanhar a operação técnica e comercial, da abertura do atendimento ao recebimento e à análise financeira.**
+
+[Funcionalidades](#-funcionalidades) · [Arquitetura](#-arquitetura) · [Execução](#-execução-local-com-docker) · [Qualidade](#-testes-e-qualidade) · [Documentação](#-documentação-adicional)
+
+</div>
+
+---
+
+## ✨ Sobre o projeto
+
+O **Sistema de Controle de Equipamentos** reúne cadastros de clientes, empresas e equipamentos com agenda, atendimentos, manutenções, ordens de serviço, orçamentos, vendas e controle financeiro.
+
+A interface utiliza **Angular**, **Angular Material** e **Bootstrap**. A API em **Spring Boot** concentra validações, permissões e transações. Os dados operacionais ficam no **MySQL**, a auditoria utiliza **MongoDB** e os eventos comerciais são processados com **RabbitMQ**.
+
+O projeto também serve como ambiente de prática em desenvolvimento Full Stack, com autenticação, integração entre módulos, testes automatizados e execução local por containers.
+
+## 🚀 Funcionalidades
+
+| Área | Recursos |
+| --- | --- |
+| 🏢 **Cadastros** | Clientes, empresas, fornecedores e equipamentos; consulta de CNPJ para clientes e fornecedores |
+| 🛠️ **Atendimentos** | Abertura, acompanhamento, histórico e vínculo com empresas |
+| 🔧 **Manutenções** | Registro de serviços e histórico por equipamento |
+| 📋 **Ordens de serviço** | Lista e quadro Kanban, movimentação entre status e recebimento na conclusão |
+| 👥 **Executores** | Principal definido na abertura ou ao iniciar a OS pelo quadro; secundários editáveis |
+| 📅 **Agenda** | Organização de compromissos e atendimentos no calendário |
+| 🧾 **Comercial** | Produtos, serviços, orçamentos, vendas, descontos e múltiplas formas de pagamento |
+| 💳 **Financeiro** | Contas a pagar e receber, baixas parciais, estornos, fluxo de caixa e DRE gerencial |
+| 💰 **Caixa** | Recebimentos de vendas e OS por forma de pagamento, troco e fechamentos |
+| 📊 **Indicadores** | Dashboard e relatórios para acompanhamento da operação |
+| 🔐 **Acesso** | Autenticação JWT, renovação de sessão e permissões por perfil |
+| 📨 **Eventos** | Notificações, auditoria e integração assíncrona do fluxo comercial |
+
+### 💳 Destaque: módulo financeiro
+
+- Contas manuais com categoria, competência, vencimento e vínculo opcional com fornecedor.
+- Contas a receber integradas às vendas finalizadas e às OS finalizadas ou concluídas.
+- Tratamento de vendas vinculadas a OS para evitar duplicidade nos totais financeiros.
+- Baixas parciais, ajuste de vencimento e estorno de baixas manuais com motivo e histórico.
+- Fluxo de caixa pela data dos recebimentos e pagamentos, com saldo anterior e projeção das pendências.
+- DRE mensal por competência, com receitas, descontos, custos, despesas e resultado.
+- Custo registrado nos novos itens de venda; custos antigos estimados ficam sinalizados no DRE.
+- Acesso financeiro restrito aos perfis **ADMIN** e **DEV**.
+
+O recebimento de OS utiliza o modal de pagamento ao tentar passar de **Finalizado** para **Concluído**. Permite combinar formas de pagamento, conceder desconto e gerar troco em dinheiro. Ao cancelar o modal, a OS permanece em **Finalizado**.
+
+## 🏗️ Arquitetura
+
+```mermaid
+flowchart TB
+    U[Usuário / Navegador] --> FE[Angular servido pelo Nginx]
+    FE -->|Proxy /api| API[Spring Boot]
+    API --> SQL[(MySQL)]
+    API --> MONGO[(MongoDB / Auditoria)]
+    API <-->|Eventos comerciais| MQ[RabbitMQ]
+    BK[Backup agendado] --> SQL
+    BK --> MONGO
+    BK --> FILES[Arquivos locais de backup]
+```
+
+### Responsabilidades por camada
+
+- **Angular:** navegação, formulários, quadro de OS, calendário e relatórios.
+- **Nginx:** entrega da aplicação web e encaminhamento das chamadas `/api` para o backend.
+- **Spring Boot:** regras de negócio, autenticação, autorização, validação e transações.
+- **MySQL:** cadastros, atendimentos, operações comerciais, pagamentos e contas financeiras.
+- **MongoDB:** registros de auditoria.
+- **RabbitMQ:** eventos comerciais, com publicação apoiada pelo padrão outbox.
+- **Backup:** cópias agendadas dos bancos nos diretórios definidos no Compose.
+
+## 🧰 Stack tecnológica
+
+| Camada | Tecnologias |
+| --- | --- |
+| Front-end | Angular 19, TypeScript, Angular Material, Bootstrap, FullCalendar, Quill |
+| API | Java 21 como versão de compilação, Spring Boot 3.5.7, Spring Security, Spring JDBC/JPA |
+| Dados | MySQL, MongoDB |
+| Integração | RabbitMQ, Spring AMQP, REST, JWT |
+| Relatórios | Chart.js, jsPDF, html2canvas |
+| Testes | JUnit 5, Mockito, Spring Security Test, JaCoCo, Jasmine, Karma |
+| Infraestrutura | Docker, Docker Compose, Nginx, cron |
+
+O Dockerfile do backend usa a imagem `openjdk:25-ea-oracle` para executar o JAR compilado pelo Maven.
+
+## 📂 Organização do repositório
+
+```text
+sistema_controle_equipamentos/
+├── back-end/              # API Spring Boot, regras e testes Java
+├── front-end/             # Aplicação Angular e configuração Nginx
+├── db/                    # Imagem MySQL e inicialização do banco
+├── ndb/                   # Imagem MongoDB e inicialização
+├── mensageria/            # Imagem RabbitMQ com painel de administração
+├── backup/                # Scripts e agendamento dos backups
+├── docker-compose.yaml    # Serviços, redes e volumes locais
+└── README.md
+```
+
+## 🐳 Execução local com Docker
+
+### Pré-requisitos
+
+- Git e Docker Engine ou Docker Desktop com Compose.
+- JDK compatível com Java 21 e Maven para gerar o JAR do backend.
+- Portas `4200`, `8080`, `3306`, `27017`, `5672` e `15672` disponíveis.
+- Diretórios de backup ajustados ao ambiente: o Compose atual monta `C:/banco_sistema` e `D:/banco_sistema`.
+
+```bash
+git clone https://github.com/KalleoLeandro/sistema_controle_equipamentos.git
+cd sistema_controle_equipamentos
+
+# O Dockerfile do backend copia o JAR de target.
+cd back-end
+mvn clean -DskipTests package
+cd ..
+
+docker compose up -d --build
+```
+
+### Endereços locais
+
+| Serviço | Endereço |
+| --- | --- |
+| Interface web | http://localhost:4200 |
+| API Spring Boot | http://localhost:8080/api |
+| API pelo proxy Nginx | http://localhost:4200/api |
+| Swagger da API | http://localhost:8080/api/swagger-ui.html |
+| RabbitMQ Management | http://localhost:15672 |
+| MySQL | `localhost:3306` |
+| MongoDB | `localhost:27017` |
+
+O banco é inicializado por `db/init.sql` na criação de um volume MySQL vazio. Volumes existentes mantêm seus dados e exigem aplicação das atualizações de estrutura correspondentes à versão do código.
+
+### Acompanhar e atualizar os serviços
+
+```bash
+docker compose ps
+docker compose logs -f back-end front-end
+
+# Após alterações no backend, gere novamente o JAR.
+cd back-end
+mvn clean -DskipTests package
+cd ..
+
+docker compose up -d --build --no-deps back-end front-end
+
+# Encerra os serviços preservando os volumes de dados.
+docker compose down
+```
+
+### Backups
+
+O serviço `backup` executa cópias de **MySQL e MongoDB** a cada quatro horas, às **00:00, 04:00, 08:00, 12:00, 16:00 e 20:00**, no fuso `America/Sao_Paulo`. O agendamento está em [`backup/crontab`](backup/crontab), e a rotina em [`backup/backup.sh`](backup/backup.sh).
+
+## 🔐 Segurança e autenticação
+
+A API usa **Spring Security** com **JWT**, tokens de acesso e renovação, cookies **HttpOnly** e encerramento de sessão. O frontend consulta o perfil autenticado para controlar a navegação, enquanto o backend aplica as permissões das operações.
+
+Os módulos utilizam os perfis **ADMIN**, **DEV**, **COMERCIAL** e **USER**, conforme a operação. Usuários comuns podem cadastrar fornecedores e finalizar ou cancelar OS; a conclusão com recebimento exige perfil autorizado.
+
+As configurações de desenvolvimento estão no Compose e em `back-end/src/main/resources/application.yaml`. Para publicar uma instância, configure credenciais próprias, `JWT_SECRET`, HTTPS e políticas de cookies e CORS adequadas ao domínio.
+
+## ✅ Testes e qualidade
+
+| Componente | Verificações |
+| --- | --- |
+| Backend | Regras de negócio, autenticação, autorização, pagamentos, executores e persistência |
+| Frontend | Componentes, formulários, navegação, quadro de OS e operações financeiras |
+| Integração | Cenários MySQL em schemas temporários e testes específicos de MongoDB |
+
+```bash
+# Backend: executar em back-end.
+mvn test
+
+# Testes e verificação da meta de cobertura JaCoCo.
+mvn verify
+
+# Frontend: executar em front-end, com Chrome/Chromium instalado.
+npm ci
+npm test -- --watch=false --browsers=ChromeHeadless
+
+# Build de produção do frontend.
+npm run build
+```
+
+O JaCoCo configura uma meta de **90% de cobertura de linhas** no backend, excluindo repositórios e a classe de inicialização. Os relatórios são gerados em `back-end/target/site/jacoco` e `front-end/coverage`. Testes integrados condicionais dependem das variáveis de ambiente declaradas nas respectivas classes de teste.
+
+## 🔄 CI/CD e observabilidade
+
+A rotina de atualização local consiste em compilar o backend, construir as imagens e atualizar os serviços afetados pelo Compose. Os comandos de testes e build acima podem compor as etapas de uma pipeline de integração contínua.
+
+O acompanhamento do ambiente utiliza o estado dos containers, os logs dos serviços, o histórico de auditoria e o painel do RabbitMQ. A publicação de eventos via outbox mantém os eventos comerciais associados às transações de origem para processamento posterior.
+
+## 🖼️ Interface
+
+A interface combina navegação lateral escura com detalhes dourados, formulários padronizados e telas responsivas. O quadro de OS organiza os cartões pelos status existentes, com arraste pelo cartão inteiro, indicação de executores e alternância para a lista.
+
+Na aplicação local, os principais pontos de entrada são **Dashboard**, **Agenda**, **Ordens de Serviço**, **Vendas** e **Financeiro**. As colunas de OS finalizadas e canceladas exibem os registros do mês corrente.
+
+## 📚 Documentação adicional
+
+- [Swagger da API local](http://localhost:8080/api/swagger-ui.html) — endpoints e contratos HTTP, com o backend em execução.
+- [`front-end/README.md`](front-end/README.md) — comandos do Angular CLI.
+- [`docker-compose.yaml`](docker-compose.yaml) — serviços, portas, variáveis e volumes.
+- [`back-end/pom.xml`](back-end/pom.xml) — dependências, compilação, testes e cobertura Java.
+- [`front-end/package.json`](front-end/package.json) — dependências e scripts da aplicação web.
+- [`backup/backup.sh`](backup/backup.sh) — rotina de cópia dos bancos.
+
+## 👨‍💻 Autor
+
+Desenvolvido por **[Kalleo Leandro](https://github.com/KalleoLeandro)**, com foco na gestão da operação técnica e comercial e na prática de desenvolvimento Full Stack.
+
+<div align="center">
+
+---
+
+[⬆ Voltar ao topo](#-sistema-de-controle-de-equipamentos)
+
+</div>

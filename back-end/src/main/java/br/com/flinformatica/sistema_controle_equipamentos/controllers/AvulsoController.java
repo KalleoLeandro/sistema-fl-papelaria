@@ -35,7 +35,23 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Avulso", description = "Endpoints de chamados avulsos")
 public class AvulsoController {
 	
-	private final AvulsoService avulsoService;	
+	private final AvulsoService avulsoService;
+    @PutMapping("/{id}/concluir")
+    public ResponseEntity<Void> concluir(@PathVariable int id,
+            @jakarta.validation.Valid @RequestBody br.com.flinformatica.sistema_controle_equipamentos.models.requests.ConcluirAvulsoRequest request) {
+        avulsoService.concluir(id, request);
+        return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/quadro")
+    public ResponseEntity<java.util.List<AvulsoResponse>> listarQuadro() {
+        return ResponseEntity.ok(avulsoService.listarQuadro());
+    }
+    @PutMapping("/quadro/{id}/status")
+    public ResponseEntity<Void> moverNoQuadro(@PathVariable int id, @RequestParam int status,
+            @RequestBody StatusRequest request) {
+        avulsoService.moverNoQuadro(id, status, request.getMotivo_cancelamento());
+        return ResponseEntity.noContent().build();
+    }
 		
 	/**
 	 * Executa o metodo cadastrar.

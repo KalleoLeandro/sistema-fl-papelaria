@@ -14,11 +14,11 @@
           <span class="card-label">Caixa do dia</span>
           <h3>{{ hoje | date:'dd/MM/yyyy' }}</h3>
         </div>
-        <button mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa()" (click)="abrirModalFechamento()">Fechar caixa</button>
+        <button mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento()">{{ carregandoConferencia() ? 'Atualizando...' : 'Fechar caixa' }}</button>
       </div>
 
       <div class="caixa-total">
-        <span>Total do dia</span>
+        <span>Total líquido do dia</span>
         <strong>{{ totalCaixaDia() | currency:'BRL':'symbol':'1.2-2' }}</strong>
       </div>
 
@@ -36,12 +36,13 @@
             <small>Total: {{ item.valor_total | currency:'BRL':'symbol':'1.2-2' }}</small>
           </div>
           <div class="resumo-item-values">
-            <small>Pago: {{ item.valor_recebido | currency:'BRL':'symbol':'1.2-2' }}</small>
+            <small>Recebido líquido: {{ item.valor_recebido | currency:'BRL':'symbol':'1.2-2' }}</small>
+            <small *ngIf="item.valor_troco">Troco devolvido: {{ item.valor_troco | currency:'BRL':'symbol':'1.2-2' }}</small>
           </div>
         </div>
       </div>
 
-      <p class="helper-text">Essa tela ja esta preparada para exibir o total geral e os totais por tipo de pagamento de vendas e ordens de servico.</p>
+      <p class="helper-text">Os recebimentos em dinheiro já descontam o troco devolvido.</p>
     </article>
 
     <article class="caixa-card">
@@ -93,13 +94,28 @@
         <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharModalFechamento()"></button>
       </div>
 
+      <div class="conferencia-formas">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Forma de pagamento</th><th>Entregue</th><th>Troco devolvido</th><th>Recebido líquido</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let item of resumoFechamento()">
+              <th scope="row">{{ formaPagamentoLabel(item.forma_pagamento) }}</th>
+              <td>{{ (item.valor_entregue ?? item.valor_recebido) | currency:'BRL':'symbol':'1.2-2' }}</td>
+              <td>{{ (item.valor_troco || 0) | currency:'BRL':'symbol':'1.2-2' }}</td>
+              <td><strong>{{ item.valor_recebido | currency:'BRL':'symbol':'1.2-2' }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="helper-text">Entregue − troco = recebido líquido. Confira o dinheiro que permaneceu no caixa e os recebimentos nas demais formas.</p>
+
       <div class="conferencia-grid">
         <div>
-          <span>Valor esperado</span>
+          <span>Total líquido esperado</span>
           <strong>{{ valorEsperadoFechamento | currency:'BRL':'symbol':'1.2-2' }}</strong>
         </div>
         <div>
-          <span>Valor conferido</span>
+          <span>Total conferido em todas as formas</span>
           <input
             type="number"
             class="form-control"

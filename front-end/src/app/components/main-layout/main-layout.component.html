@@ -21,8 +21,31 @@
                     <span>Operação</span>
                 </div>
 
-                <mat-nav-list class="!p-0">
+                <mat-nav-list class="sidebar-nav !p-0">
                     @for (item of menuItems; track item.route) {
+                      @if (item.route === 'avulsos/listar' && canAccess(item.roles)) {
+                        <button type="button" class="nav-item nav-section-toggle"
+                            [class.nav-item-active]="route.url.startsWith('/avulsos')"
+                            [attr.aria-expanded]="ordensExpanded" aria-controls="ordens-submenu"
+                            (click)="ordensExpanded = !ordensExpanded">
+                            <i class="fa-solid {{ item.icon }} gold-icon" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="ordensExpanded" aria-hidden="true"></i>
+                        </button>
+                        @if (ordensExpanded) {
+                            <div id="ordens-submenu" class="nav-submenu" role="group" aria-label="Ordens de Servi&#231;o">
+                                <a routerLink="/avulsos/quadro" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                    <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Quadro</span>
+                                </a>
+                                <a routerLink="/avulsos/listar" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                    <i class="fa-solid fa-list" aria-hidden="true"></i><span>Lista</span>
+                                </a>
+                            </div>
+                        }
+                      } @else if(item.route === 'financeiro' && canAccess(item.roles)) {
+                        <button type="button" class="nav-item nav-section-toggle" [class.nav-item-active]="route.url.startsWith('/financeiro') || route.url.startsWith('/caixa')" [attr.aria-expanded]="financeiroExpanded" aria-controls="financeiro-submenu" (click)="financeiroExpanded=!financeiroExpanded"><i class="fa-solid fa-wallet gold-icon" aria-hidden="true"></i><span>Financeiro</span><i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="financeiroExpanded" aria-hidden="true"></i></button>
+                        @if(financeiroExpanded){<div id="financeiro-submenu" class="nav-submenu" role="group" aria-label="Financeiro"><a routerLink="/caixa" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-cash-register" aria-hidden="true"></i><span>Caixa</span></a><a routerLink="/financeiro/pagar" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i><span>Contas a pagar</span></a><a routerLink="/financeiro/receber" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span>Contas a receber</span></a><a routerLink="/financeiro/fluxo-caixa" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Fluxo de caixa</span></a><a routerLink="/financeiro/dre" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>DRE gerencial</span></a></div>}
+                      } @else {
                         <a
                             *ngIf="canAccess(item.roles)"
                             mat-list-item
@@ -30,9 +53,12 @@
                             routerLinkActive="nav-item-active"
                             class="nav-item"
                             (click)="closeSidebarOnMobile()">
-                            <i class="fa-solid {{ item.icon }} text-sm gold-icon"></i>
-                            <span>{{ item.label }}</span>
+                            <span class="nav-link-content">
+                                <i class="fa-solid {{ item.icon }} text-sm gold-icon" aria-hidden="true"></i>
+                                <span>{{ item.label }}</span>
+                            </span>
                         </a>
+                      }
                     }
                 </mat-nav-list>
             </div>

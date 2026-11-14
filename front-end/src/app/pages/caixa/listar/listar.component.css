@@ -201,7 +201,9 @@
 }
 
 .modal-card {
-  width: min(560px, 100%);
+  width: min(800px, 100%);
+  max-height: calc(100dvh - 12rem);
+  overflow-y: auto;
   padding: 1.5rem;
   border-radius: 1.25rem;
   background: #ffffff;
@@ -235,6 +237,20 @@
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 1rem;
   margin-bottom: 1rem;
+}
+
+.conferencia-formas {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.conferencia-formas td {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.conferencia-formas thead th:not(:first-child) {
+  text-align: right;
 }
 
 .conferencia-grid > div,

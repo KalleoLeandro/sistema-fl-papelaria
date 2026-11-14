@@ -1476,10 +1476,10 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   private inicializarPagamentosEdicao(formaPagamento = '', valorTotal = 0, pagamentos: PagamentoVenda[] = []): void {
     const formaNormalizada = this.normalizarFormaPagamento(formaPagamento);
     const pagamentosNormalizados = pagamentos
-      .filter((pagamento) => !!pagamento?.forma_pagamento && Number(pagamento?.valor_pago || 0) > 0)
+      .filter((pagamento) => !!pagamento?.forma_pagamento && (Number(pagamento?.valor_pago || 0) + Number(pagamento?.troco || 0)) > 0)
       .map((pagamento) => ({
         forma_pagamento: this.normalizarFormaPagamento(pagamento.forma_pagamento || ''),
-        valor_pago: Number(pagamento.valor_pago || 0)
+        valor_pago: (Number(pagamento.valor_pago || 0) + Number(pagamento.troco || 0))
       }));
 
     if (pagamentosNormalizados.length) {
@@ -1518,6 +1518,13 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private validarPagamentosVenda(exibirToast = true): boolean {
+    const dinheiro = this.pagamentosEdicao.filter(p => p.forma_pagamento === 'DINHEIRO')
+      .reduce((total, p) => total + Math.round(Number(p.valor_informado || 0) * 100), 0);
+    if (Math.round(this.trocoPagamento * 100) > dinheiro) {
+      if (exibirToast) this.toastService.warning('O troco deve sair do dinheiro recebido. Ajuste os pagamentos em PIX, cartão ou boleto.');
+      return false;
+    }
+
     if (!this.pagamentosPreenchidos.length) {
       if (exibirToast) {
         this.toastService.warning('Informe ao menos uma forma de pagamento para finalizar a venda.');

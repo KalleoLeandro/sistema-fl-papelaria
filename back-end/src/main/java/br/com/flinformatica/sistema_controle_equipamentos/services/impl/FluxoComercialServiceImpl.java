@@ -40,6 +40,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteServic
 import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
+import br.com.flinformatica.sistema_controle_equipamentos.utils.PagamentosUtils;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -284,8 +285,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		repository.registrarEventoOutbox("VENDA", idVenda, "VENDA_GERADA", payloadVenda);
 
 		if (request.getPagamentos() != null) {
-			for (PagamentoVendaRequest pagamento : request.getPagamentos()) {
-				registrarPagamento(idVenda, pagamento);
+			for (var pagamento : PagamentosUtils.descontarTroco(request.getPagamentos(), orcamento.getTotal_geral())) {
+				registrarPagamento(idVenda, pagamento.pagamento(), pagamento.troco());
 			}
 		}
 
@@ -336,8 +337,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		}
 
 		if (request.getPagamentos() != null) {
-			for (PagamentoVendaRequest pagamento : request.getPagamentos()) {
-				registrarPagamento(idVenda, pagamento);
+			for (var pagamento : PagamentosUtils.descontarTroco(request.getPagamentos(), totalGeral)) {
+				registrarPagamento(idVenda, pagamento.pagamento(), pagamento.troco());
 			}
 		}
 
@@ -454,8 +455,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 						HttpStatus.BAD_REQUEST);
 			}
 
-			BigDecimal totalPagoInformado = request.getPagamentos().stream()
-					.map(PagamentoVendaRequest::getValor_pago)
+			BigDecimal totalPagoInformado = PagamentosUtils.descontarTroco(request.getPagamentos(), totalGeral).stream()
+					.map(item -> item.pagamento().getValor_pago())
 					.map(this::monetary)
 					.reduce(ZERO, BigDecimal::add)
 					.setScale(2, RoundingMode.HALF_UP);
@@ -489,8 +490,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 
 		repository.removerPagamentosVenda(venda.getId());
 		if (request.getPagamentos() != null) {
-			for (PagamentoVendaRequest pagamento : request.getPagamentos()) {
-				registrarPagamento(venda.getId(), pagamento);
+			for (var pagamento : PagamentosUtils.descontarTroco(request.getPagamentos(), totalGeral)) {
+				registrarPagamento(venda.getId(), pagamento.pagamento(), pagamento.troco());
 			}
 		}
 
@@ -552,9 +553,9 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		return fechamento;
 	}
 
-	private void registrarPagamento(int idVenda, PagamentoVendaRequest pagamentoRequest) {
+	private void registrarPagamento(int idVenda, PagamentoVendaRequest pagamentoRequest, BigDecimal troco) {
 		BigDecimal valorPago = monetary(pagamentoRequest.getValor_pago());
-		if (valorPago.compareTo(ZERO) <= 0) {
+		if (valorPago.signum() < 0 || (valorPago.signum() == 0 && troco.signum() == 0)) {
 			throw new DefaultErrorException("Pagamento deve ser maior que zero.", HttpStatus.BAD_REQUEST);
 		}
 		LocalDateTime dataPagamento = pagamentoRequest.getData_pagamento() != null
@@ -565,10 +566,14 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		int idPagamento = repository.inserirPagamento(idVenda, codigoPagamento, dataPagamento,
 				normalizarFormaPagamento(pagamentoRequest.getForma_pagamento()), valorPago, blankToNull(pagamentoRequest.getObservacoes()));
 
+		if (troco.signum() > 0) repository.registrarTrocoPagamento(idPagamento, troco);
+
 		Map<String, Object> payloadPagamento = new LinkedHashMap<>();
 		payloadPagamento.put("vendaId", idVenda);
 		payloadPagamento.put("pagamentoId", idPagamento);
 		payloadPagamento.put("valorPago", valorPago);
+		payloadPagamento.put("troco", troco);
+		payloadPagamento.put("valorEntregue", valorPago.add(troco));
 		adicionarUsuarioAoPayload(payloadPagamento);
 		repository.registrarEventoOutbox("PAGAMENTO", idPagamento, "PAGAMENTO_REGISTRADO", payloadPagamento);
 	}

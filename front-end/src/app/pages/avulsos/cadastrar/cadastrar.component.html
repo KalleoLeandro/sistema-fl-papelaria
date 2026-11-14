@@ -189,53 +189,7 @@
             <input matInput type="text" formControlName="total" name="total" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
           </mat-form-field>
 
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Forma de Pagamento</mat-label>
-            <mat-select formControlName="forma_pagamento" (selectionChange)="aoAlterarFormaPagamento()">
-              <mat-option value="">--Selecione uma opcao--</mat-option>
-              <mat-option value="PIX">PIX</mat-option>
-              <mat-option value="BOLETO">Boleto</mat-option>
-              <mat-option value="CARTAO_CREDITO">Cartao credito</mat-option>
-              <mat-option value="CARTAO_DEBITO">Cartao debito</mat-option>
-              <mat-option value="DINHEIRO">Dinheiro</mat-option>
-              <mat-option value="MULTIPLO">Multiplo</mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <div class="span-6 d-flex align-items-center gap-3" *ngIf="pagamentoMultiploAtivo">
-            <button type="button" class="btn btn-outline-primary" (click)="abrirModalPagamentosAvulso()">Informar pagamentos</button>
-            <span>
-              Pago: {{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }} |
-              Saldo: {{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }} |
-              Troco: {{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}
-            </span>
-          </div>
-
-          <div class="span-8 executor-row">
-            <mat-form-field appearance="fill" class="executor-select">
-              <mat-label>Executores</mat-label>
-              <mat-select
-                multiple
-                [ngModel]="executoresSelecionados"
-                (ngModelChange)="aoSelecionarExecutores($event)"
-                [ngModelOptions]="{standalone: true}">
-                @for (item of executores(); track item.id) {
-                  <mat-option [value]="item.id">{{ item.nome }}</mat-option>
-                }
-                <mat-option [value]="0">Outros</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="fill" class="executor-other" *ngIf="mostrarOutro()">
-              <mat-label>Nome do outro executor</mat-label>
-              <input
-                matInput
-                type="text"
-                [ngModel]="outroNome()"
-                (ngModelChange)="atualizarOutroExecutor($event)"
-                [ngModelOptions]="{standalone: true}">
-            </mat-form-field>
-          </div>
+          <div class="span-12"><app-executores [value]="listaExecutores()" [usuarios]="executores()" [edicao]="!!id" (valueChange)="receberExecutores($event)"></app-executores></div>
 
           <div class="span-12 app-editor-shell">
             <label>Descricao</label>
@@ -291,58 +245,3 @@
   </div>
 </div>
 
-<div class="modal fade" id="modalPagamentosAvulso" tabindex="-1" aria-labelledby="modalPagamentosAvulsoLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="modalPagamentosAvulsoLabel">Pagamentos da ordem de servico</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row g-3">
-          <div class="col-md-4">
-            <label>Total</label>
-            <h6>{{ totalAvulso | currency:'BRL':'symbol':'1.2-2' }}</h6>
-          </div>
-          <div class="col-md-4">
-            <label>Total informado</label>
-            <h6>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</h6>
-          </div>
-          <div class="col-md-4">
-            <label>Troco</label>
-            <h6>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</h6>
-          </div>
-        </div>
-
-        <div class="app-form-grid mt-3">
-          <ng-container *ngFor="let pagamento of pagamentosEdicao; let i = index">
-            <mat-form-field appearance="fill" class="app-field span-4">
-              <mat-label>Forma de pagamento</mat-label>
-              <mat-select [(ngModel)]="pagamento.forma_pagamento" [ngModelOptions]="{standalone: true}">
-                <mat-option *ngFor="let forma of formasPagamentoDisponiveis" [value]="forma">{{ formaPagamentoLabel(forma) }}</mat-option>
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="fill" class="app-field span-4">
-              <mat-label>Valor informado</mat-label>
-              <input matInput [(ngModel)]="pagamento.valor_informado" [ngModelOptions]="{standalone: true}" type="text" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left'}">
-            </mat-form-field>
-
-            <div class="span-4 d-flex align-items-center">
-              <button type="button" class="btn btn-outline-danger btn-sm" (click)="removerPagamentoEdicao(i)">Remover</button>
-            </div>
-          </ng-container>
-        </div>
-
-        <div class="d-flex justify-content-between align-items-center mt-3">
-          <button type="button" class="btn btn-outline-primary" (click)="adicionarPagamentoEdicao()">Adicionar forma de pagamento</button>
-          <span>Saldo restante: {{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-primary" (click)="confirmarPagamentosAvulso()">Confirmar</button>
-      </div>
-    </div>
-  </div>
-</div>

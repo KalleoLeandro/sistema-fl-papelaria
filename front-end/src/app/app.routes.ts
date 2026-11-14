@@ -41,6 +41,16 @@ export const routes: Routes = [
                 ]
             },
             {
+                path: 'fornecedores',
+                children: [
+                    { path: '', redirectTo: 'listar', pathMatch: 'full' },
+                    { path: 'listar', loadComponent: () => import('@pages/fornecedores/listar/listar-fornecedores.component').then(c => c.ListarFornecedoresComponent) },
+                    { path: 'detalhes/:id', data: { readonly: true }, loadComponent: () => import('@pages/fornecedores/cadastrar/cadastrar-fornecedor.component').then(c => c.CadastrarFornecedorComponent) },
+                    { path: 'cadastrar', canActivate: [roleGuard], data: { roles: ['ADMIN','DEV','COMERCIAL','USER'] }, loadComponent: () => import('@pages/fornecedores/cadastrar/cadastrar-fornecedor.component').then(c => c.CadastrarFornecedorComponent) },
+                    { path: 'cadastrar/:id', canActivate: [roleGuard], data: { roles: ['ADMIN','DEV','COMERCIAL'] }, loadComponent: () => import('@pages/fornecedores/cadastrar/cadastrar-fornecedor.component').then(c => c.CadastrarFornecedorComponent) }
+                ]
+            },
+            {
                 path: 'empresas',
                 children: [
                     {
@@ -72,8 +82,18 @@ export const routes: Routes = [
             {
                 path: 'avulsos', children: [
                     { path: 'listar', loadComponent: () => import("@pages/avulsos/listar/listar.component").then(c => c.ListarComponent) },
+                    { path: 'quadro', loadComponent: () => import("@pages/avulsos/quadro/quadro.component").then(c => c.QuadroComponent) },
                     { path: 'cadastrar', loadComponent: () => import("@pages/avulsos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/avulsos/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
+                ]
+            },
+            {
+                path: 'financeiro', canActivate: [roleGuard], data: {roles:['ADMIN','DEV']}, children: [
+                    {path:'',redirectTo:'receber',pathMatch:'full'},
+                    {path:'pagar',data:{tipo:'PAGAR'},loadComponent:()=>import('@pages/financeiro/contas/contas.component').then(c=>c.ContasFinanceiroComponent)},
+                    {path:'receber',data:{tipo:'RECEBER'},loadComponent:()=>import('@pages/financeiro/contas/contas.component').then(c=>c.ContasFinanceiroComponent)},
+                    {path:'fluxo-caixa',data:{modo:'fluxo'},loadComponent:()=>import('@pages/financeiro/relatorios/relatorios.component').then(c=>c.RelatoriosFinanceiroComponent)},
+                    {path:'dre',data:{modo:'dre'},loadComponent:()=>import('@pages/financeiro/relatorios/relatorios.component').then(c=>c.RelatoriosFinanceiroComponent)}
                 ]
             },
             {

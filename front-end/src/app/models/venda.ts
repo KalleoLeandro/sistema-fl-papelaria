@@ -4,6 +4,7 @@ export interface PagamentoVenda {
   data_pagamento?: string | null;
   forma_pagamento?: string | null;
   valor_pago: number;
+  troco?: number;
   observacoes?: string | null;
 }
 

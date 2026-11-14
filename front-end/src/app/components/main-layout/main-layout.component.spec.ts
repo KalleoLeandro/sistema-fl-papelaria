@@ -165,11 +165,19 @@ describe('MainLayoutComponent', () => {
     expect(component.quantidadeNaoLidas).toBe(1);
     expect(toastServiceSpy.info).not.toHaveBeenCalled();
 
+    component.toggleNotifications();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.notification-item').textContent).toContain('Titulo');
+    expect(fixture.nativeElement.querySelector('.notification-item').textContent).toContain('Mensagem');
+    expect(fixture.nativeElement.querySelector('.notification-badge').textContent.trim()).toBe('1');
+
     const event = jasmine.createSpyObj<Event>('Event', ['preventDefault', 'stopPropagation']);
+    notificacaoServiceSpy.listar.and.returnValue(of([{ ...notificacao, lida: true }]));
+    notificacaoServiceSpy.contarNaoLidas.and.returnValue(of({ quantidade: 0 }));
     component.marcarNotificacaoComoLida(notificacao, event);
 
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(component.notificacaoEstaLida(notificacao)).toBeTrue();
+    expect(component.notificacaoEstaLida(component.notificacoes[0])).toBeTrue();
     expect(component.quantidadeNaoLidas).toBe(0);
     expect(notificacaoServiceSpy.marcarComoLida).toHaveBeenCalledWith('n1');
   });
@@ -213,5 +221,34 @@ describe('MainLayoutComponent', () => {
     component.ngOnDestroy();
 
     expect(console.log).toHaveBeenCalled();
+  });
+
+  it('mantem o total de nao lidas independente do limite da lista e avisa quando aumenta', () => {
+    component.carregarNotificacoes(false);
+    notificacaoServiceSpy.contarNaoLidas.and.returnValue(of({ quantidade: 25 }));
+    component.carregarNotificacoes();
+
+    expect(component.quantidadeNaoLidas).toBe(25);
+    expect(toastServiceSpy.info).toHaveBeenCalledWith('Você recebeu 25 novas notificações.');
+  });
+
+  it('preserva notificacoes nao lidas quando a gravacao falha', () => {
+    spyOn(console, 'log');
+    const notificacao = {
+      id: 'n1', titulo: 'Venda atualizada', mensagem: 'Ana atualizou a venda',
+      tipo_registro: 'VENDA', registro_id: 1, usuario_origem_id: 2,
+      usuario_origem_nome: 'Ana', lida: false, criado_em: new Date().toISOString(), lida_em: null
+    };
+    component.notificacoes = [notificacao];
+    component.quantidadeNaoLidas = 1;
+    notificacaoServiceSpy.marcarComoLida.and.returnValue(throwError(() => new Error('offline')));
+    notificacaoServiceSpy.marcarTodasComoLidas.and.returnValue(throwError(() => new Error('offline')));
+
+    component.marcarNotificacaoComoLida(notificacao);
+    component.marcarTodasComoLidas();
+
+    expect(component.notificacaoEstaLida(component.notificacoes[0])).toBeFalse();
+    expect(component.quantidadeNaoLidas).toBe(1);
+    expect(toastServiceSpy.error).toHaveBeenCalledTimes(2);
   });
 });

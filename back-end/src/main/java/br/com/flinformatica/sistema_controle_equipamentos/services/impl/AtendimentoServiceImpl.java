@@ -3,6 +3,7 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import br.com.flinformatica.sistema_controle_equipamentos.utils.ExecutoresUtils;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	@Override
 	@Transactional
 	public int cadastrar(CadastrarAtendimentoRequest request) {
+        request.setExecutores(ExecutoresUtils.cadastrar(request.getExecutores()));
 		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
 		return repository.cadastrarAtendimento(request, currentUserService.buscarIdUsuarioAtual());
 	}
@@ -69,7 +71,9 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	@Override
 	@Transactional
 	public void atualizar(AtualizarAtendimentoRequest request) {
+		repository.bloquear(request.getId());
 		AtendimentoResponse atual = repository.buscarPorId(request.getId());
+        request.setExecutores(ExecutoresUtils.atualizar(atual.getExecutores(), request.getExecutores()));
 		boolean dataAlterada = houveAlteracaoData(atual.getData_inicio(), request.getData_inicio())
 				|| houveAlteracaoData(atual.getData_fim(), request.getData_fim());
 		if (dataAlterada && isBlank(request.getJustificativa_alteracao_data())) {

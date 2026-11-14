@@ -27,25 +27,16 @@
                     <div class="tab-pane fade show active" id="home" role="tabpanel"
                         aria-labelledby="home-tab">
                         <div class="details-actions pdf-hide">
-                            <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao"
+                            <button mat-flat-button type="button" class="btn btn-action-edit"
                                 (click)="alterarAvulso()">Alterar</button>
-                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao"
+                            <button mat-flat-button type="button" class="btn btn-status-change"
                                 (click)="abrirFluxoComercial()">Abrir Orçamento</button>
-                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="
-                                    !mostrarSelecao &&
-                                    (
-                                        perfil !== 'USER' ||
-                                        (perfil === 'USER' && avulso?.status_atendimento !== 3 && avulso?.status_atendimento !== 4)
-                                    )
-                                " (click)="mostrarSelecao = true">Mudar Status</button>
-                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="mostrarSelecao"
-                                (click)="alterarStatusAvulso()">Salvar Status</button>
-                            <select class="form-control details-actions__select" [(ngModel)]="statusSelecionado" *ngIf="mostrarSelecao">
-                                <option [ngValue]="null">--Selecione uma opcao</option>
-                                <option *ngFor="let item of status_atendimento" [ngValue]="item.id">
-                                    {{ item.descricao }}
-                                </option>
-                            </select>
+                            <mat-form-field appearance="fill" class="status-os-field" *ngIf="avulso">
+                                <mat-label>Status do atendimento</mat-label>
+                                <mat-select [value]="avulso?.status_atendimento" (selectionChange)="mudarStatus($event.value); $event.source.value = avulso?.status_atendimento" [disabled]="alterandoStatus">
+                                    @for(status of statusDisponiveis;track status){<mat-option [value]="status" [disabled]="status === 6 && (perfil === 'USER' || avulso?.status_atendimento !== 3)">{{status | statusAtendimento}}</mat-option>}
+                                </mat-select>
+                            </mat-form-field>
                         </div>
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
@@ -140,27 +131,25 @@
                                 <label>Total</label>
                                 <h6>{{ avulso?.total! }}</h6>
                             </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="avulso?.forma_pagamento">
-                                <label>Forma de Pagamento</label>
-                                <h6>{{ formaPagamentoLabel(avulso?.forma_pagamento) }}</h6>
-                            </div>
                         </div>
-                        <div class="row g-4 mt-1" *ngIf="avulso?.pagamentos?.length">
+                        <div class="row g-4 mt-1" *ngIf="avulso?.status_atendimento === 6 || avulso?.pagamentos?.length">
                             <div class="col-12">
                                 <label>Pagamentos Registrados</label>
+                                <div class="d-flex flex-wrap gap-4 my-2"><span>Desconto: {{(avulso?.desconto_recebimento || 0) | currency:'BRL'}}</span><strong>Total devido: {{((avulso?.total || 0) - (avulso?.desconto_recebimento || 0)) | currency:'BRL'}}</strong></div>
+                                @if(avulso?.observacoes_recebimento){<p>Observa&#231;&#245;es do pagamento: {{avulso?.observacoes_recebimento}}</p>}
                                 <div class="table-responsive mt-2">
                                     <table class="table table-sm align-middle">
                                         <thead>
                                             <tr>
                                                 <th>Forma</th>
-                                                <th>Valor</th>
+                                                <th>Valor recebido</th><th>Troco</th><th>Valor aplicado</th>
                                                 <th>Data</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <tr *ngFor="let pagamento of avulso?.pagamentos">
                                                 <td>{{ formaPagamentoLabel(pagamento.forma_pagamento) }}</td>
-                                                <td>{{ pagamento.valor_pago | currency:'BRL':'symbol':'1.2-2' }}</td>
+                                                <td>{{ (pagamento.valor_pago + (pagamento.troco || 0)) | currency:'BRL':'symbol':'1.2-2' }}</td><td>{{ (pagamento.troco || 0) | currency:'BRL':'symbol':'1.2-2' }}</td><td>{{ pagamento.valor_pago | currency:'BRL':'symbol':'1.2-2' }}</td>
                                                 <td>{{ pagamento.data_pagamento | date:'dd/MM/yyyy HH:mm' }}</td>
                                             </tr>
                                         </tbody>
@@ -172,8 +161,8 @@
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Executores</label>
-                                @for(item of listaExecutores; track item){
-                                <h6>{{ item?.nome}}</h6>
+                                @for(item of listaExecutores; track item; let i = $index){
+                                <h6>{{ item?.nome}} <small class="text-muted">({{item.principal === true || (item.principal === undefined && i === 0) ? 'Principal' : 'Secundario'}})</small></h6>
                                 }
                             </div>
                         </div>
@@ -200,7 +189,6 @@
                         </div>
                         <div id="modal">
                             <button type="button" class="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao"></button>
-                            <button type="button" id="botaoModalMotivoCancelamento" class="botaoModal" data-bs-toggle="modal" data-bs-target="#modalMotivoCancelamento"></button>
                         </div>
                     </div>
                 </div>
@@ -228,95 +216,6 @@
     </div>
 </div>
 
-<div class="modal fade" id="modalMotivoCancelamento" tabindex="-1" aria-labelledby="modalMotivoCancelamento" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalMotivoCancelamento">Cadastro de Avulso</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body" *ngIf="statusSelecionado !== 0">
-                <label>Descreva o motivo do cancelamento</label>
-                <span><quill-editor [modules]="quillConfig" placeholder="Digite a descricao"
-                        [(ngModel)]="motivo_cancelamento" class="editor-250"></quill-editor></span>
-            </div>
-            <div class="modal-body" *ngIf="statusSelecionado === 0">
-                <span>{{resposta}}</span>
-            </div>
-            <div class="modal-footer">
-                <button *ngIf="motivo_cancelamento && statusSelecionado !== 0" type="button" class="btn btn-danger" (click)="salvarStatusAvulso()">Salvar</button>
-                <button type="button" *ngIf="statusSelecionado !== 0" class="btn btn-secondary" data-bs-dismiss="modal" (click)="statusSelecionado = null">Cancelar</button>
-                <button type="button" *ngIf="statusSelecionado === 0" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-            </div>
-            <div class="modal-footer"></div>
-        </div>
-    </div>
-</div>
 
-<div class="modal fade" id="modalCobrancaFinalizacao" tabindex="-1" aria-labelledby="modalCobrancaFinalizacaoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalCobrancaFinalizacaoLabel">Cobrar ordem de servico</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label>Total da ordem</label>
-                        <h6>{{ totalAvulso | currency:'BRL':'symbol':'1.2-2' }}</h6>
-                    </div>
-                    <div class="col-md-4">
-                        <label>Valor pago</label>
-                        <h6>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</h6>
-                    </div>
-                    <div class="col-md-4">
-                        <label>Troco</label>
-                        <h6>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</h6>
-                    </div>
-                </div>
-
-                <div class="mt-3">
-                    <label>Forma de pagamento</label>
-                    <select class="form-control" [(ngModel)]="formaPagamentoCobranca" (ngModelChange)="aoAlterarFormaPagamentoCobranca()">
-                        <option value="PIX">PIX</option>
-                        <option value="BOLETO">Boleto</option>
-                        <option value="CARTAO_CREDITO">Cartao credito</option>
-                        <option value="CARTAO_DEBITO">Cartao debito</option>
-                        <option value="DINHEIRO">Dinheiro</option>
-                        <option value="MULTIPLO">Multiplo</option>
-                    </select>
-                </div>
-
-                <div class="mt-3" *ngIf="pagamentoMultiploAtivo">
-                    <div class="row g-3" *ngFor="let pagamento of pagamentosEdicao; let i = index">
-                        <div class="col-md-5">
-                            <label>Forma</label>
-                            <select class="form-control" [(ngModel)]="pagamento.forma_pagamento">
-                                <option *ngFor="let forma of formasPagamentoDisponiveis" [ngValue]="forma">{{ formaPagamentoLabel(forma) }}</option>
-                            </select>
-                        </div>
-                        <div class="col-md-5">
-                            <label>Valor recebido</label>
-                            <input class="form-control" [(ngModel)]="pagamento.valor_informado" type="number" min="0" step="0.01">
-                        </div>
-                        <div class="col-md-2 d-flex align-items-end">
-                            <button type="button" class="btn btn-outline-danger btn-sm w-100" (click)="removerPagamentoEdicao(i)">Remover</button>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mt-3">
-                        <button type="button" class="btn btn-outline-primary" (click)="adicionarPagamentoEdicao()">Adicionar pagamento</button>
-                        <span>Saldo restante: {{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</span>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-primary" (click)="confirmarCobrancaFinalizacao()">Confirmar cobranca e finalizar</button>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- End of Main Content -->
-
+@if(cobrancaAberta && avulso){<app-cobranca-ordem [avulso]="avulso" (confirmado)="recebimentoConfirmado()" (fechar)="cobrancaAberta = false" />}
+@if(cancelamentoAberto){<div class="cancel-os-overlay"><section class="card p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-os-title"><h5 id="cancel-os-title">Cancelar OS</h5><label for="motivo-cancel-os">Motivo</label><textarea id="motivo-cancel-os" class="form-control my-3" [(ngModel)]="motivoCancelamento" rows="4"></textarea><div class="d-flex gap-2 justify-content-end"><button mat-button (click)="cancelamentoAberto=false" [disabled]="alterandoStatus">Voltar</button><button mat-flat-button (click)="gravarStatus(4,motivoCancelamento)" [disabled]="alterandoStatus || !motivoCancelamento.trim()">Confirmar cancelamento</button></div></section></div>}

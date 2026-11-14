@@ -1,0 +1,50 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { Fornecedor, ListaFornecedores } from '@models/fornecedor';
+import { FornecedorService } from '@services/fornecedor.service';
+import { ToastService } from '@services/toast.service';
+import { getHttpErrorMessage } from '@utils/http-error.util';
+@Component({selector:'app-listar-fornecedores',standalone:true,
+ imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatInputModule,MatFormFieldModule,MatSelectModule],
+ templateUrl:'./listar-fornecedores.component.html',styleUrl:'./listar-fornecedores.component.css'})
+export class ListarFornecedoresComponent implements OnInit {
+ private service = inject(FornecedorService);
+ private toast = inject(ToastService);
+ private route = inject(ActivatedRoute);
+ private router = inject(Router);
+ podeCadastrar = ['ADMIN','DEV','COMERCIAL','USER'].includes(sessionStorage.getItem('perfil') || 'USER');
+ pagina: ListaFornecedores = {lista:[],total:0};
+ page = Math.max(1, Number(this.route.snapshot.queryParamMap.get('page')) || 1);
+ limit = [10,25,50].includes(Number(this.route.snapshot.queryParamMap.get('limit'))) ? Number(this.route.snapshot.queryParamMap.get('limit')) : 25;
+ pesquisa = this.route.snapshot.queryParamMap.get('pesquisa') || '';
+ carregando = false;
+ erro = false;
+ private requisicao = 0;
+ ngOnInit():void { this.carregar(); }
+ get totalPages():number { return Math.ceil(this.pagina.total / this.limit); }
+ get paginas():number[] { const inicio = Math.max(1, Math.min(this.page - 1, this.totalPages - 2)); return Array.from({length:Math.max(0,Math.min(3,this.totalPages))},(_,i)=>inicio+i); }
+ carregar():void {
+  this.carregando=true; this.erro=false;
+  const requisicao=++this.requisicao;
+  this.service.listar(this.page,this.limit,this.pesquisa).subscribe({
+   next: dados => { if(requisicao!==this.requisicao)return; this.pagina=dados; this.carregando=false; },
+   error: erro => { if(requisicao!==this.requisicao)return; this.carregando=false; this.erro=true; this.toast.error(getHttpErrorMessage(erro,'Erro ao listar fornecedores.')); }
+  });
+ }
+ pesquisar():void { this.page=1; this.navegar(); }
+ irPara(page:number):void { if(page<1 || page>this.totalPages)return; this.page=page;this.navegar(); }
+ private navegar():void {
+  this.router.navigate([],{relativeTo:this.route,queryParams:{page:this.page,limit:this.limit,pesquisa:this.pesquisa || null},replaceUrl:true});
+  this.carregar();
+ }
+ documento(f:Fornecedor):string {
+  const d=f.documento;
+  return f.tipo_pessoa==='j' ? d.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/,'$1.$2.$3/$4-$5') : d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4');
+ }
+}

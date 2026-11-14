@@ -1,3 +1,4 @@
+import { normalizarExecutores } from '@components/executores/executores.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -174,7 +175,7 @@ export class ListarComponent implements OnInit {
   public formatarExecutores(json: string): string {
     try {
       const executores = JSON.parse(json);
-      return executores.map((e: any) => e.nome).join(', ');
+      return normalizarExecutores(executores).map(e => e.nome + (e.principal ? ' (principal)' : ' (secundario)')).join(', ');
     } catch {
       return '';
     }

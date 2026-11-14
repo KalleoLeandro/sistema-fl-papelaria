@@ -1,3 +1,4 @@
+import { ExecutoresComponent,normalizarExecutores } from '@components/executores/executores.component';
 ﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
@@ -22,7 +23,7 @@ declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
+  imports: [ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, QuillModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -198,12 +199,17 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
         this.cadastroForm.controls['observacoes'].patchValue('');
         this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
         this.cadastroForm.controls['executores'].patchValue(response.executores);
-        this.listaExecutores.set(JSON.parse(response.executores));
+        this.listaExecutores.set(normalizarExecutores(JSON.parse(response.executores || '[]')));
         this.sincronizarDatas();
         this.atualizarDatasOriginais();
       },
       error: error => console.log(error)
     });
+  }
+
+  public receberExecutores(lista: any[]): void {
+    this.listaExecutores.set(lista);
+    this.cadastroForm.controls['executores'].patchValue(JSON.stringify(lista));
   }
 
   public consultarExecutores() {

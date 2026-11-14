@@ -59,7 +59,7 @@ public class DashboardRepository {
 	 * @return resultado da operacao.
 	 */
 	private String buildExecutorPattern(String executorNome) {
-		return "%\\\"nome\\\":\\\"" + executorNome + "\\\"%";
+		return executorNome;
 	}
 	
 	/**
@@ -206,7 +206,7 @@ public class DashboardRepository {
 			    ") t " +
 			    "WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
 			    "AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') " +
-			    "AND executores LIKE :executor";
+			    "AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL";
 
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("executor", buildExecutorPattern(executorNome));
@@ -237,7 +237,7 @@ public class DashboardRepository {
 			    ") t " +
 			    "WHERE data_fim < NOW() " +
 			    "AND status_atendimento NOT IN (3, 4) " +
-			    "AND executores LIKE :executor";
+			    "AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL";
 
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("executor", buildExecutorPattern(executorNome));
@@ -267,7 +267,7 @@ public class DashboardRepository {
 			    "  SELECT status_atendimento, executores FROM avulsos " +
 			    ") t " +
 			    "WHERE status_atendimento = 3 " +
-			    "AND executores LIKE :executor";
+			    "AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL";
 
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("executor", buildExecutorPattern(executorNome));
@@ -430,21 +430,21 @@ public class DashboardRepository {
 			    "    SELECT MONTH(data_inicio) AS mes_num FROM atendimentos " +
 			    "    WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
-			    "      AND executores LIKE :executor " +
+			    "      AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 
 			    "    UNION ALL " +
 
 			    "    SELECT MONTH(data_inicio) AS mes_num FROM manutencao " +
 			    "    WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
-			    "      AND executores LIKE :executor " +
+			    "      AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 
 			    "    UNION ALL " +
 
 			    "    SELECT MONTH(data_inicio) AS mes_num FROM avulsos " +
 			    "    WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
-			    "      AND executores LIKE :executor " +
+			    "      AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    ") t " +
 			    "GROUP BY mes_num " +
 			    "ORDER BY mes_num";
@@ -471,11 +471,11 @@ public class DashboardRepository {
 			    "    TRIM(tipo_atendimento) AS tipo, " +
 			    "    COUNT(*) AS quantidade " +
 			    "FROM ( " +
-			    "    SELECT tipo_atendimento FROM atendimentos WHERE executores LIKE :executor " +
+			    "    SELECT tipo_atendimento FROM atendimentos WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    "    UNION ALL " +
-			    "    SELECT tipo_atendimento FROM manutencao WHERE executores LIKE :executor " +
+			    "    SELECT tipo_atendimento FROM manutencao WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    "    UNION ALL " +
-			    "    SELECT tipo_atendimento FROM avulsos WHERE executores LIKE :executor " +
+			    "    SELECT tipo_atendimento FROM avulsos WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    ") t " +
 			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +

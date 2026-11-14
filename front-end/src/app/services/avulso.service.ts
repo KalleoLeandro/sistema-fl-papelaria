@@ -13,6 +13,17 @@ export class AvulsoService {
   private url = `${environment.apiUrl}`;
 
   constructor() { }
+  public concluir(id: number, totalEsperado: number, pagamentos: {forma_pagamento: string; valor_pago: number; data_pagamento?: string}[], desconto = 0, observacoes = ''): Observable<void> {
+    return this.httpClient.put<void>(this.url + '/avulso/' + id + '/concluir',
+      {total_esperado: totalEsperado, pagamentos, desconto, observacoes}, this.httpOptions);
+  }
+  public buscarQuadro(): Observable<Avulso[]> {
+    return this.httpClient.get<Avulso[]>(this.url + '/avulso/quadro', this.httpOptions);
+  }
+  public moverNoQuadro(id: number, status: number, motivo: string): Observable<void> {
+    return this.httpClient.put<void>(this.url + '/avulso/quadro/' + id + '/status',
+      { motivo_cancelamento: motivo }, { ...this.httpOptions, params: { status } });
+  }
 
   public cadastrarAvulso(formulario: FormGroup<any>): Observable<number> {
     return this.httpClient.post<number>(`${this.url}/avulso/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));

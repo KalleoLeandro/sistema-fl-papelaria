@@ -1,0 +1,17 @@
+<div class="container-fluid"><div class="card mb-4">
+<div class="card-header py-3 mb-2"><h6 class="m-0 font-weight-bold text-secondary">Lista de Fornecedores</h6></div>
+<form class="d-flex align-items-center gap-2 p-3 flex-wrap" (ngSubmit)="pesquisar()">
+<mat-form-field appearance="fill" class="search-field"><mat-label>Pesquisa</mat-label><input matInput name="pesquisa" type="search" [(ngModel)]="pesquisa" placeholder="Nome, raz&#227;o social ou CPF/CNPJ"></mat-form-field><button mat-flat-button type="submit" [disabled]="carregando">Pesquisar</button>
+@if(podeCadastrar){<a mat-flat-button class="btn btn-primary" routerLink="/fornecedores/cadastrar">Cadastrar fornecedor</a>}
+</form>
+@if(carregando){<p class="p-3" role="status">Carregando fornecedores...</p>}
+@if(erro){<p class="p-3 text-danger" role="alert">N&#227;o foi poss&#237;vel carregar os fornecedores. <button mat-button (click)="carregar()">Tentar novamente</button></p>}
+@if(!carregando && !erro){
+<div class="book-shell"><section class="book-page"><div class="book-page-header">P&#225;gina {{page}}</div><div class="book-columns"><span>Fornecedor</span><span>CPF/CNPJ</span><span>Tipo</span></div><div class="book-page-body">
+@for(item of pagina.lista;track item.id){<a class="book-line" [routerLink]="['/fornecedores/detalhes',item.id]"><span class="client-name">{{item.nome_fantasia || item.razao_social}}<small class="supplier-legal-name">{{item.razao_social}}</small></span><span class="company-name">{{documento(item)}}</span><small class="person-type">{{item.tipo_pessoa === 'j' ? 'PJ' : 'PF'}}</small></a>}
+@empty{<div class="book-empty">Nenhum fornecedor encontrado.</div>}
+</div></section></div>
+}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3"><mat-form-field appearance="fill" class="limit-field"><mat-label>Itens por p&#225;gina</mat-label><mat-select [(ngModel)]="limit" (selectionChange)="pesquisar()">@for(tamanho of [10,25,50];track tamanho){<mat-option [value]="tamanho">{{tamanho}}</mat-option>}</mat-select></mat-form-field><small>Exibindo {{pagina.lista.length}} de {{pagina.total}}</small>
+<nav aria-label="Paginas de fornecedores"><ul class="pagination mb-0"><li class="page-item" [class.disabled]="page<=1"><button class="page-link text-secondary" (click)="irPara(page-1)" [disabled]="page<=1 || carregando">Anterior</button></li>@for(p of paginas;track p){<li class="page-item" [class.active]="page===p"><button class="page-link text-secondary" [attr.aria-current]="page===p ? 'page' : null" (click)="irPara(p)" [disabled]="carregando">{{p}}</button></li>}<li class="page-item" [class.disabled]="page>=totalPages"><button class="page-link text-secondary" (click)="irPara(page+1)" [disabled]="page>=totalPages || carregando">Pr&#243;ximo</button></li></ul></nav></div>
+</div></div>

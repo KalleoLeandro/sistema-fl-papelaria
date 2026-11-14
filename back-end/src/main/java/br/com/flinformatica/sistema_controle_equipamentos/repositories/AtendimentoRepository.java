@@ -224,5 +224,8 @@ public class AtendimentoRepository {
 			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+    public void bloquear(int id) {
+        namedParameterJdbcTemplate.queryForObject("SELECT id FROM atendimentos WHERE id = :id FOR UPDATE", new MapSqlParameterSource("id", id), Integer.class);
+    }
 }
 

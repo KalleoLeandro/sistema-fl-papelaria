@@ -46,6 +46,8 @@ public class AvulsoResponse {
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
+    private java.math.BigDecimal desconto_recebimento;
+    private String observacoes_recebimento;
     private List<PagamentoResponse> pagamentos;
 }
 

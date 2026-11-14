@@ -42,12 +42,14 @@ public class AtualizarAvulsoRequest {
     private String celular;
     private String email;
     private String contato;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String forma_pagamento;
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
     private String observacoes;
     private String justificativa_alteracao_data;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private List<PagamentoVendaRequest> pagamentos;
 }
 

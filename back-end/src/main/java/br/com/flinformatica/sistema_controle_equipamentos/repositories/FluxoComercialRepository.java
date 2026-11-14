@@ -111,6 +111,7 @@ public class FluxoComercialRepository {
 			.data_pagamento(getLocalDateTime(rs, "data_pagamento"))
 			.forma_pagamento(rs.getString("forma_pagamento"))
 			.valor_pago(rs.getBigDecimal("valor_pago"))
+			.troco(rs.getBigDecimal("troco"))
 			.observacoes(rs.getString("observacoes"))
 			.criado_em(getLocalDateTime(rs, "criado_em"))
 			.build();
@@ -119,6 +120,8 @@ public class FluxoComercialRepository {
 			.forma_pagamento(rs.getString("forma_pagamento"))
 			.valor_total(rs.getBigDecimal("valor_total"))
 			.valor_recebido(rs.getBigDecimal("valor_recebido"))
+            .valor_entregue(rs.getBigDecimal("valor_entregue"))
+            .valor_troco(rs.getBigDecimal("valor_troco"))
 			.build();
 
 	private final RowMapper<CaixaFechamentoResponse> caixaFechamentoMapper = (rs, rowNum) -> CaixaFechamentoResponse.builder()
@@ -503,10 +506,11 @@ public class FluxoComercialRepository {
 		String sql = """
 				INSERT INTO venda_itens (
 					id_venda, tipo_item, id_produto, id_servico, descricao, quantidade,
-					valor_unitario, percentual_desconto, valor_desconto, valor_total
+					valor_unitario, percentual_desconto, valor_desconto, valor_total, valor_custo_unitario
 				) VALUES (
 					:idVenda, :tipoItem, :idProduto, :idServico, :descricao, :quantidade,
-					:valorUnitario, :percentualDesconto, :valorDesconto, :valorTotal
+					:valorUnitario, :percentualDesconto, :valorDesconto, :valorTotal,
+                    CASE WHEN :tipoItem = 'PRODUTO' THEN (SELECT valor_custo FROM produtos WHERE id=:idProduto) ELSE 0 END
 				)
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -760,69 +764,43 @@ public class FluxoComercialRepository {
 		return total != null && total > 0;
 	}
 
-	public List<CaixaResumoPagamentoResponse> listarResumoCaixaDia(LocalDate dataReferencia) {
-		String sql = """
-				SELECT base.forma_pagamento,
-				       SUM(base.valor_total) AS valor_total,
-				       SUM(base.valor_recebido) AS valor_recebido
-				FROM (
-					SELECT UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
-					       SUM(COALESCE(v.total_geral, 0)) AS valor_total,
-					       SUM(COALESCE(v.total_geral, 0)) AS valor_recebido
-					FROM vendas v
-					WHERE DATE(v.data_venda) = :dataReferencia
-					  AND UPPER(COALESCE(v.status, '')) = 'FINALIZADA'
-					  AND UPPER(COALESCE(v.origem_tipo, '')) = 'PDV'
-					  AND UPPER(COALESCE(v.forma_pagamento, '')) <> 'MULTIPLO'
-					GROUP BY UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO'))
-
-					UNION ALL
-
-					SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
-					       SUM(COALESCE(p.valor_pago, 0)) AS valor_total,
-					       SUM(COALESCE(p.valor_pago, 0)) AS valor_recebido
-					FROM vendas v
-					INNER JOIN pagamentos p ON p.id_venda = v.id
-					WHERE DATE(v.data_venda) = :dataReferencia
-					  AND UPPER(COALESCE(v.status, '')) = 'FINALIZADA'
-					  AND UPPER(COALESCE(v.origem_tipo, '')) = 'PDV'
-					  AND UPPER(COALESCE(v.forma_pagamento, '')) = 'MULTIPLO'
-					GROUP BY UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO'))
-
-					UNION ALL
-
-					SELECT UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
-					       SUM(COALESCE(a.total, 0)) AS valor_total,
-					       SUM(COALESCE(a.total, 0)) AS valor_recebido
-					FROM avulsos a
-					WHERE DATE(a.data_fim) = :dataReferencia
-					  AND a.status_atendimento = 3
-					  AND UPPER(COALESCE(a.forma_pagamento, '')) <> 'MULTIPLO'
-					GROUP BY UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO'))
-
-					UNION ALL
-
-					SELECT UPPER(COALESCE(NULLIF(TRIM(ap.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento,
-					       SUM(COALESCE(ap.valor_pago, 0)) AS valor_total,
-					       SUM(COALESCE(ap.valor_pago, 0)) AS valor_recebido
-					FROM avulsos a
-					INNER JOIN avulso_pagamentos ap ON ap.id_avulso = a.id
-					WHERE DATE(a.data_fim) = :dataReferencia
-					  AND a.status_atendimento = 3
-					  AND UPPER(COALESCE(a.forma_pagamento, '')) = 'MULTIPLO'
-					GROUP BY UPPER(COALESCE(NULLIF(TRIM(ap.forma_pagamento), ''), 'NAO INFORMADO'))
-				) base
-				GROUP BY base.forma_pagamento
-				ORDER BY base.forma_pagamento ASC
-				""";
-		try {
-			return namedParameterJdbcTemplate.query(sql,
-					new MapSqlParameterSource("dataReferencia", dataReferencia),
-					caixaResumoPagamentoMapper);
-		} catch (DataAccessException exception) {
-			throw new DefaultErrorException("Erro ao consultar o resumo do caixa do dia.", HttpStatus.INTERNAL_SERVER_ERROR);
-		}
-	}
+    public List<CaixaResumoPagamentoResponse> listarResumoCaixaDia(LocalDate dataReferencia) {
+        String sql = """
+                SELECT base.forma_pagamento,
+                       SUM(base.valor_pago) AS valor_total,
+                       SUM(base.valor_pago) AS valor_recebido,
+                       SUM(base.valor_pago + base.troco) AS valor_entregue,
+                       SUM(base.troco) AS valor_troco
+                FROM (
+                    SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento, p.valor_pago, p.troco
+                    FROM pagamentos p JOIN vendas v ON v.id=p.id_venda
+                    WHERE DATE(p.data_pagamento)=:dataReferencia AND v.status='FINALIZADA'
+                    UNION ALL
+                    SELECT UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO')), v.total_geral, 0
+                    FROM vendas v
+                    WHERE DATE(v.data_venda)=:dataReferencia AND v.status='FINALIZADA'
+                      AND v.origem_tipo='PDV' AND COALESCE(v.forma_pagamento, '')<>'MULTIPLO'
+                      AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.id_venda=v.id)
+                    UNION ALL
+                    SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')), p.valor_pago, p.troco
+                    FROM avulso_pagamentos p JOIN avulsos a ON a.id=p.id_avulso
+                    WHERE DATE(p.data_pagamento)=:dataReferencia
+                    UNION ALL
+                    SELECT UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')), a.total, 0
+                    FROM avulsos a
+                    WHERE DATE(a.data_fim)=:dataReferencia AND a.status_atendimento IN (3,6)
+                      AND UPPER(TRIM(a.forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO')
+                      AND NOT EXISTS (SELECT 1 FROM avulso_pagamentos p WHERE p.id_avulso=a.id)
+                ) base
+                GROUP BY base.forma_pagamento
+                ORDER BY base.forma_pagamento
+                """;
+        try {
+            return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource("dataReferencia", dataReferencia), caixaResumoPagamentoMapper);
+        } catch (DataAccessException exception) {
+            throw new DefaultErrorException("Erro ao consultar resumo do caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 
 	public List<CaixaFechamentoResponse> listarFechamentosCaixa() {
 		String sql = """
@@ -941,22 +919,23 @@ public class FluxoComercialRepository {
 		String deleteSql = "DELETE FROM caixa_fechamento_itens WHERE id_caixa_fechamento = :idCaixaFechamento";
 		String insertSql = """
 				INSERT INTO caixa_fechamento_itens (
-					id_caixa_fechamento, forma_pagamento, valor_total, quantidade_lancamentos
+					id_caixa_fechamento, forma_pagamento, valor_total, valor_troco, quantidade_lancamentos
 				) VALUES (
-					:idCaixaFechamento, :formaPagamento, :valorTotal, 0
+					:idCaixaFechamento, :formaPagamento, :valorTotal, :valorTroco, 0
 				)
 				""";
 		try {
 			namedParameterJdbcTemplate.update(deleteSql, new MapSqlParameterSource("idCaixaFechamento", idCaixaFechamento));
 			for (CaixaResumoPagamentoResponse item : itens) {
 				BigDecimal valorTotal = item.getValor_recebido() == null ? BigDecimal.ZERO : item.getValor_recebido();
-				if (valorTotal.compareTo(BigDecimal.ZERO) == 0) {
+				if (valorTotal.compareTo(BigDecimal.ZERO) == 0 && (item.getValor_troco() == null || item.getValor_troco().signum() == 0)) {
 					continue;
 				}
 				namedParameterJdbcTemplate.update(insertSql, new MapSqlParameterSource()
 						.addValue("idCaixaFechamento", idCaixaFechamento)
 						.addValue("formaPagamento", item.getForma_pagamento())
-						.addValue("valorTotal", valorTotal));
+						.addValue("valorTotal", valorTotal)
+                        .addValue("valorTroco", item.getValor_troco() == null ? BigDecimal.ZERO : item.getValor_troco()));
 			}
 		} catch (DataAccessException exception) {
 			throw new DefaultErrorException("Erro ao registrar os itens do fechamento de caixa.", HttpStatus.INTERNAL_SERVER_ERROR);
@@ -967,7 +946,9 @@ public class FluxoComercialRepository {
 		String sql = """
 				SELECT forma_pagamento,
 				       valor_total,
-				       valor_total AS valor_recebido
+				       valor_total AS valor_recebido,
+                       valor_total + valor_troco AS valor_entregue,
+                       valor_troco
 				FROM caixa_fechamento_itens
 				WHERE id_caixa_fechamento = :idCaixaFechamento
 				ORDER BY forma_pagamento ASC, id ASC
@@ -1105,5 +1086,9 @@ public class FluxoComercialRepository {
 		default -> null;
 		};
 	}
-}
 
+    public void registrarTrocoPagamento(int idPagamento, BigDecimal troco) {
+        namedParameterJdbcTemplate.update("UPDATE pagamentos SET troco = :troco WHERE id = :id",
+                new MapSqlParameterSource("id", idPagamento).addValue("troco", troco));
+    }
+}

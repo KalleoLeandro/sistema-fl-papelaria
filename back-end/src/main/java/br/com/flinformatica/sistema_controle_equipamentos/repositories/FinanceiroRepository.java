@@ -1,0 +1,73 @@
+package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.namedparam.*;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.*;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.*;
+@Repository @lombok.RequiredArgsConstructor
+public class FinanceiroRepository {
+ private final NamedParameterJdbcTemplate jdbc;
+ private static final BeanPropertyRowMapper<FinanceiroConta> CONTA=BeanPropertyRowMapper.newInstance(FinanceiroConta.class);
+ private static final BeanPropertyRowMapper<FinanceiroMovimento> MOVIMENTO=BeanPropertyRowMapper.newInstance(FinanceiroMovimento.class);
+ public Map<String,Object> contas(String tipo,LocalDate inicio,LocalDate fim,String pesquisa,String situacao,int page,int limit,LocalDate hoje) {
+  String where=" WHERE tipo=:tipo AND vencimento BETWEEN :inicio AND :fim AND (descricao LIKE :pesquisa OR entidade_nome LIKE :pesquisa)";
+  var p=new MapSqlParameterSource("tipo",tipo).addValue("inicio",inicio).addValue("fim",fim).addValue("pesquisa","%"+pesquisa+"%")
+   .addValue("hoje",hoje).addValue("limit",limit).addValue("offset",(page-1)*limit);
+  var resumo=jdbc.queryForMap("SELECT COALESCE(SUM(IF(NOT cancelado,valor,0)),0) total,COALESCE(SUM(IF(NOT cancelado AND vencimento<:hoje,saldo,0)),0) vencidos,COALESCE(SUM(IF(NOT cancelado AND vencimento=:hoje,saldo,0)),0) vencem_hoje,COALESCE(SUM(IF(NOT cancelado AND vencimento>:hoje,saldo,0)),0) a_vencer,COALESCE(SUM(IF(NOT cancelado,valor_baixado,0)),0) baixado FROM financeiro_contas"+where,p);
+  String status=switch(situacao){case "VENCIDO"->" AND NOT cancelado AND saldo>0 AND vencimento<:hoje";case "HOJE"->" AND NOT cancelado AND saldo>0 AND vencimento=:hoje";case "A_VENCER"->" AND NOT cancelado AND saldo>0 AND vencimento>:hoje";case "PENDENTE"->" AND NOT cancelado AND saldo>0";case "QUITADO","PARCIAL","CANCELADO","ABERTO"->" AND situacao=:situacao";default->"";};
+  p.addValue("situacao",situacao);
+  var lista=jdbc.query("SELECT * FROM financeiro_contas"+where+status+" ORDER BY vencimento,origem_tipo,origem_id LIMIT :limit OFFSET :offset",p,CONTA);
+  Long total=jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_contas"+where+status,p,Long.class);
+  return Map.of("lista",lista,"total",total==null?0:total,"resumo",resumo,"hoje",hoje);
+ }
+ public FinanceiroConta buscar(String origem,int id) {return jdbc.queryForObject("SELECT * FROM financeiro_contas WHERE origem_tipo=:origem AND origem_id=:id",new MapSqlParameterSource("origem",origem).addValue("id",id),CONTA);}
+ public void bloquear(String origem,int id) {
+  String tabela=switch(origem){case "MANUAL"->"financeiro_titulos";case "VENDA"->"vendas";case "OS"->"avulsos";default->throw new IllegalArgumentException("Origem invalida");};
+  jdbc.queryForObject("SELECT id FROM "+tabela+" WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
+ }
+ public Map<String,Object> detalhe(String origem,int id) {
+  var p=new MapSqlParameterSource("origem",origem).addValue("id",id);
+  var conta=buscar(origem,id);
+  var pagamentos=jdbc.query("SELECT * FROM financeiro_movimentos WHERE origem_tipo=:origem AND origem_id=:id ORDER BY data_movimento DESC",p,MOVIMENTO);
+  var dados=origem.equals("MANUAL") ? jdbc.queryForMap("SELECT observacoes FROM financeiro_titulos WHERE id=:id",p) : new HashMap<String,Object>();
+  var historico=origem.equals("MANUAL") ? jdbc.queryForList("SELECT id,data_pagamento,valor,forma_pagamento,estornado,motivo_estorno FROM financeiro_baixas WHERE id_titulo=:id ORDER BY data_pagamento DESC,id DESC",p) : List.of();
+  return Map.of("conta",conta,"pagamentos",pagamentos,"observacoes",Objects.toString(dados.get("observacoes"),""),"historico_baixas",historico);
+ }
+ public String fornecedor(int id) {return jdbc.queryForObject("SELECT COALESCE(NULLIF(nome_fantasia,''),razao_social) FROM fornecedores WHERE id=:id",new MapSqlParameterSource("id",id),String.class);}
+ public int salvar(Integer id,FinanceiroTituloRequest r,int usuario) {
+  var p=new BeanPropertySqlParameterSource(r);
+  if(id==null){var key=new GeneratedKeyHolder();var params=new MapSqlParameterSource();for(String nome:p.getReadablePropertyNames())if(!nome.equals("class"))params.addValue(nome,p.getValue(nome));params.addValue("usuario",usuario);
+   jdbc.update("INSERT INTO financeiro_titulos(tipo,descricao,entidade_nome,id_fornecedor,categoria,competencia,vencimento,valor,observacoes,id_usuario_criacao) VALUES(:tipo,:descricao,:entidade_nome,:id_fornecedor,:categoria,:competencia,:vencimento,:valor,:observacoes,:usuario)",params,key,new String[]{"id"});return Objects.requireNonNull(key.getKey()).intValue();}
+  var params=new MapSqlParameterSource("id",id);for(String nome:p.getReadablePropertyNames())if(!nome.equals("class"))params.addValue(nome,p.getValue(nome));
+  jdbc.update("UPDATE financeiro_titulos SET tipo=:tipo,descricao=:descricao,entidade_nome=:entidade_nome,id_fornecedor=:id_fornecedor,categoria=:categoria,competencia=:competencia,vencimento=:vencimento,valor=:valor,observacoes=:observacoes WHERE id=:id",params);return id;
+ }
+ public void vencimento(String origem,int id,LocalDate vencimento) {
+  var p=new MapSqlParameterSource("origem",origem).addValue("id",id).addValue("vencimento",vencimento);
+  if(origem.equals("MANUAL"))jdbc.update("UPDATE financeiro_titulos SET vencimento=:vencimento WHERE id=:id",p);
+  else jdbc.update("INSERT INTO financeiro_vencimentos(origem_tipo,origem_id,vencimento) VALUES(:origem,:id,:vencimento) ON DUPLICATE KEY UPDATE vencimento=:vencimento",p);
+ }
+ public void cancelar(int id){jdbc.update("UPDATE financeiro_titulos SET cancelado=TRUE WHERE id=:id",new MapSqlParameterSource("id",id));}
+ public boolean herdouPagamentosOs(int id) {return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM financeiro_documentos d JOIN avulso_pagamentos p ON p.id_avulso=d.id_os WHERE d.origem_tipo='VENDA' AND d.origem_id=:id AND NOT EXISTS(SELECT 1 FROM pagamentos p2 WHERE p2.id_venda=:id))",new MapSqlParameterSource("id",id),Boolean.class));}
+ public void baixar(String origem,int id,FinanceiroBaixaRequest r,int usuario) {
+  var p=new MapSqlParameterSource("id",id).addValue("valor",r.getValor()).addValue("data",r.getData_pagamento()).addValue("forma",r.getForma_pagamento()).addValue("observacoes",r.getObservacoes()).addValue("usuario",usuario);
+  if(origem.equals("VENDA"))jdbc.update("INSERT INTO pagamentos(id_venda,data_pagamento,forma_pagamento,valor_pago,troco,observacoes) VALUES(:id,TIMESTAMP(:data,'12:00:00'),:forma,:valor,0,:observacoes)",p);
+  else jdbc.update("INSERT INTO financeiro_baixas(id_titulo,data_pagamento,valor,forma_pagamento,observacoes,id_usuario_criacao) VALUES(:id,:data,:valor,:forma,:observacoes,:usuario)",p);
+ }
+ public int tituloDaBaixa(int baixa){return jdbc.queryForObject("SELECT id_titulo FROM financeiro_baixas WHERE id=:id",new MapSqlParameterSource("id",baixa),Integer.class);}
+ public void estornar(int baixa,String motivo){jdbc.update("UPDATE financeiro_baixas SET estornado=TRUE,motivo_estorno=:motivo,estornado_em=NOW() WHERE id=:id AND estornado=FALSE",new MapSqlParameterSource("id",baixa).addValue("motivo",motivo));}
+ public Map<String,Object> fluxo(LocalDate inicio,LocalDate fim,int page,int limit) {
+  var p=new MapSqlParameterSource("inicio",inicio).addValue("fim",fim).addValue("limit",limit).addValue("offset",(page-1)*limit);
+  BigDecimal anterior=jdbc.queryForObject("SELECT COALESCE(SUM(IF(tipo='RECEBER',valor,-valor)),0) FROM financeiro_movimentos WHERE data_movimento<:inicio",p,BigDecimal.class);
+  var realizado=jdbc.queryForList("SELECT data_movimento AS data, SUM(IF(tipo='RECEBER',valor,0)) entradas,SUM(IF(tipo='PAGAR',valor,0)) saidas FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim GROUP BY data_movimento ORDER BY data_movimento",p);
+  var previstos=jdbc.queryForList("SELECT GREATEST(vencimento,:inicio) AS data,SUM(IF(tipo='RECEBER',saldo,0)) entradas,SUM(IF(tipo='PAGAR',saldo,0)) saidas FROM financeiro_contas WHERE NOT cancelado AND saldo>0 AND vencimento<=:fim GROUP BY GREATEST(vencimento,:inicio)",p);
+  var movimentos=jdbc.query("SELECT * FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim ORDER BY data_movimento DESC,origem_tipo,origem_id LIMIT :limit OFFSET :offset",p,MOVIMENTO);
+  Long total=jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim",p,Long.class);
+  return Map.of("saldo_anterior",anterior==null?BigDecimal.ZERO:anterior,"realizado",realizado,"previstos",previstos,"movimentos",movimentos,"total",total==null?0:total);
+ }
+ public List<Map<String,Object>> dreReceitas(LocalDate inicio,LocalDate fim){return jdbc.queryForList("SELECT DATE_FORMAT(competencia,'%Y-%m') mes,origem_tipo,categoria,SUM(valor_bruto) bruto,SUM(desconto) desconto,SUM(valor) liquido FROM financeiro_documentos WHERE NOT cancelado AND competencia BETWEEN :inicio AND :fim GROUP BY DATE_FORMAT(competencia,'%Y-%m'),origem_tipo,categoria",new MapSqlParameterSource("inicio",inicio).addValue("fim",fim));}
+ public List<Map<String,Object>> dreCustos(LocalDate inicio,LocalDate fim) {return jdbc.queryForList("SELECT DATE_FORMAT(v.data_venda,'%Y-%m') mes,SUM(i.quantidade*COALESCE(i.valor_custo_unitario,p.valor_custo,0)) custo,SUM(IF(i.valor_custo_unitario IS NULL,1,0)) estimados,SUM(IF(i.valor_custo_unitario IS NULL AND p.id IS NULL,1,0)) sem_custo FROM venda_itens i JOIN vendas v ON v.id=i.id_venda LEFT JOIN produtos p ON p.id=i.id_produto WHERE v.status='FINALIZADA' AND i.tipo_item='PRODUTO' AND DATE(v.data_venda) BETWEEN :inicio AND :fim GROUP BY DATE_FORMAT(v.data_venda,'%Y-%m')",new MapSqlParameterSource("inicio",inicio).addValue("fim",fim));}
+}

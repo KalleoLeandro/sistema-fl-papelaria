@@ -1,0 +1,19 @@
+<div class="container-fluid"><div class="card">
+<div class="card-header board-header"><div><h6 class="m-0 text-secondary">Quadro de Ordens de Servi&#231;o</h6><small>Finalizados e cancelados: somente o m&#234;s corrente.</small></div><div class="board-actions"><a mat-button routerLink="/avulsos/listar">Lista</a><a mat-flat-button routerLink="/avulsos/cadastrar">Cadastrar</a></div></div>
+<div class="board-tools"><label for="buscar-quadro">Pesquisar ordens</label><input id="buscar-quadro" class="form-control" [(ngModel)]="pesquisa" placeholder="Cliente, executor ou n&#250;mero da OS"><button mat-button (click)="carregar()" [disabled]="salvando">Atualizar</button></div>
+@if(carregando){<p class="p-3" role="status">Carregando ordens...</p>}
+@if(erro){<p class="p-3 text-danger" role="alert">Erro ao carregar. Use Atualizar para tentar novamente.</p>}
+<div class="kanban" cdkDropListGroup [attr.aria-busy]="salvando">
+@for(status of colunas;track status){
+<section class="kanban-column" [attr.aria-label]="status | statusAtendimento"><header><div><strong>{{status | statusAtendimento}}</strong><span class="count">{{itens(status).length}}</span></div><span>{{total(status) | currency:'BRL'}}</span>@if(!podeMoverPara(status)){<small>Seu perfil n&#227;o pode mover ordens para esta coluna.</small>}</header>
+<div class="kanban-list" cdkDropList [cdkDropListData]="status" [cdkDropListEnterPredicate]="podeReceber" [cdkDropListDisabled]="salvando" (cdkDropListDropped)="soltar($event,status)">
+@for(ordem of itens(status);track ordem.id){
+<article class="os-card" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando"><div class="os-heading"><a [routerLink]="['/avulsos/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><i class="fa-solid fa-grip-vertical drag-indicator" aria-hidden="true"></i></div><small>OS #{{ordem.id}} &middot; {{ordem.data_inicio | date:'dd/MM/yyyy'}}</small><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p><strong>{{ordem.total | currency:'BRL'}}</strong>
+</article>
+}@empty{<p class="empty-column">Nenhuma ordem</p>}
+</div></section>
+}
+</div></div></div>
+@if(pendente?.status===4){<div class="cancel-overlay"><section class="card cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-title"><div class="card-body"><h5 id="cancel-title">Cancelar ordem</h5><label for="motivo-quadro">Motivo do cancelamento</label><textarea id="motivo-quadro" class="form-control my-3" [(ngModel)]="motivo" rows="4"></textarea><div class="board-actions"><button mat-button (click)="pendente=null" [disabled]="salvando">Voltar</button><button mat-flat-button (click)="confirmar()" [disabled]="salvando || !motivo.trim()">Confirmar cancelamento</button></div></div></section></div>}
+
+@if(cobranca){<app-cobranca-ordem [avulso]="cobranca" (confirmado)="conclusaoConfirmada()" (fechar)="cancelarRecebimento()" />}

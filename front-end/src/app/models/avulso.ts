@@ -3,6 +3,7 @@ export interface PagamentoAvulso {
     data_pagamento?: string | Date | null;
     forma_pagamento?: string | null;
     valor_pago: number;
+    troco?: number;
     observacoes?: string | null;
 }
 
@@ -36,5 +37,7 @@ export interface Avulso {
     deslocamento: number;
     valor_deslocamento: number;
     total: number;
+    desconto_recebimento?: number;
+    observacoes_recebimento?: string;
     pagamentos?: PagamentoAvulso[];
 }

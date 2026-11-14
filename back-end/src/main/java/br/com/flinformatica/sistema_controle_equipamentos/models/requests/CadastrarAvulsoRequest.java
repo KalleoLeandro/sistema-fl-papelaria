@@ -42,11 +42,13 @@ public class CadastrarAvulsoRequest {
     private String celular;
     private String email;
     private String contato;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String forma_pagamento;
     private int deslocamento;
     private double valor_deslocamento;
     private double total;
     private String observacoes;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private List<PagamentoVendaRequest> pagamentos;
 
 	public CadastrarAvulsoRequest(String nomeCliente, LocalDateTime inicio, LocalDateTime fim, String tipoPessoa,

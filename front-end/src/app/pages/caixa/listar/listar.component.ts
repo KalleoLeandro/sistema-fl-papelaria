@@ -29,6 +29,8 @@ export class ListarComponent implements OnInit {
   public readonly caixasFechados = signal<CaixaFechado[]>([]);
   public readonly modalFechamentoAberto = signal(false);
   public readonly fechandoCaixa = signal(false);
+  public readonly carregandoConferencia = signal(false);
+  public readonly resumoFechamento = signal<CaixaResumoPagamento[]>([]);
   public valorConferido = 0;
   public valorEsperadoFechamento = 0;
   public dataReferenciaFechamento: string | null = null;
@@ -44,7 +46,7 @@ export class ListarComponent implements OnInit {
   );
 
   public quebraCaixa(): number {
-    return Number(this.valorConferido || 0) - Number(this.valorEsperadoFechamento || 0);
+    return Number((Number(this.valorConferido || 0) - Number(this.valorEsperadoFechamento || 0)).toFixed(2));
   }
 
   public readonly hoje = new Date();
@@ -68,15 +70,29 @@ export class ListarComponent implements OnInit {
   }
 
   public abrirModalFechamento(): void {
-    this.valorEsperadoFechamento = this.totalRecebidoCaixaDia();
-    this.valorConferido = this.valorEsperadoFechamento;
-    this.dataReferenciaFechamento = null;
-    this.editandoFechamento = false;
-    this.observacoesFechamento = '';
-    this.modalFechamentoAberto.set(true);
+    if (this.carregandoConferencia() || this.fechandoCaixa()) return;
+    this.carregandoConferencia.set(true);
+    this.comercialService.buscarResumoCaixaDia().subscribe({
+      next: (response) => {
+        this.resumoCaixaDia.set(this.normalizarResumo(response.resumo || []));
+        this.resumoFechamento.set(this.normalizarResumo(response.resumo || []));
+        this.valorEsperadoFechamento = Number(this.totalRecebidoCaixaDia().toFixed(2));
+        this.valorConferido = this.valorEsperadoFechamento;
+        this.dataReferenciaFechamento = response.data_referencia;
+        this.editandoFechamento = false;
+        this.observacoesFechamento = '';
+        this.carregandoConferencia.set(false);
+        this.modalFechamentoAberto.set(true);
+      },
+      error: () => {
+        this.carregandoConferencia.set(false);
+        this.toastService.error('Não foi possível atualizar os recebimentos para conferir o caixa.');
+      }
+    });
   }
 
   public editarFechamento(caixa: CaixaFechado): void {
+    this.resumoFechamento.set(this.normalizarResumo(caixa.itens || []));
     this.valorEsperadoFechamento = Number(caixa.valor_total || 0);
     this.valorConferido = Number(caixa.valor_informado ?? caixa.valor_total ?? 0);
     this.dataReferenciaFechamento = caixa.data_referencia || null;
@@ -93,7 +109,8 @@ export class ListarComponent implements OnInit {
   }
 
   public confirmarFechamento(): void {
-    if (Number(this.valorConferido || 0) < 0) {
+    if (this.fechandoCaixa()) return;
+    if (!Number.isFinite(Number(this.valorConferido)) || Number(this.valorConferido || 0) < 0) {
       this.toastService.error('Informe um valor conferido valido.');
       return;
     }
@@ -146,7 +163,9 @@ export class ListarComponent implements OnInit {
       mapa.set(formaPagamento, {
         forma_pagamento: formaPagamento,
         valor_total: Number(atual.valor_total || 0) + Number(item.valor_total || 0),
-        valor_recebido: Number(atual.valor_recebido || 0) + Number(item.valor_recebido || 0)
+        valor_recebido: Number(atual.valor_recebido || 0) + Number(item.valor_recebido || 0),
+        valor_entregue: Number(atual.valor_entregue || 0) + Number(item.valor_entregue ?? item.valor_recebido ?? 0),
+        valor_troco: Number(atual.valor_troco || 0) + Number(item.valor_troco || 0)
       });
     }
 
