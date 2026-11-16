@@ -55,7 +55,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     { label: 'Fornecedores', icon: 'fa-truck', route: 'fornecedores/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV'] },
+    { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Produtos', icon: 'fa-boxes-stacked', route: 'produtos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Serviços', icon: 'fa-screwdriver-wrench', route: 'servicos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Usuarios', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV'] }

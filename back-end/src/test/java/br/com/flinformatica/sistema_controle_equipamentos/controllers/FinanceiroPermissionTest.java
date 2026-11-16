@@ -19,4 +19,5 @@ class FinanceiroPermissionTest {
  @Test @WithMockUser(roles="USER") void usuarioComumNaoConsultaNemAlteraFinanceiro(){assertThrows(AccessDeniedException.class,()->controller.categorias());assertThrows(AccessDeniedException.class,()->controller.cancelar(1));}
  @Test @WithMockUser(roles="ADMIN") void administradorAcessa(){assertDoesNotThrow(()->controller.categorias());assertEquals(204,controller.cancelar(1).getStatusCode().value());}
  @Test @WithMockUser(roles="DEV") void desenvolvedorAcessa(){assertDoesNotThrow(()->controller.categorias());}
+ @Test @WithMockUser(roles="COMERCIAL") void comercialAcessaFinanceiro(){assertDoesNotThrow(()->controller.categorias());assertDoesNotThrow(()->controller.dre(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30)));assertEquals(204,controller.cancelar(1).getStatusCode().value());}
 }

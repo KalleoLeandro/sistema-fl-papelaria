@@ -55,7 +55,7 @@ O projeto também serve como ambiente de prática em desenvolvimento Full Stack,
 - Fluxo de caixa pela data dos recebimentos e pagamentos, com saldo anterior e projeção das pendências.
 - DRE mensal por competência, com receitas, descontos, custos, despesas e resultado.
 - Custo registrado nos novos itens de venda; custos antigos estimados ficam sinalizados no DRE.
-- Acesso financeiro restrito aos perfis **ADMIN** e **DEV**.
+- Acesso financeiro disponível aos perfis **ADMIN**, **DEV** e **COMERCIAL**.
 
 O recebimento de OS utiliza o modal de pagamento ao tentar passar de **Finalizado** para **Concluído**. Permite combinar formas de pagamento, conceder desconto e gerar troco em dinheiro. Ao cancelar o modal, a OS permanece em **Finalizado**.
 

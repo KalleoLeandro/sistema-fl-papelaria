@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import br.com.flinformatica.sistema_controle_equipamentos.services.FinanceiroService;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.*;
 @RestController @RequestMapping("/financeiro") @lombok.RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','DEV')")
+@PreAuthorize("hasAnyRole('ADMIN','DEV','COMERCIAL')")
 @io.swagger.v3.oas.annotations.tags.Tag(name="Financeiro")
 public class FinanceiroController {
  private final FinanceiroService service;

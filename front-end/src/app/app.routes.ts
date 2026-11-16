@@ -88,7 +88,7 @@ export const routes: Routes = [
                 ]
             },
             {
-                path: 'financeiro', canActivate: [roleGuard], data: {roles:['ADMIN','DEV']}, children: [
+                path: 'financeiro', canActivate: [roleGuard], data: {roles:['ADMIN','DEV','COMERCIAL']}, children: [
                     {path:'',redirectTo:'receber',pathMatch:'full'},
                     {path:'pagar',data:{tipo:'PAGAR'},loadComponent:()=>import('@pages/financeiro/contas/contas.component').then(c=>c.ContasFinanceiroComponent)},
                     {path:'receber',data:{tipo:'RECEBER'},loadComponent:()=>import('@pages/financeiro/contas/contas.component').then(c=>c.ContasFinanceiroComponent)},
@@ -99,7 +99,7 @@ export const routes: Routes = [
             {
                 path: 'caixa',
                 canActivate: [roleGuard],
-                data: { roles: ['ADMIN', 'DEV'] },
+                data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
                 children: [
                     { path: '', redirectTo: 'listar', pathMatch: 'full' },
                     { path: 'listar', loadComponent: () => import("@pages/caixa/listar/listar.component").then(c => c.ListarComponent) }
