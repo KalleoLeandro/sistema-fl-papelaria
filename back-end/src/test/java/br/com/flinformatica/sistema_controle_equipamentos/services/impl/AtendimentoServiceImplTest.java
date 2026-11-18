@@ -44,16 +44,9 @@ class AtendimentoServiceImplTest {
 	}
 
 	@Test
-	void deveCadastrarComHistoricoDeAbertura() {
-		CadastrarAtendimentoRequest request = new CadastrarAtendimentoRequest();
-		request.setObservacoes("Primeira visita");
-		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(4);
-		when(repository.cadastrarAtendimento(request, 4)).thenReturn(55);
-
-		assertEquals(55, service.cadastrar(request));
-		assertTrue(request.getObservacoes().contains("Registro aberto"));
-		assertTrue(request.getObservacoes().contains("Primeira visita"));
-	}
+	void aberturaInternaAgoraExigePortal() {
+        assertEquals(org.springframework.http.HttpStatus.FORBIDDEN,assertThrows(DefaultErrorException.class,()->service.cadastrar(new CadastrarAtendimentoRequest())).getStatus());
+    }
 
 	@Test
 	void deveDelegarListagemBuscaEExclusao() {

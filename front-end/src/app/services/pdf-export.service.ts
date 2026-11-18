@@ -484,6 +484,7 @@ export class PdfExportService {
   private buildAvulsoSelectedPdfContent(source: HTMLElement): HTMLElement {
     const activePane = source.querySelector('.tab-pane.show.active, .tab-pane.active') as HTMLElement | null;
     const clone = (activePane ?? source).cloneNode(true) as HTMLElement;
+    const itensVenda = clone.querySelector('.os-venda-itens');
     this.prepareClone(clone);
     this.removeObservationFields(clone);
 
@@ -517,6 +518,11 @@ export class PdfExportService {
       section.appendChild(descriptionField);
     }
 
+    if (itensVenda) {
+      const valores = itensVenda.cloneNode(true) as HTMLElement;
+      this.replaceTablesWithContent(valores);
+      section.appendChild(valores);
+    }
     wrapper.appendChild(section);
     return wrapper;
   }

@@ -74,7 +74,7 @@
             <th scope="col">Data Inicio</th>
             <th scope="col">Data Fim</th>
             <th scope="col">CPF/CNPJ</th>
-            <th scope="col">Executores</th>
+            <th scope="col">Executores</th><th>Prioridade</th>
             <th scope="col">Status do Atendimento</th>
           </tr>
         </thead>
@@ -86,7 +86,7 @@
             <td>{{item.data_inicio | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.data_fim | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.cpf_cnpj}}</td>
-            <td>{{formatarExecutores(item.executores)}}</td>
+            <td>{{formatarExecutores(item.executores)}}</td><td>{{item.prioridade==='ALTA'?'Alta':item.prioridade==='BAIXA'?'Baixa':'Média'}}</td>
             <td>{{item.status_atendimento | statusAtendimento}}</td>
           </tr>
           }

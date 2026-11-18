@@ -37,7 +37,7 @@ public class FinanceiroService {
   if(r.getValor()==null||r.getValor().signum()<=0||r.getValor().scale()>2)erro("Informe um valor positivo com ate duas casas decimais.");
   if(r.getDescricao()==null||r.getDescricao().isBlank()||r.getCompetencia()==null||r.getVencimento()==null)erro("Informe descricao, competencia e vencimento.");
   if(!(r.getTipo().equals("PAGAR")?DESPESAS:RECEITAS).containsKey(r.getCategoria()))erro("Categoria incompativel com a conta.");
-  if(id!=null){bloquear("MANUAL",id);var atual=buscar("MANUAL",id);if(atual.isCancelado()||atual.getValor_baixado().signum()>0)conflito("Somente contas abertas sem baixas podem ser editadas.");}
+  if(id!=null){bloquear("MANUAL",id);if(repository.compraVinculada(id))conflito("Conta vinculada a uma compra. Consulte ou cancele pela tela de compras.");var atual=buscar("MANUAL",id);if(atual.isCancelado()||atual.getValor_baixado().signum()>0)conflito("Somente contas abertas sem baixas podem ser editadas.");}
   r.setDescricao(r.getDescricao().trim());
   if(r.getId_fornecedor()!=null){if(!r.getTipo().equals("PAGAR"))erro("Fornecedor deve ser vinculado a conta a pagar.");try{r.setEntidade_nome(repository.fornecedor(r.getId_fornecedor()));}catch(EmptyResultDataAccessException e){erro("Fornecedor nao encontrado.");}}
   if(r.getEntidade_nome()==null||r.getEntidade_nome().isBlank())erro("Informe o cliente ou fornecedor.");
@@ -45,9 +45,9 @@ public class FinanceiroService {
   return repository.salvar(id,r,usuario.buscarIdUsuarioAtual());
  }
  @Transactional public void vencimento(String origem,int id,LocalDate vencimento){if(vencimento==null)erro("Informe o vencimento.");bloquear(origem,id);var c=buscar(origem,id);if(c.isCancelado())conflito("Conta cancelada.");repository.vencimento(origem,id,vencimento);}
- @Transactional public void cancelar(int id){bloquear("MANUAL",id);var c=buscar("MANUAL",id);if(c.getValor_baixado().signum()>0)conflito("Estorne as baixas antes de cancelar.");repository.cancelar(id);}
+ @Transactional public void cancelar(int id){bloquear("MANUAL",id);if(repository.compraVinculada(id))conflito("Cancele a compra pela tela de compras para estornar tambem o estoque.");var c=buscar("MANUAL",id);if(c.getValor_baixado().signum()>0)conflito("Estorne as baixas antes de cancelar.");repository.cancelar(id);}
  @Transactional public void baixar(String origem,int id,FinanceiroBaixaRequest r){
-  if(origem.equals("OS"))conflito("Receba a OS pelo seu modal de pagamento, passando de Finalizado para Concluido.");
+  if(origem.equals("OS"))conflito("Receba os servicos e pecas pela venda vinculada a OS.");
   bloquear(origem,id);var c=buscar(origem,id);
   if(c.isCancelado()||c.getSaldo().signum()<=0)conflito("Conta cancelada ou ja quitada.");
   if(r.getValor()==null||r.getValor().signum()<=0||r.getValor().scale()>2||r.getValor().compareTo(c.getSaldo())>0)erro("O valor da baixa deve ser positivo e nao pode exceder o saldo.");

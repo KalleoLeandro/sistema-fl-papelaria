@@ -51,7 +51,9 @@ public class CorsConfig {
 						"/swagger-ui/**",
 						"/v3/api-docs/**"
                 		).permitAll()
-                .anyRequest().authenticated()
+                .requestMatchers("/login/retorna-perfil","/login/buscar-por-token").authenticated()
+                .requestMatchers("/portal/**").hasRole("CLIENTE")
+                .anyRequest().hasAnyRole("ADMIN","DEV","COMERCIAL","USER")
             )
             .exceptionHandling(ex -> ex
             		.authenticationEntryPoint(authenticationEntryPoint)

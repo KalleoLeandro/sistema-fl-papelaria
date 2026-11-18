@@ -1,4 +1,5 @@
 export enum Perfil {
+    CLIENTE = 'CLIENTE',
     ADMIN = 'ADMIN',
     DEV = "DEV",
     COMERCIAL = "COMERCIAL",
@@ -6,5 +7,5 @@ export enum Perfil {
 }
 
 export const TiposLogin = [
-    Perfil.ADMIN, Perfil.COMERCIAL, Perfil.DEV, Perfil.USER
+    Perfil.ADMIN, Perfil.COMERCIAL, Perfil.DEV, Perfil.USER, Perfil.CLIENTE
 ]

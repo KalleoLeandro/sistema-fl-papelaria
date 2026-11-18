@@ -83,7 +83,7 @@ class DashboardRepositoryTest {
 			    "    TRIM(tipo_atendimento) AS tipo, " +
 			    "    COUNT(*) AS quantidade " +
 			    "FROM ( " +
-			    "    SELECT tipo_atendimento FROM atendimentos " +
+			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM manutencao " +
 			    "    UNION ALL " +
@@ -210,7 +210,7 @@ class DashboardRepositoryTest {
 						CONCAT('Atendimento - ', COALESCE(at.solicitante, 'Sem solicitante')) AS subtitulo,
 						at.data_inicio AS data_evento,
 						CASE WHEN at.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM atendimentos at
+					FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) at
 					LEFT JOIN empresas e ON e.id = at.id_empresa
 					WHERE at.data_inicio IS NOT NULL
 

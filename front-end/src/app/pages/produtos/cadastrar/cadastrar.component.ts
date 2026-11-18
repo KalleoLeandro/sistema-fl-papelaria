@@ -1,3 +1,4 @@
+import { CompraFormComponent } from '../../compras/compra-form.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-cadastrar',
-  imports: [CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
+  imports: [CompraFormComponent,CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })

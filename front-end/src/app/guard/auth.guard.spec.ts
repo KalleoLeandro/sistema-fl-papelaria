@@ -63,3 +63,9 @@ describe('authGuard', () => {
     });
   });
 });
+
+describe('Acesso de cliente ao portal',()=>{
+ beforeEach(()=>sessionStorage.clear());afterEach(()=>sessionStorage.clear());
+ it('redireciona cliente que tenta abrir o painel interno',(done)=>{const tree={} as UrlTree;const router={createUrlTree:jasmine.createSpy().and.returnValue(tree)};TestBed.configureTestingModule({providers:[{provide:LoginService,useValue:{restaurarSessao:()=>of(true)}},{provide:Router,useValue:router}]});sessionStorage.setItem('perfil','CLIENTE');const result=TestBed.runInInjectionContext(()=>authGuard({} as any,{url:'/dashboard'} as any)) as Observable<boolean|UrlTree>;result.subscribe(r=>{expect(r).toBe(tree);expect(router.createUrlTree).toHaveBeenCalledWith(['/portal']);done();});});
+ it('permite cliente autenticado acessar o portal',(done)=>{TestBed.configureTestingModule({providers:[{provide:LoginService,useValue:{restaurarSessao:()=>of(true)}},{provide:Router,useValue:{createUrlTree:jasmine.createSpy()}}]});sessionStorage.setItem('perfil','CLIENTE');const result=TestBed.runInInjectionContext(()=>authGuard({} as any,{url:'/portal'} as any)) as Observable<boolean|UrlTree>;result.subscribe(r=>{expect(r).toBeTrue();done();});});
+});

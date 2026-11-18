@@ -136,7 +136,7 @@ class AvulsoRepositoryTest {
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE avulsos set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
 						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes,"
-						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id"),
+						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total,prioridade=COALESCE(:prioridade,prioridade) WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE avulsos set status_alterado_em = CASE WHEN status_atendimento <> :status_atendimento THEN :agora ELSE status_alterado_em END, status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
@@ -181,12 +181,13 @@ class AvulsoRepositoryTest {
 		return new AtualizarAvulsoRequest(1, "Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null);
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null, "MEDIA");
 	}
 
 	private ResultSet mockAvulsoResumoResultSet() throws Exception {
 		ResultSet rs = mock(ResultSet.class);
 		when(rs.getInt("id")).thenReturn(1);
+        when(rs.getString("prioridade")).thenReturn("MEDIA");
 		when(rs.getString("nome_cliente")).thenReturn("Cliente Teste");
 		when(rs.getString("cpf_cnpj")).thenReturn("123");
 		when(rs.getString("forma_pagamento")).thenReturn("PIX");
@@ -200,6 +201,7 @@ class AvulsoRepositoryTest {
 	private ResultSet mockAvulsoDetalheResultSet() throws Exception {
 		ResultSet rs = mock(ResultSet.class);
 		when(rs.getInt("id")).thenReturn(1);
+        when(rs.getString("prioridade")).thenReturn("MEDIA");
 		when(rs.getString("nome_cliente")).thenReturn("Cliente Teste");
 		when(rs.getString("cpf_cnpj")).thenReturn("123");
 		when(rs.getString("forma_pagamento")).thenReturn("PIX");

@@ -29,13 +29,16 @@ export class CadastrarComponent {
     nome: ['', Validators.required],
     login: ['', Validators.required],
     senha: ['', Validators.required],
-    perfil: ['', Validators.required]
+    perfil: ['', Validators.required],
+    id_empresa:[null]
   });
 
   public perfil: Array<string> = TiposLogin;
   public id: number | null = null;
+  public empresasContrato:{id:number;nome_fantasia:string;cnpj:string}[]=[];
 
   constructor() {
+    this.cadastroForm.controls['perfil'].valueChanges.subscribe(perfil=>{const control=this.cadastroForm.controls['id_empresa'];if(perfil==='CLIENTE'){control.setValidators(Validators.required);this.loginService.empresasContrato().subscribe({next:empresas=>this.empresasContrato=empresas,error:e=>this.toastService.error(getHttpErrorMessage(e,'Erro ao consultar empresas com contrato.'))});}else{control.clearValidators();control.setValue(null);}control.updateValueAndValidity();});
     const idParam = this.activatedRoute.snapshot.queryParamMap.get('id');
     this.id = idParam ? Number(idParam) : null;
     if (this.id != null && this.id != undefined) {
@@ -51,6 +54,7 @@ export class CadastrarComponent {
         this.cadastroForm.controls['login'].patchValue(response.login);
         this.cadastroForm.controls['senha'].patchValue(response.senha);
         this.cadastroForm.controls['perfil'].patchValue(response.perfil);
+        this.cadastroForm.controls['id_empresa'].patchValue(response.id_empresa??null);
       },
       error: (error) => {
         this.toastService.error(getHttpErrorMessage(error, 'Erro ao carregar o usuário!'));

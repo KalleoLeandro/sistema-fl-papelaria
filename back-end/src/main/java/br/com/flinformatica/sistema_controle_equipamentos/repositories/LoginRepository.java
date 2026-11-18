@@ -41,7 +41,7 @@ public class LoginRepository {
 			.id(rs.getInt("id"))
 			.nome(rs.getString("nome"))
 			.login(rs.getString("login"))			
-			.perfil(rs.getString("perfil")).build();
+			.perfil(rs.getString("perfil")).id_empresa((Integer)rs.getObject("id_empresa")).build();
 	
 	final RowMapper<LoginListaDTO> loginListaMapper = (rs, rowNum) -> LoginListaDTO.builder()
 		.id(rs.getInt("id"))
@@ -78,7 +78,7 @@ public class LoginRepository {
 	 */
 	public LoginAtualizacaoResponse buscarPorId(int id) {
 
-		String sql = "SELECT id, nome, login, perfil FROM login WHERE id = :id";
+		String sql = "SELECT id, nome, login, perfil, id_empresa FROM login WHERE id = :id";
 
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 
@@ -98,7 +98,7 @@ public class LoginRepository {
 	 */
 	public List<ExecutorResponse> buscarPorNome(String nome) {
 
-		String sql = "SELECT id, nome FROM login WHERE nome like :nome";
+		String sql = "SELECT id, nome FROM login WHERE perfil <> 'CLIENTE' AND nome like :nome";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", "%" + nome + "%");
 
 		try {
@@ -150,10 +150,10 @@ public class LoginRepository {
 	 */
 	public int cadastrarLogin(CadastroLoginRequest request) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO login(nome,login, senha, perfil) values(:nome, :login, :senha, :perfil)";
+		String sql = "INSERT INTO login(nome,login, senha, perfil,id_empresa) values(:nome, :login, :senha, :perfil,:id_empresa)";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome", request.getNome())
 				.addValue("login", request.getLogin()).addValue("senha", request.getSenha())
-				.addValue("perfil", request.getPerfil());
+				.addValue("perfil", request.getPerfil()).addValue("id_empresa",request.getId_empresa());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -203,7 +203,7 @@ public class LoginRepository {
 	 * @return resultado da operacao.
 	 */
 	public List<ExecutorResponse> listarTodos() {
-		String sqlList = "SELECT login.id, login.nome FROM login WHERE id <> 1 ORDER BY id DESC";
+		String sqlList = "SELECT login.id, login.nome FROM login WHERE id <> 1 AND perfil <> 'CLIENTE' ORDER BY id DESC";
 		try {
 			List<ExecutorResponse> lista = namedParameterJdbcTemplate.query(sqlList, executorMapper);
 			return lista;
@@ -223,13 +223,13 @@ public class LoginRepository {
 	 * @param request valor do parametro request.
 	 */
 	public void atualizar(AtualizarLoginRequest request) {
-		String sql = "UPDATE login set nome = :nome, login = :login, senha = :senha, perfil = :perfil WHERE id = :id";
+		String sql = "UPDATE login set nome = :nome, login = :login, senha = :senha, perfil = :perfil,id_empresa=:id_empresa WHERE id = :id";
 		
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("nome", request.getNome())
 				.addValue("login", request.getLogin())
 				.addValue("senha", request.getSenha())							
-				.addValue("perfil", request.getPerfil())
+				.addValue("perfil", request.getPerfil()).addValue("id_empresa",request.getId_empresa())
 				.addValue("id", request.getId());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);
@@ -254,5 +254,8 @@ public class LoginRepository {
 			throw new DefaultErrorException("Erro ao excluir o dado na base", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+
+ public java.util.List<java.util.Map<String,Object>> empresasContrato(){return namedParameterJdbcTemplate.queryForList("SELECT id,nome_fantasia,cnpj FROM empresas WHERE possui_contrato=TRUE AND (data_inicio IS NULL OR DATE(data_inicio)<=:hoje) AND (data_fim IS NULL OR DATE(data_fim)>=:hoje) ORDER BY nome_fantasia",new MapSqlParameterSource("hoje",java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"))));}
+ public boolean contratoValido(int id){return namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) FROM empresas WHERE id=:id AND possui_contrato=TRUE AND (data_inicio IS NULL OR DATE(data_inicio)<=:hoje) AND (data_fim IS NULL OR DATE(data_fim)>=:hoje)",new MapSqlParameterSource("id",id).addValue("hoje",java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"))),Integer.class)>0;}
 }
 

@@ -18,6 +18,7 @@ import lombok.Setter;
 public class AtendimentoResponse {
 	
 	private int id;
+    private Integer id_os;
 	private int id_empresa;
 	private LocalDateTime data_inicio;
 	private LocalDateTime data_fim;

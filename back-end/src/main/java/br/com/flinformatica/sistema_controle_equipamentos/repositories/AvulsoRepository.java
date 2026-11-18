@@ -26,17 +26,28 @@ import lombok.RequiredArgsConstructor;
 @Repository
 @RequiredArgsConstructor
 public class AvulsoRepository {
+    public boolean possuiVendaVinculada(int id) {
+        Integer quantidade=namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE v.id_avulso=:id OR o.id_avulso=:id",new MapSqlParameterSource("id",id),Integer.class);
+        return quantidade!=null&&quantidade>0;
+    }
+    public void cancelarRascunhoDaOs(int id,String motivo) {
+        var p=new MapSqlParameterSource("id",id).addValue("motivo",motivo);
+        Integer pagas=namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=:id OR o.id_avulso=:id) AND v.status='FINALIZADA'",p,Integer.class);
+        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",p,Integer.class);
+        if((pagas!=null&&pagas>0)||(recebimentos!=null&&recebimentos>0))throw new DefaultErrorException("A OS possui venda finalizada ou recebimento. Realize o estorno antes de cancelar.",HttpStatus.CONFLICT);
+        namedParameterJdbcTemplate.update("UPDATE vendas SET status='CANCELADA',cancelado_em=NOW(),motivo_cancelamento=:motivo WHERE id_avulso=:id AND status='RASCUNHO'",p);
+    }
 
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
-	final RowMapper<AvulsoResponse> historicoMapperPorId = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id"))
+	final RowMapper<AvulsoResponse> historicoMapperPorId = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id")).prioridade(rs.getString("prioridade")).id_atendimento((Integer)rs.getObject("id_atendimento"))
 			.nome_cliente(rs.getString("nome_cliente"))
 			.cpf_cnpj(rs.getString("cpf_cnpj")).ie(rs.getString("ie"))
 			.razao_social(rs.getString("razao_social"))
 			.data_inicio(
 					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
 			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)
-			.tipo_pessoa(rs.getString("tipo_pessoa"))
+			.id_empresa((Integer)rs.getObject("id_empresa")).tipo_pessoa(rs.getString("tipo_pessoa"))
 			.tipo_atendimento(rs.getString("tipo_atendimento"))
 			.executores(rs.getString("executores")).cep(rs.getString("cep")).endereco(rs.getString("endereco"))
 			.numero(rs.getInt("numero")).complemento(rs.getString("complemento")).bairro(rs.getString("bairro"))
@@ -55,7 +66,7 @@ public class AvulsoRepository {
 			.pagamentos(List.of())
 			.build();
 
-	final RowMapper<AvulsoResponse> historicoMapper = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id"))
+	final RowMapper<AvulsoResponse> historicoMapper = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id")).prioridade(rs.getString("prioridade")).id_atendimento((Integer)rs.getObject("id_atendimento"))
 			.nome_cliente(rs.getString("nome_cliente"))
 			.cpf_cnpj(rs.getString("cpf_cnpj"))
 			.forma_pagamento(rs.getString("forma_pagamento"))
@@ -82,9 +93,9 @@ public class AvulsoRepository {
 	public int cadastrar(CadastrarAvulsoRequest request, Integer idUsuarioCriacao, Integer idCliente, Integer idEmpresa) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = "INSERT INTO avulsos(id_usuario_criacao, id_cliente, id_empresa, data_inicio, data_fim, tipo_atendimento, status_atendimento, executores, descricao, "
-				+ "forma_pagamento, deslocamento, valor_deslocamento, total, observacoes) "
+				+ "forma_pagamento, deslocamento, valor_deslocamento, total, observacoes,prioridade) "
 				+ "values(:id_usuario_criacao, :id_cliente, :id_empresa, :data_inicio, :data_fim, :tipo_atendimento, :status_atendimento, :executores, :descricao, "
-				+ ":forma_pagamento, :deslocamento, :valor_deslocamento, :total, :observacoes)";
+				+ ":forma_pagamento, :deslocamento, :valor_deslocamento, :total, :observacoes,COALESCE(:prioridade,'MEDIA'))";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("id_cliente", idCliente).addValue("id_empresa", idEmpresa)
 				.addValue("data_inicio", request.getData_inicio()).addValue("data_fim", request.getData_fim())
@@ -93,7 +104,7 @@ public class AvulsoRepository {
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
 				.addValue("forma_pagamento", request.getForma_pagamento())
 				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())
-				.addValue("total", request.getTotal()).addValue("observacoes", request.getObservacoes());
+				.addValue("total", request.getTotal()).addValue("observacoes", request.getObservacoes()).addValue("prioridade",request.getPrioridade());
 		try {
 			namedParameterJdbcTemplate.update(sql, params, keyHolder, new String[] { "id" });
 			return keyHolder.getKey().intValue();
@@ -109,19 +120,19 @@ public class AvulsoRepository {
 
 	public List<AvulsoResponse> listarQuadro() {
         String sql = """
-            SELECT a.id, COALESCE(c.nome, e.nome_fantasia) AS nome_cliente,
+            SELECT a.id, a.prioridade, a.id_atendimento, COALESCE(c.nome, e.nome_fantasia) AS nome_cliente,
                 a.data_inicio, a.executores, a.status_atendimento, a.total
             FROM avulsos a
             LEFT JOIN clientes c ON c.id = a.id_cliente
             LEFT JOIN empresas e ON e.id = a.id_empresa
             WHERE a.status_atendimento NOT IN (3, 4)
                 OR (a.status_alterado_em >= :inicio AND a.status_alterado_em < :fim)
-            ORDER BY a.id DESC
+            ORDER BY FIELD(a.prioridade,'ALTA','MEDIA','BAIXA'), a.id DESC
             """;
         var inicio = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).withDayOfMonth(1).atStartOfDay();
         return namedParameterJdbcTemplate.query(sql,
             new MapSqlParameterSource("inicio", inicio).addValue("fim", inicio.plusMonths(1)),
-            (rs, row) -> AvulsoResponse.builder().id(rs.getInt("id"))
+            (rs, row) -> AvulsoResponse.builder().id(rs.getInt("id")).prioridade(rs.getString("prioridade")).id_atendimento((Integer)rs.getObject("id_atendimento"))
                 .nome_cliente(rs.getString("nome_cliente"))
                 .data_inicio(rs.getTimestamp("data_inicio") == null ? null : rs.getTimestamp("data_inicio").toLocalDateTime())
                 .executores(rs.getString("executores")).status_atendimento(rs.getInt("status_atendimento"))
@@ -154,7 +165,7 @@ public class AvulsoRepository {
 	}
 
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
-		String sqlList = "SELECT avulsos.id as id, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj, avulsos.forma_pagamento as forma_pagamento, avulsos.executores, "
+		String sqlList = "SELECT avulsos.id as id, avulsos.prioridade,avulsos.id_atendimento, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj, avulsos.forma_pagamento as forma_pagamento, avulsos.executores, "
 				+ " avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
 				+ " avulsos.status_atendimento as status_atendimento "
 				+ "FROM avulsos LEFT JOIN clientes ON clientes.id = avulsos.id_cliente LEFT JOIN empresas ON empresas.id = avulsos.id_empresa "
@@ -188,7 +199,7 @@ public class AvulsoRepository {
 	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa, String tipoConsulta) {
 		String whereClause = montarWherePesquisa(tipoConsulta);
 		String sqlBase = " FROM avulsos LEFT JOIN clientes ON clientes.id = avulsos.id_cliente LEFT JOIN empresas ON empresas.id = avulsos.id_empresa WHERE 1=1 AND " + whereClause;
-		String sqlList = "SELECT avulsos.id as id, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
+		String sqlList = "SELECT avulsos.id as id, avulsos.prioridade,avulsos.id_atendimento, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
 				+ " avulsos.forma_pagamento as forma_pagamento, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
 				+ " avulsos.executores, avulsos.status_atendimento as status_atendimento "
 				+ sqlBase
@@ -267,7 +278,7 @@ public class AvulsoRepository {
 	}
 
 	public AvulsoResponse buscarPorId(int id) {
-		String sql = "SELECT avulsos.id as id, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, CASE WHEN avulsos.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
+		String sql = "SELECT avulsos.id as id, avulsos.prioridade,avulsos.id_atendimento, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, avulsos.id_empresa, CASE WHEN avulsos.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
 				+ " empresas.ie as ie, empresas.razao_social as razao_social,avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, avulsos.tipo_atendimento as tipo_atendimento, avulsos.executores as executores,"
 				+ " avulsos.descricao as descricao,avulsos.observacoes as observacoes, COALESCE(clientes.cep, empresas.cep) as cep, COALESCE(clientes.endereco, empresas.endereco) as endereco, COALESCE(clientes.numero, empresas.numero) as numero, COALESCE(clientes.complemento, empresas.complemento) as complemento,"
 				+ " COALESCE(clientes.bairro, empresas.bairro) as bairro, COALESCE(clientes.cidade, empresas.cidade) as cidade, COALESCE(clientes.uf, empresas.uf) as uf, COALESCE(clientes.telefone, empresas.telefone) as telefone, COALESCE(clientes.celular, empresas.celular) as celular, COALESCE(clientes.email, empresas.email) as email, avulsos.status_atendimento as status_atendimento,"
@@ -293,7 +304,7 @@ public class AvulsoRepository {
 	public void atualizar(AtualizarAvulsoRequest request, Integer idCliente, Integer idEmpresa) {
 		String sql = "UPDATE avulsos set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
 				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes,"
-				+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total WHERE id = :id";
+				+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total,prioridade=COALESCE(:prioridade,prioridade) WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_cliente", idCliente)
 				.addValue("id_empresa", idEmpresa).addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim()).addValue("tipo_atendimento", request.getTipo_atendimento())
@@ -301,7 +312,7 @@ public class AvulsoRepository {
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("forma_pagamento", request.getForma_pagamento())
 				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())
-				.addValue("total", request.getTotal()).addValue("id", request.getId());
+				.addValue("total", request.getTotal()).addValue("id", request.getId()).addValue("prioridade",request.getPrioridade());
 		try {
 			namedParameterJdbcTemplate.update(sql, params);
 		} catch (DataAccessException e) {

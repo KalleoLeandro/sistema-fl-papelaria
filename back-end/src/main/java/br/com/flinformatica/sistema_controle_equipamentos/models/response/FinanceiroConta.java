@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.response;
 @lombok.Data
 public class FinanceiroConta {
+ private Integer id_compra;
     private String origem_tipo;
     private Integer origem_id;
     private String tipo;

@@ -69,6 +69,8 @@ export class LoginService {
     );
   }
 
+  public empresasContrato(){return this.httpClient.get<{id:number;nome_fantasia:string;cnpj:string}[]>(this.url+'/login/empresas-contrato',this.httpOptions);}
+
   public cadastrarUsuario(formulario: FormGroup<any>): Observable<any> {
     return this.httpClient.post<any>(`${this.url}/login/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }

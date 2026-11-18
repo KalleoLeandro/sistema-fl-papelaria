@@ -115,6 +115,8 @@ public class LoginServiceImpl implements LoginService {
 	@Override
 	@Transactional
 	public void cadastrar(CadastroLoginRequest request) {
+		validarVinculo(request.getPerfil(),request.getId_empresa());
+        if(!"CLIENTE".equals(request.getPerfil()))request.setId_empresa(null);
 		repository.cadastrarLogin(request);
 	}
 
@@ -168,6 +170,8 @@ public class LoginServiceImpl implements LoginService {
 	@Override
 	@Transactional
 	public void atualizar(AtualizarLoginRequest request) {
+		validarVinculo(request.getPerfil(),request.getId_empresa());
+        if(!"CLIENTE".equals(request.getPerfil()))request.setId_empresa(null);
 		repository.atualizar(request);
 	}
 
@@ -213,5 +217,10 @@ public class LoginServiceImpl implements LoginService {
 	public List<ExecutorResponse> listarTodos() {
 		return repository.listarTodos();
 	}
-}
 
+ private void validarVinculo(String perfil,Integer empresa){
+  if(perfil==null||!java.util.Set.of("ADMIN","DEV","COMERCIAL","USER","CLIENTE").contains(perfil))throw new DefaultErrorException("Perfil invalido.",HttpStatus.BAD_REQUEST);
+  if("CLIENTE".equals(perfil)&&(empresa==null||!repository.contratoValido(empresa)))throw new DefaultErrorException("Vincule o cliente a uma empresa com contrato vigente.",HttpStatus.BAD_REQUEST);
+ }
+ @Override public java.util.List<java.util.Map<String,Object>> empresasContrato(){return repository.empresasContrato();}
+}

@@ -31,7 +31,7 @@ export class LoginComponent implements OnInit {
     this.loginService.restaurarSessao().subscribe({
       next: (sessaoRestaurada) => {
         if (sessaoRestaurada) {
-          this.router.navigate(['/dashboard']);
+          this.router.navigate([sessionStorage.getItem('perfil')==='CLIENTE'?'/portal':'/dashboard']);
         }
       }
     });
@@ -57,7 +57,7 @@ export class LoginComponent implements OnInit {
     this.loginService.validarLogin(this.loginForm).subscribe({
       next: (res) => {
         this.loginService.persistSessionMetadata(res);
-        this.router.navigate(['/dashboard']);
+        this.router.navigate([sessionStorage.getItem('perfil')==='CLIENTE'?'/portal':'/dashboard']);
       },
       error: (err) => {
         const errorMessage = this.getErrorMessage(err);

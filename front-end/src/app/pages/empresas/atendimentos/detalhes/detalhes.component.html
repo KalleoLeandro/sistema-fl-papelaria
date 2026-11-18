@@ -26,13 +26,13 @@
                 <div class="tab-content" id="myTabContent">
                     <div class="tab-pane fade show active" id="home" role="tabpanel"
                         aria-labelledby="home-tab">
-                        <div class="details-actions pdf-hide">
-                            <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao"
+                        <div class="details-actions pdf-hide">@if(atendimento?.id_os){<button mat-flat-button type="button" (click)="abrirOs()">Abrir OS #{{atendimento?.id_os}}</button><small>O andamento deste chamado acompanha a OS vinculada.</small>}
+                            <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao && !atendimento?.id_os"
                                 (click)="alterarAtendimento()">Alterar</button>
-                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao"
+                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao && !atendimento?.id_os"
                                 (click)="abrirFluxoComercial()">Abrir Orcamento</button>
                             <button mat-flat-button type="button" class="btn btn-status-change"
-                                *ngIf="!mostrarSelecao && atendimento?.status_atendimento !== 3 && atendimento?.status_atendimento !== 4"
+                                *ngIf="!atendimento?.id_os && !mostrarSelecao && atendimento?.status_atendimento !== 3 && atendimento?.status_atendimento !== 4"
                                 (click)="mostrarSelecao = true">Mudar Status</button>
                             <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="mostrarSelecao"
                                 (click)="alterarStatusAtendimento()">Salvar Status</button>
@@ -59,10 +59,6 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo de Atendimento</label>
                                 <h6>{{ atendimento?.tipo_atendimento }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Total</label>
-                                <h6>{{ atendimento?.valor_servico | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Status do Atendimento</label>

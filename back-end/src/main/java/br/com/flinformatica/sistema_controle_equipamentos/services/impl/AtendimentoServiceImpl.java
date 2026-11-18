@@ -35,9 +35,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	@Override
 	@Transactional
 	public int cadastrar(CadastrarAtendimentoRequest request) {
-        request.setExecutores(ExecutoresUtils.cadastrar(request.getExecutores()));
-		request.setObservacoes(montarHistoricoObservacoes(null, request.getObservacoes(), null, true, null));
-		return repository.cadastrarAtendimento(request, currentUserService.buscarIdUsuarioAtual());
+        throw new DefaultErrorException("A abertura de chamados agora e feita pelo portal do cliente.",HttpStatus.FORBIDDEN);
 	}
 
 	/**
@@ -73,6 +71,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	public void atualizar(AtualizarAtendimentoRequest request) {
 		repository.bloquear(request.getId());
 		AtendimentoResponse atual = repository.buscarPorId(request.getId());
+        if(atual.getId_os()!=null)throw new DefaultErrorException("Altere o atendimento pela OS vinculada.",HttpStatus.CONFLICT);
         request.setExecutores(ExecutoresUtils.atualizar(atual.getExecutores(), request.getExecutores()));
 		boolean dataAlterada = houveAlteracaoData(atual.getData_inicio(), request.getData_inicio())
 				|| houveAlteracaoData(atual.getData_fim(), request.getData_fim());
@@ -81,7 +80,8 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 		}
 		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
 				dataAlterada ? request.getJustificativa_alteracao_data() : null, false, null));
-		repository.atualizar(request);
+		request.setValor_servico(atual.getValor_servico());
+        repository.atualizar(request);
 		notificacaoService.notificarAlteracao("ATENDIMENTO", request.getId(), "atualizou");
 	}
 
@@ -157,6 +157,7 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
 		AtendimentoResponse atual = repository.buscarPorId(id);
+        if(atual.getId_os()!=null)throw new DefaultErrorException("Altere o status pela OS vinculada.",HttpStatus.CONFLICT);
 		String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, false, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
 		notificacaoService.notificarAlteracao("ATENDIMENTO", id, "alterou o status de");
@@ -169,7 +170,9 @@ public class AtendimentoServiceImpl implements AtendimentoService {
 	@Override
 	@Transactional
 	public void excluir(int id) {
-		repository.excluir(id);
+		var atual=repository.buscarPorId(id);
+        if(atual!=null&&atual.getId_os()!=null)throw new DefaultErrorException("Chamados vinculados nao podem ser excluidos. Cancele a OS.",HttpStatus.CONFLICT);
+        repository.excluir(id);
 	}
 }
 

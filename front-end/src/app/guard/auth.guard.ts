@@ -10,6 +10,7 @@ export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state: R
   return authService.restaurarSessao().pipe(
     map((isAuthenticated) => {
       if (isAuthenticated) {
+        if(sessionStorage.getItem('perfil')==='CLIENTE' && !(state.url||'').startsWith('/portal'))return router.createUrlTree(['/portal']);
         return true;
       }
 

@@ -17,7 +17,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 export class ContasFinanceiroComponent implements OnInit {
  private service=inject(FinanceiroService);private fornecedor=inject(FornecedorService);private toast=inject(ToastService);private fb=inject(FormBuilder);private route=inject(ActivatedRoute);private router=inject(Router);
  tipo=this.route.snapshot.data['tipo'] as 'PAGAR'|'RECEBER';
- periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;pesquisa='';situacao='';page=1;limit=25;
+ periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;pesquisa=this.route.snapshot.queryParamMap?.get('pesquisa')||'';situacao='';page=1;limit=25;
  dados:FinanceiroContas={lista:[],total:0,hoje:this.periodo.hoje,resumo:{total:0,vencidos:0,vencem_hoje:0,a_vencer:0,baixado:0}};
  categorias:Record<string,{codigo:string;nome:string}[]>={};fornecedores:Fornecedor[]=[];fornecedorPesquisa='';
  carregando=false;erro=false;processando=false;private requisicao=0;

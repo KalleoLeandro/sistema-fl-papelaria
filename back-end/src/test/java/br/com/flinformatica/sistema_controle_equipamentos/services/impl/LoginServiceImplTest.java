@@ -120,8 +120,8 @@ class LoginServiceImplTest {
 
 	@Test
 	void deveDelegarOperacoesAdministrativas() {
-		CadastroLoginRequest cadastro = new CadastroLoginRequest();
-		AtualizarLoginRequest atualizacao = new AtualizarLoginRequest();
+		CadastroLoginRequest cadastro = new CadastroLoginRequest();cadastro.setPerfil("ADMIN");
+		AtualizarLoginRequest atualizacao = new AtualizarLoginRequest();atualizacao.setPerfil("ADMIN");
 		LoginAtualizacaoResponse byId = new LoginAtualizacaoResponse();
 		ExecutorResponse executor = ExecutorResponse.builder().id(1).nome("Maria").build();
 		when(repository.listarPorPagina(10, 1)).thenReturn(Map.of("lista", List.of()));

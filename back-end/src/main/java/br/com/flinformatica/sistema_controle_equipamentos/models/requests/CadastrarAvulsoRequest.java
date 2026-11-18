@@ -59,7 +59,8 @@ public class CadastrarAvulsoRequest {
 			String observacoes, List<PagamentoVendaRequest> pagamentos) {
 		this(nomeCliente, inicio, fim, tipoPessoa, cpfCnpj, ie, razaoSocial, tipoAtendimento, 1, executores,
 				descricao, cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email,
-				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos);
+				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos, "MEDIA");
 	}
+ private String prioridade;
 }
 

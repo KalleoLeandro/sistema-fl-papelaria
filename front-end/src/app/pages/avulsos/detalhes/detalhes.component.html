@@ -8,7 +8,7 @@
                 <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
                     Voltar
                 </button>
-                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()">
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()" [disabled]="carregandoVenda || erroVenda">
                     Exportar PDF
                 </button>
             </div>
@@ -30,7 +30,7 @@
                             <button mat-flat-button type="button" class="btn btn-action-edit"
                                 (click)="alterarAvulso()">Alterar</button>
                             <button mat-flat-button type="button" class="btn btn-status-change"
-                                (click)="abrirFluxoComercial()">Abrir Orçamento</button>
+                                (click)="abrirFluxoComercial()">Abrir Orçamento</button><button *ngIf="perfil !== 'USER' && avulso?.status_atendimento !== 4" mat-flat-button type="button" class="btn btn-primary" (click)="abrirVenda()">Venda vinculada</button>
                             <mat-form-field appearance="fill" class="status-os-field" *ngIf="avulso">
                                 <mat-label>Status do atendimento</mat-label>
                                 <mat-select [value]="avulso?.status_atendimento" (selectionChange)="mudarStatus($event.value); $event.source.value = avulso?.status_atendimento" [disabled]="alterandoStatus">
@@ -123,19 +123,10 @@
                                 <label>Deslocamento</label>
                                 <h6>{{ avulso?.deslocamento! }}</h6>
                             </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Valor por Km</label>
-                                <h6>{{ avulso?.valor_deslocamento! }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Total</label>
-                                <h6>{{ avulso?.total! }}</h6>
-                            </div>
                         </div>
-                        <div class="row g-4 mt-1" *ngIf="avulso?.status_atendimento === 6 || avulso?.pagamentos?.length">
+                        <div class="row g-4 mt-1" *ngIf="avulso?.pagamentos?.length">
                             <div class="col-12">
-                                <label>Pagamentos Registrados</label>
-                                <div class="d-flex flex-wrap gap-4 my-2"><span>Desconto: {{(avulso?.desconto_recebimento || 0) | currency:'BRL'}}</span><strong>Total devido: {{((avulso?.total || 0) - (avulso?.desconto_recebimento || 0)) | currency:'BRL'}}</strong></div>
+                                <label>Recebimentos hist&#243;ricos</label>
                                 @if(avulso?.observacoes_recebimento){<p>Observa&#231;&#245;es do pagamento: {{avulso?.observacoes_recebimento}}</p>}
                                 <div class="table-responsive mt-2">
                                     <table class="table table-sm align-middle">
@@ -160,7 +151,7 @@
                         <hr>
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Executores</label>
+                                <label>Prioridade</label><h6>{{avulso?.prioridade || 'MEDIA'}}</h6>@if(avulso?.id_atendimento){<small>Origem: chamado #{{avulso?.id_atendimento}}</small>}<hr><label>Executores</label>
                                 @for(item of listaExecutores; track item; let i = $index){
                                 <h6>{{ item?.nome}} <small class="text-muted">({{item.principal === true || (item.principal === undefined && i === 0) ? 'Principal' : 'Secundario'}})</small></h6>
                                 }
@@ -173,7 +164,8 @@
                                 <div class="details-richtext" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
                             </div>
                         </div>
-                        <div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
+                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.status==='RASCUNHO'?'Valores previstos - venda em rascunho':'Venda finalizada'}} #{{venda.id}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Descri&#231;&#227;o</th><th>Quantidade</th><th>Valor unit&#225;rio</th><th>Desconto</th><th>Total</th></tr></thead><tbody>@for(item of venda.itens;track item.id){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}}</td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':'Total da venda'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da venda. Atualize antes de imprimir.</p>
+<div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
                             <div class="col-12">
                                 <label>Observacoes</label>
                                 <div class="details-observacoes">{{ avulso?.observacoes }}</div>
@@ -217,5 +209,4 @@
 </div>
 
 
-@if(cobrancaAberta && avulso){<app-cobranca-ordem [avulso]="avulso" (confirmado)="recebimentoConfirmado()" (fechar)="cobrancaAberta = false" />}
 @if(cancelamentoAberto){<div class="cancel-os-overlay"><section class="card p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-os-title"><h5 id="cancel-os-title">Cancelar OS</h5><label for="motivo-cancel-os">Motivo</label><textarea id="motivo-cancel-os" class="form-control my-3" [(ngModel)]="motivoCancelamento" rows="4"></textarea><div class="d-flex gap-2 justify-content-end"><button mat-button (click)="cancelamentoAberto=false" [disabled]="alterandoStatus">Voltar</button><button mat-flat-button (click)="gravarStatus(4,motivoCancelamento)" [disabled]="alterandoStatus || !motivoCancelamento.trim()">Confirmar cancelamento</button></div></section></div>}

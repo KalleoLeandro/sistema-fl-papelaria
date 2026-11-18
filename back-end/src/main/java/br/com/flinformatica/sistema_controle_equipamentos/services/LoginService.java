@@ -93,5 +93,5 @@ public interface LoginService {
 	
 	
 
+ java.util.List<java.util.Map<String,Object>> empresasContrato();
 }
-

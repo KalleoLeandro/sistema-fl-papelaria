@@ -46,6 +46,37 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class FluxoComercialServiceImpl implements FluxoComercialService {
+ @Override @Transactional(readOnly=true) public VendaResponse buscarVendaPorOs(int id){Integer venda=repository.buscarVendaPorOs(id);return venda==null?null:repository.buscarVendaPorId(venda);}
+ private void validarPerfilOs(){
+  Authentication auth=SecurityContextHolder.getContext().getAuthentication();
+  if(auth==null||auth.getAuthorities().stream().noneMatch(a->java.util.Set.of("ROLE_ADMIN","ROLE_DEV","ROLE_COMERCIAL").contains(a.getAuthority())))throw new DefaultErrorException("Seu perfil nao permite concluir OS.",HttpStatus.FORBIDDEN);
+ }
+ private Integer prepararVendaOs(Integer id){if(id==null)return null;validarPerfilOs();
+  repository.bloquearOsParaVenda(id);return repository.buscarVendaPorOs(id);
+ }
+ @Override @Transactional public VendaResponse salvarRascunhoOs(int os,CriarVendaRequest request){
+  validarPerfilOs();repository.bloquearOsParaRascunho(os);
+  if(request==null)throw new DefaultErrorException("Informe os dados da venda.",HttpStatus.BAD_REQUEST);
+  if(request.getPagamentos()!=null&&!request.getPagamentos().isEmpty())throw new DefaultErrorException("Rascunhos nao recebem pagamentos. Utilize Finalizar venda.",HttpStatus.BAD_REQUEST);
+  var itens=normalizarItens(request.getItens());var desconto=monetary(request.getDesconto_financeiro());
+  var subtotal=itens.stream().map(OrcamentoItemResponse::getValor_total).reduce(ZERO,BigDecimal::add);
+  if(desconto.signum()<0||desconto.compareTo(subtotal)>0)throw new DefaultErrorException("Desconto invalido.",HttpStatus.BAD_REQUEST);
+  var descontoItens=itens.stream().map(OrcamentoItemResponse::getValor_desconto).reduce(ZERO,BigDecimal::add);
+  var origem=repository.buscarOrigem("AVULSO",os);Integer id=repository.buscarVendaPorOs(os);
+  if(id!=null&&!"RASCUNHO".equals(repository.buscarVendaPorId(id).getStatus()))throw new DefaultErrorException("A OS ja possui venda finalizada.",HttpStatus.CONFLICT);
+  if(id==null){id=repository.inserirVendaDireta("AVULSO",origem.getClienteNome(),origem.getClienteDocumento(),null,subtotal,descontoItens.add(desconto),ZERO,subtotal.subtract(desconto),blankToNull(request.getObservacoes()),"RASCUNHO",currentUserService.buscarIdUsuarioAtual());repository.vincularVendaOs(id,os);}
+  else{repository.removerItensVenda(id);repository.atualizarVenda(id,origem.getClienteNome(),origem.getClienteDocumento(),null,subtotal,descontoItens.add(desconto),ZERO,subtotal.subtract(desconto),blankToNull(request.getObservacoes()));}
+  for(var item:itens)repository.inserirItemVenda(id,item);
+  repository.registrarEventoOutbox("VENDA",id,"VENDA_RASCUNHO_SALVO",Map.of("vendaId",id,"osId",os));
+  return repository.buscarVendaPorId(id);
+ }
+ private void validarRecebimentoOs(Integer os,List<PagamentoVendaRequest> pagamentos,BigDecimal total){
+  if(os==null)return;
+  if(pagamentos==null)throw new DefaultErrorException("Confirme o recebimento da venda para concluir a OS.",HttpStatus.BAD_REQUEST);
+  var liquidos=PagamentosUtils.descontarTroco(pagamentos,total);
+  if(liquidos.stream().map(p->p.pagamento().getValor_pago()).reduce(ZERO,BigDecimal::add).compareTo(total)!=0)throw new DefaultErrorException("Os pagamentos devem cobrir o total da venda para concluir a OS.",HttpStatus.BAD_REQUEST);
+ }
+
 
 	private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 	private static final BigDecimal ZERO_QUANTIDADE = BigDecimal.ZERO.setScale(3, RoundingMode.HALF_UP);
@@ -255,7 +286,11 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 			throw new DefaultErrorException("Ja existe venda gerada para este orcamento.", HttpStatus.BAD_REQUEST);
 		}
 
-		String codigoVenda = gerarCodigo("VEN", orcamento.getId());
+		Integer os=orcamento.getId_avulso();
+        Integer existente=prepararVendaOs(os);
+        if(existente!=null){var previa=repository.buscarVendaPorId(existente);if("RASCUNHO".equals(previa.getStatus()))throw new DefaultErrorException("Finalize o rascunho de venda ja vinculado a OS.",HttpStatus.CONFLICT);return previa;}
+        validarRecebimentoOs(os,request.getPagamentos(),orcamento.getTotal_geral());
+        String codigoVenda = gerarCodigo("VEN", orcamento.getId());
 		int idVenda = repository.inserirVenda(codigoVenda, orcamento, normalizarFormaPagamento(request.getForma_pagamento()),
 				blankToNull(request.getObservacoes()), currentUserService.buscarIdUsuarioAtual());
 		clienteService.salvarOuAtualizar(montarCliente(orcamento.getCliente_nome(), orcamento.getCliente_documento(),
@@ -290,12 +325,17 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 			}
 		}
 
-		return repository.buscarVendaPorId(idVenda);
+		if(os!=null){repository.vincularVendaOs(idVenda,os);repository.ajustarEstoqueOs(idVenda,List.of(),orcamento.getItens());repository.concluirOsPaga(os);}
+        return repository.buscarVendaPorId(idVenda);
 	}
 
 	@Override
 	@Transactional
 	public VendaResponse criarVenda(CriarVendaRequest request) {
+        Integer os=request.getId_avulso();
+        Integer existente=prepararVendaOs(os);
+        if(existente!=null){var previa=repository.buscarVendaPorId(existente);if("RASCUNHO".equals(previa.getStatus())){var atualizar=new AtualizarVendaRequest();org.springframework.beans.BeanUtils.copyProperties(request,atualizar);atualizar.setId_venda(existente);return atualizarVenda(atualizar);}return previa;}
+        if(os!=null){var origem=repository.buscarOrigem("AVULSO",os);request.setCliente_nome(origem.getClienteNome());request.setCliente_documento(origem.getClienteDocumento());}
 		List<OrcamentoItemResponse> itensNormalizados = normalizarItens(request.getItens());
 		BigDecimal subtotal = itensNormalizados.stream()
 				.map(OrcamentoItemResponse::getValor_total)
@@ -312,7 +352,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		if (totalGeral.compareTo(ZERO) < 0) {
 			throw new DefaultErrorException("O desconto financeiro nao pode deixar o total da venda negativo.", HttpStatus.BAD_REQUEST);
 		}
-		String origemTipo = blankToNull(request.getOrigem_tipo()) != null ? request.getOrigem_tipo().trim().toUpperCase() : "PDV";
+		validarRecebimentoOs(os,request.getPagamentos(),totalGeral);
+        String origemTipo = os!=null ? "AVULSO" : blankToNull(request.getOrigem_tipo()) != null ? request.getOrigem_tipo().trim().toUpperCase() : "PDV";
 		String clienteNome = blankToNull(request.getCliente_nome()) != null ? request.getCliente_nome().trim() : "Cliente nao informado";
 
 		int idVenda = repository.inserirVendaDireta(
@@ -327,7 +368,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 				blankToNull(request.getObservacoes()),
 				"FINALIZADA",
 				currentUserService.buscarIdUsuarioAtual());
-		clienteService.salvarOuAtualizar(montarCliente(clienteNome, blankToNull(request.getCliente_documento()),
+		if(os!=null)repository.vincularVendaOs(idVenda,os);
+        if(os==null)clienteService.salvarOuAtualizar(montarCliente(clienteNome, blankToNull(request.getCliente_documento()),
 				request.getCep(), request.getEndereco(), request.getNumero(), request.getComplemento(), request.getBairro(),
 				request.getCidade(), request.getUf(), request.getTelefone(), request.getCelular(), request.getEmail(),
 				request.getContato()));
@@ -350,7 +392,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		adicionarUsuarioAoPayload(payloadVenda);
 		repository.registrarEventoOutbox("VENDA", idVenda, "VENDA_GERADA", payloadVenda);
 
-		return repository.buscarVendaPorId(idVenda);
+		if(os!=null){repository.ajustarEstoqueOs(idVenda,List.of(),itensNormalizados);repository.concluirOsPaga(os);}
+        return repository.buscarVendaPorId(idVenda);
 	}
 
 	@Override
@@ -430,7 +473,9 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	@Transactional
 	public VendaResponse atualizarVenda(AtualizarVendaRequest request) {
 		VendaResponse venda = repository.buscarVendaPorId(request.getId_venda());
-		boolean possuiPagamentosRegistrados = repository.existePagamentoVenda(venda.getId());
+		if("CANCELADA".equals(venda.getStatus()))throw new DefaultErrorException("A venda foi cancelada junto com a OS.",HttpStatus.CONFLICT);
+        prepararVendaOs(venda.getId_avulso());
+        boolean possuiPagamentosRegistrados = repository.existePagamentoVenda(venda.getId());
 
 		List<OrcamentoItemResponse> itensNormalizados = normalizarItens(request.getItens());
 		BigDecimal subtotal = itensNormalizados.stream()
@@ -448,7 +493,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		if (totalGeral.compareTo(ZERO) < 0) {
 			throw new DefaultErrorException("O desconto financeiro nao pode deixar o total da venda negativo.", HttpStatus.BAD_REQUEST);
 		}
-		if (possuiPagamentosRegistrados) {
+		validarRecebimentoOs(venda.getId_avulso(),request.getPagamentos(),totalGeral);
+        if (possuiPagamentosRegistrados) {
 			if (request.getPagamentos() == null || request.getPagamentos().isEmpty()) {
 				throw new DefaultErrorException(
 						"Informe os pagamentos atualizados para editar uma venda que ja possui recebimentos.",
@@ -467,7 +513,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 			}
 		}
 
-		repository.removerItensVenda(venda.getId());
+		if(venda.getId_avulso()!=null)repository.ajustarEstoqueOs(venda.getId(),venda.getItens(),itensNormalizados);
+        repository.removerItensVenda(venda.getId());
 		for (OrcamentoItemResponse item : itensNormalizados) {
 			repository.inserirItemVenda(venda.getId(), item);
 		}
@@ -483,7 +530,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 				totalAcrescimo,
 				totalGeral,
 				blankToNull(request.getObservacoes()));
-		clienteService.salvarOuAtualizar(montarCliente(clienteNome, clienteDocumento,
+		if(venda.getId_avulso()==null)clienteService.salvarOuAtualizar(montarCliente(clienteNome, clienteDocumento,
 				request.getCep(), request.getEndereco(), request.getNumero(), request.getComplemento(), request.getBairro(),
 				request.getCidade(), request.getUf(), request.getTelefone(), request.getCelular(), request.getEmail(),
 				request.getContato()));
@@ -502,10 +549,12 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		payload.put("totalGeral", totalGeral);
 		payload.put("quantidadeItens", itensNormalizados.size());
 		adicionarUsuarioAoPayload(payload);
-		repository.registrarEventoOutbox("VENDA", venda.getId(), "VENDA_ATUALIZADA", payload);
+		if("RASCUNHO".equals(venda.getStatus()))repository.finalizarRascunho(venda.getId());
+        repository.registrarEventoOutbox("VENDA", venda.getId(), "RASCUNHO".equals(venda.getStatus())?"VENDA_GERADA":"VENDA_ATUALIZADA", payload);
 		notificacaoService.notificarAlteracao("VENDA", venda.getId(), "atualizou");
 
-		return repository.buscarVendaPorId(venda.getId());
+		if(venda.getId_avulso()!=null)repository.concluirOsPaga(venda.getId_avulso());
+        return repository.buscarVendaPorId(venda.getId());
 	}
 
 	@Override

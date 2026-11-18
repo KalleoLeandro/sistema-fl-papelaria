@@ -18,5 +18,7 @@ public class LoginAtualizacaoResponse {
 	private String nome;
 	private String login;	
 	private String perfil;
+ private Integer id_empresa;
+ public LoginAtualizacaoResponse(int id,String nome,String login,String perfil){this.id=id;this.nome=nome;this.login=login;this.perfil=perfil;}
 }
 

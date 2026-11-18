@@ -179,16 +179,7 @@
             <input matInput type="number" formControlName="deslocamento" min="0" name="deslocamento" (input)="onChangePreco($event)">
           </mat-form-field>
 
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Valor Deslocamento</mat-label>
-            <input matInput type="text" formControlName="valor_deslocamento" name="valor_deslocamento" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Total</mat-label>
-            <input matInput type="text" formControlName="total" name="total" currencyMask [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 10000}" (input)="onChangePreco($event)">
-          </mat-form-field>
-
+          <mat-form-field appearance="fill" class="app-field span-4"><mat-label>Prioridade</mat-label><mat-select formControlName="prioridade"><mat-option value="BAIXA">Baixa</mat-option><mat-option value="MEDIA">M&#233;dia</mat-option><mat-option value="ALTA">Alta</mat-option></mat-select></mat-form-field>
           <div class="span-12"><app-executores [value]="listaExecutores()" [usuarios]="executores()" [edicao]="!!id" (valueChange)="receberExecutores($event)"></app-executores></div>
 
           <div class="span-12 app-editor-shell">

@@ -18,6 +18,9 @@ import lombok.Setter;
 @Builder
 public class AvulsoResponse {	
 	private int id;
+    private Integer id_atendimento;
+    private Integer id_empresa;
+    private String prioridade;
 	private String nome_cliente;	
 	private LocalDateTime data_inicio;	
     private LocalDateTime data_fim;

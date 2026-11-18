@@ -68,17 +68,7 @@ class AvulsoServiceImplTest {
         verify(repository, never()).removerPagamentosAvulso(any(Integer.class));
         verify(repository, never()).inserirPagamentoAvulso(any(Integer.class), any(), any(), any(), any(), any());
     }
-    @Test
-    void concluirRegistraMultiplosPagamentosETroco() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(100).build());
-        when(repository.inserirPagamentoAvulso(eq(88), eq(null), any(), anyString(), any(), any())).thenReturn(7);
-        service.concluir(88, recebimento());
-        verify(repository).inserirPagamentoAvulso(eq(88), eq(null), any(), eq("PIX"), eq(new BigDecimal("70.00")), eq(null));
-        verify(repository).inserirPagamentoAvulso(eq(88), eq(null), any(), eq("DINHEIRO"), eq(new BigDecimal("30.00")), eq(null));
-        verify(repository).registrarTrocoPagamento(7, new BigDecimal("20.00"));
-        verify(repository).salvarFormaPagamento(88,"MULTIPLO");
-        verify(repository).alterarStatus(eq(88), eq(6), eq(""), anyString());
-    }
+
 
 	@Test
 	void naoDeveSalvarPessoaJuridicaNaTabelaClientes() {
@@ -228,14 +218,7 @@ class AvulsoServiceImplTest {
         verify(repository).alterarStatus(eq(88), eq(3), eq(""), anyString());
         verify(repository).alterarStatus(eq(88), eq(4), eq("Cliente desistiu"), anyString());
     }
-    @Test
-    void outrosPerfisPodemConcluirSomenteComRecebimento() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(100).build());
-        for (String perfil : List.of("ADMIN", "DEV", "COMERCIAL")) {
-            autenticar(perfil); service.concluir(88, recebimento());
-        }
-        verify(repository, org.mockito.Mockito.times(3)).alterarStatus(eq(88), eq(6), eq(""), anyString());
-    }
+
     @Test
     void nenhumaRotaDeStatusPodeConcluirDiretamente() {
         autenticar("ADMIN");
@@ -252,56 +235,16 @@ class AvulsoServiceImplTest {
             assertThrows(DefaultErrorException.class, () -> service.concluir(88,recebimento())).getStatus());
         verify(repository, never()).bloquear(88);
     }
-    @Test
-    void exigeFinalizadoAntesDeConcluirInclusiveSemValor() {
-        for(int status : List.of(1,2,4,5,6)) {
-            when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(status).total(100).build());
-            assertEquals(org.springframework.http.HttpStatus.CONFLICT,
-                assertThrows(DefaultErrorException.class, () -> service.concluir(88,recebimento())).getStatus());
-        }
-        verify(repository, never()).removerPagamentosAvulso(88);
-    }
-    @Test
-    void pagamentoInsuficienteOuExcedenteSemDinheiroNaoConclui() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(100).build());
-        var req = recebimento();
-        req.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("90.00"),null)));
-        assertThrows(DefaultErrorException.class, () -> service.concluir(88,req));
-        req.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("120.00"),null)));
-        assertThrows(DefaultErrorException.class, () -> service.concluir(88,req));
-        req.setPagamentos(List.of(new PagamentoVendaRequest(null,"INVALIDO",new BigDecimal("100.00"),null)));
-        assertThrows(DefaultErrorException.class, () -> service.concluir(88,req));
-        verify(repository, never()).removerPagamentosAvulso(88);
-    }
-    @Test
-    void totalAlteradoDuranteRecebimentoExigeNovaConferencia() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(150).build());
-        assertThrows(DefaultErrorException.class, () -> service.concluir(88,recebimento()));
-        verify(repository, never()).removerPagamentosAvulso(88);
-    }
-    @Test
-    void concluirOrdemGratuitaExigeConfirmacaoMasNaoPagamento() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(0).build());
-        var req = recebimento();req.setTotal_esperado(BigDecimal.ZERO);req.setPagamentos(List.of());
-        service.concluir(88,req);
-        verify(repository).alterarStatus(eq(88),eq(6),eq(""),anyString());
-        verify(repository, never()).inserirPagamentoAvulso(any(Integer.class),any(),any(),any(),any(),any());
-    }
-    @Test
-    void descontoEObservacoesSaoGravadosComPagamento() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(100).build());
-        var req=recebimento(); req.setDesconto(new BigDecimal("10.00")); req.setObservacoes("Entrega no balcao");
-        req.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("90.00"),null)));
-        service.concluir(88,req);
-        verify(repository).salvarDadosRecebimento(88,new BigDecimal("10.00"),"Entrega no balcao");
-        verify(repository).inserirPagamentoAvulso(eq(88),eq(null),any(),eq("PIX"),eq(new BigDecimal("90.00")),eq(null));
-    }
-    @Test
-    void descontoInvalidoNaoAlteraRecebimentos() {
-        when(repository.buscarPorId(88)).thenReturn(AvulsoResponse.builder().status_atendimento(3).total(100).build());
-        var req=recebimento();req.setDesconto(new BigDecimal("101.00"));
-        assertThrows(DefaultErrorException.class,()->service.concluir(88,req));
-        verify(repository,never()).removerPagamentosAvulso(88);
+
+
+
+
+
+
+    @Test void recebimentoDiretoDaOsFoiDesativado(){
+        autenticar("ADMIN");
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT,assertThrows(DefaultErrorException.class,()->service.concluir(88,recebimento())).getStatus());
+        org.mockito.Mockito.verifyNoInteractions(repository);
     }
     private br.com.flinformatica.sistema_controle_equipamentos.models.requests.ConcluirAvulsoRequest recebimento() {
         var req = new br.com.flinformatica.sistema_controle_equipamentos.models.requests.ConcluirAvulsoRequest();

@@ -28,7 +28,7 @@ public class AtendimentoRepository {
 	
 	final RowMapper<AtendimentoResponse> historicoMapper = (rs, rowNum) ->
 	AtendimentoResponse.builder()
-        .id(rs.getInt("id"))
+        .id(rs.getInt("id")).id_os((Integer)rs.getObject("id_os"))
         .id_empresa(rs.getInt("id_empresa"))
         .data_inicio(rs.getTimestamp("data_inicio") != null ? 
             rs.getTimestamp("data_inicio").toLocalDateTime() : null)
@@ -46,7 +46,7 @@ public class AtendimentoRepository {
 	
 	final RowMapper<AtendimentoResponse> historicoMapperPorId = (rs, rowNum) ->
 	AtendimentoResponse.builder()
-        .id(rs.getInt("id"))
+        .id(rs.getInt("id")).id_os((Integer)rs.getObject("id_os"))
         .id_empresa(rs.getInt("id_empresa"))
         .data_inicio(rs.getTimestamp("data_inicio") != null ? 
             rs.getTimestamp("data_inicio").toLocalDateTime() : null)
@@ -102,7 +102,7 @@ public class AtendimentoRepository {
 	 * @return resultado da operacao.
 	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page, int id) {
-		String sqlList = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
+		String sqlList = "SELECT atendimentos.id as id, (SELECT a.id FROM avulsos a WHERE a.id_atendimento=atendimentos.id) id_os, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.valor_servico as valor_servico, "
 				+ "atendimentos.executores as executores, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento "
 				+ "FROM atendimentos "
@@ -143,7 +143,7 @@ public class AtendimentoRepository {
 	 * @return resultado da operacao.
 	 */
 	public AtendimentoResponse buscarPorId(int id) {
-		String sql = "SELECT atendimentos.id as id, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
+		String sql = "SELECT atendimentos.id as id, (SELECT a.id FROM avulsos a WHERE a.id_atendimento=atendimentos.id) id_os, atendimentos.id_empresa as id_empresa, atendimentos.data_inicio as data_inicio,"
 				+ " atendimentos.data_fim as data_fim, atendimentos.solicitante as solicitante, atendimentos.tipo_atendimento as tipo_atendimento, atendimentos.executores as executores,"
 				+ " atendimentos.descricao as descricao, atendimentos.valor_servico as valor_servico, atendimentos.observacoes as observacoes, atendimentos.status_atendimento as status_atendimento, atendimentos.motivo_cancelamento as motivo_cancelamento "				
 				+ "FROM atendimentos WHERE atendimentos.id = :id";

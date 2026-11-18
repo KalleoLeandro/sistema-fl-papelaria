@@ -4,13 +4,13 @@
       <div class="comercial-header">
         <div>
           <small class="eyebrow">Fluxo comercial</small>
-          <h2>{{ tituloTela }}</h2>
+          <h2>{{ tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Venda em rascunho &middot; itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
         </div>
         <div class="toolbar-actions">
           <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
             Exportar PDF
           </button>
-          <button *ngIf="modoPdv && !somenteLeitura" mat-flat-button type="button" class="btn btn-outline-primary" (click)="novoPdv()" [disabled]="processando || carregando">Novo PDV</button>
+          <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-outline-primary" (click)="novoPdv()" [disabled]="processando || carregando">Novo PDV</button>
           <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
         </div>
       </div>
@@ -214,7 +214,7 @@
                   <div><span>{{ ehFluxoVenda ? 'Total da venda' : 'Total do orcamento' }}</span><strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
                 </div>
 
-                <div *ngIf="!somenteLeitura && ehFluxoVenda" class="actions">
+                <div *ngIf="!somenteLeitura && ehFluxoVenda" class="actions"><button *ngIf="origemTipo==='AVULSO' && (!venda?.id || venda?.status==='RASCUNHO')" mat-flat-button type="button" class="btn btn-primary" (click)="salvarRascunhoOs()" [disabled]="processando || orcamentoBloqueado">Salvar rascunho</button>
                   <button mat-flat-button type="button" class="btn btn-success" (click)="finalizarVenda()" [disabled]="orcamentoBloqueado">
                     Finalizar venda
                   </button>

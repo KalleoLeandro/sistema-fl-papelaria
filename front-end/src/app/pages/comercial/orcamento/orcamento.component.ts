@@ -162,6 +162,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      if(this.origemTipo==='AVULSO' && this.origemId>0){this.inicializarVendaOs();return;}
       this.inicializarNovaVendaPdv();
       return;
     }
@@ -470,11 +471,26 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  public statusOs:number|null=null;
+  public salvarRascunhoOs(abrirPagamento=false):void {
+    if(this.processando||this.orcamentoBloqueado||this.origemTipo!=='AVULSO')return;
+    this.processando=true;this.mensagemProcessamento='Salvando venda em rascunho...';
+    const payload={...this.montarPayloadVenda(),id_avulso:this.origemId,pagamentos:[]};
+    this.comercialService.salvarRascunhoOs(this.origemId,payload).subscribe({next:venda=>{
+      this.processando=false;this.preencherVenda(venda);
+      this.toastService.success('Rascunho salvo. Os itens e valores ja estao disponiveis na OS.');
+      if(abrirPagamento)this.abrirModalPagamentoVenda();
+    },error:e=>{this.processando=false;this.toastService.error(getHttpErrorMessage(e,'Nao foi possivel salvar o rascunho.'));}});
+  }
   public finalizarVenda(): void {
     if (!this.venda || this.processando || this.orcamentoBloqueado) {
       return;
     }
 
+    if(this.origemTipo==='AVULSO'&&(!this.venda.id||this.venda.status==='RASCUNHO')){
+      if(this.statusOs!==null&&this.statusOs!==3){this.toastService.warning('Finalize o atendimento da OS antes de receber a venda.');return;}
+      this.salvarRascunhoOs(true);return;
+    }
     this.abrirModalPagamentoVenda();
   }
 
@@ -507,7 +523,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           ...payloadBase
         })
       : this.comercialService.criarVenda({
-          origem_tipo: this.modoPdv ? 'PDV' : this.venda.origem_tipo || 'LIVRE',
+          origem_tipo: this.origemTipo==='AVULSO'?'AVULSO':this.modoPdv ? 'PDV' : this.venda.origem_tipo || 'LIVRE',
+          id_avulso: this.origemTipo==='AVULSO'?this.origemId:null,
           ...payloadBase
         });
 
@@ -516,7 +533,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         this.processando = false;
         this.fecharModalPagamentoVenda();
         this.toastService.success('Venda concluida com sucesso!');
-        this.router.navigate(['/comercial/vendas/listar']);
+        this.router.navigate(this.origemTipo==='AVULSO'?['/avulsos/detalhes',this.origemId]:['/comercial/vendas/listar']);
       },
       error: (error) => {
         this.processando = false;
@@ -737,6 +754,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get orcamentoBloqueado(): boolean {
+    if(this.venda?.status==='CANCELADA')return true;
     if (this.ehFluxoVenda && !this.somenteLeitura) {
       return false;
     }
@@ -751,6 +769,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get tituloTela(): string {
+    if(this.origemTipo==='AVULSO'&&this.origemId>0)return 'Venda da OS #'+this.origemId;
     if (this.somenteLeitura && !this.modoPdv) {
       return this.detalheTipo === 'venda' ? 'Detalhes da venda' : 'Detalhes do orçamento';
     }
@@ -1021,6 +1040,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (response) => {
         this.processando = false;
         this.venda = response;
+    if(response.id_avulso){this.origemTipo='AVULSO';this.origemId=response.id_avulso;}
         if (redirecionarParaLista) {
           this.fecharModalPagamentoVenda();
           this.toastService.success('Venda concluida com sucesso!');
@@ -1185,6 +1205,21 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private inicializarVendaOs():void {
+    this.carregando=true;
+    this.comercialService.buscarVendaPorOs(this.origemId).subscribe({next:venda=>{
+      if(venda){if(venda.status==='RASCUNHO'){this.preencherVenda(venda);this.carregando=false;this.comercialService.contextoOs(this.origemId).subscribe({next:os=>this.statusOs=os.status_atendimento,error:()=>this.statusOs=null});}else this.router.navigate(['/comercial/vendas/detalhes',venda.id]);return;}
+      this.comercialService.contextoOs(this.origemId).subscribe({next:os=>{
+        this.statusOs=os.status_atendimento;if(os.status_atendimento===4||os.status_atendimento===6){this.carregando=false;this.toastService.warning('A OS esta cancelada ou concluida.');this.router.navigate(['/avulsos/detalhes',os.id]);return;}
+        this.inicializarNovaVendaPdv();
+        this.venda!.origem_tipo='AVULSO';this.clienteNome=os.nome_cliente;this.clienteDocumento=os.cpf_cnpj||'';
+        this.venda!.cliente_nome=this.clienteNome;this.venda!.cliente_documento=this.clienteDocumento;
+        this.observacoes='Venda referente a OS #'+os.id;
+        this.carregarDadosComplementaresCliente();
+      },error:e=>{this.carregando=false;this.toastService.error(getHttpErrorMessage(e,'Nao foi possivel carregar a OS.'));}});
+    },error:e=>{this.carregando=false;this.toastService.error(getHttpErrorMessage(e,'Nao foi possivel consultar a venda da OS.'));}});
+  }
+
   private inicializarNovaVendaPdv(): void {
     this.carregando = false;
     this.orcamento = null;
@@ -1279,6 +1314,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private preencherVenda(response: Venda): void {
+    if(response.id_avulso){this.origemTipo='AVULSO';this.origemId=response.id_avulso;}
     this.orcamento = null;
     this.venda = response;
     this.clienteNome = response.cliente_nome || '';

@@ -3,6 +3,7 @@ import { authGuard } from './guard/auth.guard';
 import { roleGuard } from './guard/role.guard';
 
 export const routes: Routes = [
+    {path:'portal',canActivate:[authGuard,roleGuard],data:{roles:['CLIENTE']},loadComponent:()=>import('@pages/portal/portal.component').then(c=>c.PortalComponent)},
 
     {
         path: 'login', loadComponent: () => import("@pages/login/login.component").then(c => c.LoginComponent)
@@ -75,7 +76,7 @@ export const routes: Routes = [
             },
             {
                 path: 'atendimentos', children: [
-                    { path: 'cadastrar', loadComponent: () => import("@pages/empresas/atendimentos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'cadastrar', redirectTo:'/401',pathMatch:'full' },
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/empresas/atendimentos/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
                 ]
             },
@@ -103,6 +104,14 @@ export const routes: Routes = [
                 children: [
                     { path: '', redirectTo: 'listar', pathMatch: 'full' },
                     { path: 'listar', loadComponent: () => import("@pages/caixa/listar/listar.component").then(c => c.ListarComponent) }
+                ]
+            },
+            {
+                path: 'compras', canActivate: [roleGuard], data: {roles:['ADMIN','DEV','COMERCIAL']}, children: [
+                    {path:'',redirectTo:'listar',pathMatch:'full'},
+                    {path:'listar',loadComponent:()=>import('@pages/compras/compras.component').then(c=>c.ComprasComponent)},
+                    {path:'cadastrar',loadComponent:()=>import('@pages/compras/compra-form.component').then(c=>c.CompraFormComponent)},
+                    {path:'detalhes/:id',loadComponent:()=>import('@pages/compras/compras.component').then(c=>c.ComprasComponent)}
                 ]
             },
             {

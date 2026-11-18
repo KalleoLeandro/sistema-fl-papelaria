@@ -51,5 +51,6 @@ public class AtualizarAvulsoRequest {
     private String justificativa_alteracao_data;
     @com.fasterxml.jackson.annotation.JsonIgnore
     private List<PagamentoVendaRequest> pagamentos;
+ private String prioridade;
 }
 

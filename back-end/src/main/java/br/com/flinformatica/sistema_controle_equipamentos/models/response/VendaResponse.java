@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 public class VendaResponse {
 
 	private int id;
+	private Integer id_avulso;
 	private String codigo;
 	private Integer id_orcamento;
 	private String origem_tipo;

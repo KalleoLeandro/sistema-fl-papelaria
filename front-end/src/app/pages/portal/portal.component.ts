@@ -1,0 +1,45 @@
+import { Component,OnInit,OnDestroy,inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { Subscription,timer,forkJoin,firstValueFrom } from 'rxjs';
+import { PortalService,ChamadoPortal,ContextoPortal } from '@services/portal.service';
+import { LoginService } from '@services/login.service';
+import { getHttpErrorMessage } from '@utils/http-error.util';
+import { Imagem } from '@models/imagem';
+import { StatusPipe } from 'app/pipes/status.pipe';
+@Component({selector:'app-portal',standalone:true,imports:[CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
+export class PortalComponent implements OnInit,OnDestroy {
+ private service=inject(PortalService);private login=inject(LoginService);private router=inject(Router);private poll?:Subscription;private req=0;
+ contexto:ContextoPortal|null=null;chamados:ChamadoPortal[]=[];total=0;page=1;carregando=false;processando=false;erro='';formAberto=false;descricao='';selecionado:ChamadoPortal|null=null;chave=this.novaChave();
+ arquivos:File[]=[];imagens:Imagem[]=[];chamadoPendente:ChamadoPortal|null=null;
+ ngOnInit(){this.carregar();this.poll=timer(30000,30000).subscribe(()=>{if(!this.processando)this.carregar(false);});}
+ ngOnDestroy(){this.poll?.unsubscribe();}
+ get podeAbrir(){return !!this.contexto?.pode_abrir;}
+ carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.selecionado=atual;this.carregarImagens(atual);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
+ async abrir(){
+  if(this.processando||(!this.chamadoPendente&&!this.podeAbrir)||!this.descricao.trim())return;
+  this.processando=true;this.erro='';
+  try{
+   const c=this.chamadoPendente||await firstValueFrom(this.service.abrir(this.descricao.trim(),this.chave));
+   this.chamadoPendente=c;
+   while(this.arquivos.length){await firstValueFrom(this.service.enviarImagem(c.id,this.arquivos[0]));this.arquivos.shift();}
+   this.chamadoPendente=null;this.formAberto=false;this.descricao='';this.chave=this.novaChave();this.page=1;this.mostrar(c);this.carregar();
+  }catch(e){this.erro=getHttpErrorMessage(e,this.chamadoPendente?'Chamado criado. Algumas imagens nao foram enviadas. Tente reenviar as imagens pendentes.':'Nao foi possivel abrir o chamado.');}
+  finally{this.processando=false;}
+ }
+ selecionarArquivos(event:Event){const input=event.target as HTMLInputElement;const lista=Array.from(input.files||[]);if(lista.some(f=>!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)||f.size>10*1024*1024)){this.erro='Selecione imagens JPG, PNG, WEBP ou GIF de ate 10 MB cada.';input.value='';return;}this.arquivos.push(...lista);input.value='';}
+ removerArquivo(index:number){if(!this.processando)this.arquivos.splice(index,1);}
+ mostrar(c:ChamadoPortal){this.imagens=[];this.service.buscar(c.id).subscribe({next:d=>{this.selecionado=d;this.carregarImagens(d);},error:e=>this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar este chamado.')});}
+ carregarImagens(c:ChamadoPortal){this.service.imagens(c.id).subscribe({next:imagens=>{if(this.selecionado?.id===c.id)this.imagens=imagens;},error:e=>this.erro=getHttpErrorMessage(e,'Nao foi possivel carregar as imagens.')});}
+ urlImagem(imagem:Imagem){return this.selecionado?this.service.urlImagem(this.selecionado.id,imagem.id):'';}
+
+ pagina(page:number){if(page<1||page>Math.ceil(this.total/25))return;this.page=page;this.carregar();}
+ executores(c:ChamadoPortal){try{const lista=JSON.parse(c.executores||'[]');return lista.some((e:any)=>typeof e.principal==='boolean')?(lista.find((e:any)=>e.principal)?.nome||'Aguardando atribuicao'):(lista[0]?.nome||'Aguardando atribuicao');}catch{return 'Aguardando atribuicao';}}
+ sair(){this.login.logout().subscribe({next:()=>this.encerrar(),error:()=>this.encerrar()});}
+ private encerrar(){this.login.clearSessionMetadata();this.router.navigate(['/login']);}
+ private novaChave(){return globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return (c==='x'?n:(n&3)|8).toString(16);});}
+}

@@ -42,7 +42,8 @@ public class AntendimentoController {
 	 * @param request valor do parametro request.
 	 * @return resultado da operacao.
 	 */
-	@PostMapping("/cadastrar")
+	@org.springframework.security.access.prepost.PreAuthorize("denyAll()")
+    @PostMapping("/cadastrar")
 	@Operation(summary = "Cadastra um atendimento", description = "Cria um novo atendimento vinculado a uma empresa.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "201", description = "Atendimento cadastrado com sucesso", content = @Content),

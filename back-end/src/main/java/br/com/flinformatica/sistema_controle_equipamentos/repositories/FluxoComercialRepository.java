@@ -39,6 +39,53 @@ import lombok.RequiredArgsConstructor;
 @Repository
 @RequiredArgsConstructor
 public class FluxoComercialRepository {
+    public void bloquearOsParaRascunho(int id) {
+        var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
+        if(estados.isEmpty())throw new DefaultErrorException("OS nao encontrada.",HttpStatus.NOT_FOUND);
+        if(estados.get(0)==4||estados.get(0)==6)throw new DefaultErrorException("Nao e possivel preparar venda de OS cancelada ou concluida.",HttpStatus.CONFLICT);
+        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
+        if(recebimentos!=null&&recebimentos>0)throw new DefaultErrorException("A OS possui recebimentos historicos. Confira o financeiro.",HttpStatus.CONFLICT);
+    }
+    public void finalizarRascunho(int id) {
+        namedParameterJdbcTemplate.update("UPDATE vendas SET status='FINALIZADA',data_venda=:agora WHERE id=:id AND status='RASCUNHO'",new MapSqlParameterSource("id",id).addValue("agora",LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"))));
+    }
+    public void ajustarEstoqueOs(int venda,List<OrcamentoItemResponse> anteriores,List<OrcamentoItemResponse> novos) {
+        Boolean baixado=namedParameterJdbcTemplate.queryForObject("SELECT estoque_baixado FROM vendas WHERE id=:id",new MapSqlParameterSource("id",venda),Boolean.class);
+        // NULL identifica vendas anteriores ao controle de estoque, preservando o historico.
+        if(baixado==null)return;
+        var deltas=new java.util.TreeMap<Integer,java.math.BigDecimal>();
+        if(baixado)for(var item:anteriores)if("PRODUTO".equals(item.getTipo_item())&&item.getId_produto()!=null)deltas.merge(item.getId_produto(),item.getQuantidade(),java.math.BigDecimal::add);
+        for(var item:novos)if("PRODUTO".equals(item.getTipo_item())){
+            if(item.getId_produto()==null)throw new DefaultErrorException("Selecione o produto para controlar a saida de estoque.",HttpStatus.BAD_REQUEST);
+            deltas.merge(item.getId_produto(),item.getQuantidade().negate(),java.math.BigDecimal::add);
+        }
+        for(var delta:deltas.entrySet()){
+            var p=new MapSqlParameterSource("id",delta.getKey()).addValue("delta",delta.getValue());
+            var estoques=namedParameterJdbcTemplate.queryForList("SELECT estoque_atual FROM produtos WHERE id=:id FOR UPDATE",p,java.math.BigDecimal.class);
+            if(estoques.isEmpty()||estoques.get(0).add(delta.getValue()).signum()<0)throw new DefaultErrorException("Estoque insuficiente para o produto #"+delta.getKey()+".",HttpStatus.CONFLICT);
+            namedParameterJdbcTemplate.update("UPDATE produtos SET estoque_atual=estoque_atual+:delta WHERE id=:id",p);
+        }
+        namedParameterJdbcTemplate.update("UPDATE vendas SET estoque_baixado=TRUE WHERE id=:id",new MapSqlParameterSource("id",venda));
+    }
+    public Integer buscarVendaPorOs(int id) {
+        var ids=namedParameterJdbcTemplate.queryForList("SELECT v.id FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=:id OR o.id_avulso=:id) AND v.status IN ('RASCUNHO','FINALIZADA') ORDER BY v.id DESC LIMIT 1",new MapSqlParameterSource("id",id),Integer.class);
+        return ids.isEmpty()?null:ids.get(0);
+    }
+    public void bloquearOsParaVenda(int id) {
+        var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
+        if(estados.isEmpty())throw new DefaultErrorException("OS nao encontrada.",HttpStatus.NOT_FOUND);
+        Integer vinculada=buscarVendaPorOs(id);
+        boolean jaPaga=vinculada!=null&&"FINALIZADA".equals(buscarVendaPorId(vinculada).getStatus());
+        if(estados.get(0)!=3 && !(estados.get(0)==6&&jaPaga))throw new DefaultErrorException("A OS precisa estar em Finalizado antes de concluir pela venda.",HttpStatus.CONFLICT);
+        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
+        if(recebimentos!=null&&recebimentos>0 && !jaPaga)throw new DefaultErrorException("Esta OS possui recebimentos historicos. Confira o financeiro antes de gerar outra cobranca.",HttpStatus.CONFLICT);
+    }
+    public void vincularVendaOs(int venda,int os) {
+        namedParameterJdbcTemplate.update("UPDATE vendas SET id_avulso=:os,estoque_baixado=FALSE WHERE id=:venda",new MapSqlParameterSource("os",os).addValue("venda",venda));
+    }
+    public void concluirOsPaga(int id) {
+        namedParameterJdbcTemplate.update("UPDATE avulsos SET status_atendimento=6,status_alterado_em=NOW() WHERE id=:id AND status_atendimento=3",new MapSqlParameterSource("id",id));
+    }
 
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 	private final ObjectMapper objectMapper;
@@ -87,6 +134,7 @@ public class FluxoComercialRepository {
 			.id(rs.getInt("id"))
 			.codigo(rs.getString("codigo"))
 			.id_orcamento((Integer) rs.getObject("id_orcamento"))
+            .id_avulso((Integer) rs.getObject("id_avulso"))
 			.origem_tipo(rs.getString("origem_tipo"))
 			.cliente_nome(rs.getString("cliente_nome"))
 			.cliente_documento(rs.getString("cliente_documento"))

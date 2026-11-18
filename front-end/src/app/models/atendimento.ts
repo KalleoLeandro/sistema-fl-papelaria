@@ -1,5 +1,6 @@
 export interface Atendimento {
     id: number;
+    id_os?:number|null;
     id_empresa: number;    
     data_inicio: Date;
     data_fim: Date;

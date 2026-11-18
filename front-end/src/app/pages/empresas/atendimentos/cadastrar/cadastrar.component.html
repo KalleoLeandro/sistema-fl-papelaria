@@ -65,16 +65,6 @@
             <mat-error *ngIf="cadastroForm.controls['solicitante'].touched && cadastroForm.controls['solicitante'].invalid">Campo obrigatorio</mat-error>
           </mat-form-field>
 
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Total</mat-label>
-            <input
-              matInput
-              type="text"
-              formControlName="valor_servico"
-              currencyMask
-              [options]="{prefix: 'R$', thousands: '.', decimal: ',', align: 'left', max: 1000000}">
-          </mat-form-field>
-
           <div class="span-12"><app-executores [value]="listaExecutores()" [usuarios]="executores()" [edicao]="!!id" (valueChange)="receberExecutores($event)"></app-executores></div>
 
           <div class="span-12 app-editor-shell">

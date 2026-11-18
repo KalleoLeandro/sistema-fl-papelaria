@@ -185,7 +185,7 @@ class LoginRepositoryTest {
 		repository.excluir(2);
 
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE login set nome = :nome, login = :login, senha = :senha, perfil = :perfil WHERE id = :id"),
+				"UPDATE login set nome = :nome, login = :login, senha = :senha, perfil = :perfil,id_empresa=:id_empresa WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM login WHERE id = :id"),
 				any(MapSqlParameterSource.class));

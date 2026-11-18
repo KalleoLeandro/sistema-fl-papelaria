@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@environments/environment';
+import { Avulso } from '@models/avulso';
 import { Cliente } from '@models/cliente';
 import { ListaPaginada } from '@models/lista-paginada';
 import { Orcamento } from '@models/orcamento';
@@ -117,6 +118,7 @@ export interface AtualizarVendaPayload {
 }
 
 export interface CriarVendaPayload {
+  id_avulso?:number|null;
   origem_tipo?: string | null;
   desconto_financeiro?: number;
   cliente_nome?: string | null;
@@ -236,6 +238,9 @@ export class ComercialService {
     return this.httpClient.put<Venda>(`${this.url}/vendas/atualizar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public salvarRascunhoOs(id:number,payload:CriarVendaPayload){return this.httpClient.post<Venda>(`${this.url}/vendas/os/${id}/rascunho`,payload,this.httpOptions);}
+  public buscarVendaPorOs(id:number){return this.httpClient.get<Venda|null>(`${this.url}/vendas/por-os/${id}`,this.httpOptions);}
+  public contextoOs(id:number){return this.httpClient.get<Avulso>(`${this.url}/avulso/buscar-por-id/${id}`,{withCredentials:true});}
   public criarVenda(payload: CriarVendaPayload): Observable<Venda> {
     return this.httpClient.post<Venda>(`${this.url}/vendas/criar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }

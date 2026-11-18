@@ -34,19 +34,28 @@ O projeto também serve como ambiente de prática em desenvolvimento Full Stack,
 | Área | Recursos |
 | --- | --- |
 | 🏢 **Cadastros** | Clientes, empresas, fornecedores e equipamentos; consulta de CNPJ para clientes e fornecedores |
-| 🛠️ **Atendimentos** | Abertura, acompanhamento, histórico e vínculo com empresas |
+| 🛠️ **Atendimentos** | Portal do cliente vinculado à empresa com contrato; abertura automática de OS e acompanhamento integrado |
 | 🔧 **Manutenções** | Registro de serviços e histórico por equipamento |
-| 📋 **Ordens de serviço** | Lista e quadro Kanban, movimentação entre status e recebimento na conclusão |
+| 📋 **Ordens de serviço** | Lista e quadro Kanban, prioridades baixa (verde), média (amarela) e alta (vermelha), movimentação entre status e conclusão após o recebimento na venda vinculada |
 | 👥 **Executores** | Principal definido na abertura ou ao iniciar a OS pelo quadro; secundários editáveis |
 | 📅 **Agenda** | Organização de compromissos e atendimentos no calendário |
 | 🧾 **Comercial** | Produtos, serviços, orçamentos, vendas, descontos e múltiplas formas de pagamento |
+| 📦 **Compras** | Fornecedores, consulta de produtos por código ou nome, cadastro e entrada de estoque, conta a pagar e pagamento já realizado |
 | 💳 **Financeiro** | Contas a pagar e receber, baixas parciais, estornos, fluxo de caixa e DRE gerencial |
 | 💰 **Caixa** | Recebimentos de vendas e OS por forma de pagamento, troco e fechamentos |
 | 📊 **Indicadores** | Dashboard e relatórios para acompanhamento da operação |
 | 🔐 **Acesso** | Autenticação JWT, renovação de sessão e permissões por perfil |
 | 📨 **Eventos** | Notificações, auditoria e integração assíncrona do fluxo comercial |
 
+O perfil **CLIENTE** acessa exclusivamente os chamados da empresa vinculada. Com contrato vigente, informa apenas a descrição e imagens opcionais. O chamado gera uma OS em **Aguardando atendimento**, inicialmente sem executor, com a descrição informada e prioridade alta definida automaticamente; as imagens ficam disponíveis como evidências da OS. A equipe atualiza a OS e o chamado acompanha essas alterações. Após o término do contrato, o histórico continua disponível, sem abertura de novos chamados. A abertura pelo fluxo interno foi desativada.
+
+Atendimentos e OS concentram os dados operacionais. A venda vinculada pode ser salva como **rascunho** durante o atendimento, com serviços, peças e valores previstos, exibidos na impressão da OS. O rascunho não gera recebimentos, financeiro ou baixa de estoque. Ao concluir uma OS finalizada, a mesma venda pode receber novos itens; o pagamento, a baixa das peças e a conclusão da OS são gravados na mesma transação. Cancelar apenas o recebimento preserva o rascunho e a OS em Finalizado. Cancelar a OS cancela seu rascunho sem excluir os itens. Vendas já finalizadas e recebimentos históricos bloqueiam o cancelamento direto, exigindo estorno prévio. Os registros anteriores permanecem preservados.
+
 ### 💳 Destaque: módulo financeiro
+
+As compras são a entrada principal de produtos: ao confirmar, o sistema reutiliza o cadastro selecionado ou cria o produto, soma a quantidade ao estoque e gera uma conta a pagar na categoria **Compra de estoque**. A opção **Compra já paga** registra a baixa integral com data e forma de pagamento. Compras aceitam fornecedor e documento opcionais. O cadastro de Produtos também permite registrar entradas sem nota, com quantidade, custo e vencimento: o sistema cria ou reutiliza o produto, atualiza o estoque e gera uma única conta a pagar pelo custo da entrada. A consulta dos produtos existentes continua disponível para conferência.
+
+Compras confirmadas têm itens e valores preservados. O cancelamento estorna a entrada e cancela a conta vinculada; exige estoque suficiente e o estorno prévio de pagamentos existentes. Identificadores de operação evitam duplicidade em reenvios. A regra de entrada foi separada para reutilização na futura importação XML, com campo de chave de NF-e e proteção contra nota repetida.
 
 - Contas manuais com categoria, competência, vencimento e vínculo opcional com fornecedor.
 - Contas a receber integradas às vendas finalizadas e às OS finalizadas ou concluídas.

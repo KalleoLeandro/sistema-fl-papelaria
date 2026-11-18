@@ -1,0 +1,101 @@
+package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import java.math.BigDecimal;
+import java.sql.DriverManager;
+import java.util.*;
+import java.nio.file.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.*;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import br.com.flinformatica.sistema_controle_equipamentos.services.*;
+import br.com.flinformatica.sistema_controle_equipamentos.services.impl.FluxoComercialServiceImpl;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.*;
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@EnabledIfEnvironmentVariable(named="OS_TEST_MYSQL_URL",matches=".+")
+class OsVendaMySqlIntegrationTest {
+ private void perfil(String role){SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("teste","",List.of(new SimpleGrantedAuthority("ROLE_"+role))));}
+ private CriarVendaRequest venda(int os){
+  var r=new CriarVendaRequest();r.setId_avulso(os);r.setForma_pagamento("MULTIPLO");
+  r.setItens(List.of(new OrcamentoItemRequest("SERVICO",null,null,"Servico executado",BigDecimal.ONE,new BigDecimal("100"),BigDecimal.ZERO,BigDecimal.ZERO,1)));
+  r.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("70"),null),new PagamentoVendaRequest(null,"DINHEIRO",new BigDecimal("50"),null)));return r;
+ }
+ @Test void vendaRecebeConcluiOsAtomicamenteSemDuplicarFinanceiro() throws Exception {
+  try(var conn=DriverManager.getConnection(System.getenv("OS_TEST_MYSQL_URL"),"root","root")){
+   var jdbc=new JdbcTemplate(new SingleConnectionDataSource(conn,true));String original=conn.getCatalog(),temp="os_venda_test_"+UUID.randomUUID().toString().replace("-","");jdbc.execute("CREATE DATABASE "+temp);
+   try{
+    for(String table:List.of("avulsos","avulso_pagamentos","clientes","empresas","vendas","pagamentos","orcamentos","orcamento_itens","venda_itens","produtos","servicos","outbox_eventos","financeiro_titulos","financeiro_baixas","financeiro_vencimentos"))jdbc.execute("CREATE TABLE "+temp+"."+table+" LIKE "+original+"."+table);
+    conn.setCatalog(temp);
+    jdbc.update("INSERT INTO clientes(id,nome) VALUES(1,'Cliente teste')");
+    jdbc.update("INSERT INTO avulsos(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(1,1,3,0,'[]','Teste'),(2,1,2,0,'[]','Teste'),(3,1,3,0,'[]','Teste'),(4,1,6,55,'[]','Teste')");
+    jdbc.update("INSERT INTO avulso_pagamentos(id_avulso,forma_pagamento,valor_pago,data_pagamento) VALUES(4,'PIX',55,?)",java.time.LocalDateTime.now());
+    String init=Files.readString(Path.of("../db/init.sql"));String views=init.substring(init.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),init.indexOf("CREATE TABLE IF NOT EXISTS compras"));for(String sql:views.split(";"))if(!sql.isBlank())jdbc.execute(sql);
+    var named=new NamedParameterJdbcTemplate(jdbc);var repository=new FluxoComercialRepository(named,new ObjectMapper().findAndRegisterModules());var usuario=mock(CurrentUserService.class);when(usuario.buscarIdUsuarioAtual()).thenReturn(1);var service=new FluxoComercialServiceImpl(repository,mock(ClienteService.class),usuario,mock(NotificacaoService.class));var tx=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+    perfil("ADMIN");
+    var insuficiente=venda(1);insuficiente.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("90"),null)));
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(insuficiente)));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM avulsos WHERE id=1",Integer.class));
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(2))));
+    perfil("USER");assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(1))));perfil("ADMIN");
+    var criada=tx.execute(s->service.criarVenda(venda(1)));assertEquals(1,criada.getId_avulso());assertEquals(6,jdbc.queryForObject("SELECT status_atendimento FROM avulsos WHERE id=1",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT total FROM avulsos WHERE id=1",Integer.class));
+    assertEquals(0,new BigDecimal("100").compareTo(jdbc.queryForObject("SELECT SUM(valor_pago) FROM pagamentos WHERE id_venda=?",BigDecimal.class,criada.getId())));assertEquals(0,new BigDecimal("20").compareTo(jdbc.queryForObject("SELECT SUM(troco) FROM pagamentos WHERE id_venda=?",BigDecimal.class,criada.getId())));
+    assertEquals(criada.getId(),tx.execute(s->service.criarVenda(venda(1))).getId());assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));
+    assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=1",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE origem_tipo='OS' AND origem_id=1",Integer.class));assertEquals(0,new BigDecimal("100").compareTo(jdbc.queryForObject("SELECT SUM(valor) FROM financeiro_movimentos WHERE origem_tipo='VENDA' AND origem_id=?",BigDecimal.class,criada.getId())));
+    assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=4",Integer.class));
+    assertEquals(0,new BigDecimal("155").compareTo(repository.listarResumoCaixaDia(java.time.LocalDate.now()).stream().map(p->p.getValor_recebido()).reduce(BigDecimal.ZERO,BigDecimal::add)));
+    // O rascunho pode ser preparado antes de Finalizado, sem caixa, financeiro ou estoque.
+    jdbc.update("INSERT INTO avulsos(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(5,1,2,0,'[]','Com pecas'),(6,1,2,0,'[]','Cancelar rascunho')");
+    jdbc.update("INSERT INTO produtos(id,nome,valor_custo,estoque_atual) VALUES(10,'Peca teste',5,5)");
+    var rascunho=venda(5);rascunho.setPagamentos(null);
+    var peca=new OrcamentoItemRequest("PRODUTO",10,null,"Peca teste",new BigDecimal("2"),new BigDecimal("20"),BigDecimal.ZERO,BigDecimal.ZERO,2);
+    rascunho.setItens(List.of(rascunho.getItens().get(0),peca));
+    var salva=tx.execute(s->service.salvarRascunhoOs(5,rascunho));
+    assertEquals("RASCUNHO",salva.getStatus());assertEquals(2,salva.getItens().size());
+    assertEquals(0,new BigDecimal("140").compareTo(salva.getTotal_geral()));
+    assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos WHERE id_venda=?",Integer.class,salva.getId()));
+    assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=5",Integer.class));
+    assertEquals(0,new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(rascunho)));
+    // Alteracao de itens preserva a mesma venda; somente o recebimento baixa as pecas.
+    peca.setQuantidade(new BigDecimal("3"));
+    assertEquals(salva.getId(),tx.execute(s->service.salvarRascunhoOs(5,rascunho)).getId());
+    jdbc.update("UPDATE avulsos SET status_atendimento=3 WHERE id=5");
+    rascunho.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("160"),null)));
+    var paga=tx.execute(s->service.criarVenda(rascunho));assertEquals(salva.getId(),paga.getId());assertEquals("FINALIZADA",paga.getStatus());
+    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    assertEquals(paga.getId(),tx.execute(s->service.criarVenda(rascunho)).getId());
+    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    var osService=new br.com.flinformatica.sistema_controle_equipamentos.services.impl.AvulsoServiceImpl(new AvulsoRepository(named),usuario,mock(ClienteService.class),mock(EmpresaRepository.class),mock(NotificacaoService.class));
+    assertThrows(DefaultErrorException.class,()->tx.executeWithoutResult(s->osService.alterarStatus(5,4,"Cancelar paga")));
+    assertEquals(6,jdbc.queryForObject("SELECT status_atendimento FROM avulsos WHERE id=5",Integer.class));
+    // Cancelamento conserva a venda e os itens para historico, sem movimentar estoque.
+    var cancelar=venda(6);cancelar.setPagamentos(null);var cancelada=tx.execute(s->service.salvarRascunhoOs(6,cancelar));
+    tx.executeWithoutResult(s->osService.alterarStatus(6,4,"Cliente desistiu"));
+    assertEquals("CANCELADA",repository.buscarVendaPorId(cancelada.getId()).getStatus());assertEquals(1,repository.buscarVendaPorId(cancelada.getId()).getItens().size());
+    assertEquals(4,jdbc.queryForObject("SELECT status_atendimento FROM avulsos WHERE id=6",Integer.class));
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.salvarRascunhoOs(6,cancelar)));
+    assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=6",Integer.class));
+    jdbc.update("INSERT INTO avulsos(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(7,1,3,0,'[]','Estoque insuficiente')");
+    var semEstoque=venda(7);semEstoque.setPagamentos(null);var muitasPecas=new OrcamentoItemRequest("PRODUTO",10,null,"Sem estoque",new BigDecimal("20"),new BigDecimal("10"),BigDecimal.ZERO,BigDecimal.ZERO,1);semEstoque.setItens(List.of(muitasPecas));
+    var pendente=tx.execute(s->service.salvarRascunhoOs(7,semEstoque));
+    semEstoque.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("200"),null)));
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(semEstoque)));
+    assertEquals("RASCUNHO",repository.buscarVendaPorId(pendente.getId()).getStatus());
+    assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos WHERE id_venda=?",Integer.class,pendente.getId()));
+    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    int quantidadeVendas=jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class);
+    jdbc.execute("CREATE TRIGGER falhar_conclusao BEFORE UPDATE ON avulsos FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='falha atomica'");
+    assertThrows(Exception.class,()->tx.execute(s->service.criarVenda(venda(3))));assertEquals(quantidadeVendas,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM avulsos WHERE id=3",Integer.class));
+    assertThrows(Exception.class,()->tx.executeWithoutResult(s->osService.alterarStatus(7,4,"Falha no cancelamento")));
+    assertEquals("RASCUNHO",repository.buscarVendaPorId(pendente.getId()).getStatus());assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM avulsos WHERE id=7",Integer.class));
+   }finally{conn.setCatalog(original);jdbc.execute("DROP DATABASE "+temp);SecurityContextHolder.clearContext();}
+  }
+ }
+}

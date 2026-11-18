@@ -279,6 +279,11 @@ CREATE TABLE orcamento_itens (
 );
 
 CREATE TABLE vendas (
+    estoque_baixado BOOLEAN NULL DEFAULT NULL,
+    cancelado_em DATETIME NULL,
+    motivo_cancelamento TEXT NULL,
+    id_avulso INT NULL,
+    CONSTRAINT fk_vendas_os FOREIGN KEY (id_avulso) REFERENCES avulsos(id),
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_usuario_criacao INT NULL,
     codigo VARCHAR(40),
@@ -473,7 +478,7 @@ CREATE OR REPLACE VIEW financeiro_documentos AS
  v.cliente_nome AS entidade_nome,NULL AS id_fornecedor,'RECEITA_VENDAS' AS categoria,
  DATE(v.data_venda) AS competencia,COALESCE(p.vencimento,DATE(v.data_venda)) AS vencimento,
  v.total_geral AS valor,v.total_geral+v.total_desconto AS valor_bruto,v.total_desconto AS desconto,
- FALSE AS cancelado,o.id_avulso AS id_os
+ FALSE AS cancelado,COALESCE(v.id_avulso,o.id_avulso) AS id_os
  FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
  LEFT JOIN financeiro_vencimentos p ON p.origem_tipo='VENDA' AND p.origem_id=v.id
  WHERE v.status='FINALIZADA'
@@ -484,8 +489,8 @@ CREATE OR REPLACE VIEW financeiro_documentos AS
  GREATEST(a.total-a.desconto_recebimento,0),a.total,a.desconto_recebimento,FALSE,a.id
  FROM avulsos a LEFT JOIN clientes c ON c.id=a.id_cliente LEFT JOIN empresas e ON e.id=a.id_empresa
  LEFT JOIN financeiro_vencimentos p ON p.origem_tipo='OS' AND p.origem_id=a.id
- WHERE a.status_atendimento IN (3,6) AND NOT EXISTS
- (SELECT 1 FROM vendas v JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=a.id AND v.status='FINALIZADA')
+ WHERE a.status_atendimento IN (3,6) AND (a.total>0 OR EXISTS (SELECT 1 FROM avulso_pagamentos hist WHERE hist.id_avulso=a.id)) AND NOT EXISTS
+ (SELECT 1 FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=a.id OR o.id_avulso=a.id) AND v.status='FINALIZADA')
  UNION ALL
  SELECT 'MANUAL',t.id,t.tipo,t.descricao,t.entidade_nome,t.id_fornecedor,t.categoria,t.competencia,t.vencimento,t.valor,t.valor,0,t.cancelado,NULL
  FROM financeiro_titulos t;
@@ -528,3 +533,69 @@ CREATE OR REPLACE VIEW financeiro_contas AS
  FROM financeiro_documentos d LEFT JOIN
  (SELECT origem_tipo,origem_id,SUM(valor) AS valor_baixado FROM financeiro_movimentos GROUP BY origem_tipo,origem_id) m
  ON m.origem_tipo=d.origem_tipo AND m.origem_id=d.origem_id;
+
+CREATE TABLE IF NOT EXISTS compras (
+ id INT PRIMARY KEY AUTO_INCREMENT, id_fornecedor INT NULL, fornecedor_nome VARCHAR(120) NOT NULL,
+ data_compra DATE NOT NULL, vencimento DATE NOT NULL, numero_documento VARCHAR(60) NULL, chave_nfe VARCHAR(44) NULL,
+ origem VARCHAR(10) NOT NULL DEFAULT 'MANUAL', chave_operacao VARCHAR(36) NOT NULL, resumo_requisicao CHAR(64) NOT NULL,
+ subtotal DECIMAL(12,2) NOT NULL, desconto DECIMAL(12,2) NOT NULL DEFAULT 0,
+ frete DECIMAL(12,2) NOT NULL DEFAULT 0, outras_despesas DECIMAL(12,2) NOT NULL DEFAULT 0,
+ total DECIMAL(12,2) NOT NULL, observacoes VARCHAR(2000) NULL, status VARCHAR(12) NOT NULL DEFAULT 'CONFIRMADA',
+ id_titulo_financeiro INT NULL, id_usuario_criacao INT NOT NULL, criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ cancelado_em DATETIME NULL, id_usuario_cancelamento INT NULL, motivo_cancelamento VARCHAR(500) NULL,
+ UNIQUE KEY uk_compra_operacao(chave_operacao), UNIQUE KEY uk_compra_nfe(chave_nfe), UNIQUE KEY uk_compra_titulo(id_titulo_financeiro), INDEX idx_compra_data(data_compra,id),
+ CONSTRAINT fk_compra_fornecedor FOREIGN KEY(id_fornecedor) REFERENCES fornecedores(id),
+ CONSTRAINT fk_compra_titulo FOREIGN KEY(id_titulo_financeiro) REFERENCES financeiro_titulos(id)
+);
+CREATE TABLE IF NOT EXISTS compra_itens (
+ id INT PRIMARY KEY AUTO_INCREMENT, id_compra INT NOT NULL, id_produto INT NOT NULL,
+ codigo VARCHAR(40) NULL, nome VARCHAR(120) NOT NULL, unidade_medida VARCHAR(20) NOT NULL,
+ quantidade DECIMAL(12,3) NOT NULL, valor_unitario DECIMAL(12,2) NOT NULL, valor_total DECIMAL(12,2) NOT NULL,
+ CONSTRAINT fk_compra_item_compra FOREIGN KEY(id_compra) REFERENCES compras(id),
+ CONSTRAINT fk_compra_item_produto FOREIGN KEY(id_produto) REFERENCES produtos(id), INDEX idx_compra_item_produto(id_produto,id_compra)
+);
+-- Serializa a resolucao de codigo/nome, inclusive criacao concorrente de produtos.
+CREATE TABLE IF NOT EXISTS compras_catalogo_lock (id INT PRIMARY KEY);
+INSERT IGNORE INTO compras_catalogo_lock(id) VALUES(1);
+
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='login' AND COLUMN_NAME='id_empresa'),'SELECT 1','ALTER TABLE login ADD COLUMN id_empresa INT NULL');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='avulsos' AND COLUMN_NAME='id_atendimento'),'SELECT 1','ALTER TABLE avulsos ADD COLUMN id_atendimento INT NULL');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='avulsos' AND COLUMN_NAME='prioridade'),'SELECT 1','ALTER TABLE avulsos ADD COLUMN prioridade VARCHAR(5) NOT NULL DEFAULT ''MEDIA''');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='avulsos' AND COLUMN_NAME='atualizado_em'),'SELECT 1','ALTER TABLE avulsos ADD COLUMN atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='atendimentos' AND COLUMN_NAME='chave_abertura'),'SELECT 1','ALTER TABLE atendimentos ADD COLUMN chave_abertura CHAR(36) NULL');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='atendimentos' AND COLUMN_NAME='aberto_em'),'SELECT 1','ALTER TABLE atendimentos ADD COLUMN aberto_em DATETIME NULL');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+ALTER TABLE atendimentos MODIFY data_fim DATETIME NULL;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='login' AND CONSTRAINT_NAME='fk_login_empresa'),'SELECT 1','ALTER TABLE login ADD CONSTRAINT fk_login_empresa FOREIGN KEY (id_empresa) REFERENCES empresas(id)');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='avulsos' AND CONSTRAINT_NAME='fk_os_atendimento'),'SELECT 1','ALTER TABLE avulsos ADD CONSTRAINT fk_os_atendimento FOREIGN KEY (id_atendimento) REFERENCES atendimentos(id)');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='avulsos' AND CONSTRAINT_NAME='uk_os_atendimento'),'SELECT 1','ALTER TABLE avulsos ADD CONSTRAINT uk_os_atendimento UNIQUE (id_atendimento)');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @ddl=IF(EXISTS(SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='atendimentos' AND CONSTRAINT_NAME='uk_atendimento_abertura'),'SELECT 1','ALTER TABLE atendimentos ADD CONSTRAINT uk_atendimento_abertura UNIQUE (chave_abertura)');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+START TRANSACTION;
+UPDATE atendimentos SET aberto_em=data_inicio WHERE aberto_em IS NULL;
+INSERT INTO avulsos(id_atendimento,id_empresa,id_usuario_criacao,data_inicio,data_fim,executores,descricao,observacoes,tipo_atendimento,status_atendimento,prioridade,status_alterado_em,total,deslocamento,valor_deslocamento)
+SELECT t.id,t.id_empresa,t.id_usuario_criacao,t.data_inicio,t.data_fim,COALESCE(NULLIF(t.executores,''),'[]'),t.descricao,t.observacoes,t.tipo_atendimento,t.status_atendimento,'ALTA',COALESCE(t.data_fim,t.data_inicio),COALESCE(t.valor_servico,0),COALESCE(t.deslocamento,0),COALESCE(t.valor_deslocamento,0)
+FROM atendimentos t WHERE NOT EXISTS(SELECT 1 FROM avulsos a WHERE a.id_atendimento=t.id);
+-- Preservar o vinculo comercial legado, evitando duplicar receitas de atendimento/OS.
+UPDATE orcamentos o JOIN avulsos a ON a.id_atendimento=o.id_atendimento SET o.id_avulso=a.id WHERE o.id_atendimento IS NOT NULL AND o.id_avulso IS NULL;
+COMMIT;
+DROP TRIGGER IF EXISTS trg_os_sincronizar_atendimento;
+DELIMITER //
+CREATE TRIGGER trg_os_sincronizar_atendimento AFTER UPDATE ON avulsos FOR EACH ROW
+BEGIN
+ IF NEW.id_atendimento IS NOT NULL THEN
+  UPDATE atendimentos SET status_atendimento=NEW.status_atendimento,executores=NEW.executores,
+   data_inicio=NEW.data_inicio,data_fim=NEW.data_fim,tipo_atendimento=NEW.tipo_atendimento,
+   motivo_cancelamento=NEW.motivo_cancelamento
+  WHERE id=NEW.id_atendimento;
+ END IF;
+END//
+DELIMITER ;

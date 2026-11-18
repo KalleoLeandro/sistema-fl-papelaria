@@ -34,6 +34,12 @@ public class VendaController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(fluxoComercialService.aprovarOrcamento(request));
 	}
 
+	@GetMapping("/por-os/{id}")
+ public ResponseEntity<VendaResponse> buscarPorOs(@PathVariable int id){return ResponseEntity.ok(fluxoComercialService.buscarVendaPorOs(id));}
+
+ @PostMapping("/os/{id}/rascunho")
+ public ResponseEntity<VendaResponse> salvarRascunho(@PathVariable int id,@RequestBody CriarVendaRequest request){return ResponseEntity.ok(fluxoComercialService.salvarRascunhoOs(id,request));}
+
 	@PostMapping("/criar")
 	@Operation(summary = "Cria uma venda direta, independente de orcamento")
 	public ResponseEntity<VendaResponse> criar(@RequestBody CriarVendaRequest request) {

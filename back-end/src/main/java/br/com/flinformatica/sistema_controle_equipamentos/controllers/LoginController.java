@@ -274,5 +274,8 @@ public class LoginController {
 	public ResponseEntity<Map<String, String>> retornarPapeis() {
 		return ResponseEntity.status(HttpStatus.OK).body(loginService.retornarPerfil());
 	}
+
+ @PreAuthorize("hasAnyRole('ADMIN','DEV')") @GetMapping("/empresas-contrato")
+ public java.util.List<java.util.Map<String,Object>> empresasContrato(){return loginService.empresasContrato();}
 }
 

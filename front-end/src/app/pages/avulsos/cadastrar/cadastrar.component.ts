@@ -21,16 +21,15 @@ import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { formatDateToTimeText, formatTimeOnBlur, formatTimeOnTyping } from 'app/utils/time-input.util';
 import { cpfCnpjValidator } from '@utils/cpf-cnpj-validator.util';
-import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
 import { QuillModule } from 'ngx-quill';
-import { merge, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 
 declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, NgxMaskDirective, CurrencyMaskModule, QuillModule, ImagemManagerComponent, MatAutocompleteModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatRadioModule, MatTimepickerModule],
+  imports: [ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, NgxMaskDirective, QuillModule, ImagemManagerComponent, MatAutocompleteModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatRadioModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -90,6 +89,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     razao_social: [''],
     contato: [''],
     tipo_atendimento: [''],
+    prioridade:['MEDIA'],
     status_atendimento: [1, Validators.required],
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
@@ -138,13 +138,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    const km$ = this.cadastroForm.get('deslocamento')!.valueChanges;
-    const valorKm$ = this.cadastroForm.get('valor_deslocamento')!.valueChanges;
-
-    merge(km$, valorKm$).subscribe(() => {
-      queueMicrotask(() => this.calcularTotal());
-    });
-
   }
 
   ngAfterViewInit(): void {
@@ -388,6 +381,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.definirDataHora('fim', response.data_fim);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
+        this.cadastroForm.controls['prioridade'].patchValue(response.prioridade||'MEDIA');
         this.cadastroForm.controls['executores'].patchValue(response.executores);
         this.cadastroForm.controls['cep'].patchValue(response.cep);
         this.cadastroForm.controls['endereco'].patchValue(response.endereco);
@@ -535,6 +529,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cadastroForm.reset();
       this.cadastroForm.controls['tipo_pessoa'].patchValue('f');
       this.cadastroForm.controls['status_atendimento'].patchValue(1);
+      this.cadastroForm.controls['prioridade'].patchValue('MEDIA');
       this.cadastroForm.controls['observacoes'].patchValue('');
       this.cadastroForm.controls['justificativa_alteracao_data'].patchValue('');
       this.inicioData = null;

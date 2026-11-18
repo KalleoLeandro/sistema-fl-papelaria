@@ -19,5 +19,7 @@ public class CadastroLoginRequest {
 	private String senha;
 	private String perfil;
 
+ private Integer id_empresa;
+ public CadastroLoginRequest(String nome,String login,String senha,String perfil){this.nome=nome;this.login=login;this.senha=senha;this.perfil=perfil;}
 }
 

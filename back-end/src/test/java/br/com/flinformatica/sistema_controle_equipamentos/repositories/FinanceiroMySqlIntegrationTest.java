@@ -24,9 +24,9 @@ class FinanceiroMySqlIntegrationTest {
    String original=connection.getCatalog(),temporario="financeiro_test_"+UUID.randomUUID().toString().replace("-","");
    jdbc.execute("CREATE DATABASE "+temporario);
    try {
-    for(String tabela:List.of("financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","avulsos","avulso_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
+    for(String tabela:List.of("compras","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","avulsos","avulso_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
     connection.setCatalog(temporario);
-    String sql=Files.readString(Path.of("../db/migrations/20261114_financeiro.sql"));sql=sql.substring(sql.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"));
+    String sql=Files.readString(Path.of("../db/init.sql"));sql=sql.substring(sql.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),sql.indexOf("CREATE TABLE IF NOT EXISTS compras"));
     for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
     var repository=new FinanceiroRepository(new NamedParameterJdbcTemplate(source));var usuario=mock(CurrentUserService.class);when(usuario.buscarIdUsuarioAtual()).thenReturn(1);
     var service=new FinanceiroService(repository,usuario);var tx=new TransactionTemplate(new DataSourceTransactionManager(source));

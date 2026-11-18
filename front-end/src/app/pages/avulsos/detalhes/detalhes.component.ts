@@ -1,12 +1,12 @@
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { CobrancaComponent } from '../cobranca/cobranca.component';
 ﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
+import { Venda } from '@models/venda';
 import { Avulso } from '@models/avulso';
 import { AvulsoService } from '@services/avulso.service';
 import { ComercialService } from '@services/comercial.service';
@@ -19,7 +19,7 @@ import { StatusPipe } from 'app/pipes/status.pipe';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [FormsModule, MatFormFieldModule, MatSelectModule, CobrancaComponent, CommonModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
+  imports: [FormsModule, MatFormFieldModule, MatSelectModule, CommonModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -41,7 +41,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public motivo_cancelamento = "";
   public exportandoPdf = false;
-  public cobrancaAberta = false;
+
   public cancelamentoAberto = false;
   public motivoCancelamento = '';
   public alterandoStatus = false;
@@ -50,7 +50,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     if (!this.avulso || this.alterandoStatus || status === this.avulso.status_atendimento) return;
     if (status === 6) {
       if (this.perfil === 'USER' || this.avulso.status_atendimento !== 3) return;
-      this.cobrancaAberta = true;
+      this.router.navigate(['/comercial/pdv'],{queryParams:{origemTipo:'AVULSO',origemId:this.id}});
       return;
     }
     if (status === 4) { this.motivoCancelamento = ''; this.cancelamentoAberto = true; return; }
@@ -64,11 +64,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       error: erro => { this.alterandoStatus = false; this.toastService.error(getHttpErrorMessage(erro,'Nao foi possivel alterar o status.')); }
     });
   }
-  public recebimentoConfirmado(): void {
-    this.cobrancaAberta = false;
-    this.toastService.success('Pagamento registrado e OS concluida.');
-    this.carregarAtendimentoAvulso();
-  }
+
 
   constructor() {
     this.id = this.activatedRoute.snapshot.paramMap.get('id') as unknown as number;
@@ -85,11 +81,16 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.restaurarModais();
   }
 
+  public vendaVinculada:Venda|null=null;
+  public carregandoVenda=false;
+  public erroVenda=false;
   public carregarAtendimentoAvulso() {
     this.avulsoService.buscarPorId(this.id).subscribe({
       next: (response) => {
-        this.avulso = response; 
-        this.motivo_cancelamento = response.motivo_cancelamento;       
+        this.avulso = response;
+        this.carregandoVenda=true;this.erroVenda=false;
+        this.comercialService.buscarVendaPorOs(Number(this.id)).subscribe({next:venda=>{this.vendaVinculada=venda;this.carregandoVenda=false;},error:()=>{this.erroVenda=true;this.carregandoVenda=false;}});
+        this.motivo_cancelamento = response.motivo_cancelamento;
         this.listaExecutores = JSON.parse(response.executores || '[]');
       },
       error: (error) => {
@@ -97,6 +98,8 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       }
     })
   }
+
+  public abrirVenda(){this.router.navigate(['/comercial/pdv'],{queryParams:{origemTipo:'AVULSO',origemId:this.id}});}
 
   public alterarAvulso() {
     this.router.navigate([`/avulsos/cadastrar`],
@@ -211,7 +214,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   public exportarPdf() {
-    if (this.exportandoPdf) {
+    if (this.exportandoPdf || this.carregandoVenda || this.erroVenda) {
       return;
     }
 

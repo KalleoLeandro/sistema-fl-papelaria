@@ -16,6 +16,8 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.VendaR
 import java.util.Map;
 
 public interface FluxoComercialService {
+ VendaResponse salvarRascunhoOs(int id,CriarVendaRequest request);
+ VendaResponse buscarVendaPorOs(int id);
 
 	OrcamentoResponse buscarOrcamentoPorId(int id);
 
