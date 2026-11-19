@@ -54,7 +54,7 @@ class AvulsoServiceImplTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new AvulsoServiceImpl(repository, currentUserService, clienteService, empresaRepository, notificacaoService);
+		service = new AvulsoServiceImpl(repository, currentUserService, clienteService, empresaRepository, notificacaoService, org.mockito.Mockito.mock(br.com.flinformatica.sistema_controle_equipamentos.services.AtualizacoesService.class));
 		lenient().when(clienteService.buscarPorDocumento(anyString()))
 				.thenReturn(ClienteResponse.builder().id(12).build());
 	}

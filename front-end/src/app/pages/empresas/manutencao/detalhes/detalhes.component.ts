@@ -8,7 +8,6 @@ import { QuillModule } from 'ngx-quill';
 
 import { Manutencao } from '@models/manutencao';
 import { Status } from '@models/status';
-import { ComercialService } from '@services/comercial.service';
 import { LoginService } from '@services/login.service';
 import { ManutencaoService } from '@services/manutencao.service';
 import { NavigationHistoryService } from '@services/navigation-history.service';
@@ -29,7 +28,6 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   private activatedRoute = inject(ActivatedRoute);
   private loginService = inject(LoginService);
   private pdfExportService = inject(PdfExportService);
-  private comercialService = inject(ComercialService);
   private navigationHistoryService = inject(NavigationHistoryService);
   private toastService = inject(ToastService);
 
@@ -105,41 +103,6 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       ['/manutencao/cadastrar'],
       { queryParams: { id_equipamento: this.id_equipamento, id_manutencao: this.id } }
     );
-  }
-
-  public abrirFluxoComercial() {
-    this.comercialService.criarOrcamento({
-      origem_tipo: 'MANUTENCAO',
-      origem_id: this.id
-    }).subscribe({
-      next: (response) => {
-        if (response.status === 'REJEITADO') {
-          const confirmou = window.confirm('Ja existe uma ordem rejeitada para esta manutencao. Deseja reabrir essa ordem?');
-          if (!confirmou) {
-            return;
-          }
-
-          this.comercialService.reabrirOrcamento({ id_orcamento: response.id }).subscribe({
-            next: (orcamentoReaberto) => {
-              this.router.navigate(['/comercial/orcamento'], {
-                queryParams: { origemTipo: 'MANUTENCAO', origemId: this.id, orcamentoId: orcamentoReaberto.id }
-              });
-            },
-            error: (error) => {
-              this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel reabrir o orçamento.'));
-            }
-          });
-          return;
-        }
-
-        this.router.navigate(['/comercial/orcamento'], {
-          queryParams: { origemTipo: 'MANUTENCAO', origemId: this.id, orcamentoId: response.id }
-        });
-      },
-      error: (error) => {
-      this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel abrir o orçamento.'));
-      }
-    });
   }
 
   public alterarStatusManutencao() {

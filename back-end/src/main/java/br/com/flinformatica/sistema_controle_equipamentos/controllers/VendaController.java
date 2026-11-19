@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,6 +17,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.Atuali
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CriarVendaRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.VendaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.VendaOperacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -27,23 +29,35 @@ import lombok.RequiredArgsConstructor;
 public class VendaController {
 
 	private final FluxoComercialService fluxoComercialService;
+	private final VendaOperacaoService operacoes;
 
 	@PostMapping("/aprovar-orcamento")
 	@Operation(summary = "Aprova um orcamento e converte em venda")
-	public ResponseEntity<VendaResponse> aprovarOrcamento(@RequestBody AprovarOrcamentoRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(fluxoComercialService.aprovarOrcamento(request));
+	public ResponseEntity<VendaResponse> aprovarOrcamento(
+            @RequestHeader(VendaOperacaoService.CABECALHO) String chave,
+            @RequestBody AprovarOrcamentoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(operacoes.executar(chave, "APROVAR_ORCAMENTO", request,
+                () -> fluxoComercialService.aprovarOrcamento(request)));
 	}
 
 	@GetMapping("/por-os/{id}")
  public ResponseEntity<VendaResponse> buscarPorOs(@PathVariable int id){return ResponseEntity.ok(fluxoComercialService.buscarVendaPorOs(id));}
 
  @PostMapping("/os/{id}/rascunho")
- public ResponseEntity<VendaResponse> salvarRascunho(@PathVariable int id,@RequestBody CriarVendaRequest request){return ResponseEntity.ok(fluxoComercialService.salvarRascunhoOs(id,request));}
+ public ResponseEntity<VendaResponse> salvarRascunho(@PathVariable int id,
+         @RequestHeader(VendaOperacaoService.CABECALHO) String chave,
+         @RequestBody CriarVendaRequest request) {
+     return ResponseEntity.ok(operacoes.executar(chave, "RASCUNHO_OS:" + id, request,
+             () -> fluxoComercialService.salvarRascunhoOs(id, request)));
+ }
 
 	@PostMapping("/criar")
 	@Operation(summary = "Cria uma venda direta, independente de orcamento")
-	public ResponseEntity<VendaResponse> criar(@RequestBody CriarVendaRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(fluxoComercialService.criarVenda(request));
+	public ResponseEntity<VendaResponse> criar(
+            @RequestHeader(VendaOperacaoService.CABECALHO) String chave,
+            @RequestBody CriarVendaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(operacoes.executar(chave, "CRIAR_OU_FINALIZAR", request,
+                () -> fluxoComercialService.criarVenda(request)));
 	}
 
 	@GetMapping("/buscar-por-id/{id}")
@@ -54,8 +68,11 @@ public class VendaController {
 
 	@PutMapping("/atualizar")
 	@Operation(summary = "Atualiza uma venda")
-	public ResponseEntity<VendaResponse> atualizar(@RequestBody AtualizarVendaRequest request) {
-		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.atualizarVenda(request));
+	public ResponseEntity<VendaResponse> atualizar(
+            @RequestHeader(VendaOperacaoService.CABECALHO) String chave,
+            @RequestBody AtualizarVendaRequest request) {
+        return ResponseEntity.ok(operacoes.executar(chave, "EDITAR_VENDA", request,
+                () -> fluxoComercialService.atualizarVenda(request)));
 	}
 
 	@GetMapping("/listar")

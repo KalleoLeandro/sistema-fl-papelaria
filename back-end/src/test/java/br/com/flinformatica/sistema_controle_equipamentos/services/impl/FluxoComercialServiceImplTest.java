@@ -2,13 +2,13 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -20,7 +20,6 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -63,33 +62,13 @@ class FluxoComercialServiceImplTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new FluxoComercialServiceImpl(repository, clienteService, currentUserService, notificacaoService);
+		service = new FluxoComercialServiceImpl(repository, clienteService, currentUserService, notificacaoService, org.mockito.Mockito.mock(br.com.flinformatica.sistema_controle_equipamentos.services.AtualizacoesService.class));
 	}
 
 	@Test
-	void deveCriarNovoPdvMesmoQuandoExistirOutroEmAberto() {
-		OrcamentoResponse orcamento = OrcamentoResponse.builder()
-				.id(77)
-				.origem_tipo("PDV")
-				.status("ABERTO")
-				.cliente_nome("Consumidor final")
-				.total_geral(BigDecimal.ZERO)
-				.build();
-		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(2);
-		when(repository.inserirOrcamento(org.mockito.ArgumentMatchers.isNull(),
-				org.mockito.ArgumentMatchers.any(),
-				org.mockito.ArgumentMatchers.any(),
-				org.mockito.ArgumentMatchers.eq(2))).thenReturn(77);
-		when(repository.buscarOrcamentoPorId(77)).thenReturn(orcamento);
-
-		OrcamentoResponse response = service.criarOrcamentoPdv(null);
-
-		assertNotNull(response);
-		assertEquals(77, response.getId());
-		verify(repository, never()).buscarIdPdvAtivo();
-		verify(repository).buscarOrcamentoPorId(77);
-		verify(repository).inserirOrcamento(org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.any(),
-				org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(2));
+	void deveBloquearCriacaoDeOrcamentoNoPdv() {
+		assertThrows(DefaultErrorException.class, () -> service.criarOrcamentoPdv(null));
+		verifyNoInteractions(repository);
 	}
 
 	@Test
@@ -111,36 +90,17 @@ class FluxoComercialServiceImplTest {
 	}
 
 	@Test
-	void deveCriarOrcamentoLivreEReaproveitarOrigemExistenteOuRejeitada() {
-		CriarOrcamentoRequest livre = new CriarOrcamentoRequest();
-		livre.setCliente_nome("  Ana  ");
-		livre.setCliente_documento("123");
-		livre.setObservacoes("  obs  ");
-		OrcamentoResponse criado = OrcamentoResponse.builder().id(31).status("ABERTO").build();
-		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(9);
-		when(repository.inserirOrcamento(eq(null), org.mockito.ArgumentMatchers.any(), eq("obs"), eq(9))).thenReturn(31);
-		when(repository.buscarOrcamentoPorId(31)).thenReturn(criado);
+	void deveBloquearOrcamentoForaDaOsEReaproveitarOJaVinculado() {
+		assertThrows(DefaultErrorException.class, () -> service.criarOrcamento(null));
+		var request = new CriarOrcamentoRequest();
+		request.setOrigem_tipo("ATENDIMENTO");
+		request.setOrigem_id(10);
+		assertThrows(DefaultErrorException.class, () -> service.criarOrcamento(request));
 
-		assertEquals(criado, service.criarOrcamento(livre));
-
-		ArgumentCaptor<ClienteResponse> clienteCaptor = ArgumentCaptor.forClass(ClienteResponse.class);
-		verify(clienteService).salvarOuAtualizar(clienteCaptor.capture());
-		assertEquals("  Ana  ", clienteCaptor.getValue().getNome());
-		verify(repository).registrarEventoOutbox(eq("ORCAMENTO"), eq(31L), eq("ORCAMENTO_GERADO"),
-				org.mockito.ArgumentMatchers.anyMap());
-
-		CriarOrcamentoRequest origem = new CriarOrcamentoRequest();
-		origem.setOrigem_tipo("AVULSO");
-		origem.setOrigem_id(10);
-		when(repository.buscarUltimoIdOrcamentoPorOrigem("AVULSO", 10)).thenReturn(40);
-		when(repository.buscarOrcamentoPorId(40)).thenReturn(OrcamentoResponse.builder().id(40).build());
-		assertEquals(40, service.criarOrcamento(origem).getId());
-
-		when(repository.buscarUltimoIdOrcamentoPorOrigem("AVULSO", 11)).thenReturn(null);
-		when(repository.buscarUltimoIdOrcamentoPorOrigemQualquerStatus("AVULSO", 11)).thenReturn(41);
-		when(repository.buscarOrcamentoPorId(41)).thenReturn(OrcamentoResponse.builder().id(41).status("REJEITADO").build());
-		origem.setOrigem_id(11);
-		assertEquals(41, service.criarOrcamento(origem).getId());
+		request.setOrigem_tipo("AVULSO");
+		when(repository.buscarUltimoIdOrcamentoPorOrigemQualquerStatus("AVULSO", 10)).thenReturn(40);
+		when(repository.buscarOrcamentoPorId(40)).thenReturn(OrcamentoResponse.builder().id(40).status("REJEITADO").build());
+		assertEquals(40, service.criarOrcamento(request).getId());
 	}
 
 	@Test
@@ -154,11 +114,10 @@ class FluxoComercialServiceImplTest {
 				.clienteNome("Cliente origem")
 				.clienteDocumento("999")
 				.build();
-		when(repository.buscarUltimoIdOrcamentoPorOrigem("AVULSO", 5)).thenReturn(null);
 		when(repository.buscarUltimoIdOrcamentoPorOrigemQualquerStatus("AVULSO", 5)).thenReturn(null);
 		when(repository.buscarOrigem("AVULSO", 5)).thenReturn(origem);
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(3);
-		when(repository.inserirOrcamento(eq(null), eq(origem), contains("avulso"), eq(3))).thenReturn(50);
+		when(repository.inserirOrcamento(eq(null), eq(origem), contains("OS"), eq(3))).thenReturn(50);
 		when(repository.buscarOrcamentoPorId(50)).thenReturn(OrcamentoResponse.builder().id(50).build());
 
 		assertEquals(50, service.criarOrcamento(request).getId());
@@ -186,7 +145,7 @@ class FluxoComercialServiceImplTest {
 				.origem_tipo("PDV")
 				.status("ABERTO")
 				.build();
-		when(repository.buscarOrcamentoPorId(70)).thenReturn(orcamento, OrcamentoResponse.builder().id(70).total_geral(new BigDecimal("92.00")).build());
+		when(repository.buscarOrcamentoPorId(70)).thenReturn(orcamento, orcamento, OrcamentoResponse.builder().id(70).total_geral(new BigDecimal("92.00")).build());
 
 		assertEquals(new BigDecimal("92.00"), service.atualizarItens(request).getTotal_geral());
 
@@ -333,13 +292,15 @@ class FluxoComercialServiceImplTest {
 		RejeitarOrcamentoRequest rejeitar = new RejeitarOrcamentoRequest();
 		rejeitar.setId_orcamento(30);
 		rejeitar.setMotivo("Cliente desistiu");
-		when(repository.buscarOrcamentoPorId(30)).thenReturn(OrcamentoResponse.builder()
+		var aberto = OrcamentoResponse.builder()
 				.id(30)
 				.status("ABERTO")
 				.origem_tipo("AVULSO")
 				.id_avulso(7)
 				.observacoes("Base")
-				.build(), OrcamentoResponse.builder().id(30).status("REJEITADO").build());
+				.build();
+		when(repository.buscarOrcamentoPorId(30)).thenReturn(aberto, aberto,
+				OrcamentoResponse.builder().id(30).status("REJEITADO").build());
 
 		assertEquals("REJEITADO", service.rejeitarOrcamento(rejeitar).getStatus());
 		verify(repository).rejeitarOrcamento(eq(30), contains("Cliente desistiu"));
@@ -347,12 +308,14 @@ class FluxoComercialServiceImplTest {
 
 		ReabrirOrcamentoRequest reabrir = new ReabrirOrcamentoRequest();
 		reabrir.setId_orcamento(31);
-		when(repository.buscarOrcamentoPorId(31)).thenReturn(OrcamentoResponse.builder()
+		var rejeitado = OrcamentoResponse.builder()
 				.id(31)
 				.status("REJEITADO")
 				.origem_tipo("AVULSO")
 				.id_avulso(8)
-				.build(), OrcamentoResponse.builder().id(31).status("REABERTO").build());
+				.build();
+		when(repository.buscarOrcamentoPorId(31)).thenReturn(rejeitado, rejeitado,
+				OrcamentoResponse.builder().id(31).status("REABERTO").build());
 
 		assertEquals("REABERTO", service.reabrirOrcamento(reabrir).getStatus());
 		verify(repository).reabrirOrcamento(eq(31), eq("REABERTO"), contains("Orcamento reaberto"));

@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import br.com.flinformatica.sistema_controle_equipamentos.services.AtualizacoesService;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarAvulsoRequest;
@@ -39,6 +40,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	private final ClienteService clienteService;
 	private final EmpresaRepository empresaRepository;
 	private final NotificacaoService notificacaoService;
+    private final AtualizacoesService atualizacoes;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -130,6 +132,7 @@ public class AvulsoServiceImpl implements AvulsoService {
         if(atual.getId_atendimento()!=null && !java.util.Objects.equals(atual.getId_empresa(),referencias.idEmpresa()))throw new DefaultErrorException("A empresa da OS deve permanecer vinculada ao chamado de origem.",HttpStatus.CONFLICT);
 		repository.atualizar(request, referencias.idCliente(), referencias.idEmpresa());
 		notificacaoService.notificarAlteracao("AVULSO", request.getId(), "atualizou");
+        sinalizarChamado(atual);
 	}
 
 	private ReferenciasCliente salvarCliente(CadastrarAvulsoRequest request) {
@@ -166,9 +169,7 @@ public class AvulsoServiceImpl implements AvulsoService {
     public void moverNoQuadro(int id, int status, String motivo) {
         validarPermissaoStatus(status);
         exigirRecebimentoParaConcluir(status);
-        if (status == 4 && isBlank(motivo)) {
-            throw new DefaultErrorException("Informe o motivo do cancelamento.", HttpStatus.BAD_REQUEST);
-        }
+        validarMotivoCancelamento(status, motivo);
         repository.bloquear(id);
         AvulsoResponse atual = repository.buscarPorId(id);
         if (atual.getStatus_atendimento() == status) return;
@@ -251,6 +252,18 @@ public class AvulsoServiceImpl implements AvulsoService {
 		return "CARTAO".equalsIgnoreCase(forma) ? "CARTAO_CREDITO" : forma;
 	}
 
+    private void sinalizarChamado(AvulsoResponse os) {
+        if (os.getId_atendimento() != null && os.getId_empresa() != null) {
+            atualizacoes.empresa(os.getId_empresa());
+        }
+    }
+
+    private void validarMotivoCancelamento(int status, String motivo) {
+        if (status == 4 && isBlank(motivo)) {
+            throw new DefaultErrorException("Informe o motivo do cancelamento.", HttpStatus.BAD_REQUEST);
+        }
+    }
+
     private void validarPermissaoStatus(int status) {
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if (status == 6 && authentication != null && authentication.getAuthorities().stream()
@@ -285,12 +298,32 @@ public class AvulsoServiceImpl implements AvulsoService {
 		if (status < 1 || status > 6) {
 			throw new DefaultErrorException("Status invalido", HttpStatus.BAD_REQUEST);
 		}
+        validarMotivoCancelamento(status, motivo_cancelamento);
 		repository.bloquear(id);
 		AvulsoResponse atual = repository.buscarPorId(id);
-		if(status==4)repository.cancelarRascunhoDaOs(id,motivo_cancelamento);
+        int anterior = atual.getStatus_atendimento();
+        if (status == anterior) return;
+
+        if (status == 4) {
+            if (anterior == 6 || repository.possuiVendaFinalizada(id) || repository.possuiRecebimentoHistorico(id)) {
+                validarPermissaoStatus(6);
+                repository.estornarVendasDaOs(id, motivo_cancelamento);
+                repository.registrarEstornoDaOs(id);
+            }
+            repository.cancelarRascunhoDaOs(id, motivo_cancelamento);
+        } else {
+            if (anterior == 6 || repository.possuiVendaFinalizada(id) ||
+                    (anterior == 4 && (repository.possuiVendaVinculada(id) || repository.possuiRecebimentoHistorico(id)))) {
+                throw new DefaultErrorException("A OS possui historico financeiro e nao pode voltar ao atendimento.", HttpStatus.CONFLICT);
+            }
+            if (repository.possuiOrcamentoPendente(id)) {
+                throw new DefaultErrorException("Aprove ou reprove o orcamento da OS antes de avancar.", HttpStatus.CONFLICT);
+            }
+        }
         String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, null, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
 		notificacaoService.notificarAlteracao("AVULSO", id, "alterou o status de");
+        sinalizarChamado(atual);
 	}
 
 	/**
@@ -300,9 +333,11 @@ public class AvulsoServiceImpl implements AvulsoService {
 	@Override
 	@Transactional
 	public void excluir(int id) {
+		repository.bloquear(id);
 		var atual=repository.buscarPorId(id);
         if(atual!=null&&atual.getId_atendimento()!=null)throw new DefaultErrorException("OS de chamado nao pode ser excluida. Utilize Cancelado.",HttpStatus.CONFLICT);
         if(repository.possuiVendaVinculada(id))throw new DefaultErrorException("A OS possui venda vinculada. Utilize Cancelado para preservar o historico.",HttpStatus.CONFLICT);
+        if (repository.possuiOrcamento(id)) throw new DefaultErrorException("A OS possui orcamento. Utilize Cancelado para preservar o historico.", HttpStatus.CONFLICT);
         repository.excluir(id);
 	}
  private String prioridade(String valor){String p=valor==null||valor.isBlank()?"MEDIA":valor.trim().toUpperCase(java.util.Locale.ROOT);if(!java.util.Set.of("BAIXA","MEDIA","ALTA").contains(p))throw new DefaultErrorException("Prioridade invalida.",HttpStatus.BAD_REQUEST);return p;}

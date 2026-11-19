@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import java.util.Map;
@@ -18,9 +19,22 @@ import br.com.flinformatica.sistema_controle_equipamentos.utils.JwtUtils;
 class PortalAcessoTest {
  @Autowired MockMvc mvc;
  @MockitoBean PortalChamadoService portal;
+ @MockitoBean FluxoComercialService comercial;
  @MockitoBean AtendimentoService atendimento;
  @MockitoBean JwtUtils jwt;
  @Test @WithMockUser(roles="CLIENTE") void clientePodeConsultarPortalMasNaoBackoffice() throws Exception {mvc.perform(get("/portal/contexto")).andExpect(status().isOk());for(String rota:new String[]{"/avulso/quadro","/financeiro/contas","/login/listar-todos","/empresas/listar","/compras"})mvc.perform(get(rota)).andExpect(status().isForbidden());}
  @Test @WithMockUser(roles="ADMIN") void equipeNaoAbreAtendimentoAntigoNemPortalCliente() throws Exception {mvc.perform(post("/atendimento/cadastrar").contentType("application/json").content("{}")).andExpect(status().isForbidden());mvc.perform(get("/portal/contexto")).andExpect(status().isForbidden());}
+ @Test @WithMockUser(roles="CLIENTE") void clienteSoDecideOrcamentoDoChamadoConsultado() throws Exception {
+  when(portal.buscar(10)).thenReturn(Map.of("orcamento", Map.of("id", 30)));
+  mvc.perform(put("/portal/chamados/10/orcamento/31/decisao")
+    .contentType("application/json").content("{\"aprovado\":true}"))
+    .andExpect(status().isNotFound());
+  verifyNoInteractions(comercial);
+
+  mvc.perform(put("/portal/chamados/10/orcamento/30/decisao")
+    .contentType("application/json").content("{\"aprovado\":true}"))
+    .andExpect(status().isOk());
+  verify(comercial).aprovarOrcamentoOs(30);
+ }
  @Test @WithMockUser(roles="USER") void usuarioInternoNaoAbreChamadoPeloPortal() throws Exception {mvc.perform(post("/portal/chamados").contentType("application/json").content("{}")).andExpect(status().isForbidden());}
 }

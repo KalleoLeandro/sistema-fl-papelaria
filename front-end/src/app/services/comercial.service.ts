@@ -6,7 +6,7 @@ import { Cliente } from '@models/cliente';
 import { ListaPaginada } from '@models/lista-paginada';
 import { Orcamento } from '@models/orcamento';
 import { PagamentoVenda, Venda } from '@models/venda';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, TimeoutError, catchError, map, retry, throwError, timeout, timer } from 'rxjs';
 
 export interface OrcamentoItemPayload {
   tipo_item: string;
@@ -89,6 +89,22 @@ export interface AprovarOrcamentoPayload {
 export interface RejeitarOrcamentoPayload {
   id_orcamento: number;
   motivo?: string | null;
+}
+
+export type ComandoVenda =
+  | { tipo: 'criar'; dados: CriarVendaPayload }
+  | { tipo: 'editar'; dados: AtualizarVendaPayload }
+  | { tipo: 'aprovar'; dados: AprovarOrcamentoPayload }
+  | { tipo: 'rascunho'; os: number; abrirPagamento: boolean; dados: CriarVendaPayload };
+
+export type VendaPendente = ComandoVenda & { chave: string };
+
+export function vendaPodeTerSidoGravada(erro: unknown): boolean {
+  if (erro instanceof TimeoutError) return true;
+  if (!(erro instanceof HttpErrorResponse)) return false;
+  return [0, 401, 403, 408, 425, 429].includes(erro.status)
+    || (erro.status >= 200 && erro.status < 300)
+    || (erro.status >= 500 && erro.status < 600);
 }
 
 export interface ReabrirOrcamentoPayload {
@@ -205,8 +221,8 @@ export class ComercialService {
     return this.httpClient.put<Orcamento>(`${this.url}/orcamentos/atualizar-itens`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public aprovarOrcamento(payload: AprovarOrcamentoPayload): Observable<Venda> {
-    return this.httpClient.post<Venda>(`${this.url}/vendas/aprovar-orcamento`, payload, this.httpOptions).pipe(catchError(this.handleError));
+  public aprovarOrcamentoOs(id: number): Observable<Orcamento> {
+    return this.httpClient.put<Orcamento>(`${this.url}/orcamentos/${id}/aprovar-os`, {}, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public rejeitarOrcamento(payload: RejeitarOrcamentoPayload): Observable<Orcamento> {
@@ -234,17 +250,32 @@ export class ComercialService {
     );
   }
 
-  public atualizarVenda(payload: AtualizarVendaPayload): Observable<Venda> {
-    return this.httpClient.put<Venda>(`${this.url}/vendas/atualizar`, payload, this.httpOptions).pipe(catchError(this.handleError));
+  public executarVenda(operacao: VendaPendente): Observable<Venda> {
+    const rotas = {
+      criar: 'criar',
+      editar: 'atualizar',
+      aprovar: 'aprovar-orcamento',
+      rascunho: operacao.tipo === 'rascunho' ? 'os/' + operacao.os + '/rascunho' : ''
+    };
+    const opcoes = this.httpOptions;
+    const metodo = operacao.tipo === 'editar' ? 'PUT' : 'POST';
+    return this.httpClient.request<Venda>(metodo, this.url + '/vendas/' + rotas[operacao.tipo], {
+      ...opcoes,
+      headers: opcoes.headers.set('Idempotency-Key', operacao.chave),
+      body: operacao.dados
+    }).pipe(
+      timeout(15000),
+      retry({
+        count: 2,
+        delay: (erro, tentativa) => vendaPodeTerSidoGravada(erro) &&
+          !(erro instanceof HttpErrorResponse && [401, 403].includes(erro.status))
+          ? timer(500 * 2 ** (tentativa - 1))
+          : throwError(() => erro)
+      })
+    );
   }
-
-  public salvarRascunhoOs(id:number,payload:CriarVendaPayload){return this.httpClient.post<Venda>(`${this.url}/vendas/os/${id}/rascunho`,payload,this.httpOptions);}
   public buscarVendaPorOs(id:number){return this.httpClient.get<Venda|null>(`${this.url}/vendas/por-os/${id}`,this.httpOptions);}
   public contextoOs(id:number){return this.httpClient.get<Avulso>(`${this.url}/avulso/buscar-por-id/${id}`,{withCredentials:true});}
-  public criarVenda(payload: CriarVendaPayload): Observable<Venda> {
-    return this.httpClient.post<Venda>(`${this.url}/vendas/criar`, payload, this.httpOptions).pipe(catchError(this.handleError));
-  }
-
   public listarVendas(page: number, limit: number, pesquisa = ''): Observable<ListaPaginada<Venda>> {
     return this.httpClient.get<ListaPaginada<Venda>>(`${this.url}/vendas/listar?page=${page}&limit=${limit}&pesquisa=${encodeURIComponent(pesquisa)}`, this.httpOptions).pipe(catchError(this.handleError));
   }

@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,7 @@ import { ToastService } from '@services/toast.service';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly servicoService = inject(ServicoComercialService);
@@ -33,6 +35,8 @@ export class ListarComponent implements OnInit {
   public totalPages = 0;
 
   ngOnInit(): void {
+    this.acompanhar(['servicos'], () => this.carregar());
+
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 

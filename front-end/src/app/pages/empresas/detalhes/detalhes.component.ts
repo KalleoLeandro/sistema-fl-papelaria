@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,6 +30,7 @@ import { QuillModule } from 'ngx-quill';
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent implements OnDestroy {
+  private readonly acompanhar = atualizacaoDaTela();
 
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
@@ -115,6 +117,9 @@ export class DetalhesComponent implements OnDestroy {
 
 
   ngOnInit() {
+    this.acompanhar(['avulso', 'atendimento', 'vendas', 'portal'], () => this.carregarHistoricoAtendimentos(), () => !!this.id);
+    this.acompanhar(['equipamento', 'manutencao'], () => this.carregarEquipamentos(), () => !!this.id);
+
     this.loginService.getPerfil().subscribe({
       next: (response) => {
         this.perfil = response.role;

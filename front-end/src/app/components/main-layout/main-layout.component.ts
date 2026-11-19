@@ -11,6 +11,7 @@ import { LoginService } from '@services/login.service';
 import { Notificacao, NotificacaoService } from '@services/notificacao.service';
 import { ToastService } from '@services/toast.service';
 import { Subscription, forkJoin, timer } from 'rxjs';
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -30,6 +31,7 @@ import { Subscription, forkJoin, timer } from 'rxjs';
   styleUrl: './main-layout.component.css'
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {
+  private readonly acompanhar = atualizacaoDaTela();
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   public route = inject(Router);
@@ -234,6 +236,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   private iniciarAtualizacaoNotificacoes(): void {
+    this.acompanhar([], () => this.carregarNotificacoes());
     this.notificacoesSubscription = timer(0, 30000).subscribe(() => {
       this.carregarNotificacoes();
     });

@@ -70,6 +70,11 @@ public class OrcamentoController {
 		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.atualizarItens(request));
 	}
 
+    @PutMapping("/{id}/aprovar-os")
+    public OrcamentoResponse aprovarOs(@PathVariable int id) {
+        return fluxoComercialService.aprovarOrcamentoOs(id);
+    }
+
 	@PutMapping("/rejeitar")
 	@Operation(summary = "Rejeita o orcamento e cancela a origem quando aplicavel")
 	public ResponseEntity<OrcamentoResponse> rejeitar(@RequestBody RejeitarOrcamentoRequest request) {

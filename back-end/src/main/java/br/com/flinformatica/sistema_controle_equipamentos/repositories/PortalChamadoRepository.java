@@ -13,5 +13,22 @@ public class PortalChamadoRepository {
  public Integer existente(String chave,int empresa,int usuario){var lista=jdbc.queryForList("SELECT id FROM atendimentos WHERE chave_abertura=:chave AND id_empresa=:empresa AND id_usuario_criacao=:usuario FOR UPDATE",new MapSqlParameterSource("chave",chave).addValue("empresa",empresa).addValue("usuario",usuario),Integer.class);return lista.isEmpty()?null:lista.get(0);}
  public Map<String,Object> listar(int empresa,int page,int limit){var p=new MapSqlParameterSource("empresa",empresa).addValue("limit",limit).addValue("offset",(page-1)*limit);return Map.of("lista",jdbc.queryForList(CHAMADO+" ORDER BY t.id DESC LIMIT :limit OFFSET :offset",p),"total",jdbc.queryForObject("SELECT COUNT(*) FROM atendimentos t JOIN avulsos a ON a.id_atendimento=t.id AND a.id_empresa=t.id_empresa WHERE t.id_empresa=:empresa",p,Long.class));}
  public Map<String,Object> buscar(int empresa,int id){return jdbc.queryForMap(CHAMADO+" AND t.id=:id",new MapSqlParameterSource("empresa",empresa).addValue("id",id));}
+ public Map<String, Object> orcamento(int os) {
+  var params = new MapSqlParameterSource("os", os);
+  var registros = jdbc.queryForList("""
+      SELECT id,codigo,status,validade_em,subtotal,desconto_financeiro,acrescimo_financeiro,total_geral
+      FROM orcamentos WHERE id_avulso=:os
+      ORDER BY (status NOT IN ('APROVADO','REJEITADO')) DESC, id DESC LIMIT 1
+      """, params);
+  if (registros.isEmpty()) return null;
+  var orcamento = registros.get(0);
+  params.addValue("id", orcamento.get("id"));
+  orcamento.put("itens", jdbc.queryForList("""
+      SELECT id,descricao,quantidade,valor_unitario,valor_total
+      FROM orcamento_itens WHERE id_orcamento=:id ORDER BY ordem,id
+      """, params));
+  return orcamento;
+ }
+
  public int abrir(Map<String,Object> contexto,AbrirChamadoRequest r,LocalDateTime agora){var p=new MapSqlParameterSource("empresa",contexto.get("id_empresa")).addValue("usuario",contexto.get("id_usuario")).addValue("nome",contexto.get("nome")).addValue("descricao",r.descricao().trim()).addValue("chave",r.chave_abertura()).addValue("agora",agora);var key=new GeneratedKeyHolder();jdbc.update("INSERT INTO atendimentos(id_empresa,id_usuario_criacao,solicitante,descricao,tipo_atendimento,executores,status_atendimento,data_inicio,data_fim,aberto_em,chave_abertura) VALUES(:empresa,:usuario,LEFT(:nome,50),:descricao,NULL,'[]',1,:agora,NULL,:agora,:chave)",p,key,new String[]{"id"});int id=Objects.requireNonNull(key.getKey()).intValue();p.addValue("atendimento",id);jdbc.update("INSERT INTO avulsos(id_atendimento,id_empresa,id_usuario_criacao,descricao,tipo_atendimento,executores,status_atendimento,prioridade,data_inicio,status_alterado_em,total) VALUES(:atendimento,:empresa,:usuario,:descricao,NULL,'[]',1,'ALTA',:agora,:agora,0)",p);return id;}
 }

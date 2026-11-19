@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -24,6 +25,7 @@ import { StatusPipe } from 'app/pipes/status.pipe';
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent implements AfterViewInit, OnDestroy {
+  private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private avulsoService = inject(AvulsoService);
   private activatedRoute = inject(ActivatedRoute);
@@ -74,6 +76,8 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.acompanhar(['avulso', 'atendimento', 'vendas', 'orcamentos', 'portal', 'imagens'], () => this.carregarAtendimentoAvulso(), () => !this.alterandoStatus && !this.cancelamentoAberto && !this.excluir && !this.exportandoPdf);
+
     this.moverModaisParaBody(['modalConfirmacao']);
   }
 
@@ -113,25 +117,6 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       origem_id: this.id
     }).subscribe({
       next: (response) => {
-        if (response.status === 'REJEITADO') {
-          const confirmou = window.confirm('Ja existe uma ordem rejeitada para este atendimento avulso. Deseja reabrir essa ordem?');
-          if (!confirmou) {
-            return;
-          }
-
-          this.comercialService.reabrirOrcamento({ id_orcamento: response.id }).subscribe({
-            next: (orcamentoReaberto) => {
-              this.router.navigate(['/comercial/orcamento'], {
-                queryParams: { origemTipo: 'AVULSO', origemId: this.id, orcamentoId: orcamentoReaberto.id }
-              });
-            },
-            error: (error) => {
-              this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel reabrir o orçamento.'));
-            }
-          });
-          return;
-        }
-
         this.router.navigate(['/comercial/orcamento'], {
           queryParams: { origemTipo: 'AVULSO', origemId: this.id, orcamentoId: response.id }
         });

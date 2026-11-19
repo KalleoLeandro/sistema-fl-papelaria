@@ -128,7 +128,12 @@ class CommercialControllersCoverageTest {
 
 		FluxoComercialService fluxoService = mock(FluxoComercialService.class);
 		OrcamentoController orcamentoController = new OrcamentoController(fluxoService);
-		VendaController vendaController = new VendaController(fluxoService);
+		var operacoes = mock(br.com.flinformatica.sistema_controle_equipamentos.services.VendaOperacaoService.class);
+        when(operacoes.executar(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(chamada -> chamada.<java.util.function.Supplier<VendaResponse>>getArgument(3).get());
+        VendaController vendaController = new VendaController(fluxoService, operacoes);
+        String chave = "d1be7994-125f-4b0a-b874-fa308d6db546";
 		CaixaController caixaController = new CaixaController(fluxoService);
 		OrcamentoResponse orcamento = OrcamentoResponse.builder().id(1).build();
 		VendaResponse venda = VendaResponse.builder().id(2).build();
@@ -166,10 +171,10 @@ class CommercialControllersCoverageTest {
 		assertEquals(orcamento, orcamentoController.atualizarItens(atualizarItens).getBody());
 		assertEquals(orcamento, orcamentoController.rejeitar(rejeitar).getBody());
 		assertEquals(orcamento, orcamentoController.reabrir(reabrir).getBody());
-		assertEquals(venda, vendaController.aprovarOrcamento(aprovar).getBody());
-		assertEquals(venda, vendaController.criar(criarVenda).getBody());
+		assertEquals(venda, vendaController.aprovarOrcamento(chave, aprovar).getBody());
+		assertEquals(venda, vendaController.criar(chave, criarVenda).getBody());
 		assertEquals(venda, vendaController.buscarPorId(2).getBody());
-		assertEquals(venda, vendaController.atualizar(atualizarVenda).getBody());
+		assertEquals(venda, vendaController.atualizar(chave, atualizarVenda).getBody());
 		assertEquals(HttpStatus.OK, vendaController.listar(10, 1, "Ana").getStatusCode());
 		assertEquals(resumo, caixaController.resumoDia().getBody());
 		assertEquals(fechamento, caixaController.fechar(fecharCaixa).getBody());

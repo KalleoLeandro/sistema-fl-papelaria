@@ -55,6 +55,7 @@ public class ImagemServiceImpl implements ImagemService {
 	private final AtendimentoRepository atendimentoRepository;
 	private final ManutencaoRepository manutencaoRepository;
 	private final AvulsoRepository avulsoRepository;
+    private final br.com.flinformatica.sistema_controle_equipamentos.services.AtualizacoesService atualizacoes;
 
 	@Override
 	public ImagemResponse salvar(String entityType, int entityId, String categoria, Boolean principal, MultipartFile arquivo) {
@@ -80,7 +81,9 @@ public class ImagemServiceImpl implements ImagemService {
 					.criadoEm(LocalDateTime.now())
 					.conteudo(new Binary(arquivoProcessado.conteudo()))
 					.build();
-			return toResponse(mongoTemplate.save(documento));
+			var salvo = mongoTemplate.save(documento);
+            sinalizarEvidencia(salvo);
+            return toResponse(salvo);
 		} catch (IOException exception) {
 			throw new DefaultErrorException("Nao foi possivel ler o arquivo enviado.", HttpStatus.BAD_REQUEST);
 		}
@@ -115,7 +118,14 @@ public class ImagemServiceImpl implements ImagemService {
 	public void excluir(String id) {
 		ImagemDocumento imagem = buscarConteudo(id);
 		mongoTemplate.remove(imagem);
+        sinalizarEvidencia(imagem);
 	}
+
+    private void sinalizarEvidencia(ImagemDocumento imagem) {
+        if ("AVULSO".equals(imagem.getEntityType()) && "EVIDENCIA".equals(imagem.getCategoria())) {
+            atualizacoes.ordem(imagem.getEntityId());
+        }
+    }
 
 	@Override
 	public Map<Integer, String> buscarIdsImagemExibicaoProduto(Collection<Integer> entityIds) {

@@ -1,25 +1,29 @@
-import { Component,OnInit,OnDestroy,inject } from '@angular/core';
+import { Component,OnInit,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Subscription,timer,forkJoin,firstValueFrom } from 'rxjs';
+import { forkJoin, firstValueFrom } from 'rxjs';
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { PortalService,ChamadoPortal,ContextoPortal } from '@services/portal.service';
 import { LoginService } from '@services/login.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Imagem } from '@models/imagem';
 import { StatusPipe } from 'app/pipes/status.pipe';
 @Component({selector:'app-portal',standalone:true,imports:[CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
-export class PortalComponent implements OnInit,OnDestroy {
- private service=inject(PortalService);private login=inject(LoginService);private router=inject(Router);private poll?:Subscription;private req=0;
+export class PortalComponent implements OnInit {
+ private readonly acompanhar = atualizacaoDaTela();
+ private service=inject(PortalService);private login=inject(LoginService);private router=inject(Router);private req=0;
  contexto:ContextoPortal|null=null;chamados:ChamadoPortal[]=[];total=0;page=1;carregando=false;processando=false;erro='';formAberto=false;descricao='';selecionado:ChamadoPortal|null=null;chave=this.novaChave();
  arquivos:File[]=[];imagens:Imagem[]=[];chamadoPendente:ChamadoPortal|null=null;
- ngOnInit(){this.carregar();this.poll=timer(30000,30000).subscribe(()=>{if(!this.processando)this.carregar(false);});}
- ngOnDestroy(){this.poll?.unsubscribe();}
+ ngOnInit() {
+  this.carregar();
+  this.acompanhar(['chamados'], () => this.carregar(false), () => !this.processando && !this.carregando, 'portal');
+ }
  get podeAbrir(){return !!this.contexto?.pode_abrir;}
- carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.selecionado=atual;this.carregarImagens(atual);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
+ carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.atualizarSelecionado(atual.id, req);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
  async abrir(){
   if(this.processando||(!this.chamadoPendente&&!this.podeAbrir)||!this.descricao.trim())return;
   this.processando=true;this.erro='';
@@ -34,6 +38,33 @@ export class PortalComponent implements OnInit,OnDestroy {
  selecionarArquivos(event:Event){const input=event.target as HTMLInputElement;const lista=Array.from(input.files||[]);if(lista.some(f=>!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)||f.size>10*1024*1024)){this.erro='Selecione imagens JPG, PNG, WEBP ou GIF de ate 10 MB cada.';input.value='';return;}this.arquivos.push(...lista);input.value='';}
  removerArquivo(index:number){if(!this.processando)this.arquivos.splice(index,1);}
  mostrar(c:ChamadoPortal){this.imagens=[];this.service.buscar(c.id).subscribe({next:d=>{this.selecionado=d;this.carregarImagens(d);},error:e=>this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar este chamado.')});}
+ private atualizarSelecionado(id: number, req: number) {
+  this.service.buscar(id).subscribe({next: chamado => {
+   if (req === this.req && !this.processando && this.selecionado?.id === id) {
+    this.selecionado = chamado;
+    this.carregarImagens(chamado);
+   }
+  }, error: () => {}});
+ }
+
+ decidirOrcamento(aprovado: boolean) {
+  const chamado = this.selecionado;
+  if (!chamado?.orcamento || this.processando) return;
+  const acao = aprovado ? 'aprovar' : 'reprovar';
+  if (!window.confirm('Deseja ' + acao + ' este orçamento?')) return;
+  this.processando = true;
+  this.erro = '';
+  this.service.decidirOrcamento(chamado.id, chamado.orcamento.id, aprovado).subscribe({
+   next: atualizado => {
+    if (this.selecionado?.id === atualizado.id) this.selecionado = atualizado;
+    this.processando = false;
+   },
+   error: erro => {
+    this.erro = getHttpErrorMessage(erro, 'Não foi possível registrar a decisão.');
+    this.processando = false;
+   }
+  });
+ }
  carregarImagens(c:ChamadoPortal){this.service.imagens(c.id).subscribe({next:imagens=>{if(this.selecionado?.id===c.id)this.imagens=imagens;},error:e=>this.erro=getHttpErrorMessage(e,'Nao foi possivel carregar as imagens.')});}
  urlImagem(imagem:Imagem){return this.selecionado?this.service.urlImagem(this.selecionado.id,imagem.id):'';}
 

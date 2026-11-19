@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { Component,OnInit,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,9 +12,12 @@ import { Compra,CompraDetalhe } from '@models/compra';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 @Component({selector:'app-compras',standalone:true,imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./compras.component.html',styleUrl:'./compras.css'})
 export class ComprasComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
  private service=inject(CompraService);private route=inject(ActivatedRoute);private toast=inject(ToastService);
  id=Number(this.route.snapshot.paramMap.get('id'))||null;compras:Compra[]=[];detalhe:CompraDetalhe|null=null;page=1;limit=25;total=0;pesquisa='';carregando=false;erro=false;cancelando=false;motivo='';confirmando=false;private req=0;
- ngOnInit(){this.carregar();}
+ ngOnInit(){
+    this.acompanhar(['compras'], () => this.carregar(), () => !this.confirmando && !this.cancelando && !this.carregando);
+   this.carregar();}
  carregar(){const req=++this.req;this.carregando=true;this.erro=false;if(this.id){this.service.detalhe(this.id).subscribe({next:d=>{this.detalhe=d;this.carregando=false;},error:e=>this.falha(e)});}else{this.service.listar(this.page,this.limit,this.pesquisa).subscribe({next:r=>{if(req!==this.req)return;this.compras=r.lista;this.total=r.total;this.carregando=false;},error:e=>{if(req===this.req)this.falha(e);}});}}
  filtrar(){this.page=1;this.carregar();}
  pagina(p:number){if(p<1||p>Math.ceil(this.total/this.limit))return;this.page=p;this.carregar();}

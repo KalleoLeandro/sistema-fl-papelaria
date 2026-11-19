@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,6 +35,7 @@ interface AgendaFiltro {
   styleUrl: './agenda.component.css'
 })
 export class AgendaComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
   private readonly router = inject(Router);
   private readonly dashboardService = inject(DashboardService);
 
@@ -80,6 +82,8 @@ export class AgendaComponent implements OnInit {
   };
 
   public ngOnInit(): void {
+    this.acompanhar(['agendamento', 'atendimento', 'avulso', 'vendas', 'manutencao', 'portal'], () => this.carregarAgenda());
+
     this.carregarAgenda();
   }
 

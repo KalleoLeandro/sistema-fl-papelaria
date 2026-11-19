@@ -1,4 +1,5 @@
-﻿import { CommonModule } from '@angular/common';
+﻿import { atualizacaoDaTela } from '@services/atualizacoes.service';
+import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +8,6 @@ import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-s
 import { Atendimento } from '@models/atendimento';
 import { Status } from '@models/status';
 import { AtendimentoService } from '@services/atendimento.service';
-import { ComercialService } from '@services/comercial.service';
 import { LoginService } from '@services/login.service';
 import { NavigationHistoryService } from '@services/navigation-history.service';
 import { PdfExportService } from '@services/pdf-export.service';
@@ -23,6 +23,7 @@ import { QuillModule } from 'ngx-quill';
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent implements AfterViewInit, OnDestroy {
+  private readonly acompanhar = atualizacaoDaTela();
 
   private router = inject(Router);
   public atendimentoService = inject(AtendimentoService);
@@ -30,7 +31,6 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   private loginService = inject(LoginService);
   private navigationHistoryService = inject(NavigationHistoryService);
   private pdfExportService = inject(PdfExportService);
-  private comercialService = inject(ComercialService);
   private toastService = inject(ToastService);
   private login: string = "";
   public atendimento: Atendimento | undefined;
@@ -79,6 +79,8 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.acompanhar(['avulso', 'atendimento', 'vendas', 'portal'], () => this.carregarAtendimentoPorId(this.id), () => !this.excluir);
+
     this.moverModaisParaBody(['modalConfirmacaoEmpresa', 'modalMotivoCancelamento']);
   }
 
@@ -105,41 +107,6 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       ['/atendimentos/cadastrar/'],
       { queryParams: { id: this.id, id_empresa: this.id_empresa } }
     );
-  }
-
-  public abrirFluxoComercial() {
-    this.comercialService.criarOrcamento({
-      origem_tipo: 'ATENDIMENTO',
-      origem_id: this.id
-    }).subscribe({
-      next: (response) => {
-        if (response.status === 'REJEITADO') {
-          const confirmou = window.confirm('Ja existe uma ordem rejeitada para este atendimento. Deseja reabrir essa ordem?');
-          if (!confirmou) {
-            return;
-          }
-
-          this.comercialService.reabrirOrcamento({ id_orcamento: response.id }).subscribe({
-            next: (orcamentoReaberto) => {
-              this.router.navigate(['/comercial/orcamento'], {
-                queryParams: { origemTipo: 'ATENDIMENTO', origemId: this.id, orcamentoId: orcamentoReaberto.id }
-              });
-            },
-            error: (error) => {
-              this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel reabrir o orcamento.'));
-            }
-          });
-          return;
-        }
-
-        this.router.navigate(['/comercial/orcamento'], {
-          queryParams: { origemTipo: 'ATENDIMENTO', origemId: this.id, orcamentoId: response.id }
-        });
-      },
-      error: (error) => {
-        this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel abrir o orcamento.'));
-      }
-    });
   }
 
   public modalExcluirAtendimento() {

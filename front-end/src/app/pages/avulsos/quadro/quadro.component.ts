@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
@@ -13,6 +14,7 @@ import { StatusPipe } from 'app/pipes/status.pipe';
     imports: [CommonModule, FormsModule, DragDropModule, MatButtonModule, RouterLink, StatusPipe],
     templateUrl: './quadro.component.html', styleUrl: './quadro.component.css' })
 export class QuadroComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
     private service = inject(AvulsoService);
     private router = inject(Router);
     private toast = inject(ToastService);
@@ -32,6 +34,7 @@ export class QuadroComponent implements OnInit {
     } | null = null;
     motivo = '';
     arrastandoQuadro = false;
+    arrastandoOs = false;
     private arrasteQuadro: { pointerId: number; inicioX: number; scrollLeft: number } | null = null;
 
     iniciarArrasteQuadro(event: PointerEvent): void {
@@ -61,7 +64,9 @@ export class QuadroComponent implements OnInit {
         const quadro = event.currentTarget as HTMLElement;
         if (quadro.hasPointerCapture(event.pointerId)) quadro.releasePointerCapture(event.pointerId);
     }
-    ngOnInit(): void { this.carregar(); }
+    ngOnInit(): void {
+    this.acompanhar(['avulso', 'atendimento', 'vendas', 'orcamentos', 'portal'], () => this.carregar(), () => !this.salvando && !this.pendente && !this.arrastandoOs && !this.arrastandoQuadro);
+    this.carregar(); }
     carregar(): void { this.service.buscarQuadro().subscribe({ next: ordens => { this.ordens = ordens; this.carregando = false; this.erro = false; }, error: () => { this.carregando = false; this.erro = true; this.toast.error('Erro ao carregar o quadro.'); } }); }
     itens(status: number): Avulso[] { const termo = this.pesquisa.trim().toLocaleLowerCase('pt-BR'); return this.ordens.filter(o => o.status_atendimento === status && (!termo || [String(o.id), o.nome_cliente, this.executores(o)].some(v => v?.toLocaleLowerCase('pt-BR').includes(termo)))); }
     executores(o: Avulso): string { try {

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { AtualizarOrcamentoPayload, ComercialService, CriarVendaPayload } from './comercial.service';
 
@@ -82,7 +82,8 @@ describe('ComercialService', () => {
       itens: []
     };
 
-    service.aprovarOrcamento({ id_orcamento: 5, forma_pagamento: 'PIX' }).subscribe();
+    const chave = 'd1be7994-125f-4b0a-b874-fa308d6db546';
+    service.executarVenda({ tipo: 'aprovar', chave, dados: { id_orcamento: 5, forma_pagamento: 'PIX' } }).subscribe();
     let request = httpMock.expectOne('/api/vendas/aprovar-orcamento');
     expect(request.request.method).toBe('POST');
     request.flush({});
@@ -102,15 +103,16 @@ describe('ComercialService', () => {
     expect(request.request.method).toBe('GET');
     request.flush([]);
 
-    service.atualizarVenda({ id_venda: 12, itens: [], forma_pagamento: 'DINHEIRO' }).subscribe();
+    service.executarVenda({ tipo: 'editar', chave, dados: { id_venda: 12, itens: [], forma_pagamento: 'DINHEIRO' } }).subscribe();
     request = httpMock.expectOne('/api/vendas/atualizar');
     expect(request.request.method).toBe('PUT');
     request.flush({});
 
-    service.criarVenda(vendaPayload).subscribe();
+    service.executarVenda({ tipo: 'criar', chave, dados: vendaPayload }).subscribe();
     request = httpMock.expectOne('/api/vendas/criar');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(vendaPayload);
+    expect(request.request.headers.get('Idempotency-Key')).toBe(chave);
     request.flush({});
 
     service.listarVendas(1, 20, 'Consumidor final').subscribe();
@@ -145,4 +147,27 @@ describe('ComercialService', () => {
 
     expect(capturedError?.status).toBe(500);
   });
+  it('repete falha transitória com a mesma chave e os mesmos dados', fakeAsync(() => {
+    const chave = 'd1be7994-125f-4b0a-b874-fa308d6db546';
+    const dados: CriarVendaPayload = { origem_tipo: 'PDV', itens: [] };
+    service.executarVenda({ tipo: 'criar', chave, dados }).subscribe();
+    const inicial = httpMock.expectOne('/api/vendas/criar');
+    inicial.flush({}, { status: 503, statusText: 'Service Unavailable' });
+    tick(500);
+    const repetida = httpMock.expectOne('/api/vendas/criar');
+    expect(repetida.request.headers.get('Idempotency-Key')).toBe(chave);
+    expect(repetida.request.body).toEqual(dados);
+    repetida.flush({ id: 12 });
+  }));
+
+  it('não repete conflito de chave', fakeAsync(() => {
+    const erro = jasmine.createSpy('erro');
+    service.executarVenda({
+      tipo: 'criar', chave: 'd1be7994-125f-4b0a-b874-fa308d6db546', dados: { itens: [] }
+    }).subscribe({ error: erro });
+    httpMock.expectOne('/api/vendas/criar').flush({}, { status: 409, statusText: 'Conflict' });
+    tick(2000);
+    httpMock.expectNone('/api/vendas/criar');
+    expect(erro).toHaveBeenCalled();
+  }));
 });

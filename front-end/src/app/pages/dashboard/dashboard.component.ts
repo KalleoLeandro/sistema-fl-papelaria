@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -19,6 +20,7 @@ import Chart from 'chart.js/auto';
   styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  private readonly acompanhar = atualizacaoDaTela();
   private dashboardService = inject(DashboardService);
   private loginService = inject(LoginService);
   private router = inject(Router);
@@ -69,6 +71,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private vendasChart: Chart | null = null;
 
   public ngOnInit(): void {
+    this.acompanhar([], () => this.carregarDashboard());
+
     this.loginService.getPerfil().subscribe({
       next: (response) => {
         this.perfil = response.role || this.perfil;

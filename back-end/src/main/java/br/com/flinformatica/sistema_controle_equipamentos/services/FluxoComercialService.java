@@ -17,6 +17,7 @@ import java.util.Map;
 
 public interface FluxoComercialService {
  VendaResponse salvarRascunhoOs(int id,CriarVendaRequest request);
+ OrcamentoResponse aprovarOrcamentoOs(int id);
  VendaResponse buscarVendaPorOs(int id);
 
 	OrcamentoResponse buscarOrcamentoPorId(int id);

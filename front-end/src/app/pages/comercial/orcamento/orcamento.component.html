@@ -10,10 +10,17 @@
           <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
             Exportar PDF
           </button>
-          <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-outline-primary" (click)="novoPdv()" [disabled]="processando || carregando">Novo PDV</button>
+          <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-outline-primary" (click)="novoPdv()" [disabled]="processando || carregando || !!vendaPendente">Novo PDV</button>
           <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
         </div>
       </div>
+
+      @if (vendaPendente && !processando) {
+        <div class="alert alert-warning m-3 pdf-hide" role="status">
+          <p class="mb-2">A confirmação desta operação está pendente. Retome o envio para consultar ou concluir a mesma venda.</p>
+          <button mat-flat-button type="button" (click)="repetirVendaPendente()">Tentar novamente</button>
+        </div>
+      }
 
       <div *ngIf="registroAtual as dados; else loadingState" class="content-stack">
           <section class="summary-grid">
@@ -231,11 +238,11 @@
                     {{ dados.status === 'REJEITADO' ? 'Orcamento rejeitado' : 'Rejeitar orcamento' }}
                   </button>
                   <button mat-flat-button type="button" class="btn btn-success" (click)="aprovarOrcamento()" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'">
-                    {{ dados.status === 'APROVADO' ? 'Orcamento aprovado' : 'Ir para venda' }}
+                    {{ dados.status === 'APROVADO' ? 'Orçamento aprovado' : ehOrcamentoOs ? 'Aprovar orçamento' : 'Ir para venda' }}
                   </button>
                 </div>
 
-                <section *ngIf="venda && !ehFluxoVenda" class="pdv-linked-sale">
+                <section *ngIf="venda && !ehFluxoVenda && !ehOrcamentoOs" class="pdv-linked-sale">
                   <div class="editor-toolbar">
                     <h4>Venda gerada</h4>
                     <span class="sale-code">ID {{ venda.id }}</span>

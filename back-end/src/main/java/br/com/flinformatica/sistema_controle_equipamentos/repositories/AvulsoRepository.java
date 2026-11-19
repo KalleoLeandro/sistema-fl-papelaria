@@ -26,15 +26,78 @@ import lombok.RequiredArgsConstructor;
 @Repository
 @RequiredArgsConstructor
 public class AvulsoRepository {
+    static final String SQL_ORCAMENTO_PENDENTE = """
+            SELECT EXISTS(SELECT 1 FROM orcamentos
+              WHERE id_avulso=:id AND status NOT IN ('APROVADO','REJEITADO'))
+            """;
+
+    public boolean possuiOrcamentoPendente(int id) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                SQL_ORCAMENTO_PENDENTE, new MapSqlParameterSource("id", id), Boolean.class));
+    }
+
+    public boolean possuiOrcamento(int id) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM orcamentos WHERE id_avulso=:id)",
+                new MapSqlParameterSource("id", id), Boolean.class));
+    }
+
+    public boolean possuiRecebimentoHistorico(int id) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM avulso_pagamentos WHERE id_avulso=:id)
+                    OR EXISTS(SELECT 1 FROM avulsos WHERE id=:id AND total>0
+                       AND UPPER(TRIM(forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'))
+                """, new MapSqlParameterSource("id", id), Boolean.class));
+    }
+
+    static final String SQL_VENDA_FINALIZADA = """
+            SELECT EXISTS(SELECT 1 FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
+              WHERE (v.id_avulso=:id OR o.id_avulso=:id) AND v.status='FINALIZADA')
+            """;
+
+    public boolean possuiVendaFinalizada(int id) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                SQL_VENDA_FINALIZADA, new MapSqlParameterSource("id", id), Boolean.class));
+    }
+
+    public void registrarEstornoDaOs(int id) {
+        namedParameterJdbcTemplate.update(
+                "UPDATE avulsos SET recebimento_estornado_em=NOW() WHERE id=:id",
+                new MapSqlParameterSource("id", id));
+    }
+
+    public void estornarVendasDaOs(int id, String motivo) {
+        var params = new MapSqlParameterSource("id", id).addValue("motivo", motivo);
+        var vendas = namedParameterJdbcTemplate.queryForList("""
+                SELECT v.id FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
+                WHERE (v.id_avulso=:id OR o.id_avulso=:id) AND v.status='FINALIZADA'
+                ORDER BY v.id FOR UPDATE
+                """, params, Integer.class);
+        if (vendas.isEmpty()) return;
+        params.addValue("vendas", vendas);
+        var pecas = namedParameterJdbcTemplate.queryForList("""
+                SELECT i.id_produto, SUM(i.quantidade) AS quantidade
+                FROM venda_itens i JOIN vendas v ON v.id=i.id_venda
+                WHERE v.id IN (:vendas) AND v.estoque_baixado=TRUE
+                  AND i.tipo_item='PRODUTO' AND i.id_produto IS NOT NULL
+                GROUP BY i.id_produto ORDER BY i.id_produto
+                """, params);
+        for (var peca : pecas) {
+            namedParameterJdbcTemplate.update("UPDATE produtos SET estoque_atual=estoque_atual+:quantidade WHERE id=:id_produto", peca);
+        }
+        namedParameterJdbcTemplate.update("""
+                UPDATE vendas SET status='CANCELADA', cancelado_em=NOW(), motivo_cancelamento=:motivo,
+                    estoque_baixado=IF(estoque_baixado IS NULL,NULL,FALSE)
+                WHERE id IN (:vendas)
+                """, params);
+    }
+
     public boolean possuiVendaVinculada(int id) {
         Integer quantidade=namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE v.id_avulso=:id OR o.id_avulso=:id",new MapSqlParameterSource("id",id),Integer.class);
         return quantidade!=null&&quantidade>0;
     }
     public void cancelarRascunhoDaOs(int id,String motivo) {
         var p=new MapSqlParameterSource("id",id).addValue("motivo",motivo);
-        Integer pagas=namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=:id OR o.id_avulso=:id) AND v.status='FINALIZADA'",p,Integer.class);
-        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",p,Integer.class);
-        if((pagas!=null&&pagas>0)||(recebimentos!=null&&recebimentos>0))throw new DefaultErrorException("A OS possui venda finalizada ou recebimento. Realize o estorno antes de cancelar.",HttpStatus.CONFLICT);
         namedParameterJdbcTemplate.update("UPDATE vendas SET status='CANCELADA',cancelado_em=NOW(),motivo_cancelamento=:motivo WHERE id_avulso=:id AND status='RASCUNHO'",p);
     }
 

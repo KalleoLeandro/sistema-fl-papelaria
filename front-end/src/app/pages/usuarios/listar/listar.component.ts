@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +14,7 @@ import { LoginService } from '@services/login.service';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent {
+  private readonly acompanhar = atualizacaoDaTela();
 
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
@@ -38,6 +40,7 @@ export class ListarComponent {
   constructor() { }
 
   ngOnInit(): void {
+    this.acompanhar(['usuarios'], () => this.carregarLogins());
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 

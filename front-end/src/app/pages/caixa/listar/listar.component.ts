@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +14,7 @@ import { ToastService } from '@services/toast.service';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
   private readonly comercialService = inject(ComercialService);
   private readonly toastService = inject(ToastService);
 
@@ -66,6 +68,8 @@ export class ListarComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.acompanhar(['caixa', 'vendas', 'avulso', 'financeiro'], () => this.carregarResumoCaixaDia(), () => !this.modalFechamentoAberto() && !this.fechandoCaixa());
+
     this.carregarResumoCaixaDia();
   }
 

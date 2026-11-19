@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +22,7 @@ import { getHttpErrorMessage } from 'app/utils/http-error.util';
   styleUrl: './listar-clientes.component.css'
 })
 export class ListarClientesComponent implements OnDestroy {
+  private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private empresaService = inject(EmpresasService);
@@ -47,6 +49,8 @@ export class ListarClientesComponent implements OnDestroy {
   public pagina = signal<ListaEmpresaResponse>({ lista: [], total: 0 });
 
   ngOnInit(): void {
+    this.acompanhar(['clientes', 'vendas', 'empresa'], () => this.carregarClientes());
+
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 

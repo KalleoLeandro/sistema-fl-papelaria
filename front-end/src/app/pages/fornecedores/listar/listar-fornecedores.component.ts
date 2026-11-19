@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +15,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
  imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatInputModule,MatFormFieldModule,MatSelectModule],
  templateUrl:'./listar-fornecedores.component.html',styleUrl:'./listar-fornecedores.component.css'})
 export class ListarFornecedoresComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
  private service = inject(FornecedorService);
  private toast = inject(ToastService);
  private route = inject(ActivatedRoute);
@@ -26,7 +28,9 @@ export class ListarFornecedoresComponent implements OnInit {
  carregando = false;
  erro = false;
  private requisicao = 0;
- ngOnInit():void { this.carregar(); }
+ ngOnInit():void {
+    this.acompanhar(['fornecedores'], () => this.carregar(), () => !this.carregando);
+    this.carregar(); }
  get totalPages():number { return Math.ceil(this.pagina.total / this.limit); }
  get paginas():number[] { const inicio = Math.max(1, Math.min(this.page - 1, this.totalPages - 2)); return Array.from({length:Math.max(0,Math.min(3,this.totalPages))},(_,i)=>inicio+i); }
  carregar():void {

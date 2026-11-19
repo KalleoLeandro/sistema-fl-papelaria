@@ -108,6 +108,7 @@ CREATE TABLE atendimentos (
 );
 
 CREATE TABLE avulsos (
+    recebimento_estornado_em DATETIME NULL,
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_usuario_criacao INT NULL,
     id_cliente INT NULL,
@@ -302,6 +303,22 @@ CREATE TABLE vendas (
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_vendas_orcamento FOREIGN KEY (id_orcamento) REFERENCES orcamentos(id)
+);
+
+ALTER TABLE vendas
+    ADD COLUMN id_os_venda_ativa INT GENERATED ALWAYS AS
+        (CASE WHEN status IN ('RASCUNHO','FINALIZADA') THEN id_avulso ELSE NULL END) STORED,
+    ADD UNIQUE KEY uk_vendas_os_ativa (id_os_venda_ativa),
+    ADD UNIQUE KEY uk_vendas_orcamento (id_orcamento);
+
+CREATE TABLE IF NOT EXISTS venda_operacoes (
+    chave_operacao CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    acao VARCHAR(48) NOT NULL,
+    resumo_requisicao CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    id_venda INT NULL,
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_venda_operacao_venda FOREIGN KEY (id_venda) REFERENCES vendas(id)
 );
 
 CREATE TABLE venda_itens (
@@ -504,8 +521,8 @@ CREATE OR REPLACE VIEW financeiro_movimentos AS
  SELECT 'VENDA',d.origem_id,'RECEBER',d.descricao,d.entidade_nome,d.categoria,DATE(p.data_pagamento),p.valor_pago,p.forma_pagamento,FALSE,NULL
  FROM financeiro_documentos d JOIN avulso_pagamentos p ON p.id_avulso=d.id_os
  WHERE d.origem_tipo='VENDA'
- AND d.origem_id=(SELECT MIN(v.id) FROM vendas v JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=d.id_os AND v.status='FINALIZADA')
- AND NOT EXISTS(SELECT 1 FROM pagamentos pg JOIN vendas v ON v.id=pg.id_venda JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=d.id_os AND v.status='FINALIZADA')
+ AND d.origem_id=(SELECT MIN(v.id) FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=d.id_os OR o.id_avulso=d.id_os) AND v.status='FINALIZADA')
+ AND NOT EXISTS(SELECT 1 FROM pagamentos pg JOIN vendas v ON v.id=pg.id_venda LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=d.id_os OR o.id_avulso=d.id_os) AND v.status='FINALIZADA')
  UNION ALL
  -- Legados explicitamente identificados como pagos, sem gerar lancamentos ficticios.
  SELECT 'VENDA',v.id,'RECEBER',d.descricao,d.entidade_nome,d.categoria,DATE(v.data_venda),v.total_geral,v.forma_pagamento,TRUE,NULL
@@ -516,7 +533,9 @@ CREATE OR REPLACE VIEW financeiro_movimentos AS
  UNION ALL
  SELECT 'OS',a.id,'RECEBER',CONCAT('OS #',a.id),COALESCE(c.nome,e.nome_fantasia,'Cliente nao informado'),'RECEITA_OS',DATE(p.data_pagamento),p.valor_pago,p.forma_pagamento,FALSE,NULL
  FROM avulso_pagamentos p JOIN avulsos a ON a.id=p.id_avulso LEFT JOIN clientes c ON c.id=a.id_cliente LEFT JOIN empresas e ON e.id=a.id_empresa
- WHERE NOT EXISTS(SELECT 1 FROM vendas v JOIN orcamentos o ON o.id=v.id_orcamento WHERE o.id_avulso=a.id AND v.status='FINALIZADA')
+ WHERE a.recebimento_estornado_em IS NULL AND NOT EXISTS(
+  SELECT 1 FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
+  WHERE (v.id_avulso=a.id OR o.id_avulso=a.id) AND v.status='FINALIZADA')
  UNION ALL
  SELECT 'OS',a.id,'RECEBER',d.descricao,d.entidade_nome,d.categoria,DATE(COALESCE(a.data_fim,a.status_alterado_em)),d.valor,a.forma_pagamento,TRUE,NULL
  FROM avulsos a JOIN financeiro_documentos d ON d.origem_tipo='OS' AND d.origem_id=a.id

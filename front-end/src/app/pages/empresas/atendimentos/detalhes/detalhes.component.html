@@ -29,8 +29,6 @@
                         <div class="details-actions pdf-hide">@if(atendimento?.id_os){<button mat-flat-button type="button" (click)="abrirOs()">Abrir OS #{{atendimento?.id_os}}</button><small>O andamento deste chamado acompanha a OS vinculada.</small>}
                             <button mat-flat-button type="button" class="btn btn-action-edit" *ngIf="!mostrarSelecao && !atendimento?.id_os"
                                 (click)="alterarAtendimento()">Alterar</button>
-                            <button mat-flat-button type="button" class="btn btn-status-change" *ngIf="!mostrarSelecao && !atendimento?.id_os"
-                                (click)="abrirFluxoComercial()">Abrir Orcamento</button>
                             <button mat-flat-button type="button" class="btn btn-status-change"
                                 *ngIf="!atendimento?.id_os && !mostrarSelecao && atendimento?.status_atendimento !== 3 && atendimento?.status_atendimento !== 4"
                                 (click)="mostrarSelecao = true">Mudar Status</button>

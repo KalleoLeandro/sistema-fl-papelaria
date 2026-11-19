@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component,OnInit,inject } from '@angular/core';
 import { FormsModule,ReactiveFormsModule,FormBuilder,Validators } from '@angular/forms';
@@ -15,6 +16,7 @@ import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 @Component({selector:'app-financeiro-contas',standalone:true,imports:[CommonModule,FormsModule,ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,CurrencyMaskModule],templateUrl:'./contas.component.html',styleUrl:'../financeiro.css'})
 export class ContasFinanceiroComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
  private service=inject(FinanceiroService);private fornecedor=inject(FornecedorService);private toast=inject(ToastService);private fb=inject(FormBuilder);private route=inject(ActivatedRoute);private router=inject(Router);
  tipo=this.route.snapshot.data['tipo'] as 'PAGAR'|'RECEBER';
  periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;pesquisa=this.route.snapshot.queryParamMap?.get('pesquisa')||'';situacao='';page=1;limit=25;
@@ -31,7 +33,9 @@ export class ContasFinanceiroComponent implements OnInit {
  get titulo(){return this.tipo==='PAGAR'?'Contas a pagar':'Contas a receber';}
  get totalPages(){return Math.ceil(this.dados.total/this.limit);}
  get paginas(){const inicio=Math.max(1,Math.min(this.page-1,this.totalPages-2));return Array.from({length:Math.max(0,Math.min(3,this.totalPages))},(_,i)=>inicio+i);}
- ngOnInit(){this.carregar();this.service.categorias().subscribe({next:r=>this.categorias=r,error:e=>this.toast.error(getHttpErrorMessage(e,'Erro ao carregar categorias.'))});}
+ ngOnInit(){
+    this.acompanhar(['financeiro', 'compras', 'vendas', 'avulso'], () => this.carregar(), () => !this.processando && !this.modal && !this.carregando);
+   this.carregar();this.service.categorias().subscribe({next:r=>this.categorias=r,error:e=>this.toast.error(getHttpErrorMessage(e,'Erro ao carregar categorias.'))});}
  carregar(){this.carregando=true;this.erro=false;const r=++this.requisicao;this.service.contas(this.tipo,this.inicio,this.fim,this.pesquisa,this.situacao,this.page,this.limit).subscribe({next:d=>{if(r!==this.requisicao)return;this.dados=d;this.carregando=false;},error:e=>{if(r!==this.requisicao)return;this.carregando=false;this.erro=true;this.toast.error(getHttpErrorMessage(e,'Erro ao carregar contas.'));}});}
  filtrar(){this.page=1;this.carregar();}
  irPara(p:number){if(p<1||p>this.totalPages)return;this.page=p;this.carregar();}

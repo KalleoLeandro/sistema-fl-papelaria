@@ -58,7 +58,7 @@ class ImagemServiceImplTest {
 	@BeforeEach
 	void setUp() {
 		service = new ImagemServiceImpl(mongoTemplate, produtoRepository, atendimentoRepository, manutencaoRepository,
-				avulsoRepository);
+				avulsoRepository, org.mockito.Mockito.mock(br.com.flinformatica.sistema_controle_equipamentos.services.AtualizacoesService.class));
 	}
 
 	@Test

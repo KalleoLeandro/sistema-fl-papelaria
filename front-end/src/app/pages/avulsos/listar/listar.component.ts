@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -20,6 +21,7 @@ import { NgxMaskDirective } from 'ngx-mask';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private avulsoService = inject(AvulsoService);
@@ -49,6 +51,8 @@ export class ListarComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.acompanhar(['avulso', 'atendimento', 'vendas', 'portal'], () => this.carregarHistoricoAvulsos());
+
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 

@@ -1,3 +1,4 @@
+import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component,OnInit,inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,12 +12,15 @@ import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 @Component({selector:'app-financeiro-relatorios',standalone:true,imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./relatorios.component.html',styleUrl:'../financeiro.css'})
 export class RelatoriosFinanceiroComponent implements OnInit {
+  private readonly acompanhar = atualizacaoDaTela();
  private service=inject(FinanceiroService);private toast=inject(ToastService);private route=inject(ActivatedRoute);
  modo=this.route.snapshot.data['modo'] as 'fluxo'|'dre';periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;
  carregando=false;erro=false;fluxo:FinanceiroFluxo|null=null;dre:FinanceiroDre|null=null;aba:'diario'|'movimentos'='diario';page=1;limit=25;private requisicao=0;
  linkOrigem=linkFinanceiro;
  get titulo(){return this.modo==='dre'?'DRE gerencial':'Fluxo de caixa';}
- ngOnInit(){this.carregar();}
+ ngOnInit(){
+    this.acompanhar(['financeiro', 'compras', 'vendas', 'avulso'], () => this.carregar(), () => !this.carregando);
+   this.carregar();}
  filtrar(){this.page=1;this.carregar();}
  carregar(){this.carregando=true;this.erro=false;const req=++this.requisicao;
   if(this.modo==='dre')this.service.dre(this.inicio,this.fim).subscribe({next:d=>{if(req!==this.requisicao)return;this.dre=d;this.carregando=false;},error:e=>this.falha(e,req)});

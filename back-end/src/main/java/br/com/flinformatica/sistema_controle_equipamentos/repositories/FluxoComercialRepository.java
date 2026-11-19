@@ -39,9 +39,40 @@ import lombok.RequiredArgsConstructor;
 @Repository
 @RequiredArgsConstructor
 public class FluxoComercialRepository {
+    public int bloquearOs(int id) {
+        var estados = namedParameterJdbcTemplate.queryForList(
+                "SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",
+                new MapSqlParameterSource("id", id), Integer.class);
+        if (estados.isEmpty()) throw new DefaultErrorException("OS nao encontrada.", HttpStatus.NOT_FOUND);
+        return estados.get(0);
+    }
+
+    public void bloquearVenda(int id) {
+        namedParameterJdbcTemplate.queryForList("SELECT id FROM vendas WHERE id=:id FOR UPDATE",
+                new MapSqlParameterSource("id", id), Integer.class);
+    }
+
+    public void bloquearOrcamento(int id) {
+        namedParameterJdbcTemplate.queryForList("SELECT id FROM orcamentos WHERE id=:id FOR UPDATE",
+                new MapSqlParameterSource("id", id), Integer.class);
+    }
+
+    public boolean possuiVendaFinalizada(int os) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                AvulsoRepository.SQL_VENDA_FINALIZADA, new MapSqlParameterSource("id", os), Boolean.class));
+    }
+
+    public void exigirDecisaoOrcamento(int id) {
+        if (Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                AvulsoRepository.SQL_ORCAMENTO_PENDENTE, new MapSqlParameterSource("id", id), Boolean.class))) {
+            throw new DefaultErrorException("Aprove ou reprove o orcamento da OS antes de avancar.", HttpStatus.CONFLICT);
+        }
+    }
+
     public void bloquearOsParaRascunho(int id) {
         var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
         if(estados.isEmpty())throw new DefaultErrorException("OS nao encontrada.",HttpStatus.NOT_FOUND);
+        exigirDecisaoOrcamento(id);
         if(estados.get(0)==4||estados.get(0)==6)throw new DefaultErrorException("Nao e possivel preparar venda de OS cancelada ou concluida.",HttpStatus.CONFLICT);
         Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
         if(recebimentos!=null&&recebimentos>0)throw new DefaultErrorException("A OS possui recebimentos historicos. Confira o financeiro.",HttpStatus.CONFLICT);
@@ -74,6 +105,7 @@ public class FluxoComercialRepository {
     public void bloquearOsParaVenda(int id) {
         var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
         if(estados.isEmpty())throw new DefaultErrorException("OS nao encontrada.",HttpStatus.NOT_FOUND);
+        exigirDecisaoOrcamento(id);
         Integer vinculada=buscarVendaPorOs(id);
         boolean jaPaga=vinculada!=null&&"FINALIZADA".equals(buscarVendaPorId(vinculada).getStatus());
         if(estados.get(0)!=3 && !(estados.get(0)==6&&jaPaga))throw new DefaultErrorException("A OS precisa estar em Finalizado antes de concluir pela venda.",HttpStatus.CONFLICT);
@@ -256,7 +288,7 @@ public class FluxoComercialRepository {
 		String sql = switch (tipoNormalizado) {
 		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_atendimento = :origemId ORDER BY id DESC LIMIT 1";
 		case "MANUTENCAO" -> "SELECT id FROM orcamentos WHERE id_manutencao = :origemId ORDER BY id DESC LIMIT 1";
-		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId ORDER BY id DESC LIMIT 1";
+		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId ORDER BY (status NOT IN ('APROVADO','REJEITADO')) DESC, id DESC LIMIT 1";
 		default -> throw new DefaultErrorException("Origem comercial invalida.", HttpStatus.BAD_REQUEST);
 		};
 		try {
@@ -344,7 +376,9 @@ public class FluxoComercialRepository {
 	}
 
 	public OrcamentoResponse buscarOrcamentoPorOrigem(String origemTipo, int origemId) {
-		Integer id = buscarUltimoIdOrcamentoPorOrigem(origemTipo, origemId);
+		Integer id = "AVULSO".equalsIgnoreCase(origemTipo)
+                ? buscarUltimoIdOrcamentoPorOrigemQualquerStatus(origemTipo, origemId)
+                : buscarUltimoIdOrcamentoPorOrigem(origemTipo, origemId);
 		if (id == null) {
 			throw new DefaultErrorException("Orcamento da origem nao encontrado.", HttpStatus.NOT_FOUND);
 		}
@@ -832,7 +866,7 @@ public class FluxoComercialRepository {
                     UNION ALL
                     SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')), p.valor_pago, p.troco
                     FROM avulso_pagamentos p JOIN avulsos a ON a.id=p.id_avulso
-                    WHERE DATE(p.data_pagamento)=:dataReferencia
+                    WHERE DATE(p.data_pagamento)=:dataReferencia AND a.recebimento_estornado_em IS NULL
                     UNION ALL
                     SELECT UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')), a.total, 0
                     FROM avulsos a
