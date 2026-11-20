@@ -49,20 +49,37 @@ public class VendaOperacaoService {
                 ON DUPLICATE KEY UPDATE chave_operacao=chave_operacao
                 """, chave, autor, acao, resumo);
         var operacao = jdbc.queryForObject("""
-                SELECT id_usuario, acao, resumo_requisicao, id_venda
+                SELECT id_usuario, acao, resumo_requisicao, id_venda, resposta_os
                 FROM venda_operacoes WHERE chave_operacao=? FOR UPDATE
                 """, (rs, linha) -> new Operacao(rs.getInt("id_usuario"), rs.getString("acao"),
-                rs.getString("resumo_requisicao"), rs.getObject("id_venda", Integer.class)), chave);
+                rs.getString("resumo_requisicao"), rs.getObject("id_venda", Integer.class), rs.getString("resposta_os")), chave);
 
         if (operacao.autor() != autor || !operacao.acao().equals(acao) || !operacao.resumo().equals(resumo)) {
             throw new DefaultErrorException("Esta chave de venda ja foi usada em outra operacao ou com outros dados.",
                     HttpStatus.CONFLICT);
         }
         if (operacao.idVenda() != null) return comercial.buscarVendaPorId(operacao.idVenda());
+        if (operacao.respostaOs() != null) return lerRespostaOs(operacao.respostaOs());
 
         VendaResponse venda = gravar.get();
-        jdbc.update("UPDATE venda_operacoes SET id_venda=? WHERE chave_operacao=?", venda.getId(), chave);
+        if (venda.getId() > 0) {
+            jdbc.update("UPDATE venda_operacoes SET id_venda=? WHERE chave_operacao=?", venda.getId(), chave);
+        } else {
+            try {
+                jdbc.update("UPDATE venda_operacoes SET resposta_os=? WHERE chave_operacao=?", mapper.writeValueAsString(venda), chave);
+            } catch (JsonProcessingException erro) {
+                throw new IllegalStateException("Falha ao gravar o resultado da OS.", erro);
+            }
+        }
         return venda;
+    }
+
+    private VendaResponse lerRespostaOs(String resposta) {
+        try {
+            return mapper.readValue(resposta, VendaResponse.class);
+        } catch (JsonProcessingException erro) {
+            throw new IllegalStateException("Falha ao recuperar o resultado da OS.", erro);
+        }
     }
 
     private String normalizarChave(String valor) {
@@ -85,5 +102,5 @@ public class VendaOperacaoService {
         }
     }
 
-    private record Operacao(int autor, String acao, String resumo, Integer idVenda) {}
+    private record Operacao(int autor, String acao, String resumo, Integer idVenda, String respostaOs) {}
 }

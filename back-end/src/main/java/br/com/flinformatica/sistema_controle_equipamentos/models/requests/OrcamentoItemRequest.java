@@ -24,5 +24,11 @@ public class OrcamentoItemRequest {
 	private BigDecimal percentual_desconto;
 	private BigDecimal valor_desconto;
 	private Integer ordem;
+	private Boolean desconto_definido;
+
+	public OrcamentoItemRequest(String tipoItem, Integer produto, Integer servico, String descricao,
+			BigDecimal quantidade, BigDecimal valorUnitario, BigDecimal percentual, BigDecimal desconto, Integer ordem) {
+		this(tipoItem, produto, servico, descricao, quantidade, valorUnitario, percentual, desconto, ordem, null);
+	}
 }
 

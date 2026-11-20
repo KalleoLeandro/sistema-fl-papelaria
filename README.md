@@ -51,6 +51,12 @@ O perfil **CLIENTE** acessa exclusivamente os chamados da empresa vinculada. Com
 
 Atendimentos e OS concentram os dados operacionais. A venda vinculada pode ser salva como **rascunho** durante o atendimento, com serviços, peças e valores previstos, exibidos na impressão da OS. O rascunho não gera recebimentos, financeiro ou baixa de estoque. Ao concluir uma OS finalizada, a mesma venda pode receber novos itens; o pagamento, a baixa das peças e a conclusão da OS são gravados na mesma transação. Cancelar apenas o recebimento preserva o rascunho e a OS em Finalizado. Cancelar a OS cancela seu rascunho sem excluir os itens. No cancelamento por um perfil autorizado, o sistema estorna o recebimento nos controles internos, devolve ao estoque as peças baixadas e preserva o histórico da venda e dos pagamentos.
 
+### Importar XML
+
+O módulo **Importar XML** tem entrada própria no menu, com as opções **Cliente**, **Fornecedor** e **Nota de compra**. As duas primeiras importam apenas o cadastro escolhido. A opção de compra lê uma NF-e modelo 55 emitida pelo fornecedor e mostra uma prévia antes de confirmar. O emitente é vinculado ao cadastro de fornecedores e o destinatário ao cadastro de clientes ou empresas pelo CPF/CNPJ. Cadastros encontrados são reutilizados, e os ausentes são criados na confirmação.
+
+O código de barras comercial da NF-e identifica os produtos no catálogo. Itens encontrados mantêm seus dados e recebem a quantidade importada no estoque. Itens com GTIN ainda ausente do catálogo são cadastrados com esse código. Para itens sem GTIN, a prévia permite selecionar um produto cadastrado. Os dados cadastrais são editáveis antes de importar, e os valores fiscais são lidos da nota. A confirmação registra a entrada de estoque e gera um título em aberto pelo total da NF-e, com o vencimento conferido pelo usuário. As duplicatas do XML são exibidas na prévia como referência. Reenviar uma chave de NF-e já registrada recupera a compra existente sem repetir a entrada ou o lançamento financeiro.
+
 ### Envios de venda e retries
 
 Criação de venda, conversão de orçamento legado, salvamento de rascunho da OS e edição exigem um UUID no cabeçalho `Idempotency-Key`. Cada confirmação usa uma chave própria. O PDV guarda a chave e o conteúdo enviado na sessão da aba até receber o resultado. Em uma falha transitória, a tela repete o envio até duas vezes com a mesma chave e os mesmos dados. Se a confirmação continuar pendente, o usuário pode retomá-la pela tela, inclusive após recarregar a aba.
@@ -179,6 +185,17 @@ docker compose up -d --build --no-deps back-end front-end
 # Encerra os serviços preservando os volumes de dados.
 docker compose down
 ```
+
+### Atualizar um banco existente
+
+A atualização do esquema está reunida em [`db/migrations/20261119_consolidada.sql`](db/migrations/20261119_consolidada.sql). Para uma base existente com o esquema do módulo financeiro, faça um backup e execute esse arquivo uma vez, com a aplicação sem gravar no banco. O script também pode ser reaplicado em uma base que já recebeu parte das migrations.
+
+```powershell
+Get-Content -Raw -Encoding UTF8 db/migrations/20261119_consolidada.sql |
+  docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --database=sistema_controle_equipamentos --default-character-set=utf8mb4'
+```
+
+Se a criação de um índice único acusar duplicidade de vendas legadas, confira os registros antes de repetir a execução. O script preserva os registros e o MySQL confirma alterações de estrutura por etapa. Para uma instalação nova, o container MySQL inicializa o banco com `db/init.sql`.
 
 ### Backups
 

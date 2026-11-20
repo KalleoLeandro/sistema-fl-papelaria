@@ -36,7 +36,14 @@ public class AtualizacoesMvcConfig implements WebMvcConfigurer {
                         atualizacoes.ifAvailable(servico -> servico.equipe("usuarios"));
                         return;
                     }
-                    if (MODULOS.contains(modulo)) atualizacoes.ifAvailable(servico -> servico.equipe(modulo));
+                    if ("/importacoes-xml/confirmar".equals(rota)) {
+                        atualizacoes.ifAvailable(servico -> Set.of("compras", "financeiro", "produtos", "clientes", "fornecedores")
+                                .forEach(servico::equipe));
+                    } else if ("/importacoes-xml/cadastros/{tipo}/confirmar".equals(rota)) {
+                        atualizacoes.ifAvailable(servico -> Set.of("clientes", "fornecedores").forEach(servico::equipe));
+                    } else if (MODULOS.contains(modulo)) {
+                        atualizacoes.ifAvailable(servico -> servico.equipe(modulo));
+                    }
                 }
             }
         });

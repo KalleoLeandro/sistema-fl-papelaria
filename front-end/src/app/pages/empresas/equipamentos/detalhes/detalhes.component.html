@@ -20,10 +20,6 @@
                         <button class="nav-link active" id="tab1" data-bs-toggle="tab" data-bs-target="#home" type="button"
                             role="tab" aria-controls="home" aria-selected="true">Dados da Maquina</button>
                     </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab2" data-bs-toggle="tab" data-bs-target="#profile" type="button"
-                        role="tab" aria-controls="profile" aria-selected="false">Manutenções</button>
-                    </li>
                 </ul>
             </div>
             <div class="mt-2 p-4">
@@ -95,66 +91,6 @@
                     <div id="modal">
                         <button type="button" id="botaoModal" data-bs-toggle="modal" data-bs-target="#modalConfirmacao"></button>
                     </div>
-                    <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">
-                        <div class="col-12">
-                            <div class="d-flex justify-content-start p-2 gap-2 pdf-hide">
-                                <button mat-flat-button type="button" class="btn btn-primary" (click)="cadastrarNovaManutencao()">
-                    Cadastrar Nova Manutenção
-                                </button>
-                            </div>
-                            <table class="table">
-                                <thead class="thead-dark">
-                                    <tr>
-                                        <th scope="col">N°</th>
-                                <th scope="col">Inicio da Manutenção</th>
-                                <th scope="col">Fim da Manutenção</th>
-                                        <th scope="col">Tipo de Servico</th>
-                                        <th scope="col">Detalhar</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @for(item of listaManutencao().lista; track item){
-                                    <tr>
-                                        <td>{{item?.id}}</td>
-                                        <td>{{ item?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
-                                        <td>{{ item?.data_fim | date:'dd/MM/yyyy HH:mm' }}</td>
-                                        <td>{{item?.tipo_servico}}</td>
-                                        <td><button (click)="detalharManutencao(item.id)"><i class="fa-solid fa-search"></i></button></td>
-                                    </tr>
-                                    }
-                                </tbody>
-                            </table>
-                            <div class="d-flex flex-column justify-content-between w-100 p-4 list-pagination-bar pdf-hide">
-                                <select class="form-control" style="height: 50px; width: 265px;"
-                                    [(ngModel)]="limitHistorico" name="limitHistorico"
-                                    (change)="mudarTamanhoHistorico()">
-                                    <option *ngFor="let item of paginacaoHistorico; let i = index" [value]="item.numero">
-                                        {{item.descricao}}
-                                    </option>
-                                </select>
-                                <nav aria-label="Paginacao" class="mt-5 list-pagination-nav">
-                                    <small class="text-secondary">
-                                        Exibindo {{ limitHistorico }} itens de {{ listaManutencao().total }}
-                                    </small>
-                                    <ul class="pagination justify-content-center mt-2">
-                                        <li class="page-item" [class.disabled]="pageHistorico === 1">
-                                            <button class="page-link text-secondary" (click)="paginaAnteriorHistorico()">Anterior</button>
-                                        </li>
-                                        <li class="page-item"
-                                            *ngFor="let p of [].constructor(totalPagesHistorico); let i = index"
-                                            [class.active]="pageHistorico === (i + 1)">
-                                            <button class="page-link text-secondary" (click)="irParaPaginaHistorico(i + 1)">
-                                                {{ i + 1 }}
-                                            </button>
-                                        </li>
-                                        <li class="page-item" [class.disabled]="pageHistorico === totalPagesHistorico">
-                                            <button class="page-link text-secondary" (click)="proximaPaginaHistorico()">Proximo</button>
-                                        </li>
-                                    </ul>
-                                </nav>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -172,7 +108,7 @@
                 </div>
                 <div class="modal-footer">
                     <button mat-flat-button *ngIf="excluir" type="button" class="btn btn-action-delete" (click)="excluirEquipamento()">Excluir</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="redirecionar()">Fechar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 </div>
             </div>
         </div>

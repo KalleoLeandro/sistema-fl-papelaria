@@ -15,7 +15,6 @@ public class CadastrarProdutoRequest {
 	private String nome;
 	private String descricao;
 	private String unidade_medida;
-	private BigDecimal valor_custo;
 	private BigDecimal valor_venda;
 	private BigDecimal estoque_atual;
 	private BigDecimal estoque_minimo;

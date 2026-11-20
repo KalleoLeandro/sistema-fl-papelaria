@@ -1,0 +1,224 @@
+<ng-template #camposPessoa let-pessoa let-fornecedor="fornecedor">
+  <fieldset class="row g-2" [disabled]="processando || cadastroGravado">
+    <label class="col-sm-6">Nome ou razão social<input class="form-control" [(ngModel)]="pessoa.nome" maxlength="120"></label>
+    <label class="col-sm-6">CPF/CNPJ<input class="form-control" [(ngModel)]="pessoa.documento" maxlength="20"></label>
+    @if (fornecedor) {
+      <label class="col-sm-6">Nome fantasia<input class="form-control" [(ngModel)]="pessoa.fantasia" maxlength="120"></label>
+      <label class="col-sm-3">Inscrição estadual<input class="form-control" [(ngModel)]="pessoa.inscricaoEstadual" maxlength="14"></label>
+      <label class="col-sm-3">Inscrição municipal<input class="form-control" [(ngModel)]="pessoa.inscricaoMunicipal" maxlength="15"></label>
+    }
+    <label class="col-sm-6">E-mail<input class="form-control" type="email" [(ngModel)]="pessoa.email"></label>
+    <label class="col-sm-6">Telefone<input class="form-control" [(ngModel)]="pessoa.endereco.telefone" maxlength="20"></label>
+    <label class="col-sm-8">Endereço<input class="form-control" [(ngModel)]="pessoa.endereco.logradouro"></label>
+    <label class="col-sm-4">Número<input class="form-control" [(ngModel)]="pessoa.endereco.numero"></label>
+    <label class="col-sm-8">Complemento<input class="form-control" [(ngModel)]="pessoa.endereco.complemento"></label>
+    <label class="col-sm-4">CEP<input class="form-control" [(ngModel)]="pessoa.endereco.cep"></label>
+    <label class="col-sm-5">Bairro<input class="form-control" [(ngModel)]="pessoa.endereco.bairro"></label>
+    <label class="col-sm-5">Cidade<input class="form-control" [(ngModel)]="pessoa.endereco.cidade"></label>
+    <label class="col-sm-2">UF<input class="form-control" [(ngModel)]="pessoa.endereco.uf" maxlength="2"></label>
+  </fieldset>
+</ng-template>
+
+<main class="container-fluid">
+  <section class="card xml-card">
+    <header class="xml-header">
+      <h1>Importar XML</h1>
+      <p>Selecione o tipo, confira e edite os dados antes de importar. Cadastros existentes são reutilizados pelo CPF/CNPJ.</p>
+    </header>
+    <div class="xml-body">
+      <div class="arquivo">
+        <label for="tipo-importacao-xml">Tipo de importação</label>
+        <select id="tipo-importacao-xml" class="form-select w-auto" [ngModel]="tipo"
+                (ngModelChange)="mudarTipo($event)" [disabled]="processando">
+          <option value="COMPRA">Nota de compra</option>
+          <option value="CLIENTE">Cliente</option>
+          <option value="FORNECEDOR">Fornecedor</option>
+        </select>
+        @if (tipo === 'CLIENTE') { <small>Usa os dados do destinatário da NF-e.</small> }
+        @else if (tipo === 'FORNECEDOR') { <small>Usa os dados do emitente da NF-e.</small> }
+        @else { <small>Registra os produtos no estoque e gera a conta a pagar.</small> }
+      </div>
+      <div class="arquivo">
+        <label for="arquivo-xml">Arquivo da NF-e</label>
+        <input id="arquivo-xml" type="file" accept=".xml,text/xml,application/xml" (change)="selecionar($event)" [disabled]="processando">
+        <small>{{ arquivo ? arquivo.name : 'Um arquivo XML de até 5 MB.' }}</small>
+      </div>
+      @if (erro) { <p class="alert alert-danger" role="alert">{{ erro }}</p> }
+      @if (processando) { <p role="status">Processando NF-e…</p> }
+
+      @if (cadastro; as dadosCadastro) {
+        <section class="pessoas">
+          <section>
+            <h2>{{ tipo === 'CLIENTE' ? 'Cliente · Destinatário' : 'Fornecedor · Emitente' }}</h2>
+            <ng-container [ngTemplateOutlet]="camposPessoa" [ngTemplateOutletContext]="{ $implicit: dadosCadastro.pessoa, fornecedor: tipo === 'FORNECEDOR' }"></ng-container>
+            @if (dadosCadastro.id) {
+              <p role="status">{{ dadosCadastro.existente ? 'Cadastro já encontrado pelo CPF/CNPJ.' : 'Cadastro importado.' }}</p>
+              <a mat-button [routerLink]="[tipo === 'FORNECEDOR' ? '/fornecedores/detalhes'
+                  : dadosCadastro.empresa ? '/empresas/detalhes' : '/clientes/detalhes', dadosCadastro.id]">Ver cadastro</a>
+            }
+            @if (!cadastroGravado) {
+              <button mat-flat-button type="button" (click)="confirmarCadastro()" [disabled]="processando">Importar cadastro</button>
+            }
+          </section>
+        </section>
+      }
+
+      @if (resultado; as retorno) {
+        <section class="alert alert-success" role="status">
+          <h2>{{ retorno.existente ? 'NF-e já registrada' : 'NF-e importada' }}</h2>
+          <p>Compra #{{ retorno.compra }} @if (retorno.titulo) { · Conta a pagar #{{ retorno.titulo }} } · {{ retorno.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada' }}</p>
+          <div class="acoes">
+            <a mat-button [routerLink]="['/compras/detalhes', retorno.compra]">Ver entrada de estoque</a>
+            @if (retorno.titulo) {
+              <a mat-button routerLink="/financeiro/pagar" [queryParams]="{ pesquisa: 'Compra #' + retorno.compra, vencimento: retorno.vencimento }">Ver no Financeiro</a>
+            }
+          </div>
+        </section>
+      }
+      @if (!resultado && previa; as dados) {
+        <div class="nota-cabecalho">
+          <div><h2>NF-e {{ dados.nota.numero }} · Série {{ dados.nota.serie }}</h2>
+            <div>Emissão {{ dados.nota.emissao | date:'dd/MM/yyyy' }}</div>
+            <small class="chave">{{ dados.nota.chave }}</small>
+          </div>
+          <strong>{{ dados.nota.total | currency:'BRL' }}</strong>
+        </div>
+        @if (dados.compraExistente) {
+          <p class="alert alert-info" role="status">Esta chave já está vinculada à compra #{{ dados.compraExistente }}.
+            <a mat-button [routerLink]="['/compras/detalhes', dados.compraExistente]">Ver compra</a>
+          </p>
+        } @else {
+          <div class="pessoas">
+            <section>
+              <h3>Fornecedor · Emitente</h3>
+              <ng-container [ngTemplateOutlet]="camposPessoa" [ngTemplateOutletContext]="{ $implicit: dados.nota.fornecedor, fornecedor: true }"></ng-container>
+              <p>{{ dados.fornecedorCadastrado ? 'Cadastro encontrado' : 'Será cadastrado na confirmação' }}</p>
+            </section>
+          </div>
+
+          <section>
+            <h3>Produtos</h3>
+            <p class="text-secondary">Digite ou corrija o GTIN para localizar o produto no catálogo. Selecione um produto manualmente nos itens sem GTIN.</p>
+            @if (temGtinPendente) {
+              <button mat-button type="button" (click)="conferirGtin()" [disabled]="processando">Conferir códigos de barras</button>
+            }
+            <div class="tabela">
+              <table class="table align-middle">
+                <thead><tr><th scope="col">Código de barras</th><th scope="col">Produto</th><th scope="col">Quantidade</th><th scope="col">Valor de compra</th><th scope="col">Valor de venda unitário</th><th scope="col">Estoque mínimo</th><th scope="col">Catálogo</th></tr></thead>
+                <tbody>
+                  @for (item of dados.nota.itens; track item.linha) {
+                    @let produtoCatalogo = dados.associacoes[$index].produto;
+                    @let produtoSelecionado = selecionados[item.linha];
+                    @let existente = !!produtoCatalogo || !!produtoSelecionado;
+                    <tr>
+                      <td>
+                        @if (produtoSelecionado) {
+                          <input class="form-control" type="text" readonly placeholder="Produto sem código"
+                                 [attr.aria-label]="'Código cadastrado de ' + item.nome" [value]="produtoSelecionado.codigo ?? ''">
+                        } @else {
+                          <input class="form-control" type="text" inputmode="numeric" placeholder="Sem GTIN"
+                                 [attr.aria-label]="'GTIN de ' + item.nome"
+                                 [value]="codigosBarras[item.linha] ?? item.codigoBarras ?? ''"
+                                 (input)="editarGtin(item.linha, $event)" [disabled]="processando">
+                        }
+                        <small class="text-secondary">Fornecedor {{ item.codigo }}</small>
+                      </td>
+                      <td><input class="form-control" aria-label="Nome do produto" [(ngModel)]="item.nome" maxlength="120" [disabled]="processando || !!dados.associacoes[$index].produto || !!selecionados[item.linha]"></td>
+                      <td>{{ item.quantidade | number:'1.0-3' }} {{ item.unidade }}</td>
+                      <td>{{ item.total | currency:'BRL' }}</td>
+                      <td>
+                        <input class="form-control" type="text" inputmode="decimal" currencyMask [options]="mascaraVenda"
+                               [attr.aria-label]="'Valor de venda unitário de ' + item.nome"
+                               [ngModel]="existente ? (produtoSelecionado?.valor_venda ?? produtoCatalogo?.valorVenda) : valoresVenda[item.linha]"
+                               (ngModelChange)="valoresVenda[item.linha] = $event" [disabled]="processando || existente">
+                      </td>
+                      <td>
+                        <input class="form-control" type="text" inputmode="decimal" currencyMask [options]="mascaraEstoque"
+                               [attr.aria-label]="'Estoque mínimo de ' + item.nome"
+                               [ngModel]="existente ? (produtoSelecionado?.estoque_minimo ?? produtoCatalogo?.estoqueMinimo) : estoquesMinimos[item.linha]"
+                               (ngModelChange)="estoquesMinimos[item.linha] = $event" [disabled]="processando || existente">
+                      </td>
+                      <td>
+                        @if (dados.associacoes[$index].produto; as produto) {
+                          <a [routerLink]="['/produtos/cadastrar', produto.id]">{{ produto.nome }}</a>
+                          <div><small>Código {{ produto.codigo || '—' }} · {{ produto.unidade }}</small></div>
+                          <div><small>Estoque atual {{ produto.estoque | number:'1.0-3' }}</small></div>
+                        } @else if (item.codigoBarras && !dados.associacoes[$index].conflito) {
+                          <span>Novo produto</span>
+                        } @else if (selecionados[item.linha]) {
+                          {{ selecionados[item.linha].nome }}
+                          <div><small>Entrada no estoque: {{ item.quantidade | number:'1.0-3' }} {{ selecionados[item.linha].unidade_medida }}</small></div>
+                          <button mat-button type="button" (click)="removerAssociacao(item.codigo)" [disabled]="processando">Remover vínculo</button>
+                        } @else if (!item.codigoBarras) {
+                          <button mat-button type="button" (click)="buscarPara(item)" [disabled]="processando || temGtinPendente">Selecionar produto</button>
+                        }
+                        @if (dados.associacoes[$index].conflito; as conflito) {
+                          <div class="text-danger">{{ conflito }}</div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          @if (linhaBusca; as item) {
+            <section class="busca">
+              <h3>Vincular {{ item.nome }}</h3>
+              <p>A quantidade comercial da NF-e será somada na unidade do produto selecionado, na proporção de 1 para 1.</p>
+              <form class="acoes" (ngSubmit)="buscarProduto()">
+                <select class="form-select" name="campo" aria-label="Buscar por" [(ngModel)]="campo">
+                  <option value="nome">Nome</option><option value="codigo">Código interno</option>
+                </select>
+                <input class="form-control" name="termo" [attr.aria-label]="campo === 'nome' ? 'Pesquisar por parte do nome' : 'Pesquisar por código interno'" [(ngModel)]="termo" type="search">
+                <button mat-flat-button type="submit" [disabled]="buscando || !termo.trim()">Buscar</button>
+                <button mat-button type="button" (click)="fecharBusca()">Fechar</button>
+              </form>
+              @if (buscando) { <p role="status">Buscando produtos…</p> }
+              @else if (erroBusca) { <p class="text-danger" role="alert">{{ erroBusca }}</p> }
+              @else {
+                <ul class="list-group">
+                  @for (produto of resultados; track produto.id) {
+                    <li class="list-group-item d-flex align-items-center justify-content-between">
+                      <div>
+                        {{ produto.nome }} · {{ produto.codigo || 'Sem código' }} · {{ produto.unidade_medida }}
+                        @if (!produto.ativo) { <div><small>Produto inativo</small></div> }
+                      </div>
+                      <button mat-button type="button" (click)="associar(produto)"
+                              [disabled]="!produto.ativo || temGtinPendente">Selecionar</button>
+                    </li>
+                  } @empty { <li class="list-group-item">Nenhum produto encontrado. Busque por parte do nome ou pelo código interno.</li> }
+                </ul>
+              }
+            </section>
+          }
+
+          <section class="financeiro">
+            <div>
+              <h3>Conta a pagar</h3>
+              <p>Será lançado um único título em aberto de <strong>{{ dados.nota.total | currency:'BRL' }}</strong>.</p>
+              @if (dados.nota.parcelas.length) {
+                <details>
+                  <summary>Duplicatas do XML ({{ dados.nota.parcelas.length }})</summary>
+                  <ul>
+                    @for (parcela of dados.nota.parcelas; track $index) {
+                      <li>{{ parcela.numero || ($index + 1) }} · {{ (parcela.vencimento | date:'dd/MM/yyyy') || 'Sem vencimento' }} · {{ parcela.valor | currency:'BRL' }}</li>
+                    }
+                  </ul>
+                </details>
+              }
+            </div>
+            <div>
+              <label for="vencimento-xml">Vencimento do título</label>
+              <input id="vencimento-xml" class="form-control" type="date" [(ngModel)]="vencimento" [disabled]="processando" required>
+            </div>
+          </section>
+          <footer class="acoes fim">
+            <button mat-flat-button type="button" (click)="confirmar()" [disabled]="!vencimento || processando || temConflito || temGtinPendente">Importar nota</button>
+          </footer>
+        }
+      }
+    </div>
+  </section>
+</main>

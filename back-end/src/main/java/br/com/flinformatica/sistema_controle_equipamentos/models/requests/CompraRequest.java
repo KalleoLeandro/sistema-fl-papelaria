@@ -8,7 +8,7 @@ import lombok.Data;
 @Data
 public class CompraRequest {
  @Positive private Integer id_fornecedor;
- @NotNull @Pattern(regexp="MANUAL|PRODUTO") private String origem="MANUAL";
+ @NotNull @Pattern(regexp="MANUAL|PRODUTO|XML") private String origem="MANUAL";
  @NotNull private LocalDate data_compra;
  @NotNull private LocalDate vencimento;
  @Size(max=60) private String numero_documento;

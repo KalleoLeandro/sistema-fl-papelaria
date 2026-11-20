@@ -45,7 +45,7 @@ class VendaIdempotenciaMySqlIntegrationTest {
         admin.execute("CREATE DATABASE " + banco);
         try {
             for (String tabela : List.of("vendas", "venda_operacoes", "venda_itens", "pagamentos",
-                    "outbox_eventos", "produtos", "orcamentos")) {
+                    "outbox_eventos", "produtos", "orcamentos", "compras", "compra_itens")) {
                 admin.execute("CREATE TABLE " + banco + "." + tabela + " LIKE " + real + "." + tabela);
             }
             var fonte = new DriverManagerDataSource(url, "root", "root");
@@ -133,6 +133,16 @@ class VendaIdempotenciaMySqlIntegrationTest {
             tx.execute(status -> operacoes.executar(chaveFalha, "CRIAR_OU_FINALIZAR", nova, () -> comercial.criarVenda(nova)));
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM vendas", Integer.class));
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos", Integer.class));
+            String chaveOs = UUID.randomUUID().toString();
+            var resultadoOs = new br.com.flinformatica.sistema_controle_equipamentos.models.response.VendaResponse();
+            resultadoOs.setId_avulso(12);
+            resultadoOs.setStatus("FINALIZADA");
+            tx.execute(status -> operacoes.executar(chaveOs, "OS:12", nova, () -> resultadoOs));
+            var repeticaoOs = tx.execute(status -> operacoes.executar(chaveOs, "OS:12", nova,
+                    () -> fail("Uma conclusão sem venda também deve ser idempotente.")));
+            assertEquals(12, repeticaoOs.getId_avulso());
+            assertEquals(0, repeticaoOs.getId());
+            assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM vendas", Integer.class));
         } finally {
             admin.execute("DROP DATABASE " + banco);
         }

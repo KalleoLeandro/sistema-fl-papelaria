@@ -14,11 +14,11 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 export class ComprasComponent implements OnInit {
   private readonly acompanhar = atualizacaoDaTela();
  private service=inject(CompraService);private route=inject(ActivatedRoute);private toast=inject(ToastService);
- id=Number(this.route.snapshot.paramMap.get('id'))||null;compras:Compra[]=[];detalhe:CompraDetalhe|null=null;page=1;limit=25;total=0;pesquisa='';carregando=false;erro=false;cancelando=false;motivo='';confirmando=false;private req=0;
+ id=Number(this.route.snapshot.paramMap.get('id'))||null;compras:Compra[]=[];detalhe:CompraDetalhe|null=null;page=1;limit=25;total=0;pesquisa='';inicio='';fim='';carregando=false;erro=false;cancelando=false;motivo='';confirmando=false;private req=0;
  ngOnInit(){
     this.acompanhar(['compras'], () => this.carregar(), () => !this.confirmando && !this.cancelando && !this.carregando);
    this.carregar();}
- carregar(){const req=++this.req;this.carregando=true;this.erro=false;if(this.id){this.service.detalhe(this.id).subscribe({next:d=>{this.detalhe=d;this.carregando=false;},error:e=>this.falha(e)});}else{this.service.listar(this.page,this.limit,this.pesquisa).subscribe({next:r=>{if(req!==this.req)return;this.compras=r.lista;this.total=r.total;this.carregando=false;},error:e=>{if(req===this.req)this.falha(e);}});}}
+ carregar(){const req=++this.req;this.carregando=true;this.erro=false;if(this.id){this.service.detalhe(this.id).subscribe({next:d=>{this.detalhe=d;this.carregando=false;},error:e=>this.falha(e)});}else{this.service.listar(this.page,this.limit,this.pesquisa,this.inicio,this.fim).subscribe({next:r=>{if(req!==this.req)return;this.compras=r.lista;this.total=r.total;this.carregando=false;},error:e=>{if(req===this.req)this.falha(e);}});}}
  filtrar(){this.page=1;this.carregar();}
  pagina(p:number){if(p<1||p>Math.ceil(this.total/this.limit))return;this.page=p;this.carregar();}
  cancelar(){if(this.confirmando||!this.id||!this.motivo.trim())return;this.confirmando=true;this.service.cancelar(this.id,this.motivo.trim()).subscribe({next:()=>{this.confirmando=false;this.cancelando=false;this.toast.success('Compra cancelada. Entrada de estoque e conta estornadas.');this.carregar();},error:e=>{this.confirmando=false;this.toast.error(getHttpErrorMessage(e,'Nao foi possivel cancelar a compra.'));}});}

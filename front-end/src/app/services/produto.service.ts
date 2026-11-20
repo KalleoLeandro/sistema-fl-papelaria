@@ -11,7 +11,6 @@ export interface ProdutoPayload {
   nome: string;
   descricao?: string | null;
   unidade_medida?: string | null;
-  valor_custo?: number | null;
   valor_venda?: number | null;
   estoque_atual?: number | null;
   estoque_minimo?: number | null;

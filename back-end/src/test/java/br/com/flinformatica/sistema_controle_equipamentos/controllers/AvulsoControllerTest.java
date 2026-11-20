@@ -36,14 +36,14 @@ class AvulsoControllerTest {
 		statusRequest.setMotivo_cancelamento("cliente desistiu");
 		AvulsoResponse response = new AvulsoResponse();
 
-		when(avulsoService.listarPorPagina(10, 1)).thenReturn(Map.of("data", java.util.List.of()));
-		when(avulsoService.listarPorAtributoEPagina(10, 1, "abc", "nome"))
+		when(avulsoService.listarPorPagina(10, 1, new br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem(null, null))).thenReturn(Map.of("data", java.util.List.of()));
+		when(avulsoService.listarPorAtributoEPagina(10, 1, "abc", "nome", new br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem(null, null)))
 				.thenReturn(Map.of("data", java.util.List.of("abc")));
 		when(avulsoService.buscarPorId(2)).thenReturn(response);
 
 		assertEquals(HttpStatus.CREATED, controller.cadastrar(cadastro).getStatusCode());
-		assertEquals(HttpStatus.OK, controller.listarTodasPorPagina(10, 1).getStatusCode());
-		assertEquals(HttpStatus.OK, controller.listarTodasPorAtributoEPagina(10, 1, "abc", "nome").getStatusCode());
+		assertEquals(HttpStatus.OK, controller.listarTodasPorPagina(10, 1, null, null).getStatusCode());
+		assertEquals(HttpStatus.OK, controller.listarTodasPorAtributoEPagina(10, 1, "abc", "nome", null, null).getStatusCode());
 		assertEquals(response, controller.buscarPorId(2).getBody());
 		assertEquals(HttpStatus.NO_CONTENT, controller.atualizar(atualizacao).getStatusCode());
 		assertEquals(HttpStatus.NO_CONTENT, controller.alterarStatus(2, 4, statusRequest).getStatusCode());

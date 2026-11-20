@@ -4,7 +4,7 @@
       <div class="comercial-header">
         <div>
           <small class="eyebrow">Fluxo comercial</small>
-          <h2>{{ tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Venda em rascunho &middot; itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
+          <h2>{{ tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
         </div>
         <div class="toolbar-actions">
           <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
@@ -212,6 +212,23 @@
                         </div>
                       </div>
 
+                      @if (ehFluxoVenda) {
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                          @if (!somenteLeitura) {
+                            <mat-form-field appearance="fill">
+                              <mat-label>Desconto do item (%)</mat-label>
+                              <input matInput type="number" min="0" max="100" step="0.01"
+                                     [attr.aria-label]="'Desconto de ' + item.descricao + ' em porcentagem'"
+                                     [(ngModel)]="item.percentual_desconto" (ngModelChange)="aoAlterarPercentualDesconto(item)"
+                                     [disabled]="orcamentoBloqueado">
+                            </mat-form-field>
+                          }
+                          <small>Desconto {{ item.valor_desconto | currency:'BRL' }} · Total {{ item.valor_total | currency:'BRL' }}</small>
+                          @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO' && !item.desconto_definido && item.percentual_desconto === 100) {
+                            <small class="text-secondary">Desconto padrão de contrato</small>
+                          }
+                        </div>
+                      }
                     </div>
                   </article>
                 </div>
@@ -223,7 +240,7 @@
 
                 <div *ngIf="!somenteLeitura && ehFluxoVenda" class="actions"><button *ngIf="origemTipo==='AVULSO' && (!venda?.id || venda?.status==='RASCUNHO')" mat-flat-button type="button" class="btn btn-primary" (click)="salvarRascunhoOs()" [disabled]="processando || orcamentoBloqueado">Salvar rascunho</button>
                   <button mat-flat-button type="button" class="btn btn-success" (click)="finalizarVenda()" [disabled]="orcamentoBloqueado">
-                    Finalizar venda
+                    {{ origemTipo === 'AVULSO' ? 'Concluir OS' : 'Finalizar venda' }}
                   </button>
                 </div>
 

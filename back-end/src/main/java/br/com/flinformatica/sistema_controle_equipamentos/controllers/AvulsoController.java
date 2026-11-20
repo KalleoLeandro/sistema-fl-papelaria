@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.util.Map;
 
@@ -75,15 +76,17 @@ public class AvulsoController {
 	 * @param page valor do parametro page.
 	 * @return resultado da operacao.
 	 */
-	@GetMapping("/listar")	
+	@GetMapping("/listar")
 	@Operation(summary = "Lista chamados avulsos paginados", description = "Retorna chamados avulsos com paginacao.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "Chamados avulsos listados com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
 			@ApiResponse(responseCode = "400", description = "Parametros de paginacao invalidos", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
-	public ResponseEntity<Map<String, Object>> listarTodasPorPagina(@RequestParam int limit, @RequestParam int page){		
-		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorPagina(limit, page));
+	public ResponseEntity<Map<String, Object>> listarTodasPorPagina(@RequestParam int limit, @RequestParam int page,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate inicio,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate fim) {
+		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorPagina(limit, page, new PeriodoListagem(inicio, fim)));
 	}
 	
 	/**
@@ -94,7 +97,7 @@ public class AvulsoController {
 	 * @param tipoConsulta valor do parametro tipoConsulta.
 	 * @return resultado da operacao.
 	 */
-	@GetMapping("/listar-com-pesquisa")	
+	@GetMapping("/listar-com-pesquisa")
 	@Operation(summary = "Lista chamados avulsos com pesquisa", description = "Retorna chamados avulsos filtrados por pesquisa e tipo de consulta.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "Chamados avulsos listados com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
@@ -102,8 +105,10 @@ public class AvulsoController {
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<Map<String, Object>> listarTodasPorAtributoEPagina(@RequestParam int limit, @RequestParam int page,
-			@RequestParam String pesquisa, @RequestParam String tipoConsulta){		
-		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorAtributoEPagina(limit, page, pesquisa, tipoConsulta));
+			@RequestParam String pesquisa, @RequestParam String tipoConsulta,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate inicio,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate fim) {
+		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.listarPorAtributoEPagina(limit, page, pesquisa, tipoConsulta, new PeriodoListagem(inicio, fim)));
 	} 
 	
 	/**

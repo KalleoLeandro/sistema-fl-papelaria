@@ -24,7 +24,7 @@ class FinanceiroMySqlIntegrationTest {
    String original=connection.getCatalog(),temporario="financeiro_test_"+UUID.randomUUID().toString().replace("-","");
    jdbc.execute("CREATE DATABASE "+temporario);
    try {
-    for(String tabela:List.of("compras","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","avulsos","avulso_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
+    for(String tabela:List.of("compras","os_preparacoes","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","avulsos","avulso_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
     connection.setCatalog(temporario);
     String sql=Files.readString(Path.of("../db/init.sql"));sql=sql.substring(sql.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),sql.indexOf("CREATE TABLE IF NOT EXISTS compras"));
     for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
@@ -61,7 +61,7 @@ class FinanceiroMySqlIntegrationTest {
     jdbc.update("INSERT INTO venda_itens(id_venda,tipo_item,descricao,quantidade,valor_custo_unitario) VALUES(1,'PRODUTO','Custo historico',2,12)");
     assertMoney("-24",linha(service.dre(inicio,fim),"CMV"));
     assertMoney("126",linha(service.dre(inicio,fim),"RESULTADO"));
-    jdbc.update("INSERT INTO venda_itens(id_venda,tipo_item,descricao,quantidade) VALUES(1,'PRODUTO','Legado sem custo',1)");assertEquals(1,service.dre(inicio,fim).get("custos_estimados"));assertEquals(1,service.dre(inicio,fim).get("custos_nao_informados"));
+    jdbc.update("INSERT INTO venda_itens(id_venda,tipo_item,descricao,quantidade) VALUES(1,'PRODUTO','Legado sem custo',1)");assertEquals(0,service.dre(inicio,fim).get("custos_estimados"));assertEquals(1,service.dre(inicio,fim).get("custos_nao_informados"));
     assertThrows(DefaultErrorException.class,()->service.fluxo(fim,inicio,1,25));assertThrows(DefaultErrorException.class,()->service.contas("PAGAR",inicio,fim,"","",0,25));
    }finally{connection.setCatalog(original);jdbc.execute("DROP DATABASE "+temporario);}
   }

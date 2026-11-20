@@ -35,7 +35,6 @@ export class CadastrarComponent implements OnInit {
     nome: '',
     descricao: '',
     unidade_medida: 'UN',
-    valor_custo: 0,
     valor_venda: 0,
     estoque_atual: 0,
     estoque_minimo: 0,

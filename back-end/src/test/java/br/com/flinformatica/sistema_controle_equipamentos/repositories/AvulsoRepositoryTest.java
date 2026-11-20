@@ -82,10 +82,10 @@ class AvulsoRepositoryTest {
 			return List.of(rowMapper.mapRow(mockAvulsoResumoResultSet(), 1));
 		}).when(namedParameterJdbcTemplate).query(anyString(), any(MapSqlParameterSource.class), any(RowMapper.class));
 
-		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id) FROM avulsos"), any(MapSqlParameterSource.class),
+		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id) FROM avulsos WHERE 1=1"), any(MapSqlParameterSource.class),
 				eq(Integer.class))).thenReturn(4);
 
-		Map<String, Object> result = repository.listarPorPagina(10, 1);
+		Map<String, Object> result = repository.listarPorPagina(10, 1, null);
 
 		assertEquals(4, result.get("total"));
 		assertEquals(1, ((List<?>) result.get("lista")).size());
@@ -102,7 +102,7 @@ class AvulsoRepositoryTest {
 		when(namedParameterJdbcTemplate.queryForObject(anyString(), any(MapSqlParameterSource.class), eq(Integer.class)))
 				.thenReturn(1);
 
-		Map<String, Object> result = repository.listarPorAtributoEPagina(10, 1, "Maria.*", "executor_externo");
+		Map<String, Object> result = repository.listarPorAtributoEPagina(10, 1, "Maria.*", "executor_externo", null);
 
 		assertEquals(1, result.get("total"));
 		assertEquals(1, ((List<?>) result.get("lista")).size());

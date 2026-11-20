@@ -348,6 +348,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   public aoAlterarPercentualDesconto(item: ItemEdicao): void {
     item.desconto_automatico_valor = false;
+    item.desconto_definido = true;
+    item.percentual_desconto = Math.max(0, Math.min(100, Number(item.percentual_desconto || 0)));
+    item.valor_desconto = 0;
     this.recalcularItem(item);
   }
 
@@ -505,6 +508,10 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     if(this.origemTipo==='AVULSO'&&(!this.venda.id||this.venda.status==='RASCUNHO')){
       if(this.statusOs!==null&&this.statusOs!==3){this.toastService.warning('Finalize o atendimento da OS antes de receber a venda.');return;}
       this.salvarRascunhoOs(true);return;
+    }
+    if (this.totalComercialAtual <= 0) {
+      this.toastService.warning('Para finalizar uma venda, informe um valor a cobrar.');
+      return;
     }
     this.abrirModalPagamentoVenda();
   }
@@ -1071,14 +1078,20 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         if (operacao.tipo === 'rascunho' && venda.status === 'RASCUNHO') {
           this.preencherVenda(venda);
           this.toastService.success('Rascunho salvo.');
-          if (operacao.abrirPagamento) this.abrirModalPagamentoVenda();
+          if (operacao.abrirPagamento) {
+            if (Number(venda.total_geral) > 0) {
+              this.abrirModalPagamentoVenda();
+            } else {
+              this.registrarVenda({ tipo: 'criar', dados: { ...operacao.dados, pagamentos: [] } });
+            }
+          }
           return;
         }
 
         this.somenteLeitura = true;
         this.venda = venda;
         this.fecharModalPagamentoVenda();
-        this.toastService.success('Venda confirmada.');
+        this.toastService.success(venda.id ? 'Venda confirmada.' : 'OS concluída sem cobrança.');
         this.router.navigate(venda.id_avulso
           ? ['/avulsos/detalhes', venda.id_avulso]
           : ['/comercial/vendas/detalhes', venda.id]);
@@ -1208,7 +1221,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         if (venda?.status === 'FINALIZADA') {
-          this.router.navigate(['/comercial/vendas/detalhes', venda.id], { replaceUrl: true });
+          this.router.navigate(venda.id
+            ? ['/comercial/vendas/detalhes', venda.id]
+            : ['/avulsos/detalhes', os.id], { replaceUrl: true });
           return;
         }
         if (os.status_atendimento === 4 || os.status_atendimento === 6) {
@@ -1356,6 +1371,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.itens = (response.itens || []).map((item, index) => ({
       ...item,
       chave: `${response.id || 'nova'}-${item.id || index}`,
+      desconto_definido: response.id > 0 && response.status !== 'RASCUNHO' ? true : item.desconto_definido,
       quantidade: Number(item.quantidade || 0),
       valor_unitario: Number(item.valor_unitario || 0),
       percentual_desconto: Number(item.percentual_desconto || 0),
@@ -1467,6 +1483,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         valor_unitario: this.valorUnitarioParaPersistencia(item),
         percentual_desconto: this.percentualDescontoParaPersistencia(item),
         valor_desconto: this.valorDescontoParaPersistencia(item),
+        desconto_definido: item.desconto_definido,
         ordem: index + 1
       }))
     };

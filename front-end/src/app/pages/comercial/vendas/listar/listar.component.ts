@@ -34,6 +34,8 @@ export class ListarComponent implements OnInit {
     { numero: 50, descricao: '50 por pagina' }
   ];
   public pesquisa = '';
+  public inicio = '';
+  public fim = '';
   public limit = 10;
   public page = 1;
   public totalPages = 0;
@@ -44,6 +46,8 @@ export class ListarComponent implements OnInit {
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
     this.pesquisa = this.activatedRoute.snapshot.queryParamMap.get('pesquisa') || '';
+    this.inicio = this.activatedRoute.snapshot.queryParamMap.get('inicio') || '';
+    this.fim = this.activatedRoute.snapshot.queryParamMap.get('fim') || '';
 
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.page = pageParam;
@@ -57,7 +61,7 @@ export class ListarComponent implements OnInit {
   }
 
   public carregar(): void {
-    this.comercialService.listarVendas(this.page, this.limit, this.pesquisa).subscribe({
+    this.comercialService.listarVendas(this.page, this.limit, this.pesquisa, this.inicio, this.fim).subscribe({
       next: (response) => {
         this.vendas.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));
@@ -67,6 +71,10 @@ export class ListarComponent implements OnInit {
   }
 
   public pesquisar(): void {
+    if (this.inicio && this.fim && this.inicio > this.fim) {
+      this.toastService.error('A data final deve ser igual ou posterior à data inicial.');
+      return;
+    }
     this.page = 1;
     this.atualizarQueryParams();
     this.carregar();
@@ -158,7 +166,7 @@ export class ListarComponent implements OnInit {
   private atualizarQueryParams(): void {
     this.router.navigate([], {
       relativeTo: this.activatedRoute,
-      queryParams: { page: this.page, limit: this.limit, pesquisa: this.pesquisa || null },
+      queryParams: { page: this.page, limit: this.limit, inicio: this.inicio || null, fim: this.fim || null, pesquisa: this.pesquisa || null },
       replaceUrl: true
     });
   }

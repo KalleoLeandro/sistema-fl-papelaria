@@ -34,7 +34,6 @@ public class ProdutoRepository {
 			.nome(rs.getString("nome"))
 			.descricao(rs.getString("descricao"))
 			.unidade_medida(rs.getString("unidade_medida"))
-			.valor_custo(rs.getBigDecimal("valor_custo"))
 			.valor_venda(rs.getBigDecimal("valor_venda"))
 			.estoque_atual(rs.getBigDecimal("estoque_atual"))
 			.estoque_minimo(rs.getBigDecimal("estoque_minimo"))
@@ -46,10 +45,10 @@ public class ProdutoRepository {
 	public int cadastrar(CadastrarProdutoRequest request, Integer idUsuarioCriacao) {
 		String sql = """
 				INSERT INTO produtos (
-				    id_usuario_criacao, codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
+				    id_usuario_criacao, codigo, nome, descricao, unidade_medida, valor_venda,
 				    estoque_atual, estoque_minimo, ativo
 				) VALUES (
-				    :idUsuarioCriacao, :codigo, :nome, :descricao, :unidadeMedida, :valorCusto, :valorVenda,
+				    :idUsuarioCriacao, :codigo, :nome, :descricao, :unidadeMedida, :valorVenda,
 				    :estoqueAtual, :estoqueMinimo, :ativo
 				)
 				""";
@@ -66,7 +65,7 @@ public class ProdutoRepository {
 
 	public Map<String, Object> listarPorPagina(int limit, int page) {
 		String sql = """
-				SELECT id, codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
+				SELECT id, codigo, nome, descricao, unidade_medida, valor_venda,
 				       estoque_atual, estoque_minimo, ativo, criado_em, atualizado_em
 				FROM produtos
 				ORDER BY nome ASC, id ASC
@@ -95,7 +94,7 @@ public class ProdutoRepository {
 
 	public List<ProdutoResponse> listarAtivos() {
 		String sql = """
-				SELECT id, codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
+				SELECT id, codigo, nome, descricao, unidade_medida, valor_venda,
 				       estoque_atual, estoque_minimo, ativo, criado_em, atualizado_em
 				FROM produtos
 				WHERE ativo = TRUE
@@ -112,7 +111,7 @@ public class ProdutoRepository {
 
 	public List<ProdutoResponse> listarEmFalta() {
 		String sql = """
-				SELECT id, codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
+				SELECT id, codigo, nome, descricao, unidade_medida, valor_venda,
 				       estoque_atual, estoque_minimo, ativo, criado_em, atualizado_em
 				FROM produtos
 				WHERE ativo = TRUE
@@ -130,7 +129,7 @@ public class ProdutoRepository {
 
 	public ProdutoResponse buscarPorId(int id) {
 		String sql = """
-				SELECT id, codigo, nome, descricao, unidade_medida, valor_custo, valor_venda,
+				SELECT id, codigo, nome, descricao, unidade_medida, valor_venda,
 				       estoque_atual, estoque_minimo, ativo, criado_em, atualizado_em
 				FROM produtos
 				WHERE id = :id
@@ -153,7 +152,6 @@ public class ProdutoRepository {
 				    nome = :nome,
 				    descricao = :descricao,
 				    unidade_medida = :unidadeMedida,
-				    valor_custo = :valorCusto,
 				    valor_venda = :valorVenda,
 				    estoque_atual = :estoqueAtual,
 				    estoque_minimo = :estoqueMinimo,
@@ -184,13 +182,13 @@ public class ProdutoRepository {
 
 	private MapSqlParameterSource buildParams(CadastrarProdutoRequest request) {
 		return buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getUnidade_medida(),
-				request.getValor_custo(), request.getValor_venda(), request.getEstoque_atual(), request.getEstoque_minimo(),
+				request.getValor_venda(), request.getEstoque_atual(), request.getEstoque_minimo(),
 				request.getAtivo());
 	}
 
 	private MapSqlParameterSource buildParams(AtualizarProdutoRequest request) {
 		return buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getUnidade_medida(),
-				request.getValor_custo(), request.getValor_venda(), request.getEstoque_atual(), request.getEstoque_minimo(),
+				request.getValor_venda(), request.getEstoque_atual(), request.getEstoque_minimo(),
 				request.getAtivo());
 	}
 
@@ -199,7 +197,6 @@ public class ProdutoRepository {
 			String nome,
 			String descricao,
 			String unidadeMedida,
-			BigDecimal valorCusto,
 			BigDecimal valorVenda,
 			BigDecimal estoqueAtual,
 			BigDecimal estoqueMinimo,
@@ -209,7 +206,6 @@ public class ProdutoRepository {
 				.addValue("nome", requiredName(nome))
 				.addValue("descricao", blankToNull(descricao))
 				.addValue("unidadeMedida", blankToDefault(unidadeMedida, "UN"))
-				.addValue("valorCusto", monetary(valorCusto))
 				.addValue("valorVenda", monetary(valorVenda))
 				.addValue("estoqueAtual", quantity(estoqueAtual))
 				.addValue("estoqueMinimo", quantity(estoqueMinimo))

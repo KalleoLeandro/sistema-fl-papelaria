@@ -1,4 +1,4 @@
-﻿import { Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard } from './guard/auth.guard';
 import { roleGuard } from './guard/role.guard';
 
@@ -70,8 +70,8 @@ export const routes: Routes = [
             },
             {
                 path: 'manutencao', children: [
-                    { path: 'cadastrar', loadComponent: () => import("@pages/empresas/manutencao/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
-                    { path: 'detalhes/:id', loadComponent: () => import("@pages/empresas/manutencao/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
+                    { path: 'cadastrar', redirectTo: '/avulsos/listar', pathMatch: 'full' },
+                    { path: 'detalhes/:id', redirectTo: '/avulsos/listar', pathMatch: 'full' },
                 ]
             },
             {
@@ -105,6 +105,10 @@ export const routes: Routes = [
                     { path: '', redirectTo: 'listar', pathMatch: 'full' },
                     { path: 'listar', loadComponent: () => import("@pages/caixa/listar/listar.component").then(c => c.ListarComponent) }
                 ]
+            },
+            {
+                path: 'importar-xml', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+                loadComponent: () => import('@pages/importar-xml/importar-xml.component').then(c => c.ImportarXmlComponent)
             },
             {
                 path: 'compras', canActivate: [roleGuard], data: {roles:['ADMIN','DEV','COMERCIAL']}, children: [

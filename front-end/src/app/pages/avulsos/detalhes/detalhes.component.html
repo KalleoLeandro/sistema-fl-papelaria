@@ -1,4 +1,4 @@
-﻿<!-- Begin Page Content -->
+<!-- Begin Page Content -->
 <app-form-submit-loader [loading]="exportandoPdf" message="Exportando PDF...">
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="avulso-detalhes-pdf">
@@ -30,7 +30,7 @@
                             <button mat-flat-button type="button" class="btn btn-action-edit"
                                 (click)="alterarAvulso()">Alterar</button>
                             <button mat-flat-button type="button" class="btn btn-status-change"
-                                (click)="abrirFluxoComercial()">Abrir Orçamento</button><button *ngIf="perfil !== 'USER' && avulso?.status_atendimento !== 4" mat-flat-button type="button" class="btn btn-primary" (click)="abrirVenda()">Venda vinculada</button>
+                                (click)="abrirFluxoComercial()">Abrir Orçamento</button><button *ngIf="perfil !== 'USER' && avulso?.status_atendimento !== 4 && (avulso?.status_atendimento !== 6 || vendaVinculada?.id)" mat-flat-button type="button" class="btn btn-primary" (click)="abrirVenda()">{{vendaVinculada?.id ? 'Venda vinculada' : 'Itens e cobrança da OS'}}</button>
                             <mat-form-field appearance="fill" class="status-os-field" *ngIf="avulso">
                                 <mat-label>Status do atendimento</mat-label>
                                 <mat-select [value]="avulso?.status_atendimento" (selectionChange)="mudarStatus($event.value); $event.source.value = avulso?.status_atendimento" [disabled]="alterandoStatus">
@@ -164,7 +164,7 @@
                                 <div class="details-richtext" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
                             </div>
                         </div>
-                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.status==='RASCUNHO'?'Valores previstos - venda em rascunho':'Venda finalizada'}} #{{venda.id}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Descri&#231;&#227;o</th><th>Quantidade</th><th>Valor unit&#225;rio</th><th>Desconto</th><th>Total</th></tr></thead><tbody>@for(item of venda.itens;track item.id){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}}</td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':'Total da venda'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da venda. Atualize antes de imprimir.</p>
+                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.id ? 'Venda #' + venda.id : venda.status==='RASCUNHO' ? 'Itens em preparação' : 'Itens registrados na OS'}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Descri&#231;&#227;o</th><th>Quantidade</th><th>Valor unit&#225;rio</th><th>Desconto</th><th>Total</th></tr></thead><tbody>@for(item of venda.itens;track $index){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}} <small *ngIf="item.percentual_desconto">({{item.percentual_desconto | number:'1.0-2'}}%)</small></td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':venda.id?'Total da venda':'Total da OS'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da OS. Atualize antes de imprimir.</p>
 <div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
                             <div class="col-12">
                                 <label>Observacoes</label>

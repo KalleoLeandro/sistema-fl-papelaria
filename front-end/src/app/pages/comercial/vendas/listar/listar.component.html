@@ -13,7 +13,9 @@
         <mat-label>Pesquisar</mat-label>
         <input matInput [(ngModel)]="pesquisa" placeholder="ID, cliente, pagamento, origem ou status" (keyup.enter)="pesquisar()" />
       </mat-form-field>
-      <button mat-flat-button type="button" class="btn btn-primary" (click)="pesquisar()">Pesquisar</button>
+      <mat-form-field appearance="fill"><mat-label>Venda de</mat-label><input matInput type="date" name="inicio" [(ngModel)]="inicio" [max]="fim || '9999-12-31'"></mat-form-field>
+      <mat-form-field appearance="fill"><mat-label>Venda até</mat-label><input matInput type="date" name="fim" [(ngModel)]="fim" [min]="inicio"></mat-form-field>
+      <button mat-flat-button type="button" class="btn btn-primary" (click)="pesquisar()" [disabled]="!!inicio && !!fim && inicio > fim">Pesquisar</button>
     </div>
 
     <div class="col-12">
@@ -45,6 +47,7 @@
               <th>ID</th>
               <th>Cliente</th>
               <th>Origem</th>
+              <th>Data da venda</th>
               <th>Pagamento</th>
               <th>Itens</th>
               <th>Status</th>
@@ -58,6 +61,7 @@
                 <td>{{ item.id }}</td>
                 <td>{{ item.cliente_nome }}</td>
                 <td>{{ item.origem_tipo }}</td>
+                <td>{{ item.data_venda | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td>{{ formaPagamentoLabel(item.forma_pagamento) }}</td>
                 <td>
                   <span class="sale-items-trigger"
@@ -78,7 +82,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="empty-state">Nenhuma venda encontrada.</td>
+                <td colspan="9" class="empty-state">Nenhuma venda encontrada.</td>
               </tr>
             }
           </tbody>

@@ -23,6 +23,7 @@ public class OrcamentoItemResponse {
 	private BigDecimal valor_unitario;
 	private BigDecimal percentual_desconto;
 	private BigDecimal valor_desconto;
+	private Boolean desconto_definido;
 	private BigDecimal valor_total;
 	private int ordem;
 	private LocalDateTime criado_em;

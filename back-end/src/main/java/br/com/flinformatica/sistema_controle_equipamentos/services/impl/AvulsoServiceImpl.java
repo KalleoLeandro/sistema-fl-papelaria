@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -74,8 +75,8 @@ public class AvulsoServiceImpl implements AvulsoService {
 	 */
 	@Override
 	@Transactional
-	public Map<String, Object> listarPorPagina(int limit, int page) {
-		return repository.listarPorPagina(limit, page);
+	public Map<String, Object> listarPorPagina(int limit, int page, PeriodoListagem periodo) {
+		return repository.listarPorPagina(limit, page, periodo);
 	}
 
 	/**
@@ -88,8 +89,8 @@ public class AvulsoServiceImpl implements AvulsoService {
 	 */
 	@Override
 	@Transactional
-	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa, String tipoConsulta) {
-		return repository.listarPorAtributoEPagina(limit, page, pesquisa, tipoConsulta);
+	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa, String tipoConsulta, PeriodoListagem periodo) {
+		return repository.listarPorAtributoEPagina(limit, page, pesquisa, tipoConsulta, periodo);
 	}
 
 	/**

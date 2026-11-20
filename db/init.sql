@@ -211,7 +211,6 @@ CREATE TABLE produtos (
     nome VARCHAR(120) NOT NULL,
     descricao TEXT,
     unidade_medida VARCHAR(20) NOT NULL DEFAULT 'UN',
-    valor_custo DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     valor_venda DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     estoque_atual DECIMAL(12,3) NOT NULL DEFAULT 0.000,
     estoque_minimo DECIMAL(12,3) NOT NULL DEFAULT 0.000,
@@ -317,8 +316,15 @@ CREATE TABLE IF NOT EXISTS venda_operacoes (
     acao VARCHAR(48) NOT NULL,
     resumo_requisicao CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     id_venda INT NULL,
+    resposta_os JSON NULL,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_venda_operacao_venda FOREIGN KEY (id_venda) REFERENCES vendas(id)
+);
+
+CREATE TABLE IF NOT EXISTS os_preparacoes (
+    id_os INT PRIMARY KEY,
+    dados JSON NOT NULL,
+    CONSTRAINT fk_os_preparacao FOREIGN KEY (id_os) REFERENCES avulsos(id) ON DELETE CASCADE
 );
 
 CREATE TABLE venda_itens (

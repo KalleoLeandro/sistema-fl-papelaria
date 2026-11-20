@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.util.Map;
 
@@ -23,7 +24,7 @@ public interface AvulsoService {
 	 * @param page valor do parametro page.
 	 * @return resultado da operacao.
 	 */
-	public Map<String, Object> listarPorPagina(int limit, int page);
+	public Map<String, Object> listarPorPagina(int limit, int page, PeriodoListagem periodo);
 	/**
 	 * Executa o metodo listarPorAtributoEPagina.
 	 * @param limit valor do parametro limit.
@@ -32,7 +33,7 @@ public interface AvulsoService {
 	 * @param tipoConsulta valor do parametro tipoConsulta.
 	 * @return resultado da operacao.
 	 */
-	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa, String tipoConsulta);
+	public Map<String, Object> listarPorAtributoEPagina(int limit, int page, String pesquisa, String tipoConsulta, PeriodoListagem periodo);
 	
 	/**
 	 * Executa o metodo buscarPorId.

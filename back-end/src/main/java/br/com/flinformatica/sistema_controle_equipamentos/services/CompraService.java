@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.math.*;
 import java.time.*;
@@ -22,10 +23,20 @@ public class CompraService {
  private final CurrentUserService usuario;
  private final Validator validator;
  private static final BigDecimal LIMITE=new BigDecimal("9999999999.99");
- public Map<String,Object> listar(int page,int limit,String pesquisa){if(page<1||page>1000000||limit<1||limit>100)erro("Paginacao invalida.");return repository.listar(page,limit,pesquisa==null?"":pesquisa.trim());}
+ public Map<String,Object> listar(int page,int limit,String pesquisa,PeriodoListagem periodo){if(page<1||page>1000000||limit<1||limit>100)erro("Paginacao invalida.");return repository.listar(page,limit,pesquisa==null?"":pesquisa.trim(),periodo);}
  public Map<String,Object> detalhe(int id){try{return Map.of("compra",repository.buscar(id),"itens",repository.itens(id));}catch(EmptyResultDataAccessException e){throw new DefaultErrorException("Compra nao encontrada.",HttpStatus.NOT_FOUND);}}
  public List<Map<String,Object>> produtos(String campo,String pesquisa){if(!Set.of("codigo","nome").contains(campo))erro("Campo de pesquisa invalido.");String termo=pesquisa==null?"":pesquisa.trim();return termo.isEmpty()?List.of():repository.produtos(campo,termo);}
  @Transactional public int registrar(CompraRequest r){
+  if(r!=null&&"XML".equals(r.getOrigem()))erro("Utilize o modulo Importar XML.");
+  return registrarCompra(r,null);
+ }
+ @Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
+ public int registrarXml(CompraRequest request, BigDecimal subtotal, BigDecimal total, List<BigDecimal> totaisItens) {
+  request.setOrigem("XML");
+  return registrarCompra(request,new ValoresXml(subtotal,total,List.copyOf(totaisItens)));
+ }
+ private record ValoresXml(BigDecimal subtotal,BigDecimal total,List<BigDecimal> itens) {}
+ private int registrarCompra(CompraRequest r,ValoresXml xml){
   if(r!=null){r.setNumero_documento(texto(r.getNumero_documento()));r.setChave_nfe(texto(r.getChave_nfe()));}
   if(r==null||!validator.validate(r).isEmpty())erro("Confira datas, valores e os campos dos produtos.");
   if("PRODUTO".equals(r.getOrigem())&&(r.getNumero_documento()!=null||r.getChave_nfe()!=null))erro("Utilize Compras para registrar entradas com documento fiscal.");
@@ -41,13 +52,17 @@ public class CompraService {
   if(r.getChave_nfe()!=null&&repository.existeNfe(r.getChave_nfe()))conflito("Esta nota fiscal ja foi registrada.");
   String fornecedor="Fornecedor nao informado";
   try{if(r.getId_fornecedor()!=null)fornecedor=repository.fornecedor(r.getId_fornecedor());}catch(EmptyResultDataAccessException e){throw new DefaultErrorException("Fornecedor nao encontrado.",HttpStatus.NOT_FOUND);}
-  BigDecimal subtotal=BigDecimal.ZERO;
-  for(var item:r.getItens())subtotal=subtotal.add(totalItem(item));
-  BigDecimal total=subtotal.subtract(r.getDesconto()).add(r.getFrete()).add(r.getOutras_despesas()).setScale(2,RoundingMode.HALF_UP);
-  if(subtotal.compareTo(LIMITE)>0||r.getDesconto().compareTo(subtotal)>0||total.signum()<=0||total.compareTo(LIMITE)>0)erro("Confira o desconto e o total da compra. O total deve ser positivo e respeitar o limite de valor.");
+  List<BigDecimal> totaisItens=xml==null?r.getItens().stream().map(this::totalItem).toList():xml.itens();
+  BigDecimal subtotal=xml==null?totaisItens.stream().reduce(BigDecimal.ZERO,BigDecimal::add):xml.subtotal();
+  BigDecimal total=xml==null?subtotal.subtract(r.getDesconto()).add(r.getFrete()).add(r.getOutras_despesas()).setScale(2,RoundingMode.HALF_UP):xml.total();
+  if(subtotal.compareTo(LIMITE)>0||(xml==null&&r.getDesconto().compareTo(subtotal)>0)||total.signum()<=0||total.compareTo(LIMITE)>0)erro("Confira o desconto e o total da compra. O total deve ser positivo e respeitar o limite de valor.");
   int autor=usuario.buscarIdUsuarioAtual();
   int id=repository.cadastrar(r,fornecedor,subtotal,total,hash,autor);
-  for(var item:r.getItens()){var produto=entrada.receber(item,autor);repository.item(id,produto,item,totalItem(item));}
+  for(int indice=0;indice<r.getItens().size();indice++){
+   var item=r.getItens().get(indice);
+   var produto=xml==null?entrada.receber(item,autor):entrada.receberXml(item,autor);
+   repository.item(id,produto,item,totaisItens.get(indice));
+  }
   var titulo=new FinanceiroTituloRequest();titulo.setTipo("PAGAR");titulo.setDescricao(("PRODUTO".equals(r.getOrigem())?"Entrada sem nota #":"Compra #")+id+(texto(r.getNumero_documento())==null?"":" - "+r.getNumero_documento().trim()));titulo.setEntidade_nome(fornecedor);titulo.setId_fornecedor(r.getId_fornecedor());titulo.setCategoria("COMPRA_ESTOQUE");titulo.setCompetencia(r.getData_compra());titulo.setVencimento(r.getVencimento());titulo.setValor(total);titulo.setObservacoes(r.getObservacoes());
   int idTitulo=financeiro.salvar(null,titulo,autor);repository.vincularTitulo(id,idTitulo);
   if(r.isJa_pago()){var baixa=new FinanceiroBaixaRequest();baixa.setValor(total);baixa.setData_pagamento(r.getData_pagamento());baixa.setForma_pagamento(r.getForma_pagamento());baixa.setObservacoes("Pagamento informado na compra #"+id);financeiro.baixar("MANUAL",idTitulo,baixa,autor);}

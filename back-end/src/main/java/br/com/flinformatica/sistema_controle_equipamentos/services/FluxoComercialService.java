@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarItensOrcamentoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AprovarOrcamentoRequest;
@@ -24,7 +25,7 @@ public interface FluxoComercialService {
 
 	OrcamentoResponse buscarOrcamentoPorOrigem(String origemTipo, int origemId);
 
-	Map<String, Object> listarOrcamentosPorPagina(int limit, int page, String pesquisa, String origemTipo);
+	Map<String, Object> listarOrcamentosPorPagina(int limit, int page, String pesquisa, String origemTipo, PeriodoListagem periodo);
 
 	OrcamentoResponse criarOrcamento(CriarOrcamentoRequest request);
 
@@ -44,7 +45,7 @@ public interface FluxoComercialService {
 
 	VendaResponse atualizarVenda(AtualizarVendaRequest request);
 
-	Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa);
+	Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo);
 
 	CaixaResumoDiaResponse buscarResumoCaixaDia();
 

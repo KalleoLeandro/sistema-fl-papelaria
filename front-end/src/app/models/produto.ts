@@ -4,7 +4,6 @@ export interface Produto {
   nome: string;
   descricao?: string | null;
   unidade_medida: string;
-  valor_custo: number;
   valor_venda: number;
   estoque_atual: number;
   estoque_minimo: number;

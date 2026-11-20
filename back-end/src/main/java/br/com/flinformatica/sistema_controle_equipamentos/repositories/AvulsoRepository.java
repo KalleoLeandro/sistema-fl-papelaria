@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -227,20 +228,21 @@ public class AvulsoRepository {
 		return status >= 1 && status <= 5 ? status : 1;
 	}
 
-	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
+	public Map<String, Object> listarPorPagina(Integer limit, Integer page, PeriodoListagem periodo) {
 		String sqlList = "SELECT avulsos.id as id, avulsos.prioridade,avulsos.id_atendimento, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj, avulsos.forma_pagamento as forma_pagamento, avulsos.executores, "
 				+ " avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
 				+ " avulsos.status_atendimento as status_atendimento "
 				+ "FROM avulsos LEFT JOIN clientes ON clientes.id = avulsos.id_cliente LEFT JOIN empresas ON empresas.id = avulsos.id_empresa "
-				+ "ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
+				+ "WHERE 1=1";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit);
 
+		String datas = PeriodoListagem.filtro(periodo, "avulsos.data_inicio", params);
 		try {
-			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
+			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + " ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset", params, historicoMapper);
 
-			String sqlCount = "SELECT COUNT(id) FROM avulsos";
-			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, new MapSqlParameterSource(),
+			String sqlCount = "SELECT COUNT(id) FROM avulsos WHERE 1=1" + datas;
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params,
 					Integer.class);
 
 			Map<String, Object> resultado = new HashMap<>();
@@ -259,24 +261,24 @@ public class AvulsoRepository {
 		}
 	}
 
-	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa, String tipoConsulta) {
+	public Map<String, Object> listarPorAtributoEPagina(Integer limit, Integer page, String pesquisa, String tipoConsulta, PeriodoListagem periodo) {
 		String whereClause = montarWherePesquisa(tipoConsulta);
 		String sqlBase = " FROM avulsos LEFT JOIN clientes ON clientes.id = avulsos.id_cliente LEFT JOIN empresas ON empresas.id = avulsos.id_empresa WHERE 1=1 AND " + whereClause;
 		String sqlList = "SELECT avulsos.id as id, avulsos.prioridade,avulsos.id_atendimento, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
 				+ " avulsos.forma_pagamento as forma_pagamento, avulsos.data_inicio as data_inicio, avulsos.data_fim as data_fim, "
 				+ " avulsos.executores, avulsos.status_atendimento as status_atendimento "
-				+ sqlBase
-				+ " ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset";
+				+ sqlBase;
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("limit", limit)
 				.addValue("offset", (page - 1) * limit)
 				.addValue("pesquisa", pesquisa)
 				.addValue("executorRegex", montarRegexExecutor(tipoConsulta, pesquisa));
 
+		String datas = PeriodoListagem.filtro(periodo, "avulsos.data_inicio", params);
 		try {
-			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList, params, historicoMapper);
+			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + " ORDER BY avulsos.id DESC LIMIT :limit OFFSET :offset", params, historicoMapper);
 
-			String sqlCount = "SELECT COUNT(avulsos.id)" + sqlBase;
+			String sqlCount = "SELECT COUNT(avulsos.id)" + sqlBase + datas;
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params,
 					Integer.class);
 

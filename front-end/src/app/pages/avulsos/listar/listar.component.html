@@ -5,7 +5,7 @@
     </div>
     <div class="px-3 py-2"><a mat-button routerLink="/avulsos/quadro">Ver quadro</a></div>
     <div class="col-12">
-      <div class="d-flex justify-content-start p-2 gap-2">
+      <div class="d-flex flex-wrap align-items-center p-2 gap-2">
         <mat-form-field appearance="fill" class="search-field col-7" *ngIf="tipo_consulta == 'nome'">
           <mat-label>Pesquisa</mat-label>
           <input matInput type="search" placeholder="Digite parte do nome do cliente" aria-label="Pesquisar" [(ngModel)]="dadosPesquisa" (input)="verificarVazio()" />
@@ -38,8 +38,16 @@
             <mat-option *ngFor="let item of atributo; let i = index" [value]="item.nome">{{ item.descricao }}</mat-option>
           </mat-select>
         </mat-form-field>
-        <div class="col-1 d-flex flex-column justify-content-end">
-          <button mat-flat-button type="button" class="btn btn-success" (click)="carregarHistoricoAvulsos()">
+        <mat-form-field appearance="fill">
+          <mat-label>Início da OS de</mat-label>
+          <input matInput type="date" [(ngModel)]="inicio" [max]="fim || '9999-12-31'">
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <mat-label>Início da OS até</mat-label>
+          <input matInput type="date" [(ngModel)]="fim" [min]="inicio">
+        </mat-form-field>
+        <div>
+          <button mat-flat-button type="button" class="btn btn-success" (click)="pesquisar()" [disabled]="!!inicio && !!fim && inicio > fim">
             Pesquisar
           </button>
         </div>
@@ -74,7 +82,7 @@
             <th scope="col">Data Inicio</th>
             <th scope="col">Data Fim</th>
             <th scope="col">CPF/CNPJ</th>
-            <th scope="col">Executores</th><th>Prioridade</th>
+            <th scope="col">Executor principal</th><th>Prioridade</th>
             <th scope="col">Status do Atendimento</th>
           </tr>
         </thead>
@@ -86,7 +94,7 @@
             <td>{{item.data_inicio | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.data_fim | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.cpf_cnpj}}</td>
-            <td>{{formatarExecutores(item.executores)}}</td><td>{{item.prioridade==='ALTA'?'Alta':item.prioridade==='BAIXA'?'Baixa':'Média'}}</td>
+            <td>{{nomeExecutorPrincipal(item.executores)}}</td><td>{{item.prioridade==='ALTA'?'Alta':item.prioridade==='BAIXA'?'Baixa':'Média'}}</td>
             <td>{{item.status_atendimento | statusAtendimento}}</td>
           </tr>
           }

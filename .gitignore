@@ -2,8 +2,6 @@
 /AGENTS.md
 /agents.md
 /docs/
-/db/migrations/*
-!/db/migrations/20261119_orcamento_os.sql
-!/db/migrations/20261119_venda_idempotencia.sql
+/db/migrations/
 /db/README*
 /db/readme*

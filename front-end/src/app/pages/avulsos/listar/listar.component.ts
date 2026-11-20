@@ -34,6 +34,8 @@ export class ListarComponent implements OnInit {
   public limit = 10;
   public page = 1;
   public totalPages = 0;
+  public inicio = '';
+  public fim = '';
   public dataInicioPesquisa: Date | null = null;
   public atributo = [
     { nome: 'nome', descricao: 'Nome' },
@@ -55,6 +57,8 @@ export class ListarComponent implements OnInit {
 
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    this.inicio = this.activatedRoute.snapshot.queryParamMap.get('inicio') || '';
+    this.fim = this.activatedRoute.snapshot.queryParamMap.get('fim') || '';
 
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.page = pageParam;
@@ -69,7 +73,7 @@ export class ListarComponent implements OnInit {
 
   public carregarHistoricoAvulsos() {
     if (!this.dadosPesquisa) {
-      this.avulsoService.buscarAvulsosPorPagina(this.page, this.limit).subscribe({
+      this.avulsoService.buscarAvulsosPorPagina(this.page, this.limit, this.inicio, this.fim).subscribe({
         next: (response: ListaAvulsoResponse) => {
           this.listaAvulsos.set(response);
           this.totalPages = Math.ceil(response.total / this.limit);
@@ -81,7 +85,7 @@ export class ListarComponent implements OnInit {
       return;
     }
 
-    this.avulsoService.buscarAvulsosAtributoEPorPagina(this.page, this.limit, this.dadosPesquisa, this.tipo_consulta).subscribe({
+    this.avulsoService.buscarAvulsosAtributoEPorPagina(this.page, this.limit, this.dadosPesquisa, this.tipo_consulta, this.inicio, this.fim).subscribe({
       next: (response: ListaAvulsoResponse) => {
         this.listaAvulsos.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);
@@ -90,6 +94,12 @@ export class ListarComponent implements OnInit {
         console.log(error);
       }
     });
+  }
+
+  public pesquisar(): void {
+    this.page = 1;
+    this.atualizarQueryParams();
+    this.carregarHistoricoAvulsos();
   }
 
   public verificarVazio() {}
@@ -176,12 +186,12 @@ export class ListarComponent implements OnInit {
     });
   }
 
-  public formatarExecutores(json: string): string {
+  public nomeExecutorPrincipal(json: string): string {
     try {
       const executores = JSON.parse(json);
-      return normalizarExecutores(executores).map(e => e.nome + (e.principal ? ' (principal)' : ' (secundario)')).join(', ');
+      return normalizarExecutores(executores).find(executor => executor.principal)?.nome || '—';
     } catch {
-      return '';
+      return '—';
     }
   }
 
@@ -200,7 +210,9 @@ export class ListarComponent implements OnInit {
       relativeTo: this.activatedRoute,
       queryParams: {
         page: this.page,
-        limit: this.limit
+        limit: this.limit,
+        inicio: this.inicio || null,
+        fim: this.fim || null
       },
       replaceUrl: true
     });

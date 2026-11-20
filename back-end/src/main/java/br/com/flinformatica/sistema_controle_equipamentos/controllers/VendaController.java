@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -80,8 +81,10 @@ public class VendaController {
 	public ResponseEntity<?> listar(
 			@RequestParam(defaultValue = "10") int limit,
 			@RequestParam(defaultValue = "1") int page,
-			@RequestParam(required = false) String pesquisa) {
-		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.listarVendasPorPagina(limit, page, pesquisa));
+			@RequestParam(required = false) String pesquisa,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate inicio,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate fim) {
+		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.listarVendasPorPagina(limit, page, pesquisa, new PeriodoListagem(inicio, fim)));
 	}
 }
 

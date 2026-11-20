@@ -24,6 +24,14 @@ public class FornecedorService {
     public Fornecedor buscarPorId(int id) { return encontrado(() -> repository.buscarPorId(id)); }
     @Transactional(readOnly = true)
     public Fornecedor buscarPorDocumento(String documento) { return encontrado(() -> repository.buscarPorDocumento(normalizarDocumento(documento))); }
+    @Transactional(readOnly = true)
+    public Fornecedor localizarPorDocumento(String documento) {
+        try {
+            return repository.buscarPorDocumento(normalizarDocumento(documento));
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
     private Fornecedor encontrado(Supplier<Fornecedor> consulta) {
         try { return consulta.get(); }
         catch (EmptyResultDataAccessException e) { throw new DefaultErrorException("Fornecedor nao encontrado.", HttpStatus.NOT_FOUND); }

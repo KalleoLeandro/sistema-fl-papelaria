@@ -121,12 +121,12 @@ class AvulsoServiceImplTest {
 	void deveDelegarListagensBuscaEExclusao() {
 		Map<String, Object> resultado = Map.of("total", 1);
 		AvulsoResponse response = AvulsoResponse.builder().id(2).build();
-		when(repository.listarPorPagina(10, 1)).thenReturn(resultado);
-		when(repository.listarPorAtributoEPagina(10, 1, "Ana", "nome")).thenReturn(resultado);
+		when(repository.listarPorPagina(10, 1, null)).thenReturn(resultado);
+		when(repository.listarPorAtributoEPagina(10, 1, "Ana", "nome", null)).thenReturn(resultado);
 		when(repository.buscarPorId(2)).thenReturn(response);
 
-		assertEquals(resultado, service.listarPorPagina(10, 1));
-		assertEquals(resultado, service.listarPorAtributoEPagina(10, 1, "Ana", "nome"));
+		assertEquals(resultado, service.listarPorPagina(10, 1, null));
+		assertEquals(resultado, service.listarPorAtributoEPagina(10, 1, "Ana", "nome", null));
 		assertEquals(response, service.buscarPorId(2));
 		service.excluir(2);
 

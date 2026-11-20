@@ -18,7 +18,9 @@
           <mat-option *ngFor="let origem of origens" [value]="origem.valor">{{ origem.descricao }}</mat-option>
         </mat-select>
       </mat-form-field>
-      <button mat-flat-button type="button" class="btn btn-primary" (click)="pesquisar()">Pesquisar</button>
+      <mat-form-field appearance="fill"><mat-label>Criação de</mat-label><input matInput type="date" name="inicio" [(ngModel)]="inicio" [max]="fim || '9999-12-31'"></mat-form-field>
+      <mat-form-field appearance="fill"><mat-label>Criação até</mat-label><input matInput type="date" name="fim" [(ngModel)]="fim" [min]="inicio"></mat-form-field>
+      <button mat-flat-button type="button" class="btn btn-primary" (click)="pesquisar()" [disabled]="!!inicio && !!fim && inicio > fim">Pesquisar</button>
     </div>
 
     <div class="col-12">

@@ -23,7 +23,45 @@
 
                 <mat-nav-list class="sidebar-nav !p-0">
                     @for (item of menuItems; track item.route) {
-                      @if (item.route === 'avulsos/listar' && canAccess(item.roles)) {
+                      @if (item.route === 'cadastros' && canAccess(item.roles)) {
+                        <button type="button" class="nav-item nav-section-toggle"
+                            [class.nav-item-active]="cadastroAtivo"
+                            [attr.aria-expanded]="cadastrosExpanded" aria-controls="cadastros-submenu"
+                            (click)="cadastrosExpanded = !cadastrosExpanded">
+                            <i class="fa-solid {{ item.icon }} gold-icon" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="cadastrosExpanded" aria-hidden="true"></i>
+                        </button>
+                        @if (cadastrosExpanded) {
+                            <div id="cadastros-submenu" class="nav-submenu" role="group" aria-label="Cadastros">
+                                @for (cadastro of cadastros; track cadastro.route) {
+                                    @if (canAccess(cadastro.roles)) {
+                                        <a [routerLink]="cadastro.route" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                            <i class="fa-solid {{ cadastro.icon }}" aria-hidden="true"></i><span>{{ cadastro.label }}</span>
+                                        </a>
+                                    }
+                                }
+                            </div>
+                        }
+                      } @else if (item.route === 'estoque' && canAccess(item.roles)) {
+                        <button type="button" class="nav-item nav-section-toggle"
+                            [class.nav-item-active]="estoqueAtivo"
+                            [attr.aria-expanded]="estoqueExpanded" aria-controls="estoque-submenu"
+                            (click)="estoqueExpanded = !estoqueExpanded">
+                            <i class="fa-solid {{ item.icon }} gold-icon" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="estoqueExpanded" aria-hidden="true"></i>
+                        </button>
+                        @if (estoqueExpanded) {
+                            <div id="estoque-submenu" class="nav-submenu" role="group" aria-label="Estoque">
+                                @for (opcao of estoque; track opcao.route) {
+                                    <a [routerLink]="opcao.route" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                        <i class="fa-solid {{ opcao.icon }}" aria-hidden="true"></i><span>{{ opcao.label }}</span>
+                                    </a>
+                                }
+                            </div>
+                        }
+                      } @else if (item.route === 'avulsos/listar' && canAccess(item.roles)) {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="route.url.startsWith('/avulsos')"
                             [attr.aria-expanded]="ordensExpanded" aria-controls="ordens-submenu"

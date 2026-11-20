@@ -78,15 +78,15 @@ class FluxoComercialServiceImplTest {
 		Map<String, Object> resultado = Map.of("total", 0);
 		when(repository.buscarOrcamentoPorId(1)).thenReturn(orcamento);
 		when(repository.buscarOrcamentoPorOrigem("AVULSO", 3)).thenReturn(orcamento);
-		when(repository.listarOrcamentosPorPagina(10, 1, "Ana", "PDV")).thenReturn(resultado);
+		when(repository.listarOrcamentosPorPagina(10, 1, "Ana", "PDV", null)).thenReturn(resultado);
 		when(repository.buscarVendaPorId(2)).thenReturn(venda);
-		when(repository.listarVendasPorPagina(100, 1, "Ana")).thenReturn(resultado);
+		when(repository.listarVendasPorPagina(100, 1, "Ana", null)).thenReturn(resultado);
 
 		assertEquals(orcamento, service.buscarOrcamentoPorId(1));
 		assertEquals(orcamento, service.buscarOrcamentoPorOrigem("AVULSO", 3));
-		assertEquals(resultado, service.listarOrcamentosPorPagina(0, 0, "Ana", "PDV"));
+		assertEquals(resultado, service.listarOrcamentosPorPagina(0, 0, "Ana", "PDV", null));
 		assertEquals(venda, service.buscarVendaPorId(2));
-		assertEquals(resultado, service.listarVendasPorPagina(200, -5, "Ana"));
+		assertEquals(resultado, service.listarVendasPorPagina(200, -5, "Ana", null));
 	}
 
 	@Test

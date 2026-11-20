@@ -47,8 +47,8 @@ public class FinanceiroService {
  @Transactional public void vencimento(String origem,int id,LocalDate vencimento){if(vencimento==null)erro("Informe o vencimento.");bloquear(origem,id);var c=buscar(origem,id);if(c.isCancelado())conflito("Conta cancelada.");repository.vencimento(origem,id,vencimento);}
  @Transactional public void cancelar(int id){bloquear("MANUAL",id);if(repository.compraVinculada(id))conflito("Cancele a compra pela tela de compras para estornar tambem o estoque.");var c=buscar("MANUAL",id);if(c.getValor_baixado().signum()>0)conflito("Estorne as baixas antes de cancelar.");repository.cancelar(id);}
  @Transactional public void baixar(String origem,int id,FinanceiroBaixaRequest r){
-  if(origem.equals("OS"))conflito("Receba os servicos e pecas pela venda vinculada a OS.");
   bloquear(origem,id);var c=buscar(origem,id);
+  if(origem.equals("OS")&&!c.isServicos_os_recebiveis())conflito("Receba os serviços e peças pela venda vinculada à OS.");
   if(c.isCancelado()||c.getSaldo().signum()<=0)conflito("Conta cancelada ou ja quitada.");
   if(r.getValor()==null||r.getValor().signum()<=0||r.getValor().scale()>2||r.getValor().compareTo(c.getSaldo())>0)erro("O valor da baixa deve ser positivo e nao pode exceder o saldo.");
   if(r.getData_pagamento()==null||r.getData_pagamento().isAfter(hoje()))erro("A data da baixa nao pode ser futura.");

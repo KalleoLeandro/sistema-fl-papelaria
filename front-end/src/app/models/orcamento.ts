@@ -8,6 +8,7 @@ export interface OrcamentoItem {
   valor_unitario: number;
   percentual_desconto: number;
   valor_desconto: number;
+  desconto_definido?: boolean | null;
   valor_total: number;
   ordem: number;
 }

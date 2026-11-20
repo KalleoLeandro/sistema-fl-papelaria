@@ -23,6 +23,6 @@ export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
  ngOnChanges(changes:SimpleChanges){if(changes['item']&&!changes['item'].firstChange){this.busca.next({campo:'codigo',termo:''});this.resultados=[];this.pesquisando=false;this.erroBusca=false;}}
  ngOnDestroy(){this.sub?.unsubscribe();}
  digitar(campo:'codigo'|'nome',valor:unknown){if(this.bloqueado||typeof valor!=='string')return;this.item[campo]=valor;this.item.id_produto=undefined;this.resultados=[];this.campo=campo;this.busca.next({campo,termo:valor});}
- selecionar(p:Produto){if(this.bloqueado)return;this.busca.next({campo:this.campo,termo:''});Object.assign(this.item,{id_produto:p.id,codigo:p.codigo||'',nome:p.nome,descricao:p.descricao||'',unidade_medida:p.unidade_medida,valor_unitario:p.valor_custo,valor_venda:p.valor_venda,estoque_minimo:p.estoque_minimo});this.resultados=[];}
+ selecionar(p:Produto){if(this.bloqueado)return;this.busca.next({campo:this.campo,termo:''});Object.assign(this.item,{id_produto:p.id,codigo:p.codigo||'',nome:p.nome,descricao:p.descricao||'',unidade_medida:p.unidade_medida,valor_unitario:0,valor_venda:p.valor_venda,estoque_minimo:p.estoque_minimo});this.resultados=[];}
  get total(){return totalItemCompra(this.item);}
 }

@@ -42,6 +42,8 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public toastService = inject(ToastService);
   public isMobile = false;
   public sidebarOpened = true;
+  public cadastrosExpanded = this.cadastroAtivo;
+  public estoqueExpanded = this.estoqueAtivo;
   public ordensExpanded = this.route.url.startsWith('/avulsos');
   public financeiroExpanded = this.route.url.startsWith('/financeiro') || this.route.url.startsWith('/caixa');
   public notificacoes: Notificacao[] = [];
@@ -53,16 +55,33 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public readonly menuItems = [
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Clientes', icon: 'fa-address-book', route: 'clientes/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Fornecedores', icon: 'fa-truck', route: 'fornecedores/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Cadastros', icon: 'fa-address-card', route: 'cadastros', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Importar XML', icon: 'fa-file-import', route: 'importar-xml', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Produtos', icon: 'fa-boxes-stacked', route: 'produtos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Serviços', icon: 'fa-screwdriver-wrench', route: 'servicos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Usuarios', icon: 'fa-user-gear', route: 'usuarios/listar', roles: ['ADMIN', 'DEV'] }
+    { label: 'Estoque', icon: 'fa-boxes-stacked', route: 'estoque', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
   ];
+
+  public readonly cadastros = [
+    { label: 'Clientes', icon: 'fa-address-book', route: '/clientes/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Fornecedores', icon: 'fa-truck', route: '/fornecedores/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Usuários', icon: 'fa-user-gear', route: '/usuarios/listar', roles: ['ADMIN', 'DEV'] }
+  ];
+
+  public readonly estoque = [
+    { label: 'Produtos', icon: 'fa-boxes-stacked', route: '/produtos/listar' },
+    { label: 'Serviços', icon: 'fa-screwdriver-wrench', route: '/servicos/listar' }
+  ];
+
+  public get estoqueAtivo(): boolean {
+    return /^\/(produtos|servicos)(?:[/?#]|$)/.test(this.route.url);
+  }
+
+  public get cadastroAtivo(): boolean {
+    return /^\/(clientes|empresas|fornecedores|usuarios)(?:[/?#]|$)/.test(this.route.url);
+  }
 
   ngOnInit(): void {
     this.handleViewport();

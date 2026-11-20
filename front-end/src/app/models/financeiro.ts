@@ -1,5 +1,6 @@
 export interface FinanceiroConta {
  id_compra?:number|null;
+ servicos_os_recebiveis?:boolean;
  origem_tipo:'MANUAL'|'VENDA'|'OS';origem_id:number;tipo:'PAGAR'|'RECEBER';descricao:string;entidade_nome:string;id_fornecedor:number|null;categoria:string;
  competencia:string;vencimento:string;valor:number;valor_bruto:number;desconto:number;cancelado:boolean;id_os:number|null;valor_baixado:number;saldo:number;situacao:string;
 }

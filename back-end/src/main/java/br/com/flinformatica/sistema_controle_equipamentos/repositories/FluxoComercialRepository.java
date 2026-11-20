@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -108,6 +109,10 @@ public class FluxoComercialRepository {
         exigirDecisaoOrcamento(id);
         Integer vinculada=buscarVendaPorOs(id);
         boolean jaPaga=vinculada!=null&&"FINALIZADA".equals(buscarVendaPorId(vinculada).getStatus());
+        if(estados.getFirst()==6 && !jaPaga){
+            VendaResponse preparacao=buscarPreparacaoOs(id);
+            if(preparacao!=null&&"FINALIZADA".equals(preparacao.getStatus()))return;
+        }
         if(estados.get(0)!=3 && !(estados.get(0)==6&&jaPaga))throw new DefaultErrorException("A OS precisa estar em Finalizado antes de concluir pela venda.",HttpStatus.CONFLICT);
         Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
         if(recebimentos!=null&&recebimentos>0 && !jaPaga)throw new DefaultErrorException("Esta OS possui recebimentos historicos. Confira o financeiro antes de gerar outra cobranca.",HttpStatus.CONFLICT);
@@ -117,6 +122,56 @@ public class FluxoComercialRepository {
     }
     public void concluirOsPaga(int id) {
         namedParameterJdbcTemplate.update("UPDATE avulsos SET status_atendimento=6,status_alterado_em=NOW() WHERE id=:id AND status_atendimento=3",new MapSqlParameterSource("id",id));
+    }
+
+    public boolean servicosCobertosPorContrato(int os) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM avulsos a JOIN empresas e ON e.id=a.id_empresa
+                    WHERE a.id=:os AND e.possui_contrato
+                      AND (e.data_inicio IS NULL OR DATE(e.data_inicio)<=COALESCE(DATE(a.data_inicio),:hoje))
+                      AND (e.data_fim IS NULL OR DATE(e.data_fim)>=COALESCE(DATE(a.data_inicio),:hoje))
+                )
+                """, new MapSqlParameterSource("os",os).addValue("hoje",LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"))),Boolean.class));
+    }
+
+    public VendaResponse buscarPreparacaoOs(int os) {
+        var registros = namedParameterJdbcTemplate.queryForList("SELECT dados FROM os_preparacoes WHERE id_os=:os",
+                new MapSqlParameterSource("os",os),String.class);
+        if (registros.isEmpty()) return null;
+        try {
+            return objectMapper.readValue(registros.getFirst(), VendaResponse.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Erro ao carregar os itens da OS.", e);
+        }
+    }
+
+    public void salvarPreparacaoOs(VendaResponse preparacao) {
+        try {
+            var params = new MapSqlParameterSource("os",preparacao.getId_avulso())
+                    .addValue("dados",objectMapper.writeValueAsString(preparacao));
+            namedParameterJdbcTemplate.update("""
+                    INSERT INTO os_preparacoes(id_os,dados) VALUES(:os,:dados)
+                    ON DUPLICATE KEY UPDATE dados=:dados
+                    """,params);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Erro ao gravar os itens da OS.", e);
+        }
+    }
+
+    public void concluirOsSemVenda(int os, Integer rascunhoLegado) {
+        if (rascunhoLegado != null) {
+            namedParameterJdbcTemplate.update("""
+                    UPDATE vendas SET status='CANCELADA',cancelado_em=NOW(),motivo_cancelamento='OS concluída sem cobrança'
+                    WHERE id=:venda AND status='RASCUNHO'
+                    """,
+                    new MapSqlParameterSource("venda",rascunhoLegado));
+        }
+        namedParameterJdbcTemplate.update("""
+                UPDATE avulsos SET status_atendimento=6,status_alterado_em=NOW(),
+                    total=0,desconto_recebimento=0,forma_pagamento=NULL
+                WHERE id=:os AND status_atendimento=3
+                """,new MapSqlParameterSource("os",os));
     }
 
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
@@ -385,7 +440,7 @@ public class FluxoComercialRepository {
 		return buscarOrcamentoPorId(id);
 	}
 
-	public Map<String, Object> listarOrcamentosPorPagina(int limit, int page, String pesquisa, String origemTipo) {
+	public Map<String, Object> listarOrcamentosPorPagina(int limit, int page, String pesquisa, String origemTipo, PeriodoListagem periodo) {
 		String filtro = buildLikeFilter(pesquisa);
 		String origemFiltro = normalizeOrigemFilter(origemTipo);
 		String sql = """
@@ -398,7 +453,7 @@ public class FluxoComercialRepository {
 				       OR UPPER(COALESCE(cliente_documento, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(origem_tipo, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(status, '')) LIKE :pesquisa)
-				ORDER BY id DESC
+				%s ORDER BY id DESC
 				LIMIT :limit OFFSET :offset
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -417,12 +472,10 @@ public class FluxoComercialRepository {
 				       OR UPPER(COALESCE(origem_tipo, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(status, '')) LIKE :pesquisa)
 				""";
+        String datas = PeriodoListagem.filtro(periodo, "criado_em", params);
 		try {
-			List<OrcamentoResponse> lista = namedParameterJdbcTemplate.query(sql, params, orcamentoMapper);
-			Integer total = namedParameterJdbcTemplate.queryForObject(sqlTotal,
-					new MapSqlParameterSource()
-							.addValue("pesquisa", filtro)
-							.addValue("origemTipo", origemFiltro), Integer.class);
+			List<OrcamentoResponse> lista = namedParameterJdbcTemplate.query(sql.formatted(datas), params, orcamentoMapper);
+			Integer total = namedParameterJdbcTemplate.queryForObject(sqlTotal + datas, params, Integer.class);
 			Map<String, Object> resultado = new HashMap<>();
 			resultado.put("lista", lista);
 			resultado.put("total", total);
@@ -533,7 +586,7 @@ public class FluxoComercialRepository {
 				.addValue("idUsuarioCriacao", idUsuarioCriacao)
 				.addValue("codigo", codigo)
 				.addValue("idOrcamento", orcamento.getId())
-				.addValue("origemTipo", orcamento.getOrigem_tipo())
+				.addValue("origemTipo", "PDV")
 				.addValue("clienteNome", orcamento.getCliente_nome())
 				.addValue("clienteDocumento", orcamento.getCliente_documento())
 				.addValue("status", "FINALIZADA")
@@ -592,7 +645,13 @@ public class FluxoComercialRepository {
 				) VALUES (
 					:idVenda, :tipoItem, :idProduto, :idServico, :descricao, :quantidade,
 					:valorUnitario, :percentualDesconto, :valorDesconto, :valorTotal,
-                    CASE WHEN :tipoItem = 'PRODUTO' THEN (SELECT valor_custo FROM produtos WHERE id=:idProduto) ELSE 0 END
+                    CASE WHEN :tipoItem = 'PRODUTO' THEN (
+                        SELECT i.valor_unitario
+                        FROM compra_itens i JOIN compras c ON c.id=i.id_compra
+                        WHERE i.id_produto=:idProduto AND c.status='CONFIRMADA'
+                        ORDER BY c.data_compra DESC, c.id DESC, i.id DESC
+                        LIMIT 1
+                    ) ELSE 0 END
 				)
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -712,43 +771,41 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa) {
+	public Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo) {
 		String filtro = buildLikeFilter(pesquisa);
-		String sql = """
-				SELECT *
+        String origem = """
+                CASE WHEN vendas.id_avulso IS NOT NULL OR EXISTS (
+                    SELECT 1 FROM orcamentos o WHERE o.id=vendas.id_orcamento AND o.id_avulso IS NOT NULL
+                )
+                     THEN 'OS' ELSE 'PDV' END
+                """;
+		String consulta = """
 				FROM vendas
 				WHERE (:pesquisa IS NULL
 				       OR UPPER(COALESCE(codigo, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(cliente_nome, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(cliente_documento, '')) LIKE :pesquisa
-				       OR UPPER(COALESCE(origem_tipo, '')) LIKE :pesquisa
+				       OR (%s) LIKE :pesquisa
 				       OR UPPER(COALESCE(status, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(forma_pagamento, '')) LIKE :pesquisa)
-				ORDER BY id DESC
-				LIMIT :limit OFFSET :offset
-				""";
+				""".formatted(origem);
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("pesquisa", filtro)
 				.addValue("limit", limit)
 				.addValue("offset", (page - 1) * limit);
-		String sqlTotal = """
-				SELECT COUNT(id)
-				FROM vendas
-				WHERE (:pesquisa IS NULL
-				       OR UPPER(COALESCE(codigo, '')) LIKE :pesquisa
-				       OR UPPER(COALESCE(cliente_nome, '')) LIKE :pesquisa
-				       OR UPPER(COALESCE(cliente_documento, '')) LIKE :pesquisa
-				       OR UPPER(COALESCE(origem_tipo, '')) LIKE :pesquisa
-				       OR UPPER(COALESCE(status, '')) LIKE :pesquisa
-				       OR UPPER(COALESCE(forma_pagamento, '')) LIKE :pesquisa)
-				""";
+        consulta += PeriodoListagem.filtro(periodo, "data_venda", params);
 		try {
-			List<VendaResponse> lista = namedParameterJdbcTemplate.query(sql, params, vendaMapper);
+            String sql = "SELECT vendas.*, " + origem + " AS origem_listagem " + consulta
+                    + " ORDER BY id DESC LIMIT :limit OFFSET :offset";
+			List<VendaResponse> lista = namedParameterJdbcTemplate.query(sql, params, (rs, linha) -> {
+                VendaResponse venda = vendaMapper.mapRow(rs, linha);
+                venda.setOrigem_tipo(rs.getString("origem_listagem"));
+                return venda;
+            });
 			Map<Integer, List<OrcamentoItemResponse>> itensPorVenda = listarItensVendas(
 					lista.stream().map(VendaResponse::getId).toList());
 			lista.forEach(venda -> venda.setItens(itensPorVenda.getOrDefault(venda.getId(), Collections.emptyList())));
-			Integer total = namedParameterJdbcTemplate.queryForObject(sqlTotal,
-					new MapSqlParameterSource("pesquisa", filtro), Integer.class);
+			Integer total = namedParameterJdbcTemplate.queryForObject("SELECT COUNT(id) " + consulta, params, Integer.class);
 			Map<String, Object> resultado = new HashMap<>();
 			resultado.put("lista", lista);
 			resultado.put("total", total);

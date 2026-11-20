@@ -150,7 +150,7 @@ class CommercialControllersCoverageTest {
 		FecharCaixaRequest fecharCaixa = new FecharCaixaRequest();
 		when(fluxoService.buscarOrcamentoPorId(1)).thenReturn(orcamento);
 		when(fluxoService.buscarOrcamentoPorOrigem("PDV", 1)).thenReturn(orcamento);
-		when(fluxoService.listarOrcamentosPorPagina(10, 1, "Ana", "PDV")).thenReturn(Map.of("total", 1));
+		when(fluxoService.listarOrcamentosPorPagina(10, 1, "Ana", "PDV", new br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem(null, null))).thenReturn(Map.of("total", 1));
 		when(fluxoService.criarOrcamento(criarOrcamento)).thenReturn(orcamento);
 		when(fluxoService.criarOrcamentoPdv(criarPdv)).thenReturn(orcamento);
 		when(fluxoService.atualizarItens(atualizarItens)).thenReturn(orcamento);
@@ -160,12 +160,12 @@ class CommercialControllersCoverageTest {
 		when(fluxoService.criarVenda(criarVenda)).thenReturn(venda);
 		when(fluxoService.buscarVendaPorId(2)).thenReturn(venda);
 		when(fluxoService.atualizarVenda(atualizarVenda)).thenReturn(venda);
-		when(fluxoService.listarVendasPorPagina(10, 1, "Ana")).thenReturn(Map.of("total", 1));
+		when(fluxoService.listarVendasPorPagina(10, 1, "Ana", new br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem(null, null))).thenReturn(Map.of("total", 1));
 		when(fluxoService.buscarResumoCaixaDia()).thenReturn(resumo);
 		when(fluxoService.fecharCaixa(fecharCaixa)).thenReturn(fechamento);
 		assertEquals(orcamento, orcamentoController.buscarPorId(1).getBody());
 		assertEquals(orcamento, orcamentoController.buscarPorOrigem("PDV", 1).getBody());
-		assertEquals(HttpStatus.OK, orcamentoController.listar(10, 1, "Ana", "PDV").getStatusCode());
+		assertEquals(HttpStatus.OK, orcamentoController.listar(10, 1, "Ana", "PDV", null, null).getStatusCode());
 		assertEquals(HttpStatus.CREATED, orcamentoController.criar(criarOrcamento).getStatusCode());
 		assertEquals(HttpStatus.CREATED, orcamentoController.criarPdv(criarPdv).getStatusCode());
 		assertEquals(orcamento, orcamentoController.atualizarItens(atualizarItens).getBody());
@@ -175,7 +175,7 @@ class CommercialControllersCoverageTest {
 		assertEquals(venda, vendaController.criar(chave, criarVenda).getBody());
 		assertEquals(venda, vendaController.buscarPorId(2).getBody());
 		assertEquals(venda, vendaController.atualizar(chave, atualizarVenda).getBody());
-		assertEquals(HttpStatus.OK, vendaController.listar(10, 1, "Ana").getStatusCode());
+		assertEquals(HttpStatus.OK, vendaController.listar(10, 1, "Ana", null, null).getStatusCode());
 		assertEquals(resumo, caixaController.resumoDia().getBody());
 		assertEquals(fechamento, caixaController.fechar(fecharCaixa).getBody());
 
