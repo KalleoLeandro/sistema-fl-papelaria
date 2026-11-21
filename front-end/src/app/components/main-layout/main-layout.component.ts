@@ -44,7 +44,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public sidebarOpened = true;
   public cadastrosExpanded = this.cadastroAtivo;
   public estoqueExpanded = this.estoqueAtivo;
-  public ordensExpanded = this.route.url.startsWith('/avulsos');
+  public ordensExpanded = this.route.url.startsWith('/ordens-servico');
   public financeiroExpanded = this.route.url.startsWith('/financeiro') || this.route.url.startsWith('/caixa');
   public notificacoes: Notificacao[] = [];
   public quantidadeNaoLidas = 0;
@@ -56,7 +56,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Cadastros', icon: 'fa-address-card', route: 'cadastros', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'avulsos/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'ordens-servico/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Importar XML', icon: 'fa-file-import', route: 'importar-xml', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },

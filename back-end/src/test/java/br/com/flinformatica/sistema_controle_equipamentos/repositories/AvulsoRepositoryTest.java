@@ -48,7 +48,7 @@ class AvulsoRepositoryTest {
     void devePersistirExecutorEmJsonCompativelComPesquisa() {
         repository.atribuirExecutor(15, 9, "Ana \"Silva\"");
         var params = org.mockito.ArgumentCaptor.forClass(MapSqlParameterSource.class);
-        verify(namedParameterJdbcTemplate).update(eq("UPDATE avulsos SET executores = :executores WHERE id = :id"), params.capture());
+        verify(namedParameterJdbcTemplate).update(eq("UPDATE ordens_servico SET executores = :executores WHERE id = :id"), params.capture());
         assertEquals(15, params.getValue().getValue("id"));
         assertEquals("[{\"id\":9,\"nome\":\"Ana \\\"Silva\\\"\",\"principal\":true}]", params.getValue().getValue("executores"));
     }
@@ -82,7 +82,7 @@ class AvulsoRepositoryTest {
 			return List.of(rowMapper.mapRow(mockAvulsoResumoResultSet(), 1));
 		}).when(namedParameterJdbcTemplate).query(anyString(), any(MapSqlParameterSource.class), any(RowMapper.class));
 
-		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id) FROM avulsos WHERE 1=1"), any(MapSqlParameterSource.class),
+		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id) FROM ordens_servico WHERE 1=1"), any(MapSqlParameterSource.class),
 				eq(Integer.class))).thenReturn(4);
 
 		Map<String, Object> result = repository.listarPorPagina(10, 1, null);
@@ -122,6 +122,7 @@ class AvulsoRepositoryTest {
 		assertNotNull(result);
 		assertEquals(1, result.getId());
 		assertEquals("Cliente Teste", result.getNome_cliente());
+		assertEquals("REVISÃO DE REDE", result.getTitulo_chamado());
 		assertEquals(180.0, result.getTotal());
 	}
 
@@ -134,14 +135,14 @@ class AvulsoRepositoryTest {
 		repository.excluir(1);
 
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE avulsos set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
+				"UPDATE ordens_servico set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
 						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes,"
 						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total,prioridade=COALESCE(:prioridade,prioridade) WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE avulsos set status_alterado_em = CASE WHEN status_atendimento <> :status_atendimento THEN :agora ELSE status_alterado_em END, status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE ordens_servico set status_alterado_em = CASE WHEN status_atendimento <> :status_atendimento THEN :agora ELSE status_alterado_em END, status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
-		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM avulsos WHERE id = :id"),
+		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM ordens_servico WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 	}
 
@@ -161,7 +162,7 @@ class AvulsoRepositoryTest {
 	void deveLancarErroQuandoExcluirFalhar() {
 		doThrow(new DataAccessException("falha") {
 			private static final long serialVersionUID = 1L;
-		}).when(namedParameterJdbcTemplate).update(eq("DELETE FROM avulsos WHERE id = :id"),
+		}).when(namedParameterJdbcTemplate).update(eq("DELETE FROM ordens_servico WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 
 		DefaultErrorException ex = assertThrows(DefaultErrorException.class, () -> repository.excluir(2));
@@ -200,6 +201,8 @@ class AvulsoRepositoryTest {
 
 	private ResultSet mockAvulsoDetalheResultSet() throws Exception {
 		ResultSet rs = mock(ResultSet.class);
+		when(rs.getString("titulo_chamado")).thenReturn("REVISÃO DE REDE");
+		when(rs.getString("descricao_para_titulo")).thenReturn(null);
 		when(rs.getInt("id")).thenReturn(1);
         when(rs.getString("prioridade")).thenReturn("MEDIA");
 		when(rs.getString("nome_cliente")).thenReturn("Cliente Teste");

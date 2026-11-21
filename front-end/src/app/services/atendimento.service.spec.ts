@@ -29,19 +29,19 @@ describe('AtendimentoService', () => {
     });
 
     service.cadastrarAtendimento(form).subscribe();
-    let request = httpMock.expectOne('/api/atendimento/cadastrar');
+    let request = httpMock.expectOne('/api/chamados/cadastrar');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ descricao: 'Chamado' });
     expect(request.request.withCredentials).toBeTrue();
     request.flush({});
 
     service.atualizarAtendimento(form).subscribe();
-    request = httpMock.expectOne('/api/atendimento/atualizar');
+    request = httpMock.expectOne('/api/chamados/atualizar');
     expect(request.request.method).toBe('PUT');
     request.flush({});
 
     service.alterarStatusAtendimento(4, 2, null as any).subscribe();
-    request = httpMock.expectOne((req) => req.url === '/api/atendimento/alterar-status');
+    request = httpMock.expectOne((req) => req.url === '/api/chamados/alterar-status');
     expect(request.request.method).toBe('PUT');
     expect(request.request.params.get('id')).toBe('4');
     expect(request.request.params.get('status')).toBe('2');
@@ -49,17 +49,17 @@ describe('AtendimentoService', () => {
     request.flush({});
 
     service.buscarAtendimentosPorPagina(2, 10, 8).subscribe();
-    request = httpMock.expectOne('/api/atendimento/listar?page=2&limit=10&id=8');
+    request = httpMock.expectOne('/api/chamados/listar?page=2&limit=10&id=8');
     expect(request.request.method).toBe('GET');
     request.flush({});
 
     service.buscarPorId(9).subscribe();
-    request = httpMock.expectOne('/api/atendimento/buscar-por-id/9');
+    request = httpMock.expectOne('/api/chamados/buscar-por-id/9');
     expect(request.request.method).toBe('GET');
     request.flush({});
 
     service.excluirHistoricoAtendimento(7).subscribe();
-    request = httpMock.expectOne('/api/atendimento/excluir/7');
+    request = httpMock.expectOne('/api/chamados/excluir/7');
     expect(request.request.method).toBe('DELETE');
     request.flush({});
   });
@@ -71,7 +71,7 @@ describe('AtendimentoService', () => {
       error: (error) => capturedError = error
     });
 
-    const request = httpMock.expectOne('/api/atendimento/buscar-por-id/99');
+    const request = httpMock.expectOne('/api/chamados/buscar-por-id/99');
     request.flush({ message: 'falha' }, { status: 500, statusText: 'Server Error' });
 
     expect(capturedError?.status).toBe(500);

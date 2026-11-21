@@ -35,6 +35,14 @@ textarea {
     max-width: 280px;
 }
 
+.details-actions__title {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 .card.h-100 {
     border: 1px solid rgba(217, 158, 4, 0.14);
     border-radius: 1.35rem;
@@ -75,6 +83,10 @@ textarea {
 @media (max-width: 768px) {
     .details-actions {
         justify-content: flex-start;
+    }
+
+    .details-actions__title {
+        flex-basis: 100%;
     }
 
     .details-actions__select {

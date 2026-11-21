@@ -13,4 +13,4 @@ export interface FinanceiroFluxo {resumo:{saldo_anterior:number;entradas:number;
 export interface FinanceiroDre {meses:string[];linhas:{codigo:string;descricao:string;tipo:string;valores:number[];total:number;}[];custos_estimados:number;custos_nao_informados:number;inicio:string;fim:string;}
 export function dataFinanceiro(d:Date):string{return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 export function periodoFinanceiro(){const hoje=new Date();return {inicio:dataFinanceiro(new Date(hoje.getFullYear(),hoje.getMonth(),1)),fim:dataFinanceiro(new Date(hoje.getFullYear(),hoje.getMonth()+1,0)),hoje:dataFinanceiro(hoje)};}
-export function linkFinanceiro(origem:string,id:number):string[]{return origem==='OS'?['/avulsos/detalhes',String(id)]:['/comercial/vendas/detalhes',String(id)];}
+export function linkFinanceiro(origem:string,id:number):string[]{return origem==='OS'?['/ordens-servico/detalhes',String(id)]:['/comercial/vendas/detalhes',String(id)];}

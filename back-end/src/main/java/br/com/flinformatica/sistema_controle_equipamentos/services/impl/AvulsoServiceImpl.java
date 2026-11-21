@@ -115,7 +115,7 @@ public class AvulsoServiceImpl implements AvulsoService {
         repository.bloquear(request.getId());
         AvulsoResponse atual = repository.buscarPorId(request.getId());
         request.setPrioridade(prioridade(request.getPrioridade()==null?atual.getPrioridade():request.getPrioridade()));
-        if(atual.getId_atendimento()!=null && request.getData_inicio()==null)throw new DefaultErrorException("Informe a data de inicio da OS vinculada ao chamado.",HttpStatus.BAD_REQUEST);
+        if(atual.getId_chamado()!=null && request.getData_inicio()==null)throw new DefaultErrorException("Informe a data de inicio da OS vinculada ao chamado.",HttpStatus.BAD_REQUEST);
         request.setExecutores(ExecutoresUtils.atualizar(atual.getExecutores(), request.getExecutores()));
         request.setTotal(atual.getTotal());
         request.setValor_deslocamento(atual.getValor_deslocamento());
@@ -130,7 +130,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 		CadastrarAvulsoRequest dadosCliente = new CadastrarAvulsoRequest();
 		BeanUtils.copyProperties(request, dadosCliente);
 		ReferenciasCliente referencias = salvarCliente(dadosCliente);
-        if(atual.getId_atendimento()!=null && !java.util.Objects.equals(atual.getId_empresa(),referencias.idEmpresa()))throw new DefaultErrorException("A empresa da OS deve permanecer vinculada ao chamado de origem.",HttpStatus.CONFLICT);
+        if(atual.getId_chamado()!=null && !java.util.Objects.equals(atual.getId_empresa(),referencias.idEmpresa()))throw new DefaultErrorException("A empresa da OS deve permanecer vinculada ao chamado de origem.",HttpStatus.CONFLICT);
 		repository.atualizar(request, referencias.idCliente(), referencias.idEmpresa());
 		notificacaoService.notificarAlteracao("AVULSO", request.getId(), "atualizou");
         sinalizarChamado(atual);
@@ -254,7 +254,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	}
 
     private void sinalizarChamado(AvulsoResponse os) {
-        if (os.getId_atendimento() != null && os.getId_empresa() != null) {
+        if (os.getId_chamado() != null && os.getId_empresa() != null) {
             atualizacoes.empresa(os.getId_empresa());
         }
     }
@@ -336,7 +336,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	public void excluir(int id) {
 		repository.bloquear(id);
 		var atual=repository.buscarPorId(id);
-        if(atual!=null&&atual.getId_atendimento()!=null)throw new DefaultErrorException("OS de chamado nao pode ser excluida. Utilize Cancelado.",HttpStatus.CONFLICT);
+        if(atual!=null&&atual.getId_chamado()!=null)throw new DefaultErrorException("OS de chamado nao pode ser excluida. Utilize Cancelado.",HttpStatus.CONFLICT);
         if(repository.possuiVendaVinculada(id))throw new DefaultErrorException("A OS possui venda vinculada. Utilize Cancelado para preservar o historico.",HttpStatus.CONFLICT);
         if (repository.possuiOrcamento(id)) throw new DefaultErrorException("A OS possui orcamento. Utilize Cancelado para preservar o historico.", HttpStatus.CONFLICT);
         repository.excluir(id);

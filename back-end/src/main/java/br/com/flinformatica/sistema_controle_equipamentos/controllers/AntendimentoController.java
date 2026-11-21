@@ -30,9 +30,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/atendimento")
+@RequestMapping("/chamados")
 @RequiredArgsConstructor
-@Tag(name = "Atendimento", description = "Endpoints de atendimentos")
+@Tag(name = "Chamados", description = "Endpoints de chamados")
 public class AntendimentoController {
 	
 	private final AtendimentoService atendimentoService;
@@ -62,7 +62,7 @@ public class AntendimentoController {
 	 * @return resultado da operacao.
 	 */
 	@GetMapping("/listar")	
-	@Operation(summary = "Lista atendimentos paginados", description = "Retorna os atendimentos de uma empresa com paginacao.")
+	@Operation(summary = "Lista chamados paginados", description = "Retorna os chamados de uma empresa com paginacao.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "Atendimentos listados com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
 			@ApiResponse(responseCode = "400", description = "Parametros invalidos", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),

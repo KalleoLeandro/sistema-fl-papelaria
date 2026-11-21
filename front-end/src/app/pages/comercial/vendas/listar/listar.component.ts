@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -16,11 +17,20 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-comercial-vendas-listar',
-  imports: [CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: ReturnType<typeof this.vendas>['lista']) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      forma_pagamento: item => this.formaPagamentoLabel(item.forma_pagamento),
+    });
+  }
+
+
   private readonly acompanhar = atualizacaoDaTela();
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);

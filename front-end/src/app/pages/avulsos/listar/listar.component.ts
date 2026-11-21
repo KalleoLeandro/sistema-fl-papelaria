@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
 import { CommonModule } from '@angular/common';
@@ -16,11 +17,21 @@ import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
   selector: 'app-listar',
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, NgxMaskDirective, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, RouterLinkActive, NgxMaskDirective, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: ReturnType<typeof this.listaAvulsos>['lista']) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      executor: item => this.nomeExecutorPrincipal(item.executores),
+      prioridade: item => item.prioridade === 'ALTA' ? 3 : item.prioridade === 'BAIXA' ? 1 : 2,
+    });
+  }
+
+
   private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
@@ -158,11 +169,11 @@ export class ListarComponent implements OnInit {
   }
 
   public cadastrarNovo() {
-    this.router.navigate(['/avulsos/cadastrar']);
+    this.router.navigate(['/ordens-servico/cadastrar']);
   }
 
   public alterarAvulso(id: number) {
-    this.router.navigate(['/avulsos/cadastrar'], { queryParams: { id } });
+    this.router.navigate(['/ordens-servico/cadastrar'], { queryParams: { id } });
   }
 
   public modalExcluirAvulso(id: number) {

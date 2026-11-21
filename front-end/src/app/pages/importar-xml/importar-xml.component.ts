@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,11 +13,24 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 
 @Component({
   selector: 'app-importar-xml',
-  imports: [CommonModule, FormsModule, MatButtonModule, RouterLink, CurrencyMaskModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, MatButtonModule, RouterLink, CurrencyMaskModule],
   templateUrl: './importar-xml.component.html',
   styleUrl: './importar-xml.component.css'
 })
 export class ImportarXmlComponent {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: NonNullable<NonNullable<typeof this.previa>['nota']>['itens'], associacoes: NonNullable<typeof this.previa>['associacoes']) {
+    const associacao = (item: (typeof itens)[number]) => associacoes[itens.indexOf(item)]?.produto;
+    return this.ordenacaoTabela1.ordenar(itens, {
+      codigoBarras: item => this.selecionados[item.linha]?.codigo ?? this.codigosBarras[item.linha] ?? item.codigoBarras,
+      valorVenda: item => this.selecionados[item.linha]?.valor_venda ?? associacao(item)?.valorVenda ?? this.valoresVenda[item.linha],
+      estoqueMinimo: item => this.selecionados[item.linha]?.estoque_minimo ?? associacao(item)?.estoqueMinimo ?? this.estoquesMinimos[item.linha],
+      catalogo: item => this.selecionados[item.linha]?.nome ?? associacao(item)?.nome,
+    });
+  }
+
+
   private readonly importacoes = inject(ImportacaoXmlService);
   private readonly compras = inject(CompraService);
   private readonly destroyRef = inject(DestroyRef);

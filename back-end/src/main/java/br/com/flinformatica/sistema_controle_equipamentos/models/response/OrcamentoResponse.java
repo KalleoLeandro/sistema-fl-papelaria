@@ -19,9 +19,9 @@ public class OrcamentoResponse {
 	private int id;
 	private String codigo;
 	private String origem_tipo;
-	private Integer id_atendimento;
+	private Integer id_chamado;
 	private Integer id_manutencao;
-	private Integer id_avulso;
+	private Integer id_ordem_servico;
 	private String cliente_nome;
 	private String cliente_documento;
 	private String status;

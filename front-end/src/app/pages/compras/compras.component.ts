@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { Component,OnInit,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,8 +11,18 @@ import { CompraService } from '@services/compra.service';
 import { ToastService } from '@services/toast.service';
 import { Compra,CompraDetalhe } from '@models/compra';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-@Component({selector:'app-compras',standalone:true,imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./compras.component.html',styleUrl:'./compras.css'})
+@Component({selector:'app-compras',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./compras.component.html',styleUrl:'./compras.css'})
 export class ComprasComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: typeof this.compras) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      status: item => this.situacao(item),
+    });
+  }
+
+  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+
   private readonly acompanhar = atualizacaoDaTela();
  private service=inject(CompraService);private route=inject(ActivatedRoute);private toast=inject(ToastService);
  id=Number(this.route.snapshot.paramMap.get('id'))||null;compras:Compra[]=[];detalhe:CompraDetalhe|null=null;page=1;limit=25;total=0;pesquisa='';inicio='';fim='';carregando=false;erro=false;cancelando=false;motivo='';confirmando=false;private req=0;

@@ -27,6 +27,9 @@
                     <div class="tab-pane fade show active" id="home" role="tabpanel"
                         aria-labelledby="home-tab">
                         <div class="details-actions pdf-hide">
+                            @if (avulso?.titulo_chamado; as titulo) {
+                                <h2 class="details-actions__title">{{ titulo }}</h2>
+                            }
                             <button mat-flat-button type="button" class="btn btn-action-edit"
                                 (click)="alterarAvulso()">Alterar</button>
                             <button mat-flat-button type="button" class="btn btn-status-change"
@@ -132,13 +135,13 @@
                                     <table class="table table-sm align-middle">
                                         <thead>
                                             <tr>
-                                                <th>Forma</th>
-                                                <th>Valor recebido</th><th>Troco</th><th>Valor aplicado</th>
-                                                <th>Data</th>
+                                                <th ordenarPor="forma_pagamento" [ordenacao]="ordenacaoTabela1">Forma</th>
+                                                <th ordenarPor="recebido" [ordenacao]="ordenacaoTabela1">Valor recebido</th><th ordenarPor="troco" [ordenacao]="ordenacaoTabela1">Troco</th><th ordenarPor="valor_pago" [ordenacao]="ordenacaoTabela1">Valor aplicado</th>
+                                                <th ordenarPor="data_pagamento" [ordenacao]="ordenacaoTabela1">Data</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr *ngFor="let pagamento of avulso?.pagamentos">
+                                            <tr *ngFor="let pagamento of ordenarTabela1(avulso?.pagamentos)">
                                                 <td>{{ formaPagamentoLabel(pagamento.forma_pagamento) }}</td>
                                                 <td>{{ (pagamento.valor_pago + (pagamento.troco || 0)) | currency:'BRL':'symbol':'1.2-2' }}</td><td>{{ (pagamento.troco || 0) | currency:'BRL':'symbol':'1.2-2' }}</td><td>{{ pagamento.valor_pago | currency:'BRL':'symbol':'1.2-2' }}</td>
                                                 <td>{{ pagamento.data_pagamento | date:'dd/MM/yyyy HH:mm' }}</td>
@@ -151,7 +154,7 @@
                         <hr>
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Prioridade</label><h6>{{avulso?.prioridade || 'MEDIA'}}</h6>@if(avulso?.id_atendimento){<small>Origem: chamado #{{avulso?.id_atendimento}}</small>}<hr><label>Executores</label>
+                                <label>Prioridade</label><h6>{{avulso?.prioridade || 'MEDIA'}}</h6>@if(avulso?.id_chamado){<small>Origem: chamado #{{avulso?.id_chamado}}</small>}<hr><label>Executores</label>
                                 @for(item of listaExecutores; track item; let i = $index){
                                 <h6>{{ item?.nome}} <small class="text-muted">({{item.principal === true || (item.principal === undefined && i === 0) ? 'Principal' : 'Secundario'}})</small></h6>
                                 }
@@ -164,7 +167,7 @@
                                 <div class="details-richtext" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
                             </div>
                         </div>
-                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.id ? 'Venda #' + venda.id : venda.status==='RASCUNHO' ? 'Itens em preparação' : 'Itens registrados na OS'}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Descri&#231;&#227;o</th><th>Quantidade</th><th>Valor unit&#225;rio</th><th>Desconto</th><th>Total</th></tr></thead><tbody>@for(item of venda.itens;track $index){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}} <small *ngIf="item.percentual_desconto">({{item.percentual_desconto | number:'1.0-2'}}%)</small></td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':venda.id?'Total da venda':'Total da OS'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da OS. Atualize antes de imprimir.</p>
+                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.id ? 'Venda #' + venda.id : venda.status==='RASCUNHO' ? 'Itens em preparação' : 'Itens registrados na OS'}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th ordenarPor="descricao" [ordenacao]="ordenacaoTabela2">Descri&#231;&#227;o</th><th ordenarPor="quantidade" [ordenacao]="ordenacaoTabela2">Quantidade</th><th ordenarPor="valor_unitario" [ordenacao]="ordenacaoTabela2">Valor unit&#225;rio</th><th ordenarPor="valor_desconto" [ordenacao]="ordenacaoTabela2">Desconto</th><th ordenarPor="valor_total" [ordenacao]="ordenacaoTabela2">Total</th></tr></thead><tbody>@for(item of ordenacaoTabela2.ordenar(venda.itens);track $index){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}} <small *ngIf="item.percentual_desconto">({{item.percentual_desconto | number:'1.0-2'}}%)</small></td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':venda.id?'Total da venda':'Total da OS'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da OS. Atualize antes de imprimir.</p>
 <div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
                             <div class="col-12">
                                 <label>Observacoes</label>

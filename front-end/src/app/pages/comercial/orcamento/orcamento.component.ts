@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { AfterViewInit, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,7 +33,6 @@ declare const bootstrap: any;
 
 interface ItemEdicao extends OrcamentoItem {
   chave: string;
-  desconto_automatico_valor?: boolean;
 }
 
 interface CatalogoPesquisaItem {
@@ -51,11 +51,20 @@ interface PagamentoEdicao {
 
 @Component({
   selector: 'app-comercial-orcamento',
-  imports: [CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
   templateUrl: './orcamento.component.html',
   styleUrl: './orcamento.component.css'
 })
 export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: typeof this.clientesEncontrados) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      contato: item => item.celular || item.telefone || item.email,
+    });
+  }
+
+
   private readonly acompanhar = atualizacaoDaTela();
   private readonly cicloDeVida = inject(DestroyRef);
   private chaveSessaoVenda = '';
@@ -85,6 +94,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public produtos: Produto[] = [];
   public servicos: ServicoComercial[] = [];
   public itens: ItemEdicao[] = [];
+  public itemComValoresEmEdicao: ItemEdicao | null = null;
   public clienteNome = '';
   public clienteDocumento = '';
   public cep = '';
@@ -291,8 +301,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         percentual_desconto: 0,
         valor_desconto: 0,
         valor_total: Number((Number(item.valor || 0) * quantidadeAdicionar).toFixed(2)),
-        ordem: this.itens.length + 1,
-        desconto_automatico_valor: false
+        ordem: this.itens.length + 1
       });
     }
 
@@ -316,22 +325,18 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public recalcularItem(item: ItemEdicao): void {
-    const quantidade = this.normalizarQuantidadeInteira(item.quantidade);
-    item.quantidade = quantidade;
+    const quantidade = Number(item.quantidade || 0);
     const valorUnitario = Number(item.valor_unitario || 0);
     const percentual = Number(item.percentual_desconto || 0);
-    const bruto = quantidade * valorUnitario;
-    item.valor_desconto = percentual > 0 ? Number(((bruto * percentual) / 100).toFixed(2)) : Number(item.valor_desconto || 0);
+    const bruto = Number((quantidade * valorUnitario).toFixed(2));
+    item.valor_desconto = percentual > 0
+      ? Number(((bruto * percentual) / 100).toFixed(2))
+      : Number(Math.max(0, Math.min(bruto, Number(item.valor_desconto || 0))).toFixed(2));
     item.valor_total = Number(Math.max(bruto - Number(item.valor_desconto || 0), 0).toFixed(2));
   }
 
   public aoAlterarQuantidade(item: ItemEdicao): void {
     item.quantidade = this.normalizarQuantidadeInteira(item.quantidade);
-
-    if (item.desconto_automatico_valor) {
-      this.aplicarDescontoAutomaticoPorValor(item);
-      return;
-    }
 
     this.recalcularItem(item);
   }
@@ -343,20 +348,19 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public aoAlterarValorUnitario(item: ItemEdicao): void {
-    this.aplicarDescontoAutomaticoPorValor(item);
-  }
-
-  public aoAlterarPercentualDesconto(item: ItemEdicao): void {
-    item.desconto_automatico_valor = false;
-    item.desconto_definido = true;
-    item.percentual_desconto = Math.max(0, Math.min(100, Number(item.percentual_desconto || 0)));
-    item.valor_desconto = 0;
+    item.valor_unitario = Number(item.valor_unitario || 0);
     this.recalcularItem(item);
   }
 
   public aoAlterarValorDesconto(item: ItemEdicao): void {
-    item.desconto_automatico_valor = false;
+    item.desconto_definido = true;
+    item.percentual_desconto = 0;
     this.recalcularItem(item);
+  }
+
+  public retirarDescontoItem(item: ItemEdicao): void {
+    item.valor_desconto = 0;
+    this.aoAlterarValorDesconto(item);
   }
 
   public recalcularResumo(): void {
@@ -497,7 +501,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       tipo: 'rascunho',
       os: this.origemId,
       abrirPagamento,
-      dados: { ...this.montarPayloadVenda(), id_avulso: this.origemId, pagamentos: [] }
+      dados: { ...this.montarPayloadVenda(), id_ordem_servico: this.origemId, pagamentos: [] }
     });
   }
   public finalizarVenda(): void {
@@ -544,14 +548,14 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       tipo: 'criar',
       dados: {
         origem_tipo: this.origemTipo === 'AVULSO' ? 'AVULSO' : this.modoPdv ? 'PDV' : this.venda.origem_tipo || 'LIVRE',
-        id_avulso: this.origemTipo === 'AVULSO' ? this.origemId : null,
+        id_ordem_servico: this.origemTipo === 'AVULSO' ? this.origemId : null,
         ...dados
       }
     });
   }
 
   public get ehOrcamentoOs(): boolean {
-    return this.origemTipo === 'AVULSO' || !!this.orcamento?.id_avulso;
+    return this.origemTipo === 'AVULSO' || !!this.orcamento?.id_ordem_servico;
   }
 
   public aprovarOrcamento(): void {
@@ -675,13 +679,13 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
     switch (this.origemTipo) {
       case 'ATENDIMENTO':
-        this.navigationHistoryService.navigateBack(`/atendimentos/detalhes/${this.origemId}`, ['/atendimentos/detalhes', this.origemId]);
+        this.navigationHistoryService.navigateBack(`/chamados/detalhes/${this.origemId}`, ['/chamados/detalhes', this.origemId]);
         return;
       case 'MANUTENCAO':
         this.navigationHistoryService.navigateBack(`/manutencao/detalhes/${this.origemId}`, ['/manutencao/detalhes', this.origemId]);
         return;
       case 'AVULSO':
-        this.navigationHistoryService.navigateBack(`/avulsos/detalhes/${this.origemId}`, ['/avulsos/detalhes', this.origemId]);
+        this.navigationHistoryService.navigateBack(`/ordens-servico/detalhes/${this.origemId}`, ['/ordens-servico/detalhes', this.origemId]);
         return;
       default:
         this.navigationHistoryService.navigateBack('/comercial/orcamentos/listar');
@@ -871,7 +875,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return this.origemId;
     }
 
-    return Number(this.orcamento.id_avulso || this.orcamento.id_atendimento || this.orcamento.id_manutencao || this.origemId || 0);
+    return Number(this.orcamento.id_ordem_servico || this.orcamento.id_chamado || this.orcamento.id_manutencao || this.origemId || 0);
   }
 
   public get clienteEditavel(): boolean {
@@ -997,9 +1001,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         id_servico: item.tipo_item === 'SERVICO' ? Number(item.id_servico || 0) || null : null,
         descricao: item.descricao,
         quantidade: Number(item.quantidade || 0),
-        valor_unitario: this.valorUnitarioParaPersistencia(item),
-        percentual_desconto: this.percentualDescontoParaPersistencia(item),
-        valor_desconto: this.valorDescontoParaPersistencia(item),
+        valor_unitario: Number(item.valor_unitario || 0),
+        percentual_desconto: Number(item.percentual_desconto || 0),
+        valor_desconto: Number(item.valor_desconto || 0),
         ordem: index + 1
       }))
     };
@@ -1092,8 +1096,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         this.venda = venda;
         this.fecharModalPagamentoVenda();
         this.toastService.success(venda.id ? 'Venda confirmada.' : 'OS concluída sem cobrança.');
-        this.router.navigate(venda.id_avulso
-          ? ['/avulsos/detalhes', venda.id_avulso]
+        this.router.navigate(venda.id_ordem_servico
+          ? ['/ordens-servico/detalhes', venda.id_ordem_servico]
           : ['/comercial/vendas/detalhes', venda.id]);
       },
       error: erro => {
@@ -1187,10 +1191,10 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.carregando = true;
     this.comercialService.buscarOrcamentoPorId(id).subscribe({
       next: (response) => {
-        if (response.id_avulso || response.id_atendimento) {
+        if (response.id_ordem_servico || response.id_chamado) {
           this.carregando = false;
           this.toastService.warning('Abra a venda pela OS.');
-          const destino = response.id_avulso ? ['/avulsos/detalhes', response.id_avulso] : ['/comercial/orcamentos/listar'];
+          const destino = response.id_ordem_servico ? ['/ordens-servico/detalhes', response.id_ordem_servico] : ['/comercial/orcamentos/listar'];
           this.router.navigate(destino, { replaceUrl: true });
           return;
         }
@@ -1223,17 +1227,17 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         if (venda?.status === 'FINALIZADA') {
           this.router.navigate(venda.id
             ? ['/comercial/vendas/detalhes', venda.id]
-            : ['/avulsos/detalhes', os.id], { replaceUrl: true });
+            : ['/ordens-servico/detalhes', os.id], { replaceUrl: true });
           return;
         }
         if (os.status_atendimento === 4 || os.status_atendimento === 6) {
           this.toastService.warning('A OS está cancelada ou concluída.');
-          this.router.navigate(['/avulsos/detalhes', os.id], { replaceUrl: true });
+          this.router.navigate(['/ordens-servico/detalhes', os.id], { replaceUrl: true });
           return;
         }
         if (orcamento && !['APROVADO', 'REJEITADO'].includes(orcamento.status)) {
           this.toastService.warning('Aprove ou reprove o orçamento da OS antes de avançar.');
-          this.router.navigate(['/avulsos/detalhes', os.id], { replaceUrl: true });
+          this.router.navigate(['/ordens-servico/detalhes', os.id], { replaceUrl: true });
           return;
         }
         if (venda) {
@@ -1313,9 +1317,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private preencherOrcamento(response: Orcamento): void {
     this.orcamento = response;
-    if (response.id_avulso) {
+    if (response.id_ordem_servico) {
       this.origemTipo = 'AVULSO';
-      this.origemId = response.id_avulso;
+      this.origemId = response.id_ordem_servico;
     }
     this.clienteNome = response.cliente_nome || '';
     this.clienteDocumento = response.cliente_documento || '';
@@ -1340,8 +1344,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       percentual_desconto: Number(item.percentual_desconto || 0),
       valor_desconto: Number(item.valor_desconto || 0),
       valor_total: Number(item.valor_total || 0),
-      ordem: item.ordem || index + 1,
-      desconto_automatico_valor: false
+      ordem: item.ordem || index + 1
     }));
 
     if ("LIVRE".toLowerCase() === (response.origem_tipo || '').toLowerCase()) {
@@ -1354,7 +1357,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private preencherVenda(response: Venda): void {
-    if(response.id_avulso){this.origemTipo='AVULSO';this.origemId=response.id_avulso;}
+    if(response.id_ordem_servico){this.origemTipo='AVULSO';this.origemId=response.id_ordem_servico;}
     this.orcamento = null;
     this.venda = response;
     this.clienteNome = response.cliente_nome || '';
@@ -1377,8 +1380,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       percentual_desconto: Number(item.percentual_desconto || 0),
       valor_desconto: Number(item.valor_desconto || 0),
       valor_total: Number(item.valor_total || 0),
-      ordem: item.ordem || index + 1,
-      desconto_automatico_valor: false
+      ordem: item.ordem || index + 1
     }));
     const descontoItens = this.itens.reduce((total, item) => total + Number(item.valor_desconto || 0), 0);
     this.descontoFinanceiro = Number(Math.max(Number(response.total_desconto || 0) - descontoItens, 0).toFixed(2));
@@ -1428,8 +1430,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       percentual_desconto: Number(item.percentual_desconto || 0),
       valor_desconto: Number(item.valor_desconto || 0),
       valor_total: Number(item.valor_total || 0),
-      ordem: item.ordem || index + 1,
-      desconto_automatico_valor: false
+      ordem: item.ordem || index + 1
     }));
   }
 
@@ -1480,9 +1481,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         id_servico: item.tipo_item === 'SERVICO' ? Number(item.id_servico || 0) || null : null,
         descricao: item.descricao,
         quantidade: Number(item.quantidade || 0),
-        valor_unitario: this.valorUnitarioParaPersistencia(item),
-        percentual_desconto: this.percentualDescontoParaPersistencia(item),
-        valor_desconto: this.valorDescontoParaPersistencia(item),
+        valor_unitario: Number(item.valor_unitario || 0),
+        percentual_desconto: Number(item.percentual_desconto || 0),
+        valor_desconto: Number(item.valor_desconto || 0),
         desconto_definido: item.desconto_definido,
         ordem: index + 1
       }))
@@ -1728,68 +1729,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private reordenarItens(): void {
     this.itens = this.itens.map((item, index) => ({ ...item, ordem: index + 1 }));
-  }
-
-  private aplicarDescontoAutomaticoPorValor(item: ItemEdicao): void {
-    const valorBase = this.valorBaseItem(item);
-    const valorInformado = Number(item.valor_unitario || 0);
-    const quantidade = Number(item.quantidade || 0);
-
-    if (valorBase > 0 && valorInformado >= 0 && valorInformado < valorBase) {
-      const descontoUnitario = valorBase - valorInformado;
-      item.desconto_automatico_valor = true;
-      item.percentual_desconto = Number(((descontoUnitario / valorBase) * 100).toFixed(2));
-      item.valor_desconto = Number((descontoUnitario * quantidade).toFixed(2));
-      item.valor_total = Number((valorInformado * quantidade).toFixed(2));
-      return;
-    }
-
-    item.desconto_automatico_valor = false;
-    item.percentual_desconto = 0;
-    item.valor_desconto = 0;
-    this.recalcularItem(item);
-  }
-
-  private valorBaseItem(item: ItemEdicao): number {
-    if (item.tipo_item === 'PRODUTO') {
-      return Number(this.produtoSelecionado(item)?.valor_venda || 0);
-    }
-
-    return Number(this.servicoSelecionado(item)?.valor_padrao || 0);
-  }
-
-  private valorUnitarioParaPersistencia(item: ItemEdicao): number {
-    if (!item.desconto_automatico_valor) {
-      return Number(item.valor_unitario || 0);
-    }
-
-    const valorBase = this.valorBaseItem(item);
-    return valorBase > 0 ? valorBase : Number(item.valor_unitario || 0);
-  }
-
-  private valorDescontoParaPersistencia(item: ItemEdicao): number {
-    if (!item.desconto_automatico_valor) {
-      return Number(item.valor_desconto || 0);
-    }
-
-    const valorBase = this.valorBaseItem(item);
-    const quantidade = Number(item.quantidade || 0);
-    const valorInformado = Number(item.valor_unitario || 0);
-    return Number(Math.max((valorBase - valorInformado) * quantidade, 0).toFixed(2));
-  }
-
-  private percentualDescontoParaPersistencia(item: ItemEdicao): number {
-    if (!item.desconto_automatico_valor) {
-      return Number(item.percentual_desconto || 0);
-    }
-
-    const valorBase = this.valorBaseItem(item);
-    const valorInformado = Number(item.valor_unitario || 0);
-    if (valorBase <= 0 || valorInformado >= valorBase) {
-      return 0;
-    }
-
-    return Number((((valorBase - valorInformado) / valorBase) * 100).toFixed(2));
   }
 
   private buscarResultadosCatalogo(termoBruto: string): CatalogoPesquisaItem[] {

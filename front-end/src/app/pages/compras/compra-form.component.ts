@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { Component,Input,OnInit,OnDestroy,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,8 +19,17 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 import { CompraItem,CompraPayload,chaveCompra,itemCompra,totalItemCompra } from '@models/compra';
 import { Fornecedor } from '@models/fornecedor';
 import { periodoFinanceiro } from '@models/financeiro';
-@Component({selector:'app-compra-form',standalone:true,imports:[CommonModule,FormsModule,RouterLink,MatAutocompleteModule,MatFormFieldModule,MatInputModule,MatButtonModule,MatCheckboxModule,MatSelectModule,CurrencyMaskModule,CompraItemComponent],templateUrl:'./compra-form.component.html',styleUrls:['./compras.css','./compra-form.component.css']})
+@Component({selector:'app-compra-form',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatAutocompleteModule,MatFormFieldModule,MatInputModule,MatButtonModule,MatCheckboxModule,MatSelectModule,CurrencyMaskModule,CompraItemComponent],templateUrl:'./compra-form.component.html',styleUrls:['./compras.css','./compra-form.component.css']})
 export class CompraFormComponent implements OnInit,OnDestroy {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: typeof this.form.itens) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      total: item => this.totalItem(item),
+    });
+  }
+
+
  @Input() cadastroProdutos=false;
  private service=inject(CompraService);private fornecedor=inject(FornecedorService);private router=inject(Router);private toast=inject(ToastService);
  hoje=periodoFinanceiro().hoje;salvando=false;fornecedorTexto='';fornecedores:Fornecedor[]=[];erroFornecedor=false;private busca=new Subject<string>();private sub?:Subscription;

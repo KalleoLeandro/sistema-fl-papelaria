@@ -100,11 +100,11 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     })
   }
 
-  public abrirOs(){if(this.atendimento?.id_os)this.router.navigate(['/avulsos/detalhes',this.atendimento.id_os]);}
+  public abrirOs(){if(this.atendimento?.id_os)this.router.navigate(['/ordens-servico/detalhes',this.atendimento.id_os]);}
 
   public alterarAtendimento() {
     this.router.navigate(
-      ['/atendimentos/cadastrar/'],
+      ['/chamados/cadastrar/'],
       { queryParams: { id: this.id, id_empresa: this.id_empresa } }
     );
   }

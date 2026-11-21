@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,11 +21,22 @@ import { StatusPipe } from 'app/pipes/status.pipe';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [FormsModule, MatFormFieldModule, MatSelectModule, CommonModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
+  imports: [CabecalhoOrdenavelComponent, FormsModule, MatFormFieldModule, MatSelectModule, CommonModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent implements AfterViewInit, OnDestroy {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: NonNullable<typeof this.avulso>['pagamentos'] | undefined) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      forma_pagamento: item => this.formaPagamentoLabel(item.forma_pagamento),
+      recebido: item => item.valor_pago + (item.troco ?? 0),
+    });
+  }
+
+  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+
   private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private avulsoService = inject(AvulsoService);
@@ -106,7 +118,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   public abrirVenda(){this.router.navigate(['/comercial/pdv'],{queryParams:{origemTipo:'AVULSO',origemId:this.id}});}
 
   public alterarAvulso() {
-    this.router.navigate([`/avulsos/cadastrar`],
+    this.router.navigate([`/ordens-servico/cadastrar`],
       { queryParams: { id: this.id } }
     )
   }
@@ -148,13 +160,13 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public redirecionar() {
     if (!this.resposta.includes("Erro") && this.excluir === false) {
-      this.router.navigate([`/avulsos/listar`]
+      this.router.navigate([`/ordens-servico/listar`]
       )
     }
   }
 
   public voltar(): void {
-    this.navigationHistoryService.navigateBack('/avulsos/listar');
+    this.navigationHistoryService.navigateBack('/ordens-servico/listar');
   }
 
   private moverModaisParaBody(ids: string[]): void {

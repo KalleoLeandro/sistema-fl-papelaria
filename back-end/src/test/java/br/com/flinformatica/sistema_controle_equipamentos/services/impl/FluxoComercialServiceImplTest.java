@@ -296,7 +296,7 @@ class FluxoComercialServiceImplTest {
 				.id(30)
 				.status("ABERTO")
 				.origem_tipo("AVULSO")
-				.id_avulso(7)
+				.id_ordem_servico(7)
 				.observacoes("Base")
 				.build();
 		when(repository.buscarOrcamentoPorId(30)).thenReturn(aberto, aberto,
@@ -312,7 +312,7 @@ class FluxoComercialServiceImplTest {
 				.id(31)
 				.status("REJEITADO")
 				.origem_tipo("AVULSO")
-				.id_avulso(8)
+				.id_ordem_servico(8)
 				.build();
 		when(repository.buscarOrcamentoPorId(31)).thenReturn(rejeitado, rejeitado,
 				OrcamentoResponse.builder().id(31).status("REABERTO").build());

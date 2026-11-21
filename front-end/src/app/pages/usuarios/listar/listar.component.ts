@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
@@ -9,11 +10,13 @@ import { LoginService } from '@services/login.service';
 
 @Component({
   selector: 'app-listar',
-  imports: [CommonModule, FormsModule, MatButtonModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, MatButtonModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
 export class ListarComponent {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
   private readonly acompanhar = atualizacaoDaTela();
 
   private router = inject(Router);

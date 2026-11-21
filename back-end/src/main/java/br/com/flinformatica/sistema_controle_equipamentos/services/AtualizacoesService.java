@@ -58,8 +58,8 @@ public class AtualizacoesService {
         if (conexoes.stream().noneMatch(conexao -> conexao.empresa() != null)) return;
         try {
             jdbc.queryForList("""
-                    SELECT id_empresa FROM avulsos
-                    WHERE id=? AND id_atendimento IS NOT NULL AND id_empresa IS NOT NULL
+                    SELECT id_empresa FROM ordens_servico
+                    WHERE id=? AND id_chamado IS NOT NULL AND id_empresa IS NOT NULL
                     """, Integer.class, os).forEach(this::empresa);
         } catch (DataAccessException erro) {
             LoggerFactory.getLogger(AtualizacoesService.class).warn(

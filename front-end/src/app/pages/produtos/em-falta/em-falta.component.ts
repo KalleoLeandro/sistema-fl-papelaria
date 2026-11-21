@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,11 +9,20 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-em-falta',
-  imports: [CommonModule, CurrencyPipe, MatButtonModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, MatButtonModule],
   templateUrl: './em-falta.component.html',
   styleUrl: './em-falta.component.css'
 })
 export class EmFaltaComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: ReturnType<typeof this.produtos>) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      deficit: item => item.estoque_minimo - item.estoque_atual,
+    });
+  }
+
+
   private readonly router = inject(Router);
   private readonly produtoService = inject(ProdutoService);
   private readonly toastService = inject(ToastService);

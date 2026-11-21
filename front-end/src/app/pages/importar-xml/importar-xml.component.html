@@ -104,10 +104,11 @@
             }
             <div class="tabela">
               <table class="table align-middle">
-                <thead><tr><th scope="col">Código de barras</th><th scope="col">Produto</th><th scope="col">Quantidade</th><th scope="col">Valor de compra</th><th scope="col">Valor de venda unitário</th><th scope="col">Estoque mínimo</th><th scope="col">Catálogo</th></tr></thead>
+                <thead><tr><th scope="col" ordenarPor="codigoBarras" [ordenacao]="ordenacaoTabela1">Código de barras</th><th scope="col" ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Produto</th><th scope="col" ordenarPor="quantidade" [ordenacao]="ordenacaoTabela1">Quantidade</th><th scope="col" ordenarPor="total" [ordenacao]="ordenacaoTabela1">Valor de compra</th><th scope="col" ordenarPor="valorVenda" [ordenacao]="ordenacaoTabela1">Valor de venda unitário</th><th scope="col" ordenarPor="estoqueMinimo" [ordenacao]="ordenacaoTabela1">Estoque mínimo</th><th scope="col" ordenarPor="catalogo" [ordenacao]="ordenacaoTabela1">Catálogo</th></tr></thead>
                 <tbody>
-                  @for (item of dados.nota.itens; track item.linha) {
-                    @let produtoCatalogo = dados.associacoes[$index].produto;
+                  @for (item of ordenarTabela1(dados.nota.itens, dados.associacoes); track item.linha) {
+                    @let associacao = dados.associacoes[dados.nota.itens.indexOf(item)];
+                    @let produtoCatalogo = associacao.produto;
                     @let produtoSelecionado = selecionados[item.linha];
                     @let existente = !!produtoCatalogo || !!produtoSelecionado;
                     <tr>
@@ -123,7 +124,7 @@
                         }
                         <small class="text-secondary">Fornecedor {{ item.codigo }}</small>
                       </td>
-                      <td><input class="form-control" aria-label="Nome do produto" [(ngModel)]="item.nome" maxlength="120" [disabled]="processando || !!dados.associacoes[$index].produto || !!selecionados[item.linha]"></td>
+                      <td><input class="form-control" aria-label="Nome do produto" [(ngModel)]="item.nome" maxlength="120" [disabled]="processando || !!associacao.produto || !!selecionados[item.linha]"></td>
                       <td>{{ item.quantidade | number:'1.0-3' }} {{ item.unidade }}</td>
                       <td>{{ item.total | currency:'BRL' }}</td>
                       <td>
@@ -139,11 +140,11 @@
                                (ngModelChange)="estoquesMinimos[item.linha] = $event" [disabled]="processando || existente">
                       </td>
                       <td>
-                        @if (dados.associacoes[$index].produto; as produto) {
+                        @if (associacao.produto; as produto) {
                           <a [routerLink]="['/produtos/cadastrar', produto.id]">{{ produto.nome }}</a>
                           <div><small>Código {{ produto.codigo || '—' }} · {{ produto.unidade }}</small></div>
                           <div><small>Estoque atual {{ produto.estoque | number:'1.0-3' }}</small></div>
-                        } @else if (item.codigoBarras && !dados.associacoes[$index].conflito) {
+                        } @else if (item.codigoBarras && !associacao.conflito) {
                           <span>Novo produto</span>
                         } @else if (selecionados[item.linha]) {
                           {{ selecionados[item.linha].nome }}
@@ -152,7 +153,7 @@
                         } @else if (!item.codigoBarras) {
                           <button mat-button type="button" (click)="buscarPara(item)" [disabled]="processando || temGtinPendente">Selecionar produto</button>
                         }
-                        @if (dados.associacoes[$index].conflito; as conflito) {
+                        @if (associacao.conflito; as conflito) {
                           <div class="text-danger">{{ conflito }}</div>
                         }
                       </td>

@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component,OnInit,inject } from '@angular/core';
@@ -14,8 +15,34 @@ import { FornecedorService } from '@services/fornecedor.service';
 import { Fornecedor } from '@models/fornecedor';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-@Component({selector:'app-financeiro-contas',standalone:true,imports:[CommonModule,FormsModule,ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,CurrencyMaskModule],templateUrl:'./contas.component.html',styleUrl:'../financeiro.css'})
+@Component({selector:'app-financeiro-contas',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,CurrencyMaskModule],templateUrl:'./contas.component.html',styleUrl:'../financeiro.css'})
 export class ContasFinanceiroComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: typeof this.dados.lista) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      situacao: item => this.status(item),
+    });
+  }
+
+  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+
+  ordenarRecebimentos(itens: NonNullable<typeof this.detalhe>['pagamentos']) {
+    return this.ordenacaoTabela2.ordenar(itens, {
+      data: item => item.data_movimento,
+      situacao: item => item.legado ? 'Legado' : 'Confirmado',
+    });
+  }
+
+
+  ordenarTabela2(itens: NonNullable<NonNullable<typeof this.detalhe>['historico_baixas']>) {
+    return this.ordenacaoTabela2.ordenar(itens, {
+      data: item => item.data_pagamento,
+      situacao: item => item.estornado ? 'Estornado' : 'Confirmado',
+    });
+  }
+
+
   private readonly acompanhar = atualizacaoDaTela();
  private service=inject(FinanceiroService);private fornecedor=inject(FornecedorService);private toast=inject(ToastService);private fb=inject(FormBuilder);private route=inject(ActivatedRoute);private router=inject(Router);
  tipo=this.route.snapshot.data['tipo'] as 'PAGAR'|'RECEBER';

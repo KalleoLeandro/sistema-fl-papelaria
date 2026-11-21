@@ -32,7 +32,7 @@ public class FinanceiroRepository {
  }
  public FinanceiroConta buscar(String origem,int id) {return jdbc.queryForObject("SELECT financeiro_contas.*, (SELECT c.id FROM compras c WHERE financeiro_contas.origem_tipo='MANUAL' AND c.id_titulo_financeiro=financeiro_contas.origem_id LIMIT 1) AS id_compra"+COLUNA_RECEBIMENTO_OS+" FROM financeiro_contas WHERE origem_tipo=:origem AND origem_id=:id",new MapSqlParameterSource("origem",origem).addValue("id",id),CONTA);}
  public void bloquear(String origem,int id) {
-  String tabela=switch(origem){case "MANUAL"->"financeiro_titulos";case "VENDA"->"vendas";case "OS"->"avulsos";default->throw new IllegalArgumentException("Origem invalida");};
+  String tabela=switch(origem){case "MANUAL"->"financeiro_titulos";case "VENDA"->"vendas";case "OS"->"ordens_servico";default->throw new IllegalArgumentException("Origem invalida");};
   jdbc.queryForObject("SELECT id FROM "+tabela+" WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
  }
  public Map<String,Object> detalhe(String origem,int id) {
@@ -57,11 +57,11 @@ public class FinanceiroRepository {
   else jdbc.update("INSERT INTO financeiro_vencimentos(origem_tipo,origem_id,vencimento) VALUES(:origem,:id,:vencimento) ON DUPLICATE KEY UPDATE vencimento=:vencimento",p);
  }
  public void cancelar(int id){jdbc.update("UPDATE financeiro_titulos SET cancelado=TRUE WHERE id=:id",new MapSqlParameterSource("id",id));}
- public boolean herdouPagamentosOs(int id) {return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM financeiro_documentos d JOIN avulso_pagamentos p ON p.id_avulso=d.id_os WHERE d.origem_tipo='VENDA' AND d.origem_id=:id AND NOT EXISTS(SELECT 1 FROM pagamentos p2 WHERE p2.id_venda=:id))",new MapSqlParameterSource("id",id),Boolean.class));}
+ public boolean herdouPagamentosOs(int id) {return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM financeiro_documentos d JOIN ordem_servico_pagamentos p ON p.id_ordem_servico=d.id_os WHERE d.origem_tipo='VENDA' AND d.origem_id=:id AND NOT EXISTS(SELECT 1 FROM pagamentos p2 WHERE p2.id_venda=:id))",new MapSqlParameterSource("id",id),Boolean.class));}
  public void baixar(String origem,int id,FinanceiroBaixaRequest r,int usuario) {
   var p=new MapSqlParameterSource("id",id).addValue("valor",r.getValor()).addValue("data",r.getData_pagamento()).addValue("forma",r.getForma_pagamento()).addValue("observacoes",r.getObservacoes()).addValue("usuario",usuario);
   if(origem.equals("VENDA"))jdbc.update("INSERT INTO pagamentos(id_venda,data_pagamento,forma_pagamento,valor_pago,troco,observacoes) VALUES(:id,TIMESTAMP(:data,'12:00:00'),:forma,:valor,0,:observacoes)",p);
-  else if(origem.equals("OS"))jdbc.update("INSERT INTO avulso_pagamentos(id_avulso,data_pagamento,forma_pagamento,valor_pago,troco,observacoes) VALUES(:id,TIMESTAMP(:data,'12:00:00'),:forma,:valor,0,:observacoes)",p);
+  else if(origem.equals("OS"))jdbc.update("INSERT INTO ordem_servico_pagamentos(id_ordem_servico,data_pagamento,forma_pagamento,valor_pago,troco,observacoes) VALUES(:id,TIMESTAMP(:data,'12:00:00'),:forma,:valor,0,:observacoes)",p);
   else jdbc.update("INSERT INTO financeiro_baixas(id_titulo,data_pagamento,valor,forma_pagamento,observacoes,id_usuario_criacao) VALUES(:id,:data,:valor,:forma,:observacoes,:usuario)",p);
  }
  public int tituloDaBaixa(int baixa){return jdbc.queryForObject("SELECT id_titulo FROM financeiro_baixas WHERE id=:id",new MapSqlParameterSource("id",baixa),Integer.class);}

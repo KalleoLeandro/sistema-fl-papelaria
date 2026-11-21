@@ -179,6 +179,11 @@
             <input matInput type="number" formControlName="deslocamento" min="0" name="deslocamento" (input)="onChangePreco($event)">
           </mat-form-field>
 
+          <mat-form-field appearance="fill" class="app-field span-12" *ngIf="id == null">
+            <mat-label>T&#237;tulo para o quadro de OS (opcional)</mat-label>
+            <input matInput type="text" formControlName="titulo" maxlength="120">
+          </mat-form-field>
+
           <mat-form-field appearance="fill" class="app-field span-4"><mat-label>Prioridade</mat-label><mat-select formControlName="prioridade"><mat-option value="BAIXA">Baixa</mat-option><mat-option value="MEDIA">M&#233;dia</mat-option><mat-option value="ALTA">Alta</mat-option></mat-select></mat-form-field>
           <div class="span-12"><app-executores [value]="listaExecutores()" [usuarios]="executores()" [edicao]="!!id" (valueChange)="receberExecutores($event)"></app-executores></div>
 

@@ -18,19 +18,19 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Nome</th>
-              <th>Codigo</th>
-              <th>Unidade</th>
-              <th>Estoque Atual</th>
-              <th>Estoque Minimo</th>
-              <th>Deficit</th>
-              <th>Venda</th>
+              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
+              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Codigo</th>
+              <th ordenarPor="unidade_medida" [ordenacao]="ordenacaoTabela1">Unidade</th>
+              <th ordenarPor="estoque_atual" [ordenacao]="ordenacaoTabela1">Estoque Atual</th>
+              <th ordenarPor="estoque_minimo" [ordenacao]="ordenacaoTabela1">Estoque Minimo</th>
+              <th ordenarPor="deficit" [ordenacao]="ordenacaoTabela1">Deficit</th>
+              <th ordenarPor="valor_venda" [ordenacao]="ordenacaoTabela1">Venda</th>
               <th class="actions-col">Acoes</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of produtos(); track item.id) {
+            @for (item of ordenarTabela1(produtos()); track item.id) {
               <tr>
                 <td>{{ item.id }}</td>
                 <td>{{ item.nome }}</td>

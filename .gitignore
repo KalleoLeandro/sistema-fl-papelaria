@@ -5,3 +5,4 @@
 /db/migrations/
 /db/README*
 /db/readme*
+/.env

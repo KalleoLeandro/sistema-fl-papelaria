@@ -69,11 +69,11 @@ public class DashboardRepository {
 	public double retornarLucrosDoMes() {
 		String sql =
 			    "SELECT " +
-				" (SELECT COALESCE(SUM(valor_servico),0) FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+				" (SELECT COALESCE(SUM(valor_servico),0) FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    	    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
 			    	    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) + " +
 
-			    	    " (SELECT COALESCE(SUM(valor_servico),0) FROM avulsos " +
+				" (SELECT COALESCE(SUM(valor_servico),0) FROM ordens_servico " +
 			    	    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
 			    	    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) + " +
 
@@ -104,11 +104,11 @@ public class DashboardRepository {
 	public double retornarLucrosDoAno() {
 		String sql =
 				"SELECT " +
-				" (SELECT COALESCE(SUM(valor_servico),0) FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+				" (SELECT COALESCE(SUM(valor_servico),0) FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 					    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 					    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01')) + " +
 
-					    " (SELECT COALESCE(SUM(valor_servico),0) FROM avulsos " +
+					    " (SELECT COALESCE(SUM(valor_servico),0) FROM ordens_servico " +
 					    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 					    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01')) + " +
 
@@ -166,11 +166,11 @@ public class DashboardRepository {
 		String sql =
 			    "SELECT COUNT(*) AS total_cancelados " +
 			    "FROM ( " +
-			    "  SELECT id FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos WHERE status_atendimento = 4 " +
+			    "  SELECT id FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados WHERE status_atendimento = 4 " +
 			    "  UNION ALL " +
 			    "  SELECT id FROM manutencao WHERE status_atendimento = 4 " +
 			    "  UNION ALL " +
-			    "  SELECT id FROM avulsos WHERE status_atendimento = 4 " +
+			    "  SELECT id FROM ordens_servico WHERE status_atendimento = 4 " +
 			    ") t";
 		
 		try {
@@ -198,11 +198,11 @@ public class DashboardRepository {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
 			    "FROM ( " +
-			    "  SELECT data_inicio, executores FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "  SELECT data_inicio, executores FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "  UNION ALL " +
 			    "  SELECT data_inicio, executores FROM manutencao " +
 			    "  UNION ALL " +
-			    "  SELECT data_inicio, executores FROM avulsos " +
+			    "  SELECT data_inicio, executores FROM ordens_servico " +
 			    ") t " +
 			    "WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
 			    "AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') " +
@@ -229,11 +229,11 @@ public class DashboardRepository {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
 			    "FROM ( " +
-			    "  SELECT data_fim, status_atendimento, executores FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "  SELECT data_fim, status_atendimento, executores FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "  UNION ALL " +
 			    "  SELECT data_fim, status_atendimento, executores FROM manutencao " +
 			    "  UNION ALL " +
-			    "  SELECT data_fim, status_atendimento, executores FROM avulsos " +
+			    "  SELECT data_fim, status_atendimento, executores FROM ordens_servico " +
 			    ") t " +
 			    "WHERE data_fim < NOW() " +
 			    "AND status_atendimento NOT IN (3, 4) " +
@@ -260,11 +260,11 @@ public class DashboardRepository {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
 			    "FROM ( " +
-			    "  SELECT status_atendimento, executores FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "  SELECT status_atendimento, executores FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "  UNION ALL " +
 			    "  SELECT status_atendimento, executores FROM manutencao " +
 			    "  UNION ALL " +
-			    "  SELECT status_atendimento, executores FROM avulsos " +
+			    "  SELECT status_atendimento, executores FROM ordens_servico " +
 			    ") t " +
 			    "WHERE status_atendimento = 3 " +
 			    "AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL";
@@ -305,7 +305,7 @@ public class DashboardRepository {
 			    "    END AS mes, " +
 			    "    SUM(valor_servico) AS valor " +
 			    "FROM ( " +
-			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "    WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
 
@@ -317,7 +317,7 @@ public class DashboardRepository {
 
 			    "    UNION ALL " +
 
-			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM avulsos " +
+			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM ordens_servico " +
 			    "    WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
 			    ") t " +
@@ -343,11 +343,11 @@ public class DashboardRepository {
 			    "    TRIM(tipo_atendimento) AS tipo, " +
 			    "    COUNT(*) AS quantidade " +
 			    "FROM ( " +
-			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM manutencao " +
 			    "    UNION ALL " +
-			    "    SELECT tipo_atendimento FROM avulsos " +
+			    "    SELECT tipo_atendimento FROM ordens_servico " +
 			    ") t " +
 			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +
@@ -427,7 +427,7 @@ public class DashboardRepository {
 			    "    END AS mes, " +
 			    "    COUNT(*) AS valor " +
 			    "FROM ( " +
-			    "    SELECT MONTH(data_inicio) AS mes_num FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "    SELECT MONTH(data_inicio) AS mes_num FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "    WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
 			    "      AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
@@ -441,7 +441,7 @@ public class DashboardRepository {
 
 			    "    UNION ALL " +
 
-			    "    SELECT MONTH(data_inicio) AS mes_num FROM avulsos " +
+			    "    SELECT MONTH(data_inicio) AS mes_num FROM ordens_servico " +
 			    "    WHERE data_inicio >= DATE_FORMAT(NOW(), '%Y-01-01') " +
 			    "      AND data_inicio < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
 			    "      AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
@@ -471,11 +471,11 @@ public class DashboardRepository {
 			    "    TRIM(tipo_atendimento) AS tipo, " +
 			    "    COUNT(*) AS quantidade " +
 			    "FROM ( " +
-			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
+			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM manutencao WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    "    UNION ALL " +
-			    "    SELECT tipo_atendimento FROM avulsos WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
+			    "    SELECT tipo_atendimento FROM ordens_servico WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    ") t " +
 			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +
@@ -547,7 +547,7 @@ public class DashboardRepository {
 						'Ordem de servico' AS subtitulo,
 						a.data_inicio AS data_evento,
 						CASE WHEN a.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM avulsos a
+					FROM ordens_servico a
 					LEFT JOIN clientes c ON c.id = a.id_cliente
 					LEFT JOIN empresas e ON e.id = a.id_empresa
 					WHERE a.data_inicio IS NOT NULL
@@ -575,7 +575,7 @@ public class DashboardRepository {
 						CONCAT('Atendimento - ', COALESCE(at.solicitante, 'Sem solicitante')) AS subtitulo,
 						at.data_inicio AS data_evento,
 						CASE WHEN at.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) at
+					FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) at
 					LEFT JOIN empresas e ON e.id = at.id_empresa
 					WHERE at.data_inicio IS NOT NULL
 

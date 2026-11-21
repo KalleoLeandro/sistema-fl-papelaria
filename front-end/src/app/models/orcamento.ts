@@ -17,9 +17,9 @@ export interface Orcamento {
   id: number;
   codigo?: string | null;
   origem_tipo: string;
-  id_atendimento?: number | null;
+  id_chamado?: number | null;
   id_manutencao?: number | null;
-  id_avulso?: number | null;
+  id_ordem_servico?: number | null;
   cliente_nome: string;
   cliente_documento?: string | null;
   status: string;

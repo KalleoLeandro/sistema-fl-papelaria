@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
@@ -25,11 +26,21 @@ import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent implements OnDestroy {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+
+  ordenarTabela2(itens: ReturnType<typeof this.listaAtendimentos>['lista']) {
+    return this.ordenacaoTabela2.ordenar(itens, {
+      executores: item => this.formatarExecutores(item.executores),
+    });
+  }
+
+
   private readonly acompanhar = atualizacaoDaTela();
 
   private router = inject(Router);
@@ -267,7 +278,7 @@ export class DetalhesComponent implements OnDestroy {
 
   public cadastrarNovoAtendimento() {
     this.router.navigate(
-      ['/atendimentos/cadastrar'],
+      ['/chamados/cadastrar'],
       { queryParams: { id_empresa: this.id } }
     );
   }
@@ -348,7 +359,7 @@ export class DetalhesComponent implements OnDestroy {
   }
 
   public detalharAtendimento(id: number) {
-    this.router.navigate([`/atendimentos/detalhes/${id}`],
+    this.router.navigate([`/chamados/detalhes/${id}`],
       { queryParams: { id_empresa: this.id } }
     );
   }

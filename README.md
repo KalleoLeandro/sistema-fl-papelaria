@@ -147,6 +147,9 @@ sistema_controle_equipamentos/
 git clone https://github.com/KalleoLeandro/sistema_controle_equipamentos.git
 cd sistema_controle_equipamentos
 
+# Preencha as credenciais e os diretórios de backup no arquivo local.
+cp .env.example .env
+
 # O Dockerfile do backend copia o JAR de target.
 cd back-end
 mvn clean -DskipTests package
@@ -188,10 +191,10 @@ docker compose down
 
 ### Atualizar um banco existente
 
-A atualização do esquema está reunida em [`db/migrations/20261119_consolidada.sql`](db/migrations/20261119_consolidada.sql). Para uma base existente com o esquema do módulo financeiro, faça um backup e execute esse arquivo uma vez, com a aplicação sem gravar no banco. O script também pode ser reaplicado em uma base que já recebeu parte das migrations.
+Para uma base existente com o fluxo de chamados, ordens de serviço, vendas e financeiro, faça um backup e pare o backend. Execute [a atualização consolidada](db/20261121_atualizacao_consolidada.sql) antes de subir os novos containers. Ela inclui a padronização dos nomes e os campos de título de chamados e OS manuais.
 
 ```powershell
-Get-Content -Raw -Encoding UTF8 db/migrations/20261119_consolidada.sql |
+Get-Content -Raw -Encoding UTF8 db/20261121_atualizacao_consolidada.sql |
   docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --database=sistema_controle_equipamentos --default-character-set=utf8mb4'
 ```
 

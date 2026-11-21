@@ -22,7 +22,7 @@ export class PortalService {
   return this.http.put<ChamadoPortal>(this.url + '/chamados/' + chamado + '/orcamento/' + orcamento + '/decisao',
    { aprovado }, { withCredentials: true });
  }
- abrir(descricao:string,chave_abertura:string){return this.http.post<ChamadoPortal>(this.url+'/chamados',{descricao,chave_abertura},{withCredentials:true});}
+ abrir(descricao:string,chave_abertura:string,titulo:string){return this.http.post<ChamadoPortal>(this.url+'/chamados',{descricao,chave_abertura,titulo},{withCredentials:true});}
  imagens(id:number){return this.http.get<Imagem[]>(this.url+'/chamados/'+id+'/imagens',{withCredentials:true});}
  enviarImagem(id:number,arquivo:File){const form=new FormData();form.append('arquivo',arquivo);return this.http.post<Imagem>(this.url+'/chamados/'+id+'/imagens',form,{withCredentials:true});}
  urlImagem(chamado:number,id:string){return this.url+'/chamados/'+chamado+'/imagens/'+id+'/conteudo';}

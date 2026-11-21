@@ -42,7 +42,7 @@ import lombok.RequiredArgsConstructor;
 public class FluxoComercialRepository {
     public int bloquearOs(int id) {
         var estados = namedParameterJdbcTemplate.queryForList(
-                "SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",
+                "SELECT status_atendimento FROM ordens_servico WHERE id=:id FOR UPDATE",
                 new MapSqlParameterSource("id", id), Integer.class);
         if (estados.isEmpty()) throw new DefaultErrorException("OS nao encontrada.", HttpStatus.NOT_FOUND);
         return estados.get(0);
@@ -71,11 +71,11 @@ public class FluxoComercialRepository {
     }
 
     public void bloquearOsParaRascunho(int id) {
-        var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
+        var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM ordens_servico WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
         if(estados.isEmpty())throw new DefaultErrorException("OS nao encontrada.",HttpStatus.NOT_FOUND);
         exigirDecisaoOrcamento(id);
         if(estados.get(0)==4||estados.get(0)==6)throw new DefaultErrorException("Nao e possivel preparar venda de OS cancelada ou concluida.",HttpStatus.CONFLICT);
-        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
+        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM ordem_servico_pagamentos WHERE id_ordem_servico=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM ordens_servico WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
         if(recebimentos!=null&&recebimentos>0)throw new DefaultErrorException("A OS possui recebimentos historicos. Confira o financeiro.",HttpStatus.CONFLICT);
     }
     public void finalizarRascunho(int id) {
@@ -100,11 +100,11 @@ public class FluxoComercialRepository {
         namedParameterJdbcTemplate.update("UPDATE vendas SET estoque_baixado=TRUE WHERE id=:id",new MapSqlParameterSource("id",venda));
     }
     public Integer buscarVendaPorOs(int id) {
-        var ids=namedParameterJdbcTemplate.queryForList("SELECT v.id FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_avulso=:id OR o.id_avulso=:id) AND v.status IN ('RASCUNHO','FINALIZADA') ORDER BY v.id DESC LIMIT 1",new MapSqlParameterSource("id",id),Integer.class);
+        var ids=namedParameterJdbcTemplate.queryForList("SELECT v.id FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento WHERE (v.id_ordem_servico=:id OR o.id_ordem_servico=:id) AND v.status IN ('RASCUNHO','FINALIZADA') ORDER BY v.id DESC LIMIT 1",new MapSqlParameterSource("id",id),Integer.class);
         return ids.isEmpty()?null:ids.get(0);
     }
     public void bloquearOsParaVenda(int id) {
-        var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM avulsos WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
+        var estados=namedParameterJdbcTemplate.queryForList("SELECT status_atendimento FROM ordens_servico WHERE id=:id FOR UPDATE",new MapSqlParameterSource("id",id),Integer.class);
         if(estados.isEmpty())throw new DefaultErrorException("OS nao encontrada.",HttpStatus.NOT_FOUND);
         exigirDecisaoOrcamento(id);
         Integer vinculada=buscarVendaPorOs(id);
@@ -114,20 +114,20 @@ public class FluxoComercialRepository {
             if(preparacao!=null&&"FINALIZADA".equals(preparacao.getStatus()))return;
         }
         if(estados.get(0)!=3 && !(estados.get(0)==6&&jaPaga))throw new DefaultErrorException("A OS precisa estar em Finalizado antes de concluir pela venda.",HttpStatus.CONFLICT);
-        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM avulso_pagamentos WHERE id_avulso=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM avulsos WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
+        Integer recebimentos=namedParameterJdbcTemplate.queryForObject("SELECT (SELECT COUNT(*) FROM ordem_servico_pagamentos WHERE id_ordem_servico=:id) + IF(total>0 AND UPPER(TRIM(COALESCE(forma_pagamento,''))) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO'),1,0) FROM ordens_servico WHERE id=:id",new MapSqlParameterSource("id",id),Integer.class);
         if(recebimentos!=null&&recebimentos>0 && !jaPaga)throw new DefaultErrorException("Esta OS possui recebimentos historicos. Confira o financeiro antes de gerar outra cobranca.",HttpStatus.CONFLICT);
     }
     public void vincularVendaOs(int venda,int os) {
-        namedParameterJdbcTemplate.update("UPDATE vendas SET id_avulso=:os,estoque_baixado=FALSE WHERE id=:venda",new MapSqlParameterSource("os",os).addValue("venda",venda));
+        namedParameterJdbcTemplate.update("UPDATE vendas SET id_ordem_servico=:os,estoque_baixado=FALSE WHERE id=:venda",new MapSqlParameterSource("os",os).addValue("venda",venda));
     }
     public void concluirOsPaga(int id) {
-        namedParameterJdbcTemplate.update("UPDATE avulsos SET status_atendimento=6,status_alterado_em=NOW() WHERE id=:id AND status_atendimento=3",new MapSqlParameterSource("id",id));
+        namedParameterJdbcTemplate.update("UPDATE ordens_servico SET status_atendimento=6,status_alterado_em=NOW() WHERE id=:id AND status_atendimento=3",new MapSqlParameterSource("id",id));
     }
 
     public boolean servicosCobertosPorContrato(int os) {
         return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject("""
                 SELECT EXISTS (
-                    SELECT 1 FROM avulsos a JOIN empresas e ON e.id=a.id_empresa
+                    SELECT 1 FROM ordens_servico a JOIN empresas e ON e.id=a.id_empresa
                     WHERE a.id=:os AND e.possui_contrato
                       AND (e.data_inicio IS NULL OR DATE(e.data_inicio)<=COALESCE(DATE(a.data_inicio),:hoje))
                       AND (e.data_fim IS NULL OR DATE(e.data_fim)>=COALESCE(DATE(a.data_inicio),:hoje))
@@ -148,7 +148,7 @@ public class FluxoComercialRepository {
 
     public void salvarPreparacaoOs(VendaResponse preparacao) {
         try {
-            var params = new MapSqlParameterSource("os",preparacao.getId_avulso())
+            var params = new MapSqlParameterSource("os",preparacao.getId_ordem_servico())
                     .addValue("dados",objectMapper.writeValueAsString(preparacao));
             namedParameterJdbcTemplate.update("""
                     INSERT INTO os_preparacoes(id_os,dados) VALUES(:os,:dados)
@@ -168,7 +168,7 @@ public class FluxoComercialRepository {
                     new MapSqlParameterSource("venda",rascunhoLegado));
         }
         namedParameterJdbcTemplate.update("""
-                UPDATE avulsos SET status_atendimento=6,status_alterado_em=NOW(),
+                UPDATE ordens_servico SET status_atendimento=6,status_alterado_em=NOW(),
                     total=0,desconto_recebimento=0,forma_pagamento=NULL
                 WHERE id=:os AND status_atendimento=3
                 """,new MapSqlParameterSource("os",os));
@@ -181,9 +181,9 @@ public class FluxoComercialRepository {
 			.id(rs.getInt("id"))
 			.codigo(rs.getString("codigo"))
 			.origem_tipo(rs.getString("origem_tipo"))
-			.id_atendimento((Integer) rs.getObject("id_atendimento"))
+			.id_chamado((Integer) rs.getObject("id_chamado"))
 			.id_manutencao((Integer) rs.getObject("id_manutencao"))
-			.id_avulso((Integer) rs.getObject("id_avulso"))
+			.id_ordem_servico((Integer) rs.getObject("id_ordem_servico"))
 			.cliente_nome(rs.getString("cliente_nome"))
 			.cliente_documento(rs.getString("cliente_documento"))
 			.status(rs.getString("status"))
@@ -221,7 +221,7 @@ public class FluxoComercialRepository {
 			.id(rs.getInt("id"))
 			.codigo(rs.getString("codigo"))
 			.id_orcamento((Integer) rs.getObject("id_orcamento"))
-            .id_avulso((Integer) rs.getObject("id_avulso"))
+            .id_ordem_servico((Integer) rs.getObject("id_ordem_servico"))
 			.origem_tipo(rs.getString("origem_tipo"))
 			.cliente_nome(rs.getString("cliente_nome"))
 			.cliente_documento(rs.getString("cliente_documento"))
@@ -277,7 +277,7 @@ public class FluxoComercialRepository {
 			sql = """
 					SELECT a.id AS origem_id, 'ATENDIMENTO' AS origem_tipo, e.nome_fantasia AS cliente_nome,
 					       e.cnpj AS cliente_documento, a.observacoes
-					FROM atendimentos a
+					FROM chamados a
 					INNER JOIN empresas e ON e.id = a.id_empresa
 					WHERE a.id = :origemId
 					""";
@@ -295,7 +295,7 @@ public class FluxoComercialRepository {
 					SELECT a.id AS origem_id, 'AVULSO' AS origem_tipo,
 					       COALESCE(c.nome, e.nome_fantasia) AS cliente_nome,
 					       COALESCE(c.documento, e.cnpj) AS cliente_documento, a.observacoes
-					FROM avulsos a
+					FROM ordens_servico a
 					LEFT JOIN clientes c ON c.id = a.id_cliente
 					LEFT JOIN empresas e ON e.id = a.id_empresa
 					WHERE a.id = :origemId
@@ -324,9 +324,9 @@ public class FluxoComercialRepository {
 	public Integer buscarUltimoIdOrcamentoPorOrigem(String origemTipo, int origemId) {
 		String tipoNormalizado = normalizeOrigem(origemTipo);
 		String sql = switch (tipoNormalizado) {
-		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_atendimento = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
+		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_chamado = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
 		case "MANUTENCAO" -> "SELECT id FROM orcamentos WHERE id_manutencao = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
-		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
+		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_ordem_servico = :origemId AND status IN ('ABERTO', 'REABERTO') ORDER BY id DESC LIMIT 1";
 		default -> throw new DefaultErrorException("Origem comercial invalida.", HttpStatus.BAD_REQUEST);
 		};
 		try {
@@ -341,9 +341,9 @@ public class FluxoComercialRepository {
 	public Integer buscarUltimoIdOrcamentoPorOrigemQualquerStatus(String origemTipo, int origemId) {
 		String tipoNormalizado = normalizeOrigem(origemTipo);
 		String sql = switch (tipoNormalizado) {
-		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_atendimento = :origemId ORDER BY id DESC LIMIT 1";
+		case "ATENDIMENTO" -> "SELECT id FROM orcamentos WHERE id_chamado = :origemId ORDER BY id DESC LIMIT 1";
 		case "MANUTENCAO" -> "SELECT id FROM orcamentos WHERE id_manutencao = :origemId ORDER BY id DESC LIMIT 1";
-		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_avulso = :origemId ORDER BY (status NOT IN ('APROVADO','REJEITADO')) DESC, id DESC LIMIT 1";
+		case "AVULSO" -> "SELECT id FROM orcamentos WHERE id_ordem_servico = :origemId ORDER BY (status NOT IN ('APROVADO','REJEITADO')) DESC, id DESC LIMIT 1";
 		default -> throw new DefaultErrorException("Origem comercial invalida.", HttpStatus.BAD_REQUEST);
 		};
 		try {
@@ -379,7 +379,7 @@ public class FluxoComercialRepository {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 		String sql = """
 				INSERT INTO orcamentos (
-					id_usuario_criacao, codigo, origem_tipo, id_atendimento, id_manutencao, id_avulso, cliente_nome,
+					id_usuario_criacao, codigo, origem_tipo, id_chamado, id_manutencao, id_ordem_servico, cliente_nome,
 					cliente_documento, status, observacoes
 				) VALUES (
 					:idUsuarioCriacao, :codigo, :origemTipo, :idAtendimento, :idManutencao, :idAvulso, :clienteNome,
@@ -774,8 +774,8 @@ public class FluxoComercialRepository {
 	public Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo) {
 		String filtro = buildLikeFilter(pesquisa);
         String origem = """
-                CASE WHEN vendas.id_avulso IS NOT NULL OR EXISTS (
-                    SELECT 1 FROM orcamentos o WHERE o.id=vendas.id_orcamento AND o.id_avulso IS NOT NULL
+                CASE WHEN vendas.id_ordem_servico IS NOT NULL OR EXISTS (
+                    SELECT 1 FROM orcamentos o WHERE o.id=vendas.id_orcamento AND o.id_ordem_servico IS NOT NULL
                 )
                      THEN 'OS' ELSE 'PDV' END
                 """;
@@ -922,14 +922,14 @@ public class FluxoComercialRepository {
                       AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.id_venda=v.id)
                     UNION ALL
                     SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')), p.valor_pago, p.troco
-                    FROM avulso_pagamentos p JOIN avulsos a ON a.id=p.id_avulso
+                    FROM ordem_servico_pagamentos p JOIN ordens_servico a ON a.id=p.id_ordem_servico
                     WHERE DATE(p.data_pagamento)=:dataReferencia AND a.recebimento_estornado_em IS NULL
                     UNION ALL
                     SELECT UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')), a.total, 0
-                    FROM avulsos a
+                    FROM ordens_servico a
                     WHERE DATE(a.data_fim)=:dataReferencia AND a.status_atendimento IN (3,6)
                       AND UPPER(TRIM(a.forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO')
-                      AND NOT EXISTS (SELECT 1 FROM avulso_pagamentos p WHERE p.id_avulso=a.id)
+                      AND NOT EXISTS (SELECT 1 FROM ordem_servico_pagamentos p WHERE p.id_ordem_servico=a.id)
                 ) base
                 GROUP BY base.forma_pagamento
                 ORDER BY base.forma_pagamento

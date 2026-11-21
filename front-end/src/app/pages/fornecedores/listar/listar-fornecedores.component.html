@@ -7,8 +7,8 @@
 @if(carregando){<p class="p-3" role="status">Carregando fornecedores...</p>}
 @if(erro){<p class="p-3 text-danger" role="alert">N&#227;o foi poss&#237;vel carregar os fornecedores. <button mat-button (click)="carregar()">Tentar novamente</button></p>}
 @if(!carregando && !erro){
-<div class="book-shell"><section class="book-page"><div class="book-page-header">P&#225;gina {{page}}</div><div class="book-columns"><span>Fornecedor</span><span>CPF/CNPJ</span><span>Tipo</span></div><div class="book-page-body">
-@for(item of pagina.lista;track item.id){<a class="book-line" [routerLink]="['/fornecedores/detalhes',item.id]"><span class="client-name">{{item.nome_fantasia || item.razao_social}}<small class="supplier-legal-name">{{item.razao_social}}</small></span><span class="company-name">{{documento(item)}}</span><small class="person-type">{{item.tipo_pessoa === 'j' ? 'PJ' : 'PF'}}</small></a>}
+<div class="book-shell"><section class="book-page"><div class="book-page-header">P&#225;gina {{page}}</div><div class="book-columns"><span ordenarPor="nome_fantasia" [ordenacao]="ordenacao">Fornecedor</span><span ordenarPor="documento" [ordenacao]="ordenacao">CPF/CNPJ</span><span ordenarPor="tipo_pessoa" [ordenacao]="ordenacao">Tipo</span></div><div class="book-page-body">
+@for(item of fornecedoresOrdenados();track item.id){<a class="book-line" [routerLink]="['/fornecedores/detalhes',item.id]"><span class="client-name">{{item.nome_fantasia || item.razao_social}}<small class="supplier-legal-name">{{item.razao_social}}</small></span><span class="company-name">{{documento(item)}}</span><small class="person-type">{{item.tipo_pessoa === 'j' ? 'PJ' : 'PF'}}</small></a>}
 @empty{<div class="book-empty">Nenhum fornecedor encontrado.</div>}
 </div></section></div>
 }

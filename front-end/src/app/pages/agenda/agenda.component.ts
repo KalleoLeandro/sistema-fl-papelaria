@@ -223,9 +223,9 @@ export class AgendaComponent implements OnInit {
       case 'FINALIZACAO_CONTRATO':
         return evento.empresaId ? ['/empresas/detalhes', evento.empresaId] : [];
       case 'ORDEM_SERVICO':
-        return ['/avulsos/detalhes', evento.referenciaId];
+        return ['/ordens-servico/detalhes', evento.referenciaId];
       case 'ATENDIMENTO':
-        return ['/atendimentos/detalhes', evento.referenciaId];
+        return ['/chamados/detalhes', evento.referenciaId];
       case 'MANUTENCAO':
         return ['/manutencao/detalhes', evento.referenciaId];
       default:

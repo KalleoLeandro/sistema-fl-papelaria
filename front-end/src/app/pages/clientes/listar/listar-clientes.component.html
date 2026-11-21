@@ -48,16 +48,16 @@
             <span>Página {{ paginaAtual }}</span>
           </div>
           <div class="book-columns">
-            <span>Cliente</span>
-            <span>Razão social</span>
-            <span>Tipo</span>
+            <span ordenarPor="nome_fantasia" [ordenacao]="ordenacao">Cliente</span>
+            <span ordenarPor="razao_social" [ordenacao]="ordenacao">Razão social</span>
+            <span ordenarPor="tipo_pessoa" [ordenacao]="ordenacao">Tipo</span>
           </div>
 
           <div class="book-page-body">
             @if (pagina().lista.length === 0) {
               <div class="book-empty">Nenhum cliente encontrado.</div>
             } @else {
-              @for (item of pagina().lista; track trackCliente($index, item)) {
+              @for (item of ordenacao.ordenar(pagina().lista); track trackCliente($index, item)) {
                 <a class="book-line" [routerLink]="linkCliente(item)" [queryParams]="queryParamsCliente(item)" [routerLinkActive]="['active']">
                   <span class="client-name">{{ item.nome_fantasia }}</span>
                   <span class="company-name">{{ item.razao_social || '—' }}</span>

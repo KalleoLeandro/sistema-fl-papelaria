@@ -49,16 +49,16 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Cliente</th>
-              <th>Origem</th>
-              <th>Total</th>
-              <th>Criado em</th>
+              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="cliente_nome" [ordenacao]="ordenacaoTabela1">Cliente</th>
+              <th ordenarPor="origem_tipo" [ordenacao]="ordenacaoTabela1">Origem</th>
+              <th ordenarPor="total_geral" [ordenacao]="ordenacaoTabela1">Total</th>
+              <th ordenarPor="criado_em" [ordenacao]="ordenacaoTabela1">Criado em</th>
               <th class="actions-col">Acoes</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of orcamentos().lista; track item.id) {
+            @for (item of ordenacaoTabela1.ordenar(orcamentos().lista); track item.id) {
               <tr>
                 <td>{{ item.id }}</td>
                 <td>{{ item.cliente_nome }}</td>

@@ -70,22 +70,37 @@ export const routes: Routes = [
             },
             {
                 path: 'manutencao', children: [
-                    { path: 'cadastrar', redirectTo: '/avulsos/listar', pathMatch: 'full' },
-                    { path: 'detalhes/:id', redirectTo: '/avulsos/listar', pathMatch: 'full' },
+                    { path: 'cadastrar', redirectTo: '/ordens-servico/listar', pathMatch: 'full' },
+                    { path: 'detalhes/:id', redirectTo: '/ordens-servico/listar', pathMatch: 'full' },
                 ]
             },
             {
-                path: 'atendimentos', children: [
+                path: 'chamados', children: [
                     { path: 'cadastrar', redirectTo:'/401',pathMatch:'full' },
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/empresas/atendimentos/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
                 ]
             },
             {
-                path: 'avulsos', children: [
+                path: 'ordens-servico', children: [
                     { path: 'listar', loadComponent: () => import("@pages/avulsos/listar/listar.component").then(c => c.ListarComponent) },
                     { path: 'quadro', loadComponent: () => import("@pages/avulsos/quadro/quadro.component").then(c => c.QuadroComponent) },
                     { path: 'cadastrar', loadComponent: () => import("@pages/avulsos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
                     { path: 'detalhes/:id', loadComponent: () => import("@pages/avulsos/detalhes/detalhes.component").then(c => c.DetalhesComponent) },
+                ]
+            },
+            {
+                path: 'atendimentos', children: [
+                    { path: 'cadastrar', redirectTo: '/chamados/cadastrar', pathMatch: 'full' },
+                    { path: 'detalhes/:id', redirectTo: '/chamados/detalhes/:id', pathMatch: 'full' },
+                ]
+            },
+            {
+                path: 'avulsos', children: [
+                    { path: '', redirectTo: '/ordens-servico/listar', pathMatch: 'full' },
+                    { path: 'listar', redirectTo: '/ordens-servico/listar', pathMatch: 'full' },
+                    { path: 'quadro', redirectTo: '/ordens-servico/quadro', pathMatch: 'full' },
+                    { path: 'cadastrar', redirectTo: '/ordens-servico/cadastrar', pathMatch: 'full' },
+                    { path: 'detalhes/:id', redirectTo: '/ordens-servico/detalhes/:id', pathMatch: 'full' },
                 ]
             },
             {

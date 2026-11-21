@@ -68,7 +68,7 @@ export class QuadroComponent implements OnInit {
     this.acompanhar(['avulso', 'atendimento', 'vendas', 'orcamentos', 'portal'], () => this.carregar(), () => !this.salvando && !this.pendente && !this.arrastandoOs && !this.arrastandoQuadro);
     this.carregar(); }
     carregar(): void { this.service.buscarQuadro().subscribe({ next: ordens => { this.ordens = ordens; this.carregando = false; this.erro = false; }, error: () => { this.carregando = false; this.erro = true; this.toast.error('Erro ao carregar o quadro.'); } }); }
-    itens(status: number): Avulso[] { const termo = this.pesquisa.trim().toLocaleLowerCase('pt-BR'); return this.ordens.filter(o => o.status_atendimento === status && (!termo || [String(o.id), o.nome_cliente, this.executores(o)].some(v => v?.toLocaleLowerCase('pt-BR').includes(termo)))); }
+    itens(status: number): Avulso[] { const termo = this.pesquisa.trim().toLocaleLowerCase('pt-BR'); return this.ordens.filter(o => o.status_atendimento === status && (!termo || [String(o.id), o.nome_cliente, o.titulo_chamado, this.executores(o)].some(v => v?.toLocaleLowerCase('pt-BR').includes(termo)))); }
     executores(o: Avulso): string { try {
         const lista = JSON.parse(o.executores || '[]');
         return Array.isArray(lista) ? (normalizarExecutores(lista).find(e => e.principal)?.nome || '') : '';

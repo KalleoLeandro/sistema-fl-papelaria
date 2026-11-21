@@ -41,14 +41,14 @@
       <table class="table">
         <thead class="thead-dark">
           <tr>
-            <th scope="col">Nome</th>
-            <th scope="col">Login</th>
+            <th scope="col" ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
+            <th scope="col" ordenarPor="login" [ordenacao]="ordenacaoTabela1">Login</th>
             <th scope="col">Alterar</th>
             <th scope="col">Excluir</th>
           </tr>
         </thead>
         <tbody>
-          @for(item of listaLogins().lista; track item){
+          @for(item of ordenacaoTabela1.ordenar(listaLogins().lista); track item){
           <tr>
             <td>{{item.nome}}</td>
             <td>{{item.login}}</td>

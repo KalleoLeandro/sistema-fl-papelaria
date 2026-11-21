@@ -96,9 +96,9 @@
 
       <div class="conferencia-formas">
         <table class="table table-sm align-middle">
-          <thead><tr><th>Forma de pagamento</th><th>Entregue</th><th>Troco devolvido</th><th>Recebido líquido</th></tr></thead>
+          <thead><tr><th ordenarPor="forma_pagamento" [ordenacao]="ordenacaoTabela1">Forma de pagamento</th><th ordenarPor="entregue" [ordenacao]="ordenacaoTabela1">Entregue</th><th ordenarPor="valor_troco" [ordenacao]="ordenacaoTabela1">Troco devolvido</th><th ordenarPor="valor_recebido" [ordenacao]="ordenacaoTabela1">Recebido líquido</th></tr></thead>
           <tbody>
-            <tr *ngFor="let item of resumoFechamento()">
+            <tr *ngFor="let item of ordenarTabela1(resumoFechamento())">
               <th scope="row">{{ formaPagamentoLabel(item.forma_pagamento) }}</th>
               <td>{{ (item.valor_entregue ?? item.valor_recebido) | currency:'BRL':'symbol':'1.2-2' }}</td>
               <td>{{ (item.valor_troco || 0) | currency:'BRL':'symbol':'1.2-2' }}</td>

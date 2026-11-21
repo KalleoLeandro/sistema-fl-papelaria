@@ -83,11 +83,11 @@ class DashboardRepositoryTest {
 			    "    TRIM(tipo_atendimento) AS tipo, " +
 			    "    COUNT(*) AS quantidade " +
 			    "FROM ( " +
-			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) atendimentos " +
+			    "    SELECT tipo_atendimento FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM manutencao " +
 			    "    UNION ALL " +
-			    "    SELECT tipo_atendimento FROM avulsos " +
+			    "    SELECT tipo_atendimento FROM ordens_servico " +
 			    ") t " +
 			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +
@@ -182,7 +182,7 @@ class DashboardRepositoryTest {
 						'Ordem de servico' AS subtitulo,
 						a.data_inicio AS data_evento,
 						CASE WHEN a.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM avulsos a
+					FROM ordens_servico a
 					LEFT JOIN clientes c ON c.id = a.id_cliente
 					LEFT JOIN empresas e ON e.id = a.id_empresa
 					WHERE a.data_inicio IS NOT NULL
@@ -210,7 +210,7 @@ class DashboardRepositoryTest {
 						CONCAT('Atendimento - ', COALESCE(at.solicitante, 'Sem solicitante')) AS subtitulo,
 						at.data_inicio AS data_evento,
 						CASE WHEN at.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM (SELECT base.* FROM atendimentos base WHERE NOT EXISTS (SELECT 1 FROM avulsos os WHERE os.id_atendimento=base.id)) at
+					FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) at
 					LEFT JOIN empresas e ON e.id = at.id_empresa
 					WHERE at.data_inicio IS NOT NULL
 

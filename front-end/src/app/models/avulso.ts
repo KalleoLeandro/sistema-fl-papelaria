@@ -9,7 +9,8 @@ export interface PagamentoAvulso {
 
 export interface Avulso {
     prioridade?:'BAIXA'|'MEDIA'|'ALTA';
-    id_atendimento?:number|null;
+    id_chamado?:number|null;
+    titulo_chamado?: string;
     id: number;    
     nome_cliente: string;
     tipo_pessoa: string;

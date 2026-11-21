@@ -24,7 +24,7 @@ class FinanceiroMySqlIntegrationTest {
    String original=connection.getCatalog(),temporario="financeiro_test_"+UUID.randomUUID().toString().replace("-","");
    jdbc.execute("CREATE DATABASE "+temporario);
    try {
-    for(String tabela:List.of("compras","os_preparacoes","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","avulsos","avulso_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
+    for(String tabela:List.of("compras","os_preparacoes","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
     connection.setCatalog(temporario);
     String sql=Files.readString(Path.of("../db/init.sql"));sql=sql.substring(sql.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),sql.indexOf("CREATE TABLE IF NOT EXISTS compras"));
     for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
@@ -52,9 +52,9 @@ class FinanceiroMySqlIntegrationTest {
     tx.execute(s->{service.cancelar(id);return null;});assertEquals("CANCELADO",repository.buscar("MANUAL",id).getSituacao());assertMoney("100",linha(service.dre(inicio,fim),"RESULTADO"));
     var apos=(Map<?,?>)service.fluxo(inicio,fim,1,25).get("resumo");assertMoney("0",apos.get("saidas"));assertMoney("100",apos.get("saldo_previsto"));
     tx.execute(s->{service.vencimento("VENDA",1,dia.plusDays(5));return null;});assertEquals(dia.plusDays(5),repository.buscar("VENDA",1).getVencimento());
-    jdbc.update("INSERT INTO avulsos(id,id_cliente,executores,descricao,status_atendimento,total,data_fim) VALUES(1,1,'[]','OS vinculada',6,50,'2026-10-11 10:00:00')");
-    jdbc.update("INSERT INTO avulso_pagamentos(id_avulso,forma_pagamento,valor_pago,data_pagamento) VALUES(1,'PIX',50,'2026-10-11 10:00:00')");
-    jdbc.update("INSERT INTO orcamentos(id,origem_tipo,id_avulso,cliente_nome) VALUES(1,'AVULSO',1,'Cliente OS')");
+    jdbc.update("INSERT INTO ordens_servico(id,id_cliente,executores,descricao,status_atendimento,total,data_fim) VALUES(1,1,'[]','OS vinculada',6,50,'2026-10-11 10:00:00')");
+    jdbc.update("INSERT INTO ordem_servico_pagamentos(id_ordem_servico,forma_pagamento,valor_pago,data_pagamento) VALUES(1,'PIX',50,'2026-10-11 10:00:00')");
+    jdbc.update("INSERT INTO orcamentos(id,origem_tipo,id_ordem_servico,cliente_nome) VALUES(1,'AVULSO',1,'Cliente OS')");
     jdbc.update("INSERT INTO vendas(id,id_orcamento,origem_tipo,cliente_nome,status,total_geral,data_venda) VALUES(2,1,'AVULSO','Cliente OS','FINALIZADA',50,'2026-10-11 10:00:00')");
     assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE origem_tipo='OS'",Integer.class));assertMoney("0",repository.buscar("VENDA",2).getSaldo());
     assertMoney("150",((Map<?,?>)service.fluxo(inicio,fim,1,25).get("resumo")).get("entradas"));assertMoney("150",linha(service.dre(inicio,fim),"RECEITA_LIQUIDA"));

@@ -73,7 +73,7 @@ class AtendimentoRepositoryTest {
 			return List.of(rowMapper.mapRow(mockAtendimentoResumoResultSet(), 1));
 		}).when(namedParameterJdbcTemplate).query(anyString(), any(MapSqlParameterSource.class), any(RowMapper.class));
 
-		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id_empresa) FROM atendimentos WHERE id_empresa = :id_empresa"),
+		when(namedParameterJdbcTemplate.queryForObject(eq("SELECT COUNT(id_empresa) FROM chamados WHERE id_empresa = :id_empresa"),
 				any(MapSqlParameterSource.class), eq(Integer.class))).thenReturn(3);
 
 		Map<String, Object> result = repository.listarPorPagina(10, 1, 7);
@@ -108,12 +108,12 @@ class AtendimentoRepositoryTest {
 		repository.excluir(1);
 
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE chamados set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
-				"UPDATE atendimentos set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE chamados set status_atendimento = :status_atendimento,  motivo_cancelamento = :motivo_cancelamento, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
-		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM atendimentos WHERE id = :id"),
+		verify(namedParameterJdbcTemplate).update(eq("DELETE FROM chamados WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 	}
 
@@ -134,7 +134,7 @@ class AtendimentoRepositoryTest {
 		doThrow(new DataAccessException("falha") {
 			private static final long serialVersionUID = 1L;
 		}).when(namedParameterJdbcTemplate).update(eq(
-				"UPDATE atendimentos set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, observacoes = :observacoes WHERE id = :id"),
+				"UPDATE chamados set id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim, solicitante = :solicitante, tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, valor_servico = :valor_servico, observacoes = :observacoes WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 
 		DefaultErrorException ex = assertThrows(DefaultErrorException.class,

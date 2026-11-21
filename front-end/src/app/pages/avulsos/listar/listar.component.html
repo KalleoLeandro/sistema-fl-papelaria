@@ -3,7 +3,7 @@
     <div class="card-header py-3 mb-2">
       <h6 class="m-0 font-weight-bold text-secondary">Lista de Ordem de Serviços</h6>
     </div>
-    <div class="px-3 py-2"><a mat-button routerLink="/avulsos/quadro">Ver quadro</a></div>
+    <div class="px-3 py-2"><a mat-button routerLink="/ordens-servico/quadro">Ver quadro</a></div>
     <div class="col-12">
       <div class="d-flex flex-wrap align-items-center p-2 gap-2">
         <mat-form-field appearance="fill" class="search-field col-7" *ngIf="tipo_consulta == 'nome'">
@@ -77,20 +77,20 @@
       <table class="table">
         <thead class="thead-dark">
           <tr>
-            <th scope="col">N</th>
-            <th scope="col">Nome</th>
-            <th scope="col">Data Inicio</th>
-            <th scope="col">Data Fim</th>
-            <th scope="col">CPF/CNPJ</th>
-            <th scope="col">Executor principal</th><th>Prioridade</th>
-            <th scope="col">Status do Atendimento</th>
+            <th scope="col" ordenarPor="id" [ordenacao]="ordenacaoTabela1">N</th>
+            <th scope="col" ordenarPor="nome_cliente" [ordenacao]="ordenacaoTabela1">Nome</th>
+            <th scope="col" ordenarPor="data_inicio" [ordenacao]="ordenacaoTabela1">Data Inicio</th>
+            <th scope="col" ordenarPor="data_fim" [ordenacao]="ordenacaoTabela1">Data Fim</th>
+            <th scope="col" ordenarPor="cpf_cnpj" [ordenacao]="ordenacaoTabela1">CPF/CNPJ</th>
+            <th scope="col" ordenarPor="executor" [ordenacao]="ordenacaoTabela1">Executor principal</th><th ordenarPor="prioridade" [ordenacao]="ordenacaoTabela1">Prioridade</th>
+            <th scope="col" ordenarPor="status_atendimento" [ordenacao]="ordenacaoTabela1">Status do Atendimento</th>
           </tr>
         </thead>
         <tbody>
-          @for(item of listaAvulsos().lista; track item){
+          @for(item of ordenarTabela1(listaAvulsos().lista); track item){
           <tr>
             <td>{{item.id}}</td>
-            <td><a [routerLink]="['/avulsos/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_cliente}}</a></td>
+            <td><a [routerLink]="['/ordens-servico/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_cliente}}</a></td>
             <td>{{item.data_inicio | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.data_fim | date:'dd/MM/yyyy HH:mm'}}</td>
             <td>{{item.cpf_cnpj}}</td>

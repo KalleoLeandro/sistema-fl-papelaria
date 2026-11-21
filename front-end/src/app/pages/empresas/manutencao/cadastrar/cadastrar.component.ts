@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../../shared/ordenacao-tabela';
 import { ExecutoresComponent,normalizarExecutores } from '@components/executores/executores.component';
 ﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject, signal } from '@angular/core';
@@ -23,11 +24,13 @@ declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, QuillModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
+  imports: [CabecalhoOrdenavelComponent, ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, QuillModule, ImagemManagerComponent, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent implements AfterViewInit, OnDestroy {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);

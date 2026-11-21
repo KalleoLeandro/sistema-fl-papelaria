@@ -31,16 +31,16 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Nome</th>
-              <th>Codigo</th>
-              <th>Valor padrao</th>
-              <th>Status</th>
+              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
+              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Codigo</th>
+              <th ordenarPor="valor_padrao" [ordenacao]="ordenacaoTabela1">Valor padrao</th>
+              <th ordenarPor="ativo" [ordenacao]="ordenacaoTabela1">Status</th>
               <th class="actions-col">Acoes</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of servicos().lista; track item.id) {
+            @for (item of ordenacaoTabela1.ordenar(servicos().lista); track item.id) {
               <tr>
                 <td>{{ item.id }}</td>
                 <td>{{ item.nome }}</td>

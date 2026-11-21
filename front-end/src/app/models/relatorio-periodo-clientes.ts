@@ -20,7 +20,7 @@ export interface RegistroRelatorioCliente {
 }
 
 export interface RelatorioPeriodoClientes {
-  atendimentos: RegistroRelatorioCliente[];
+  chamados: RegistroRelatorioCliente[];
   manutencoes: RegistroRelatorioCliente[];
   ordensServico: RegistroRelatorioCliente[];
 }

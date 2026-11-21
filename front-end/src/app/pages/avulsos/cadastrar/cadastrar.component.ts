@@ -94,6 +94,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     data_inicio: ['', Validators.required],
     data_fim: ['', Validators.required],
     executores: ['[]'],
+    titulo: ['', Validators.maxLength(120)],
     descricao: ['', Validators.required],
     cep: [''],
     endereco: [''],
@@ -512,7 +513,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public redirecionar() {
-    this.router.navigate([`/avulsos/detalhes/${this.id}`]);
+    this.router.navigate([`/ordens-servico/detalhes/${this.id}`]);
   }
 
   private navegarAposSalvar() {

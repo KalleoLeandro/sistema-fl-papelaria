@@ -61,9 +61,9 @@
                                 }
                             </div>
                         }
-                      } @else if (item.route === 'avulsos/listar' && canAccess(item.roles)) {
+                      } @else if (item.route === 'ordens-servico/listar' && canAccess(item.roles)) {
                         <button type="button" class="nav-item nav-section-toggle"
-                            [class.nav-item-active]="route.url.startsWith('/avulsos')"
+                            [class.nav-item-active]="route.url.startsWith('/ordens-servico')"
                             [attr.aria-expanded]="ordensExpanded" aria-controls="ordens-submenu"
                             (click)="ordensExpanded = !ordensExpanded">
                             <i class="fa-solid {{ item.icon }} gold-icon" aria-hidden="true"></i>
@@ -72,10 +72,10 @@
                         </button>
                         @if (ordensExpanded) {
                             <div id="ordens-submenu" class="nav-submenu" role="group" aria-label="Ordens de Servi&#231;o">
-                                <a routerLink="/avulsos/quadro" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                <a routerLink="/ordens-servico/quadro" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
                                     <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Quadro</span>
                                 </a>
-                                <a routerLink="/avulsos/listar" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                <a routerLink="/ordens-servico/listar" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
                                     <i class="fa-solid fa-list" aria-hidden="true"></i><span>Lista</span>
                                 </a>
                             </div>

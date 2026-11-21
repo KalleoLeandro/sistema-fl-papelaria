@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
@@ -12,9 +13,10 @@ import { FornecedorService } from '@services/fornecedor.service';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 @Component({selector:'app-listar-fornecedores',standalone:true,
- imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatInputModule,MatFormFieldModule,MatSelectModule],
+ imports:[CabecalhoOrdenavelComponent,CommonModule,FormsModule,RouterLink,MatButtonModule,MatInputModule,MatFormFieldModule,MatSelectModule],
  templateUrl:'./listar-fornecedores.component.html',styleUrl:'./listar-fornecedores.component.css'})
 export class ListarFornecedoresComponent implements OnInit {
+  readonly ordenacao = new OrdenacaoTabela();
   private readonly acompanhar = atualizacaoDaTela();
  private service = inject(FornecedorService);
  private toast = inject(ToastService);
@@ -46,6 +48,11 @@ export class ListarFornecedoresComponent implements OnInit {
  private navegar():void {
   this.router.navigate([],{relativeTo:this.route,queryParams:{page:this.page,limit:this.limit,pesquisa:this.pesquisa || null},replaceUrl:true});
   this.carregar();
+ }
+ fornecedoresOrdenados(): readonly Fornecedor[] {
+   return this.ordenacao.ordenar(this.pagina.lista, {
+     nome_fantasia: fornecedor => fornecedor.nome_fantasia || fornecedor.razao_social,
+   });
  }
  documento(f:Fornecedor):string {
   const d=f.documento;

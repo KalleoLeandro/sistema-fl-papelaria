@@ -40,9 +40,9 @@ describe('NavigationHistoryService', () => {
   it('usa comandos de fallback quando nao existe historico anterior', async () => {
     routerEvents.next(new NavigationEnd(1, '/caixa', '/caixa'));
 
-    await service.navigateBack('/dashboard', ['/avulsos', 3]);
+    await service.navigateBack('/dashboard', ['/ordens-servico', 3]);
 
-    expect(routerSpy.navigate).toHaveBeenCalledOnceWith(['/avulsos', 3]);
+    expect(routerSpy.navigate).toHaveBeenCalledOnceWith(['/ordens-servico', 3]);
   });
 
   it('usa url de fallback quando nao ha comandos', async () => {

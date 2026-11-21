@@ -85,7 +85,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
   if(desconto.signum()<0||desconto.compareTo(subtotal)>0)throw new DefaultErrorException("Desconto invalido.",HttpStatus.BAD_REQUEST);
   var descontoItens=itens.stream().map(OrcamentoItemResponse::getValor_desconto).reduce(ZERO,BigDecimal::add);
   var origem=repository.buscarOrigem("AVULSO",os);
-  return VendaResponse.builder().id_avulso(os).origem_tipo("OS").status("RASCUNHO")
+  return VendaResponse.builder().id_ordem_servico(os).origem_tipo("OS").status("RASCUNHO")
       .cliente_nome(origem.getClienteNome()).cliente_documento(origem.getClienteDocumento())
       .subtotal(subtotal).total_desconto(descontoItens.add(desconto)).total_acrescimo(ZERO)
       .total_geral(subtotal.subtract(desconto)).observacoes(blankToNull(request.getObservacoes()))
@@ -247,7 +247,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public VendaResponse aprovarOrcamento(AprovarOrcamentoRequest request) {
         OrcamentoResponse orcamento = bloquearOrcamentoParaAlteracao(request.getId_orcamento());
-        if (orcamento.getId_avulso() != null) {
+        if (orcamento.getId_ordem_servico() != null) {
             throw new DefaultErrorException("Registre a decisao no orcamento e abra a venda pela OS.", HttpStatus.CONFLICT);
         }
 		if (orcamento.getItens() == null || orcamento.getItens().isEmpty()) {
@@ -313,7 +313,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	@Override
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public VendaResponse criarVenda(CriarVendaRequest request) {
-        Integer os=request.getId_avulso();
+        Integer os=request.getId_ordem_servico();
         String origemSolicitada = blankToNull(request.getOrigem_tipo());
         if (os == null && origemSolicitada != null
                 && !"PDV".equalsIgnoreCase(origemSolicitada) && !"LIVRE".equalsIgnoreCase(origemSolicitada)) {
@@ -439,11 +439,11 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		payload.put("status", "REJEITADO");
 		payload.put("motivo", motivoRejeicao);
 		payload.put("origemTipo", orcamento.getOrigem_tipo());
-		payload.put("origemId", orcamento.getId_atendimento() != null
-				? orcamento.getId_atendimento()
+		payload.put("origemId", orcamento.getId_chamado() != null
+				? orcamento.getId_chamado()
 				: orcamento.getId_manutencao() != null
 						? orcamento.getId_manutencao()
-						: orcamento.getId_avulso());
+						: orcamento.getId_ordem_servico());
 		adicionarUsuarioAoPayload(payload);
 		repository.registrarEventoOutbox("ORCAMENTO", orcamento.getId(), "ORCAMENTO_REJEITADO", payload);
 		notificacaoService.notificarAlteracao("ORCAMENTO", orcamento.getId(), "rejeitou");
@@ -472,11 +472,11 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		payload.put("orcamentoId", orcamento.getId());
 		payload.put("status", statusReaberto);
 		payload.put("origemTipo", orcamento.getOrigem_tipo());
-		payload.put("origemId", orcamento.getId_atendimento() != null
-				? orcamento.getId_atendimento()
+		payload.put("origemId", orcamento.getId_chamado() != null
+				? orcamento.getId_chamado()
 				: orcamento.getId_manutencao() != null
 						? orcamento.getId_manutencao()
-						: orcamento.getId_avulso());
+						: orcamento.getId_ordem_servico());
 		adicionarUsuarioAoPayload(payload);
 		repository.registrarEventoOutbox("ORCAMENTO", orcamento.getId(), "ORCAMENTO_REABERTO", payload);
 		notificacaoService.notificarAlteracao("ORCAMENTO", orcamento.getId(), "reabriu");
@@ -486,7 +486,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	}
 
     private void sinalizarOrcamentoOs(OrcamentoResponse orcamento) {
-        if (orcamento.getId_avulso() != null) atualizacoes.ordem(orcamento.getId_avulso());
+        if (orcamento.getId_ordem_servico() != null) atualizacoes.ordem(orcamento.getId_ordem_servico());
     }
 
     private void validarOsParaOrcamento(int os, int estado) {
@@ -497,10 +497,10 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 
     private OrcamentoResponse bloquearOrcamentoParaAlteracao(int id) {
         OrcamentoResponse orcamento = repository.buscarOrcamentoPorId(id);
-        if (orcamento.getId_avulso() != null) {
-            int os = orcamento.getId_avulso();
+        if (orcamento.getId_ordem_servico() != null) {
+            int os = orcamento.getId_ordem_servico();
             validarOsParaOrcamento(os, repository.bloquearOs(os));
-        } else if (orcamento.getId_atendimento() != null) {
+        } else if (orcamento.getId_chamado() != null) {
             throw new DefaultErrorException("O orcamento de atendimento deve ser vinculado a uma OS.", HttpStatus.CONFLICT);
         }
         repository.bloquearOrcamento(id);
@@ -511,7 +511,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrcamentoResponse aprovarOrcamentoOs(int id) {
         var orcamento = bloquearOrcamentoParaAlteracao(id);
-        if (orcamento.getId_avulso() == null) {
+        if (orcamento.getId_ordem_servico() == null) {
             throw new DefaultErrorException("Este orcamento nao pertence a uma OS.", HttpStatus.CONFLICT);
         }
         validarOrcamentoEditavel(orcamento);
@@ -520,7 +520,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
         }
         repository.aprovarOrcamento(id, LocalDateTime.now());
         repository.registrarEventoOutbox("ORCAMENTO", id, "ORCAMENTO_APROVADO",
-                Map.of("orcamentoId", id, "status", "APROVADO", "origemTipo", "AVULSO", "origemId", orcamento.getId_avulso()));
+                Map.of("orcamentoId", id, "status", "APROVADO", "origemTipo", "AVULSO", "origemId", orcamento.getId_ordem_servico()));
         notificacaoService.notificarAlteracao("ORCAMENTO", id, "aprovou");
         sinalizarOrcamentoOs(orcamento);
         return repository.buscarOrcamentoPorId(id);
@@ -540,7 +540,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 
     private VendaResponse atualizarVenda(AtualizarVendaRequest request, boolean finalizarRascunho) {
         VendaResponse referencia = repository.buscarVendaPorId(request.getId_venda());
-        prepararVendaOs(referencia.getId_avulso());
+        prepararVendaOs(referencia.getId_ordem_servico());
         repository.bloquearVenda(referencia.getId());
         VendaResponse venda = repository.buscarVendaPorId(referencia.getId());
 		if ("CANCELADA".equals(venda.getStatus())) {
@@ -551,8 +551,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
         }
         boolean possuiPagamentosRegistrados = repository.existePagamentoVenda(venda.getId());
 
-		List<OrcamentoItemResponse> itensNormalizados = venda.getId_avulso() == null
-                ? normalizarItens(request.getItens()) : itensDaOs(venda.getId_avulso(),request.getItens());
+		List<OrcamentoItemResponse> itensNormalizados = venda.getId_ordem_servico() == null
+                ? normalizarItens(request.getItens()) : itensDaOs(venda.getId_ordem_servico(),request.getItens());
 		BigDecimal subtotal = itensNormalizados.stream()
 				.map(OrcamentoItemResponse::getValor_total)
 				.reduce(ZERO, BigDecimal::add)
@@ -569,7 +569,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 			throw new DefaultErrorException("O desconto financeiro nao pode deixar o total da venda negativo.", HttpStatus.BAD_REQUEST);
 		}
         if (totalGeral.signum()==0) throw new DefaultErrorException("Cancele a venda existente antes de registrar uma OS sem cobrança.",HttpStatus.BAD_REQUEST);
-		validarRecebimentoOs(venda.getId_avulso(),request.getPagamentos(),totalGeral);
+		validarRecebimentoOs(venda.getId_ordem_servico(),request.getPagamentos(),totalGeral);
         if (possuiPagamentosRegistrados) {
 			if (request.getPagamentos() == null || request.getPagamentos().isEmpty()) {
 				throw new DefaultErrorException(
@@ -589,7 +589,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 			}
 		}
 
-		if(venda.getId_avulso()!=null)repository.ajustarEstoqueOs(venda.getId(),venda.getItens(),itensNormalizados);
+		if(venda.getId_ordem_servico()!=null)repository.ajustarEstoqueOs(venda.getId(),venda.getItens(),itensNormalizados);
         repository.removerItensVenda(venda.getId());
 		for (OrcamentoItemResponse item : itensNormalizados) {
 			repository.inserirItemVenda(venda.getId(), item);
@@ -606,7 +606,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 				totalAcrescimo,
 				totalGeral,
 				blankToNull(request.getObservacoes()));
-		if(venda.getId_avulso()==null)clienteService.salvarOuAtualizar(montarCliente(clienteNome, clienteDocumento,
+		if(venda.getId_ordem_servico()==null)clienteService.salvarOuAtualizar(montarCliente(clienteNome, clienteDocumento,
 				request.getCep(), request.getEndereco(), request.getNumero(), request.getComplemento(), request.getBairro(),
 				request.getCidade(), request.getUf(), request.getTelefone(), request.getCelular(), request.getEmail(),
 				request.getContato()));
@@ -629,9 +629,9 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
         repository.registrarEventoOutbox("VENDA", venda.getId(), "RASCUNHO".equals(venda.getStatus())?"VENDA_GERADA":"VENDA_ATUALIZADA", payload);
 		notificacaoService.notificarAlteracao("VENDA", venda.getId(), "atualizou");
 
-		if (venda.getId_avulso() != null) {
-            repository.concluirOsPaga(venda.getId_avulso());
-            atualizacoes.ordem(venda.getId_avulso());
+		if (venda.getId_ordem_servico() != null) {
+            repository.concluirOsPaga(venda.getId_ordem_servico());
+            atualizacoes.ordem(venda.getId_ordem_servico());
         }
         return repository.buscarVendaPorId(venda.getId());
 	}

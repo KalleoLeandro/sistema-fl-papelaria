@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
@@ -59,8 +60,10 @@ public class CadastrarAvulsoRequest {
 			String observacoes, List<PagamentoVendaRequest> pagamentos) {
 		this(nomeCliente, inicio, fim, tipoPessoa, cpfCnpj, ie, razaoSocial, tipoAtendimento, 1, executores,
 				descricao, cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email,
-				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos, "MEDIA");
+				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos, "MEDIA", null);
 	}
  private String prioridade;
+ @Size(max = 120)
+ private String titulo;
 }
 

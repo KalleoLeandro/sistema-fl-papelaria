@@ -9,7 +9,7 @@ export interface PagamentoVenda {
 }
 
 export interface Venda {
-  id_avulso?:number|null;
+  id_ordem_servico?:number|null;
   id: number;
   codigo?: string | null;
   id_orcamento?: number | null;

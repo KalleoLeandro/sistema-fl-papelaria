@@ -18,7 +18,9 @@ import lombok.Setter;
 @Builder
 public class AvulsoResponse {	
 	private int id;
-    private Integer id_atendimento;
+    private Integer id_chamado;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String titulo_chamado;
     private Integer id_empresa;
     private String prioridade;
 	private String nome_cliente;	

@@ -227,20 +227,20 @@ public class EmpresaRepository {
 				.addValue("data_final_exclusiva", dataFinal.plusDays(1).atStartOfDay());
 
 		String camposComuns = "id, data_inicio, data_fim, tipo_atendimento, status_atendimento, executores, descricao, observacoes, motivo_cancelamento";
-		List<Map<String, Object>> atendimentos = pessoaFisica ? List.of() : namedParameterJdbcTemplate.queryForList(
-				"SELECT " + camposComuns + ", solicitante, valor_servico FROM atendimentos "
+		List<Map<String, Object>> chamados = pessoaFisica ? List.of() : namedParameterJdbcTemplate.queryForList(
+				"SELECT " + camposComuns + ", solicitante, valor_servico FROM chamados "
 				+ "WHERE id_empresa = :id_empresa AND data_inicio >= :data_inicial AND data_inicio < :data_final_exclusiva ORDER BY data_inicio, id", params);
 		List<Map<String, Object>> manutencoes = pessoaFisica ? List.of() : namedParameterJdbcTemplate.queryForList(
 				"SELECT m." + camposComuns.replace(", ", ", m.") + ", m.tipo_servico, m.valor_servico, e.nome_maquina AS equipamento, e.setor "
 				+ "FROM manutencao m INNER JOIN equipamentos e ON e.id = m.id_equipamento "
 				+ "WHERE e.id_empresa = :id_empresa AND m.data_inicio >= :data_inicial AND m.data_inicio < :data_final_exclusiva ORDER BY m.data_inicio, m.id", params);
 		List<Map<String, Object>> ordensServico = namedParameterJdbcTemplate.queryForList(
-				"SELECT " + camposComuns + ", forma_pagamento, deslocamento, valor_deslocamento, total FROM avulsos "
+				"SELECT " + camposComuns + ", forma_pagamento, deslocamento, valor_deslocamento, total FROM ordens_servico "
 				+ "WHERE " + (pessoaFisica ? "id_cliente" : "id_empresa") + " = :id_empresa "
 				+ "AND data_inicio >= :data_inicial AND data_inicio < :data_final_exclusiva ORDER BY data_inicio, id", params);
 
 		Map<String, Object> resultado = new HashMap<>();
-		resultado.put("atendimentos", atendimentos);
+		resultado.put("chamados", chamados);
 		resultado.put("manutencoes", manutencoes);
 		resultado.put("ordensServico", ordensServico);
 		return resultado;

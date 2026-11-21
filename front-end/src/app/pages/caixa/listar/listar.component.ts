@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -9,11 +10,21 @@ import { ToastService } from '@services/toast.service';
 @Component({
   selector: 'app-caixa-listar',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, DatePipe, FormsModule, MatButtonModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, DatePipe, FormsModule, MatButtonModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  ordenarTabela1(itens: ReturnType<typeof this.resumoFechamento>) {
+    return this.ordenacaoTabela1.ordenar(itens, {
+      forma_pagamento: item => this.formaPagamentoLabel(item.forma_pagamento),
+      entregue: item => item.valor_entregue ?? item.valor_recebido,
+    });
+  }
+
+
   private readonly acompanhar = atualizacaoDaTela();
   private readonly comercialService = inject(ComercialService);
   private readonly toastService = inject(ToastService);

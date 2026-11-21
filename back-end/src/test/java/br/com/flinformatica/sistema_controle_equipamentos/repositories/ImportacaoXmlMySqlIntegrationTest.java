@@ -72,7 +72,7 @@ class ImportacaoXmlMySqlIntegrationTest {
             for (String tabela : List.of("compras", "compra_itens", "compras_catalogo_lock", "os_preparacoes", "fornecedores",
                     "clientes", "empresas", "produtos", "financeiro_titulos", "financeiro_baixas",
                     "financeiro_vencimentos",
-                    "vendas", "pagamentos", "avulsos", "avulso_pagamentos", "orcamentos")) {
+                    "vendas", "pagamentos", "ordens_servico", "ordem_servico_pagamentos", "orcamentos")) {
                 admin.execute("CREATE TABLE " + banco + "." + tabela + " LIKE " + origem + "." + tabela);
             }
             var fonte = new DriverManagerDataSource(url, "root", "root");

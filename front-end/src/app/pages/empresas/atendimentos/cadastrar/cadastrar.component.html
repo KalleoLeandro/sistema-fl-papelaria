@@ -109,12 +109,12 @@
           <table class="table" *ngIf="listaExecutores()">
             <thead class="thead-dark">
               <tr>
-                <th scope="col">Nome</th>
+                <th scope="col" ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
                 <th scope="col">Selecionar</th>
               </tr>
             </thead>
             <tbody>
-              @for(item of executores(); track item.id){
+              @for(item of ordenacaoTabela1.ordenar(executores()); track item.id){
               <tr>
                 <td>{{ item.nome }}</td>
                 <td><button type="button" (click)="setExecutor(item)"><i class="fa-solid fa-check"></i></button></td>

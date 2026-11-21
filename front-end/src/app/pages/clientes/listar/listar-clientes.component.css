@@ -119,7 +119,7 @@ label {
     grid-template-columns: minmax(0, 1fr) 3.25rem;
   }
 
-  .book-columns span:nth-child(2),
+  .book-columns > span:nth-child(2),
   .company-name {
     display: none;
   }

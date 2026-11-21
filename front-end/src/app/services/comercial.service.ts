@@ -135,7 +135,7 @@ export interface AtualizarVendaPayload {
 }
 
 export interface CriarVendaPayload {
-  id_avulso?:number|null;
+  id_ordem_servico?:number|null;
   origem_tipo?: string | null;
   desconto_financeiro?: number;
   cliente_nome?: string | null;
@@ -276,7 +276,7 @@ export class ComercialService {
     );
   }
   public buscarVendaPorOs(id:number){return this.httpClient.get<Venda|null>(`${this.url}/vendas/por-os/${id}`,this.httpOptions);}
-  public contextoOs(id:number){return this.httpClient.get<Avulso>(`${this.url}/avulso/buscar-por-id/${id}`,{withCredentials:true});}
+  public contextoOs(id:number){return this.httpClient.get<Avulso>(`${this.url}/ordens-servico/buscar-por-id/${id}`,{withCredentials:true});}
   public listarVendas(page: number, limit: number, pesquisa = '', inicio = '', fim = ''): Observable<ListaPaginada<Venda>> {
     return this.httpClient.get<ListaPaginada<Venda>>(`${this.url}/vendas/listar?page=${page}&limit=${limit}&pesquisa=${encodeURIComponent(pesquisa)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }

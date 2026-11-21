@@ -16,7 +16,7 @@ export class PdfExportService {
   ): Promise<void> {
     const source = document.createElement('div');
     const groups: Array<{ title: string; singular: string; records: RegistroRelatorioCliente[]; kind: string }> = [
-      { title: 'Atendimentos', singular: 'Atendimento', records: relatorio.atendimentos || [], kind: 'atendimento' },
+      { title: 'Atendimentos', singular: 'Atendimento', records: relatorio.chamados || [], kind: 'atendimento' },
       { title: 'Manutenções', singular: 'Manutenção', records: relatorio.manutencoes || [], kind: 'manutencao' },
       { title: 'Ordens de serviço', singular: 'Ordem de serviço', records: relatorio.ordensServico || [], kind: 'ordem' }
     ];

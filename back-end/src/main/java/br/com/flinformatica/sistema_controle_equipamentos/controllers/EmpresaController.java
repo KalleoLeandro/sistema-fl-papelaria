@@ -130,7 +130,7 @@ public class EmpresaController {
 	}
 
 	@GetMapping("/{id}/relatorio-periodo-clientes")
-	@Operation(summary = "Dados consolidados da empresa por periodo", description = "Retorna atendimentos, manutencoes e ordens de servico vinculados a empresa no intervalo informado.")
+	@Operation(summary = "Dados consolidados da empresa por periodo", description = "Retorna chamados, manutencoes e ordens de servico vinculados a empresa no intervalo informado.")
 	public ResponseEntity<Map<String, Object>> buscarRelatorioPeriodoClientes(
 			@PathVariable int id,
 			@RequestParam(defaultValue = "j") String tipoPessoa,

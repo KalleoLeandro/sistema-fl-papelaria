@@ -5,14 +5,23 @@ BACKUP_DIR_C=/backups/c
 BACKUP_DIR_D=/backups/d
 MYSQL_CONTAINER=sistema_controle_equipamentos_mysql
 MONGO_CONTAINER=sistema_controle_equipamentos_mongodb
-MYSQL_DATABASE=sistema_controle_equipamentos
-MONGO_DATABASE=sistema_controle_equipamentos_auditoria
+: "${MYSQL_DATABASE:?Defina MYSQL_DATABASE no Compose}"
+: "${MONGO_DATABASE:?Defina MONGO_DATABASE no Compose}"
 TIMESTAMP="$(date '+%Y-%m-%d_%H-%M-%S')"
 
 mkdir -p "$BACKUP_DIR_C" "$BACKUP_DIR_D"
 
 is_running() {
   [ "$(docker inspect --format '{{.State.Running}}' "$1" 2>/dev/null || true)" = "true" ]
+}
+
+mongo_exec() {
+  docker exec "$MONGO_CONTAINER" sh -c '
+    comando=$1
+    shift
+    exec "$comando" --username="$MONGO_INITDB_ROOT_USERNAME" \
+      --password="$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase=admin "$@"
+  ' sh "$@"
 }
 
 if ! is_running "$MYSQL_CONTAINER"; then
@@ -34,15 +43,13 @@ MONGO_DEST_D="$BACKUP_DIR_D/mongodb_${TIMESTAMP}.archive.gz"
 MONGO_JSON_FILES=""
 
 docker exec "$MYSQL_CONTAINER" sh -c \
-  "mysqldump -uroot -proot --default-character-set=utf8mb4 --set-gtid-purged=OFF --single-transaction --routines --triggers --events --databases '$MYSQL_DATABASE' > '$MYSQL_TMP'"
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --default-character-set=utf8mb4 --set-gtid-purged=OFF --single-transaction --routines --triggers --events --databases "$1" > "$2"' \
+  sh "$MYSQL_DATABASE" "$MYSQL_TMP"
 docker cp "${MYSQL_CONTAINER}:${MYSQL_TMP}" "$MYSQL_DEST_C"
 cp "$MYSQL_DEST_C" "$MYSQL_DEST_D"
 docker exec "$MYSQL_CONTAINER" rm -f "$MYSQL_TMP"
 
-docker exec "$MONGO_CONTAINER" mongodump \
-  --username=root \
-  --password=root \
-  --authenticationDatabase=admin \
+mongo_exec mongodump \
   --db="$MONGO_DATABASE" \
   --archive="$MONGO_TMP" \
   --gzip
@@ -50,11 +57,8 @@ docker cp "${MONGO_CONTAINER}:${MONGO_TMP}" "$MONGO_DEST_C"
 cp "$MONGO_DEST_C" "$MONGO_DEST_D"
 docker exec "$MONGO_CONTAINER" rm -f "$MONGO_TMP"
 
-MONGO_COLLECTIONS="$(docker exec "$MONGO_CONTAINER" mongosh \
+MONGO_COLLECTIONS="$(mongo_exec mongosh \
   --quiet \
-  --username=root \
-  --password=root \
-  --authenticationDatabase=admin \
   "$MONGO_DATABASE" \
   --eval "db.getCollectionNames().sort().join('\n')")"
 
@@ -65,10 +69,7 @@ for collection in $MONGO_COLLECTIONS; do
   json_dest_c="$BACKUP_DIR_C/$json_name"
   json_dest_d="$BACKUP_DIR_D/$json_name"
 
-  docker exec "$MONGO_CONTAINER" mongoexport \
-    --username=root \
-    --password=root \
-    --authenticationDatabase=admin \
+  mongo_exec mongoexport \
     --db="$MONGO_DATABASE" \
     --collection="$collection" \
     --jsonArray \

@@ -183,12 +183,12 @@
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Nome</th>
-                                    <th>Setor</th>
+                                    <th ordenarPor="nome_maquina" [ordenacao]="ordenacaoTabela1">Nome</th>
+                                    <th ordenarPor="setor" [ordenacao]="ordenacaoTabela1">Setor</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @for(item of listaEquipamentos().lista; track item){
+                                @for(item of ordenacaoTabela1.ordenar(listaEquipamentos().lista); track item){
                                 <tr>
                                     <td>
                                         <a [routerLink]="['/equipamentos/detalhes', item.id]"
@@ -215,17 +215,17 @@
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>N°</th>
-                                    <th>Data Início</th>
-                                    <th>Data Fim</th>
-                                    <th>Solicitante</th>
-                                    <th>Executores</th>
-                                    <th>Status</th>
+                                    <th ordenarPor="id" [ordenacao]="ordenacaoTabela2">N°</th>
+                                    <th ordenarPor="data_inicio" [ordenacao]="ordenacaoTabela2">Data Início</th>
+                                    <th ordenarPor="data_fim" [ordenacao]="ordenacaoTabela2">Data Fim</th>
+                                    <th ordenarPor="solicitante" [ordenacao]="ordenacaoTabela2">Solicitante</th>
+                                    <th ordenarPor="executores" [ordenacao]="ordenacaoTabela2">Executores</th>
+                                    <th ordenarPor="status_atendimento" [ordenacao]="ordenacaoTabela2">Status</th>
                                     <th>Detalhar</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @for(item of listaAtendimentos().lista; track item){
+                                @for(item of ordenarTabela2(listaAtendimentos().lista); track item){
                                 <tr>
                                     <td>{{ item.id }}</td>
                                     <td>{{ item.data_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
@@ -261,7 +261,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <p class="text-secondary mb-3">O PDF reunirá atendimentos, manutenções e ordens de serviço da empresa.</p>
+                <p class="text-secondary mb-3">O PDF reunirá chamados, manutenções e ordens de serviço da empresa.</p>
                 <div class="row g-3">
                     <div class="col-12 col-sm-6">
                         <mat-form-field appearance="fill" class="w-100">

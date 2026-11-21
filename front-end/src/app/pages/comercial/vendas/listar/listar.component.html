@@ -44,19 +44,19 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Cliente</th>
-              <th>Origem</th>
-              <th>Data da venda</th>
-              <th>Pagamento</th>
-              <th>Itens</th>
-              <th>Status</th>
-              <th>Total</th>
+              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="cliente_nome" [ordenacao]="ordenacaoTabela1">Cliente</th>
+              <th ordenarPor="origem_tipo" [ordenacao]="ordenacaoTabela1">Origem</th>
+              <th ordenarPor="data_venda" [ordenacao]="ordenacaoTabela1">Data da venda</th>
+              <th ordenarPor="forma_pagamento" [ordenacao]="ordenacaoTabela1">Pagamento</th>
+              <th ordenarPor="itens.length" [ordenacao]="ordenacaoTabela1">Itens</th>
+              <th ordenarPor="status" [ordenacao]="ordenacaoTabela1">Status</th>
+              <th ordenarPor="total_geral" [ordenacao]="ordenacaoTabela1">Total</th>
               <th class="actions-col">Acoes</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of vendas().lista; track item.id) {
+            @for (item of ordenarTabela1(vendas().lista); track item.id) {
               <tr>
                 <td>{{ item.id }}</td>
                 <td>{{ item.cliente_nome }}</td>

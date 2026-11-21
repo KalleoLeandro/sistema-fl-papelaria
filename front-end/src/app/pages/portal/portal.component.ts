@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { Component,OnInit,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,11 +13,15 @@ import { LoginService } from '@services/login.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Imagem } from '@models/imagem';
 import { StatusPipe } from 'app/pipes/status.pipe';
-@Component({selector:'app-portal',standalone:true,imports:[CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
+@Component({selector:'app-portal',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
 export class PortalComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+
+
  private readonly acompanhar = atualizacaoDaTela();
  private service=inject(PortalService);private login=inject(LoginService);private router=inject(Router);private req=0;
- contexto:ContextoPortal|null=null;chamados:ChamadoPortal[]=[];total=0;page=1;carregando=false;processando=false;erro='';formAberto=false;descricao='';selecionado:ChamadoPortal|null=null;chave=this.novaChave();
+ contexto:ContextoPortal|null=null;chamados:ChamadoPortal[]=[];total=0;page=1;carregando=false;processando=false;erro='';formAberto=false;titulo='';descricao='';selecionado:ChamadoPortal|null=null;chave=this.novaChave();
  arquivos:File[]=[];imagens:Imagem[]=[];chamadoPendente:ChamadoPortal|null=null;
  ngOnInit() {
   this.carregar();
@@ -28,10 +33,10 @@ export class PortalComponent implements OnInit {
   if(this.processando||(!this.chamadoPendente&&!this.podeAbrir)||!this.descricao.trim())return;
   this.processando=true;this.erro='';
   try{
-   const c=this.chamadoPendente||await firstValueFrom(this.service.abrir(this.descricao.trim(),this.chave));
+   const c=this.chamadoPendente||await firstValueFrom(this.service.abrir(this.descricao.trim(),this.chave,this.titulo.trim()));
    this.chamadoPendente=c;
    while(this.arquivos.length){await firstValueFrom(this.service.enviarImagem(c.id,this.arquivos[0]));this.arquivos.shift();}
-   this.chamadoPendente=null;this.formAberto=false;this.descricao='';this.chave=this.novaChave();this.page=1;this.mostrar(c);this.carregar();
+   this.chamadoPendente=null;this.formAberto=false;this.titulo='';this.descricao='';this.chave=this.novaChave();this.page=1;this.mostrar(c);this.carregar();
   }catch(e){this.erro=getHttpErrorMessage(e,this.chamadoPendente?'Chamado criado. Algumas imagens nao foram enviadas. Tente reenviar as imagens pendentes.':'Nao foi possivel abrir o chamado.');}
   finally{this.processando=false;}
  }

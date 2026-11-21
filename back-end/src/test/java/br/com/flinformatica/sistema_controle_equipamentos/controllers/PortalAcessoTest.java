@@ -22,8 +22,8 @@ class PortalAcessoTest {
  @MockitoBean FluxoComercialService comercial;
  @MockitoBean AtendimentoService atendimento;
  @MockitoBean JwtUtils jwt;
- @Test @WithMockUser(roles="CLIENTE") void clientePodeConsultarPortalMasNaoBackoffice() throws Exception {mvc.perform(get("/portal/contexto")).andExpect(status().isOk());for(String rota:new String[]{"/avulso/quadro","/financeiro/contas","/login/listar-todos","/empresas/listar","/compras"})mvc.perform(get(rota)).andExpect(status().isForbidden());}
- @Test @WithMockUser(roles="ADMIN") void equipeNaoAbreAtendimentoAntigoNemPortalCliente() throws Exception {mvc.perform(post("/atendimento/cadastrar").contentType("application/json").content("{}")).andExpect(status().isForbidden());mvc.perform(get("/portal/contexto")).andExpect(status().isForbidden());}
+ @Test @WithMockUser(roles="CLIENTE") void clientePodeConsultarPortalMasNaoBackoffice() throws Exception {mvc.perform(get("/portal/contexto")).andExpect(status().isOk());for(String rota:new String[]{"/ordens-servico/quadro","/financeiro/contas","/login/listar-todos","/empresas/listar","/compras"})mvc.perform(get(rota)).andExpect(status().isForbidden());}
+ @Test @WithMockUser(roles="ADMIN") void equipeNaoAbreAtendimentoAntigoNemPortalCliente() throws Exception {mvc.perform(post("/chamados/cadastrar").contentType("application/json").content("{}")).andExpect(status().isForbidden());mvc.perform(get("/portal/contexto")).andExpect(status().isForbidden());}
  @Test @WithMockUser(roles="CLIENTE") void clienteSoDecideOrcamentoDoChamadoConsultado() throws Exception {
   when(portal.buscar(10)).thenReturn(Map.of("orcamento", Map.of("id", 30)));
   mvc.perform(put("/portal/chamados/10/orcamento/31/decisao")

@@ -135,12 +135,12 @@ class VendaIdempotenciaMySqlIntegrationTest {
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos", Integer.class));
             String chaveOs = UUID.randomUUID().toString();
             var resultadoOs = new br.com.flinformatica.sistema_controle_equipamentos.models.response.VendaResponse();
-            resultadoOs.setId_avulso(12);
+            resultadoOs.setId_ordem_servico(12);
             resultadoOs.setStatus("FINALIZADA");
             tx.execute(status -> operacoes.executar(chaveOs, "OS:12", nova, () -> resultadoOs));
             var repeticaoOs = tx.execute(status -> operacoes.executar(chaveOs, "OS:12", nova,
                     () -> fail("Uma conclusão sem venda também deve ser idempotente.")));
-            assertEquals(12, repeticaoOs.getId_avulso());
+            assertEquals(12, repeticaoOs.getId_ordem_servico());
             assertEquals(0, repeticaoOs.getId());
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM vendas", Integer.class));
         } finally {

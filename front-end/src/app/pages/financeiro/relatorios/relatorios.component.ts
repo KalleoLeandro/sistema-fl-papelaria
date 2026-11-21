@@ -1,3 +1,4 @@
+import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component,OnInit,inject } from '@angular/core';
@@ -10,8 +11,19 @@ import { FinanceiroFluxo,FinanceiroDre,periodoFinanceiro,linkFinanceiro } from '
 import { FinanceiroService } from '@services/financeiro.service';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-@Component({selector:'app-financeiro-relatorios',standalone:true,imports:[CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./relatorios.component.html',styleUrl:'../financeiro.css'})
+@Component({selector:'app-financeiro-relatorios',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./relatorios.component.html',styleUrl:'../financeiro.css'})
 export class RelatoriosFinanceiroComponent implements OnInit {
+  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+
+  ordenarTabela2(itens: NonNullable<typeof this.fluxo>['movimentos']) {
+    return this.ordenacaoTabela2.ordenar(itens, {
+      valor: item => item.tipo === 'PAGAR' ? -item.valor : item.valor,
+    });
+  }
+
+  readonly ordenacaoTabela3 = new OrdenacaoTabela();
+
   private readonly acompanhar = atualizacaoDaTela();
  private service=inject(FinanceiroService);private toast=inject(ToastService);private route=inject(ActivatedRoute);
  modo=this.route.snapshot.data['modo'] as 'fluxo'|'dre';periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;

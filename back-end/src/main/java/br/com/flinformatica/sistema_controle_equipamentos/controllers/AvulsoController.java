@@ -31,9 +31,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/avulso")
+@RequestMapping("/ordens-servico")
 @RequiredArgsConstructor
-@Tag(name = "Avulso", description = "Endpoints de chamados avulsos")
+@Tag(name = "Ordem de serviço", description = "Endpoints de ordens de serviço")
 public class AvulsoController {
 	
 	private final AvulsoService avulsoService;
@@ -60,13 +60,13 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@PostMapping("/cadastrar")
-	@Operation(summary = "Cadastra um chamado avulso", description = "Cria um novo atendimento avulso.")
+	@Operation(summary = "Cadastra um ordem de serviço", description = "Cria um nova ordem de serviço.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "201", description = "Chamado avulso cadastrado com sucesso", content = @Content),
+			@ApiResponse(responseCode = "201", description = "Ordem de serviço cadastrada com sucesso", content = @Content),
 			@ApiResponse(responseCode = "400", description = "Requisicao invalida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
-	public ResponseEntity<Integer> cadastrar(@RequestBody CadastrarAvulsoRequest request) {
+	public ResponseEntity<Integer> cadastrar(@jakarta.validation.Valid @RequestBody CadastrarAvulsoRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(avulsoService.cadastrar(request));
 	}
 	
@@ -77,9 +77,9 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@GetMapping("/listar")
-	@Operation(summary = "Lista chamados avulsos paginados", description = "Retorna chamados avulsos com paginacao.")
+	@Operation(summary = "Lista ordens de serviço paginados", description = "Retorna ordens de serviço com paginacao.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "200", description = "Chamados avulsos listados com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
+			@ApiResponse(responseCode = "200", description = "Ordens de serviço listadas com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
 			@ApiResponse(responseCode = "400", description = "Parametros de paginacao invalidos", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
@@ -98,9 +98,9 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@GetMapping("/listar-com-pesquisa")
-	@Operation(summary = "Lista chamados avulsos com pesquisa", description = "Retorna chamados avulsos filtrados por pesquisa e tipo de consulta.")
+	@Operation(summary = "Lista ordens de serviço com pesquisa", description = "Retorna ordens de serviço filtrados por pesquisa e tipo de consulta.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "200", description = "Chamados avulsos listados com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
+			@ApiResponse(responseCode = "200", description = "Ordens de serviço listadas com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))),
 			@ApiResponse(responseCode = "400", description = "Parametros de pesquisa invalidos", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
@@ -117,11 +117,11 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@GetMapping("/buscar-por-id/{id}")
-	@Operation(summary = "Busca chamado avulso por id", description = "Retorna os dados de um chamado avulso especifico.")
+	@Operation(summary = "Busca ordem de serviço por id", description = "Retorna os dados de um ordem de serviço específica.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "200", description = "Chamado avulso encontrado com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AvulsoResponse.class))),
+			@ApiResponse(responseCode = "200", description = "Ordem de serviço encontrada com sucesso", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AvulsoResponse.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
-			@ApiResponse(responseCode = "404", description = "Chamado avulso nao encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "Ordem de serviço não encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<AvulsoResponse> buscarPorId(@PathVariable int id){
 		return ResponseEntity.status(HttpStatus.OK).body(avulsoService.buscarPorId(id));
@@ -133,12 +133,12 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@PutMapping("/atualizar")
-	@Operation(summary = "Atualiza um chamado avulso", description = "Atualiza os dados de um chamado avulso existente.")
+	@Operation(summary = "Atualiza um ordem de serviço", description = "Atualiza os dados de um ordem de serviço existente.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "204", description = "Chamado avulso atualizado com sucesso", content = @Content),
+			@ApiResponse(responseCode = "204", description = "Ordem de serviço atualizada com sucesso", content = @Content),
 			@ApiResponse(responseCode = "400", description = "Requisicao invalida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
-			@ApiResponse(responseCode = "404", description = "Chamado avulso nao encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "Ordem de serviço não encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<Void> atualizar(@RequestBody AtualizarAvulsoRequest request){
 		avulsoService.atualizar(request);
@@ -153,12 +153,12 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@PutMapping("alterar-status")
-	@Operation(summary = "Altera o status do chamado avulso", description = "Atualiza o status de um chamado avulso e registra o motivo de cancelamento quando informado.")
+	@Operation(summary = "Altera o status do ordem de serviço", description = "Atualiza o status de um ordem de serviço e registra o motivo de cancelamento quando informado.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "204", description = "Status alterado com sucesso", content = @Content),
 			@ApiResponse(responseCode = "400", description = "Requisicao invalida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
-			@ApiResponse(responseCode = "404", description = "Chamado avulso nao encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "Ordem de serviço não encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<Void> alterarStatus(@RequestParam int id, @RequestParam int status, @RequestBody StatusRequest request) {
 		avulsoService.alterarStatus(id, status, request.getMotivo_cancelamento());
@@ -171,11 +171,11 @@ public class AvulsoController {
 	 * @return resultado da operacao.
 	 */
 	@DeleteMapping("/excluir/{id}")
-	@Operation(summary = "Exclui um chamado avulso", description = "Remove um chamado avulso pelo identificador.")
+	@Operation(summary = "Exclui um ordem de serviço", description = "Remove um ordem de serviço pelo identificador.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "204", description = "Chamado avulso excluido com sucesso", content = @Content),
+			@ApiResponse(responseCode = "204", description = "Ordem de serviço excluída com sucesso", content = @Content),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
-			@ApiResponse(responseCode = "404", description = "Chamado avulso nao encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "Ordem de serviço não encontrada", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<Void> excluirPorId(@PathVariable int id){
 		avulsoService.excluir(id);

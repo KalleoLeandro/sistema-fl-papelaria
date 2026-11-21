@@ -35,8 +35,8 @@ public class RegistroAutoriaRepository {
 		case "EMPRESA" -> "empresas";
 		case "EQUIPAMENTO" -> "equipamentos";
 		case "MANUTENCAO" -> "manutencao";
-		case "ATENDIMENTO" -> "atendimentos";
-		case "AVULSO" -> "avulsos";
+		case "ATENDIMENTO" -> "chamados";
+		case "AVULSO" -> "ordens_servico";
 		case "AGENDAMENTO" -> "agendamentos";
 		case "PRODUTO" -> "produtos";
 		case "SERVICO" -> "servicos";

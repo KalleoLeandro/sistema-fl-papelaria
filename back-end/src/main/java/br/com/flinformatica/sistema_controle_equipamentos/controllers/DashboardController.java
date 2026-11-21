@@ -149,7 +149,7 @@ public class DashboardController {
 	 * @return resultado da operacao.
 	 */
 	@GetMapping("/retornar-proporcao-atendimento")
-	@Operation(summary = "Retorna proporcao de atendimentos", description = "Retorna a distribuicao de atendimentos por tipo.")
+	@Operation(summary = "Retorna proporcao de chamados", description = "Retorna a distribuicao de chamados por tipo.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "Serie retornada com sucesso", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = TipoAtendimentoDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
