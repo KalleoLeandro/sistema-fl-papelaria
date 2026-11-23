@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -158,79 +159,9 @@ class DashboardRepositoryTest {
 			when(rs.getTimestamp("data_evento")).thenReturn(Timestamp.valueOf(LocalDateTime.of(2026, 3, 25, 14, 0)));
 			when(rs.getBoolean("concluido")).thenReturn(false);
 			return List.of(rowMapper.mapRow(rs, 1));
-		}).when(namedParameterJdbcTemplate).query(eq("""
-				SELECT tipo, referencia_id, empresa_id, titulo, subtitulo, data_evento, concluido
-				FROM (
-					SELECT
-						'FINALIZACAO_CONTRATO' AS tipo,
-						e.id AS referencia_id,
-						e.id AS empresa_id,
-						e.nome_fantasia AS titulo,
-						'Finalizacao de contrato' AS subtitulo,
-						e.data_fim AS data_evento,
-						CASE WHEN e.data_fim <= NOW() THEN TRUE ELSE FALSE END AS concluido
-					FROM empresas e
-					WHERE e.data_fim IS NOT NULL
-
-					UNION ALL
-
-					SELECT
-						'ORDEM_SERVICO' AS tipo,
-						a.id AS referencia_id,
-						NULL AS empresa_id,
-						COALESCE(c.nome, e.nome_fantasia) AS titulo,
-						'Ordem de servico' AS subtitulo,
-						a.data_inicio AS data_evento,
-						CASE WHEN a.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM ordens_servico a
-					LEFT JOIN clientes c ON c.id = a.id_cliente
-					LEFT JOIN empresas e ON e.id = a.id_empresa
-					WHERE a.data_inicio IS NOT NULL
-
-					UNION ALL
-
-					SELECT
-						'AGENDAMENTO' AS tipo,
-						ag.id AS referencia_id,
-						NULL AS empresa_id,
-						ag.titulo AS titulo,
-						COALESCE(ag.tipo_tarefa, 'Agendamento') AS subtitulo,
-						ag.data_agendamento AS data_evento,
-						ag.concluido AS concluido
-					FROM agendamentos ag
-					WHERE ag.data_agendamento IS NOT NULL
-
-					UNION ALL
-
-					SELECT
-						'ATENDIMENTO' AS tipo,
-						at.id AS referencia_id,
-						at.id_empresa AS empresa_id,
-						e.nome_fantasia AS titulo,
-						CONCAT('Atendimento - ', COALESCE(at.solicitante, 'Sem solicitante')) AS subtitulo,
-						at.data_inicio AS data_evento,
-						CASE WHEN at.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) at
-					LEFT JOIN empresas e ON e.id = at.id_empresa
-					WHERE at.data_inicio IS NOT NULL
-
-					UNION ALL
-
-					SELECT
-						'MANUTENCAO' AS tipo,
-						m.id AS referencia_id,
-						e.id AS empresa_id,
-						COALESCE(eq.nome_maquina, e.nome_fantasia, 'Equipamento') AS titulo,
-						CONCAT('Manutencao - ', COALESCE(e.nome_fantasia, 'Sem empresa')) AS subtitulo,
-						m.data_inicio AS data_evento,
-						CASE WHEN m.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
-					FROM manutencao m
-					LEFT JOIN equipamentos eq ON eq.id = m.id_equipamento
-					LEFT JOIN empresas e ON e.id = eq.id_empresa
-					WHERE m.data_inicio IS NOT NULL
-				) agenda
-				ORDER BY data_evento ASC, titulo ASC
-				"""), any(RowMapper.class));
+		}).when(namedParameterJdbcTemplate).query(argThat((String sql) -> sql != null
+                && sql.contains("SELECT agenda.*, ag.data_fim, ag.dia_inteiro")
+                && sql.contains("LEFT JOIN agendamentos ag")), any(RowMapper.class));
 
 		List<TipoAtendimentoDTO> tipos = repository.retornarQuantidadeAtendimentoPorTipoPorExecutor("Maria");
 		List<ContratoCalendarioDTO> contratos = repository.retornarContratosCalendario();
