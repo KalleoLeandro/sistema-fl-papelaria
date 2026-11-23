@@ -2,6 +2,7 @@ package br.com.flinformatica.sistema_controle_equipamentos.repositories;
 
 
 import java.util.List;
+import java.time.LocalDateTime;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -50,7 +51,9 @@ public class DashboardRepository {
 			.titulo(rs.getString("titulo"))
 			.subtitulo(rs.getString("subtitulo"))
 			.dataEvento(rs.getTimestamp("data_evento") != null ? rs.getTimestamp("data_evento").toLocalDateTime() : null)
-			.concluido(rs.getBoolean("concluido"))
+			.dataFim(rs.getObject("data_fim", LocalDateTime.class))
+            .diaInteiro(rs.getObject("dia_inteiro", Boolean.class))
+            .concluido(rs.getBoolean("concluido"))
 			.build();
 
 	/**
@@ -229,13 +232,13 @@ public class DashboardRepository {
 		String sql =
 			    "SELECT COUNT(*) AS total " +
 			    "FROM ( " +
-			    "  SELECT data_fim, status_atendimento, executores FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
+			    "  SELECT data_fim, status_atendimento, executores, NOW() AS referencia FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
 			    "  UNION ALL " +
-			    "  SELECT data_fim, status_atendimento, executores FROM manutencao " +
+			    "  SELECT data_fim, status_atendimento, executores, NOW() FROM manutencao " +
 			    "  UNION ALL " +
-			    "  SELECT data_fim, status_atendimento, executores FROM ordens_servico " +
+			    "  SELECT CASE WHEN status_atendimento = 5 THEN prazo_previsto ELSE COALESCE(prazo_previsto, data_fim) END, status_atendimento, executores, os_horario_local() FROM ordens_servico WHERE status_atendimento <> 6 " +
 			    ") t " +
-			    "WHERE data_fim < NOW() " +
+			    "WHERE data_fim < referencia " +
 			    "AND status_atendimento NOT IN (3, 4) " +
 			    "AND JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL";
 
@@ -524,7 +527,7 @@ public class DashboardRepository {
 	 */
 	public List<AgendaEventoDTO> retornarAgendaEventos() {
 		String sql = """
-				SELECT tipo, referencia_id, empresa_id, titulo, subtitulo, data_evento, concluido
+				SELECT agenda.*, ag.data_fim, ag.dia_inteiro
 				FROM (
 					SELECT
 						'FINALIZACAO_CONTRATO' AS tipo,
@@ -594,6 +597,7 @@ public class DashboardRepository {
 					LEFT JOIN empresas e ON e.id = eq.id_empresa
 					WHERE m.data_inicio IS NOT NULL
 				) agenda
+                LEFT JOIN agendamentos ag ON agenda.tipo = 'AGENDAMENTO' AND ag.id = agenda.referencia_id
 				ORDER BY data_evento ASC, titulo ASC
 				""";
 

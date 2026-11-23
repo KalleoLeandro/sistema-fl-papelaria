@@ -1,3 +1,4 @@
+import { TmaOsComponent } from '@components/tma-os/tma-os.component';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
@@ -15,7 +16,7 @@ import Chart from 'chart.js/auto';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule, MatCardModule, FullCalendarModule],
+  imports: [TmaOsComponent, CommonModule, MatCardModule, FullCalendarModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })

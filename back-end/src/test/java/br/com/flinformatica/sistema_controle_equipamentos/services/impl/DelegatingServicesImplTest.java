@@ -5,6 +5,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.time.LocalDateTime;
+import br.com.flinformatica.sistema_controle_equipamentos.services.GoogleCalendarSync;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -52,14 +54,25 @@ class DelegatingServicesImplTest {
 
 	@Test
 	void deveCobrirFluxosBasicosDeAgendamento() {
-		AgendamentoServiceImpl service = new AgendamentoServiceImpl(agendamentoRepository, currentUserService, notificacaoService);
+		GoogleCalendarSync googleCalendar = org.mockito.Mockito.mock(GoogleCalendarSync.class);
+		AgendamentoServiceImpl service = new AgendamentoServiceImpl(agendamentoRepository, googleCalendar, currentUserService, notificacaoService);
 		CadastrarAgendamentoRequest cadastrar = new CadastrarAgendamentoRequest();
 		AtualizarAgendamentoRequest atualizar = new AtualizarAgendamentoRequest();
 		atualizar.setId(12);
+        LocalDateTime inicio = LocalDateTime.of(2026, 11, 23, 10, 0);
+        cadastrar.setTitulo("Visita");
+        cadastrar.setTipo_tarefa("Visita");
+        cadastrar.setData_agendamento(inicio);
+        atualizar.setTitulo("Visita");
+        atualizar.setTipo_tarefa("Visita");
+        atualizar.setData_agendamento(inicio);
 		AgendamentoResponse response = new AgendamentoResponse();
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(3);
 		when(agendamentoRepository.listarPorPagina(10, 1)).thenReturn(Map.of("total", 1));
-		when(agendamentoRepository.buscarPorId(12)).thenReturn(response);
+		response.setGoogle_event_id("sce123");
+        when(agendamentoRepository.cadastrar(cadastrar, 3)).thenReturn(12);
+        when(agendamentoRepository.buscarPorId(12)).thenReturn(response);
+        when(agendamentoRepository.bloquear(12)).thenReturn(response);
 
 		service.cadastrar(cadastrar);
 		assertEquals(Map.of("total", 1), service.listarPorPagina(10, 1));
@@ -71,6 +84,9 @@ class DelegatingServicesImplTest {
 		verify(agendamentoRepository).atualizar(atualizar);
 		verify(agendamentoRepository).excluir(12);
 		verify(notificacaoService).notificarAlteracao("AGENDAMENTO", 12, "atualizou");
+        assertEquals(inicio.plusHours(1), cadastrar.getData_fim());
+        verify(googleCalendar, org.mockito.Mockito.times(2)).pendente("sce123", false);
+        verify(googleCalendar).pendente("sce123", true);
 	}
 
 	@Test

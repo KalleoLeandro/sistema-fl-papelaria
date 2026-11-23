@@ -26,6 +26,10 @@ public class AvulsoResponse {
 	private String nome_cliente;	
 	private LocalDateTime data_inicio;	
     private LocalDateTime data_fim;
+    private LocalDateTime prazo_previsto;
+    private LocalDateTime tma_finalizado_em;
+    private Long tma_segundos;
+    private String motivo_bloqueio;
 	private String tipo_pessoa;
     private String cpf_cnpj;
     private String ie;

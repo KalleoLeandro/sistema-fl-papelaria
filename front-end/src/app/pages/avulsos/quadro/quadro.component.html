@@ -9,10 +9,41 @@
 <section class="kanban-column" [attr.aria-label]="status | statusAtendimento"><header><div><strong>{{status | statusAtendimento}}</strong><span class="count">{{itens(status).length}}</span></div>@if(!podeMoverPara(status)){<small>Seu perfil n&#227;o pode mover ordens para esta coluna.</small>}</header>
 <div class="kanban-list" cdkDropList [cdkDropListData]="status" [cdkDropListEnterPredicate]="podeReceber" [cdkDropListDisabled]="salvando" (cdkDropListDropped)="soltar($event,status)">
 @for(ordem of itens(status);track ordem.id){
-<article class="os-card" [attr.data-priority]="ordem.prioridade || 'MEDIA'" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando" (cdkDragStarted)="arrastandoOs = true" (cdkDragEnded)="arrastandoOs = false"><div class="os-heading"><div class="os-card-title">{{ ordem.titulo_chamado || 'Ordem de serviço' }}</div><i class="fa-solid fa-grip-vertical drag-indicator" aria-hidden="true"></i></div><small>OS #{{ordem.id}} &middot; {{ordem.data_inicio | date:'dd/MM/yyyy'}}</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p><span class="priority-label">{{ordem.prioridade==='ALTA'?'Alta':ordem.prioridade==='BAIXA'?'Baixa':'Média'}}</span>
+<article class="os-card" [attr.data-priority]="ordem.prioridade || 'MEDIA'" [class.os-card-atrasada]="entregaAtrasada(ordem)" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando" (cdkDragStarted)="arrastandoOs = true" (cdkDragEnded)="arrastandoOs = false"><div class="os-heading"><div class="os-card-title">{{ ordem.titulo_chamado || 'Ordem de serviço' }}</div><i class="fa-solid fa-grip-vertical drag-indicator" aria-hidden="true"></i>
+@if(podeBloquear(ordem)){
+<button mat-button type="button" [matMenuTriggerFor]="acoesBloqueio" [disabled]="salvando" [attr.aria-label]="'Bloqueios da OS ' + ordem.id"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+<mat-menu #acoesBloqueio="matMenu">
+@if(ordem.motivo_bloqueio){
+<button mat-menu-item (click)="desbloquear(ordem)">Desbloquear OS</button>
+} @else {
+<button mat-menu-item (click)="abrirBloqueio(ordem)">Bloquear OS</button>
+}
+</mat-menu>
+}</div><small>OS #{{ordem.id}} &middot; {{ordem.data_inicio | date:'dd/MM/yyyy'}}</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p><span class="priority-label">{{ordem.prioridade==='ALTA'?'Alta':ordem.prioridade==='BAIXA'?'Baixa':'Média'}}</span>
+@if(ordem.prazo_previsto){<small class="d-block">Prazo previsto {{ordem.prazo_previsto | date:'dd/MM/yyyy HH:mm'}}</small>}
+@if(ordem.motivo_bloqueio){<p class="small mt-2 mb-0 text-break"><strong>Bloqueada</strong> &middot; {{ordem.motivo_bloqueio}}</p>}
+@if(entregaAtrasada(ordem)){
+  <span class="os-atraso" title="Em atraso de entrega" role="img" aria-label="Em atraso de entrega">
+    <i class="fa-solid fa-clock" aria-hidden="true"></i>
+  </span>
+}
 </article>
 }@empty{<p class="empty-column">Nenhuma ordem</p>}
 </div></section>
 }
 </div></div></div>
 @if(pendente?.status===4){<div class="cancel-overlay"><section class="card cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-title"><div class="card-body"><h5 id="cancel-title">Cancelar ordem</h5><p>Se houver venda finalizada, o cancelamento estorna o registro financeiro e devolve ao estoque as peças baixadas.</p><label for="motivo-quadro">Motivo do cancelamento</label><textarea id="motivo-quadro" class="form-control my-3" [(ngModel)]="motivo" rows="4"></textarea><div class="board-actions"><button mat-button (click)="pendente=null" [disabled]="salvando">Voltar</button><button mat-flat-button (click)="confirmar()" [disabled]="salvando || !motivo.trim()">Confirmar cancelamento</button></div></div></section></div>}
+
+@if(ordemParaBloquear){
+<div class="cancel-overlay"><section class="card cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="bloqueio-title">
+<div class="card-body">
+  <h5 id="bloqueio-title">Bloquear OS #{{ordemParaBloquear.id}}</h5>
+  <label for="motivo-bloqueio">Motivo do bloqueio</label>
+  <textarea id="motivo-bloqueio" class="form-control my-3" [(ngModel)]="motivoBloqueio" maxlength="500" rows="4"></textarea>
+  <div class="board-actions">
+    <button mat-button type="button" (click)="ordemParaBloquear=null" [disabled]="salvando">Voltar</button>
+    <button mat-flat-button type="button" (click)="salvarBloqueio()" [disabled]="salvando || !motivoBloqueio.trim()">Confirmar bloqueio</button>
+  </div>
+</div>
+</section></div>
+}

@@ -112,6 +112,9 @@ public class AvulsoRepository {
 			.data_inicio(
 					rs.getTimestamp("data_inicio") != null ? rs.getTimestamp("data_inicio").toLocalDateTime() : null)
 			.data_fim(rs.getTimestamp("data_fim") != null ? rs.getTimestamp("data_fim").toLocalDateTime() : null)
+            .prazo_previsto(rs.getObject("prazo_previsto", java.time.LocalDateTime.class))
+            .tma_finalizado_em(rs.getObject("tma_finalizado_em", java.time.LocalDateTime.class))
+            .tma_segundos(rs.getObject("tma_segundos", Long.class))
 			.id_empresa((Integer)rs.getObject("id_empresa")).tipo_pessoa(rs.getString("tipo_pessoa"))
 			.tipo_atendimento(rs.getString("tipo_atendimento"))
 			.executores(rs.getString("executores")).cep(rs.getString("cep")).endereco(rs.getString("endereco"))
@@ -189,8 +192,9 @@ public class AvulsoRepository {
             SELECT a.id, a.prioridade, a.id_chamado, COALESCE(a.titulo, t.titulo) AS titulo_chamado, COALESCE(c.nome, e.nome_fantasia) AS nome_cliente,
                 CASE WHEN a.titulo IS NULL AND t.titulo IS NULL
                     THEN COALESCE(NULLIF(t.descricao, ''), a.descricao) END AS descricao_para_titulo,
-                a.data_inicio, a.executores, a.status_atendimento, a.total
+                a.data_inicio, a.executores, a.status_atendimento, a.total, a.prazo_previsto, b.motivo AS motivo_bloqueio
             FROM ordens_servico a
+            LEFT JOIN ordem_servico_bloqueios b ON b.id_ordem_servico = a.id AND b.ativo = 1
             LEFT JOIN clientes c ON c.id = a.id_cliente
             LEFT JOIN empresas e ON e.id = a.id_empresa
             LEFT JOIN chamados t ON t.id = a.id_chamado AND t.id_empresa = a.id_empresa
@@ -206,6 +210,8 @@ public class AvulsoRepository {
                 .nome_cliente(rs.getString("nome_cliente"))
                 .data_inicio(rs.getTimestamp("data_inicio") == null ? null : rs.getTimestamp("data_inicio").toLocalDateTime())
                 .executores(rs.getString("executores")).status_atendimento(rs.getInt("status_atendimento"))
+                .prazo_previsto(rs.getObject("prazo_previsto", java.time.LocalDateTime.class))
+                .motivo_bloqueio(rs.getString("motivo_bloqueio"))
                 .total(rs.getDouble("total")).build());
     }
 
@@ -364,7 +370,7 @@ public class AvulsoRepository {
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT ordens_servico.id as id, ordens_servico.prioridade,ordens_servico.id_chamado, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, ordens_servico.id_empresa, CASE WHEN ordens_servico.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
 				+ " COALESCE(ordens_servico.titulo, chamados.titulo) AS titulo_chamado, COALESCE(NULLIF(chamados.descricao, ''), ordens_servico.descricao) AS descricao_para_titulo,"
-				+ " empresas.ie as ie, empresas.razao_social as razao_social,ordens_servico.data_inicio as data_inicio, ordens_servico.data_fim as data_fim, ordens_servico.tipo_atendimento as tipo_atendimento, ordens_servico.executores as executores,"
+				+ " empresas.ie as ie, empresas.razao_social as razao_social,ordens_servico.data_inicio as data_inicio, ordens_servico.data_fim as data_fim, ordens_servico.prazo_previsto, ordens_servico.tma_finalizado_em, ordens_servico.tma_segundos, ordens_servico.tipo_atendimento as tipo_atendimento, ordens_servico.executores as executores,"
 				+ " ordens_servico.descricao as descricao,ordens_servico.observacoes as observacoes, COALESCE(clientes.cep, empresas.cep) as cep, COALESCE(clientes.endereco, empresas.endereco) as endereco, COALESCE(clientes.numero, empresas.numero) as numero, COALESCE(clientes.complemento, empresas.complemento) as complemento,"
 				+ " COALESCE(clientes.bairro, empresas.bairro) as bairro, COALESCE(clientes.cidade, empresas.cidade) as cidade, COALESCE(clientes.uf, empresas.uf) as uf, COALESCE(clientes.telefone, empresas.telefone) as telefone, COALESCE(clientes.celular, empresas.celular) as celular, COALESCE(clientes.email, empresas.email) as email, ordens_servico.status_atendimento as status_atendimento,"
 				+ " ordens_servico.motivo_cancelamento as motivo_cancelamento, COALESCE(clientes.contato, empresas.contato) as contato, ordens_servico.forma_pagamento as forma_pagamento, ordens_servico.deslocamento as deslocamento, ordens_servico.valor_deslocamento as valor_deslocamento, ordens_servico.total as total, ordens_servico.desconto_recebimento, ordens_servico.observacoes_recebimento "

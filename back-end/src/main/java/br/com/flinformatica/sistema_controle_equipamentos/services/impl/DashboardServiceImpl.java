@@ -15,6 +15,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.dto.TipoAtendim
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.DashboardRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.LoginRepository;
 import br.com.flinformatica.sistema_controle_equipamentos.services.DashboardService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.GoogleCalendarSync;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -22,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class DashboardServiceImpl implements DashboardService{
 
 	private final DashboardRepository repository;
+	private final GoogleCalendarSync googleCalendar;
 	private final LoginRepository loginRepository;
 	
 	/**
@@ -151,6 +153,7 @@ public class DashboardServiceImpl implements DashboardService{
 	 */
 	@Override
 	public List<AgendaEventoDTO> retornarAgendaEventos() {
+		googleCalendar.consultar();
 		return repository.retornarAgendaEventos();
 	}
 

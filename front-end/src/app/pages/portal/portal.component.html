@@ -22,4 +22,5 @@
   </section>
 }
 <h4>Imagens</h4><div class="portal-gallery">@for(imagem of imagens;track imagem.id){<a [href]="urlImagem(imagem)" target="_blank" rel="noopener"><img [src]="urlImagem(imagem)" [alt]="imagem.nomeArquivo" loading="lazy"></a>}@empty{<small>Nenhuma imagem anexada.</small>}</div><small>O andamento &#233; atualizado conforme a equipe trabalha na OS.</small></aside>}
-</div></main></div>
+</div><app-tma-os></app-tma-os>
+</main></div>

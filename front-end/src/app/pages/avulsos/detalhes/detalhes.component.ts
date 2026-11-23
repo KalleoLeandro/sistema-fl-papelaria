@@ -10,7 +10,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { Venda } from '@models/venda';
 import { Avulso } from '@models/avulso';
-import { AvulsoService } from '@services/avulso.service';
+import { AvulsoService, BloqueioOs } from '@services/avulso.service';
 import { ComercialService } from '@services/comercial.service';
 import { NavigationHistoryService } from '@services/navigation-history.service';
 import { PdfExportService } from '@services/pdf-export.service';
@@ -27,6 +27,9 @@ import { StatusPipe } from 'app/pipes/status.pipe';
 })
 export class DetalhesComponent implements AfterViewInit, OnDestroy {
   readonly ordenacaoTabela1 = new OrdenacaoTabela();
+
+  bloqueios: BloqueioOs[] = [];
+  erroHistoricoBloqueios = false;
 
   ordenarTabela1(itens: NonNullable<typeof this.avulso>['pagamentos'] | undefined) {
     return this.ordenacaoTabela1.ordenar(itens, {
@@ -104,6 +107,11 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.avulsoService.buscarPorId(this.id).subscribe({
       next: (response) => {
         this.avulso = response;
+        this.erroHistoricoBloqueios = false;
+        this.avulsoService.historicoBloqueios(response.id).subscribe({
+          next: bloqueios => this.bloqueios = bloqueios,
+          error: () => this.erroHistoricoBloqueios = true
+        });
         this.carregandoVenda=true;this.erroVenda=false;
         this.comercialService.buscarVendaPorOs(Number(this.id)).subscribe({next:venda=>{this.vendaVinculada=venda;this.carregandoVenda=false;},error:()=>{this.erroVenda=true;this.carregandoVenda=false;}});
         this.motivo_cancelamento = response.motivo_cancelamento;

@@ -19,6 +19,8 @@ public class AgendaEventoDTO {
 	private String titulo;
 	private String subtitulo;
 	private LocalDateTime dataEvento;
+	private LocalDateTime dataFim;
+	private Boolean diaInteiro;
 	private Boolean concluido;
 }
 

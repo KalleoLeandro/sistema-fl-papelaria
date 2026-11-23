@@ -10,6 +10,18 @@ import { Observable, catchError, throwError } from 'rxjs';
 })
 export class AvulsoService {
   private httpClient = inject(HttpClient);
+  public bloquear(id: number, motivo: string): Observable<void> {
+    return this.httpClient.post<void>(`${this.url}/ordens-servico/${id}/bloqueios`, { motivo }, this.httpOptions);
+  }
+
+  public desbloquear(id: number): Observable<void> {
+    return this.httpClient.put<void>(`${this.url}/ordens-servico/${id}/bloqueios/encerrar`, {}, this.httpOptions);
+  }
+
+  public historicoBloqueios(id: number): Observable<BloqueioOs[]> {
+    return this.httpClient.get<BloqueioOs[]>(`${this.url}/ordens-servico/${id}/bloqueios`, this.httpOptions);
+  }
+
   private url = `${environment.apiUrl}`;
 
   constructor() { }
@@ -72,4 +84,11 @@ export class AvulsoService {
       withCredentials: true
     };
   }
+}
+
+export interface BloqueioOs {
+  id: number;
+  motivo: string;
+  inicio: string;
+  fim: string | null;
 }

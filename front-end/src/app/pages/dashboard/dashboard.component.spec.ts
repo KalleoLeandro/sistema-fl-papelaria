@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { DashboardService } from '@services/dashboard.service';
@@ -49,6 +51,8 @@ describe('DashboardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: DashboardService, useValue: dashboardServiceSpy },
         { provide: LoginService, useValue: loginServiceSpy },
         { provide: Router, useValue: routerSpy }

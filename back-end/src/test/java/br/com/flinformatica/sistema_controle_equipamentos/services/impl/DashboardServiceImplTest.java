@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import br.com.flinformatica.sistema_controle_equipamentos.services.GoogleCalendarSync;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ class DashboardServiceImplTest {
 	void setUp() {
 		dashboardRepository = mock(DashboardRepository.class);
 		loginRepository = mock(LoginRepository.class);
-		service = new DashboardServiceImpl(dashboardRepository, loginRepository);
+		service = new DashboardServiceImpl(dashboardRepository, org.mockito.Mockito.mock(GoogleCalendarSync.class), loginRepository);
 	}
 
 	@AfterEach

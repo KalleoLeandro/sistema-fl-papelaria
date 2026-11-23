@@ -3,7 +3,6 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -21,7 +20,6 @@ import { ToastService } from '@services/toast.service';
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
-    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -40,13 +38,21 @@ export class CadastrarComponent implements OnInit {
 
   public agendamentoId: number | null = null;
   public salvando = false;
+  public tipoCarregado?: string;
   public readonly tiposTarefa = this.agendamentoService.tiposTarefa;
+
+  public readonly fusos = Intl.supportedValuesOf('timeZone');
 
   public cadastroForm = this.formBuilder.group({
     titulo: ['', Validators.required],
     tipoTarefa: ['', Validators.required],
-    data: [null as Date | null, Validators.required],
-    detalhes: ['', Validators.required]
+    inicio: ['', Validators.required],
+    fim: ['', Validators.required],
+    fuso: ['America/Sao_Paulo', Validators.required],
+    diaInteiro: [false],
+    local: [''],
+    concluido: [false],
+    detalhes: ['']
   });
 
   public ngOnInit(): void {
@@ -70,7 +76,26 @@ export class CadastrarComponent implements OnInit {
       return;
     }
 
-    const payload = this.agendamentoService.montarPayload(this.cadastroForm.getRawValue(), this.agendamentoId);
+    const form = this.cadastroForm.getRawValue();
+    const inicio = form.diaInteiro ? `${form.inicio}T00:00` : form.inicio!;
+    const fim = form.diaInteiro ? `${form.fim}T00:00` : form.fim!;
+    if (fim <= inicio) {
+      this.toastService.error('O término deve ser posterior ao início.');
+      return;
+    }
+
+    const payload = {
+      ...(this.agendamentoId ? { id: this.agendamentoId } : {}),
+      titulo: form.titulo!,
+      tipo_tarefa: form.tipoTarefa!,
+      data_agendamento: inicio,
+      data_fim: fim,
+      fuso_horario: form.fuso!,
+      dia_inteiro: !!form.diaInteiro,
+      local_evento: form.local ?? '',
+      detalhes: form.detalhes ?? '',
+      concluido: !!form.concluido
+    };
     const request$ = this.agendamentoId
       ? this.agendamentoService.atualizar(payload)
       : this.agendamentoService.cadastrar(payload);
@@ -90,11 +115,21 @@ export class CadastrarComponent implements OnInit {
 
   public limpar(): void {
     if (!this.agendamentoId) {
-      this.cadastroForm.reset();
+      this.cadastroForm.reset({ fuso: 'America/Sao_Paulo', diaInteiro: false, concluido: false });
       return;
     }
 
     this.carregarAgendamento();
+  }
+
+  public mudarDiaInteiro(diaInteiro: boolean): void {
+    const ajustar = (valor: string | null) => valor
+      ? diaInteiro ? valor.slice(0, 10) : `${valor.slice(0, 10)}T00:00`
+      : '';
+    this.cadastroForm.patchValue({
+      inicio: ajustar(this.cadastroForm.controls.inicio.value),
+      fim: ajustar(this.cadastroForm.controls.fim.value)
+    });
   }
 
   public voltar(): void {
@@ -118,10 +153,16 @@ export class CadastrarComponent implements OnInit {
 
     this.agendamentoService.buscarPorId(this.agendamentoId).subscribe({
       next: (agendamento) => {
+        this.tipoCarregado = agendamento.tipo_tarefa;
         this.cadastroForm.patchValue({
           titulo: agendamento.titulo,
           tipoTarefa: agendamento.tipo_tarefa,
-          data: agendamento.data_agendamento ? new Date(agendamento.data_agendamento) : null,
+          inicio: agendamento.data_agendamento?.slice(0, agendamento.dia_inteiro ? 10 : 16),
+          fim: agendamento.data_fim?.slice(0, agendamento.dia_inteiro ? 10 : 16) ?? '',
+          fuso: agendamento.fuso_horario ?? 'America/Sao_Paulo',
+          diaInteiro: !!agendamento.dia_inteiro,
+          local: agendamento.local_evento ?? '',
+          concluido: agendamento.concluido,
           detalhes: agendamento.detalhes
         });
       },

@@ -19,7 +19,7 @@
         <form [formGroup]="cadastroForm" class="agenda-form">
         <mat-form-field appearance="fill">
           <mat-label>Título da tarefa</mat-label>
-          <input matInput formControlName="titulo" placeholder="Ex.: Visita ao cliente XPTO">
+          <input matInput formControlName="titulo" maxlength="150" placeholder="Ex.: Visita ao cliente XPTO">
           <mat-error *ngIf="cadastroForm.controls['titulo'].touched && cadastroForm.controls['titulo'].invalid">
             Campo obrigatório
           </mat-error>
@@ -29,6 +29,7 @@
           <mat-label>Tipo de tarefa</mat-label>
           <mat-select formControlName="tipoTarefa">
             <mat-option value="">--Selecione uma opção--</mat-option>
+            <mat-option *ngIf="tipoCarregado && !tiposTarefa.includes(tipoCarregado)" [value]="tipoCarregado">{{ tipoCarregado }}</mat-option>
             <mat-option *ngFor="let tipo of tiposTarefa" [value]="tipo">{{ tipo }}</mat-option>
           </mat-select>
           <mat-error *ngIf="cadastroForm.controls['tipoTarefa'].touched && cadastroForm.controls['tipoTarefa'].invalid">
@@ -36,27 +37,56 @@
           </mat-error>
         </mat-form-field>
 
+        <div class="span-full">
+          <label class="form-check">
+            <input class="form-check-input" type="checkbox" formControlName="diaInteiro" #diaInteiro
+              (change)="mudarDiaInteiro(diaInteiro.checked)">
+            Dia inteiro
+          </label>
+          <label *ngIf="agendamentoId" class="form-check">
+            <input class="form-check-input" type="checkbox" formControlName="concluido">
+            Concluído
+          </label>
+        </div>
+
+        <ng-container *ngIf="cadastroForm.controls.diaInteiro.value; else horario">
+          <mat-form-field appearance="fill" floatLabel="always">
+            <mat-label>Início</mat-label>
+            <input matInput type="date" formControlName="inicio">
+          </mat-form-field>
+          <mat-form-field appearance="fill" floatLabel="always">
+            <mat-label>Fim (dia exclusivo)</mat-label>
+            <input matInput type="date" formControlName="fim">
+          </mat-form-field>
+        </ng-container>
+        <ng-template #horario>
+          <mat-form-field appearance="fill" floatLabel="always">
+            <mat-label>Início</mat-label>
+            <input matInput type="datetime-local" formControlName="inicio">
+          </mat-form-field>
+          <mat-form-field appearance="fill" floatLabel="always">
+            <mat-label>Término</mat-label>
+            <input matInput type="datetime-local" formControlName="fim">
+          </mat-form-field>
+        </ng-template>
+
         <mat-form-field appearance="fill">
-          <mat-label>Data</mat-label>
-          <input matInput [matDatepicker]="agendamentoDatePicker" formControlName="data">
-          <mat-datepicker-toggle matIconSuffix [for]="agendamentoDatePicker"></mat-datepicker-toggle>
-          <mat-datepicker #agendamentoDatePicker></mat-datepicker>
-          <mat-error *ngIf="cadastroForm.controls['data'].touched && cadastroForm.controls['data'].invalid">
-            Campo obrigatório
-          </mat-error>
+          <mat-label>Fuso horário</mat-label>
+          <input matInput formControlName="fuso" list="fusos-agenda" maxlength="80">
+          <datalist id="fusos-agenda">
+            <option *ngFor="let fuso of fusos" [value]="fuso"></option>
+          </datalist>
+        </mat-form-field>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Local</mat-label>
+          <input matInput formControlName="local" maxlength="255">
         </mat-form-field>
 
         <mat-form-field appearance="fill" class="span-full">
           <mat-label>Detalhes</mat-label>
           <textarea matInput formControlName="detalhes" rows="6" placeholder="Descreva os detalhes da tarefa"></textarea>
-          <mat-error *ngIf="cadastroForm.controls['detalhes'].touched && cadastroForm.controls['detalhes'].invalid">
-            Campo obrigatório
-          </mat-error>
         </mat-form-field>
-
-        <div class="form-note span-full">
-          Este cadastro é salvo localmente no navegador enquanto o fluxo backend de agendamentos não estiver disponível.
-        </div>
 
         <div class="form-actions span-full">
           <button mat-flat-button type="button" class="btn btn-primary" (click)="salvar()">

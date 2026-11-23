@@ -1,5 +1,6 @@
 CREATE DATABASE IF NOT EXISTS sistema_controle_equipamentos;
 USE sistema_controle_equipamentos;
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 CREATE TABLE empresas (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -131,7 +132,14 @@ CREATE TABLE ordens_servico (
     valor_deslocamento DECIMAL(10,2) DEFAULT 0.00,
     desconto_recebimento DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     observacoes_recebimento TEXT NULL,
-    total DECIMAL(10,2) DEFAULT 0.00
+    total DECIMAL(10,2) DEFAULT 0.00,
+    KEY idx_avulsos_status_mes (status_atendimento, status_alterado_em),
+    prazo_previsto DATETIME NULL,
+    tma_base_segundos BIGINT NULL,
+    tma_finalizado_em DATETIME NULL,
+    tma_ciclo_inicio DATETIME NULL,
+    tma_segundos BIGINT NULL,
+    KEY idx_os_tma_finalizacao (tma_finalizado_em DESC, id DESC)
 );
 
 CREATE TABLE ordem_servico_pagamentos (
@@ -186,7 +194,13 @@ CREATE TABLE agendamentos (
     detalhes TEXT,
     concluido BOOLEAN NOT NULL DEFAULT FALSE,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    data_fim DATETIME NULL,
+    fuso_horario VARCHAR(80) NOT NULL DEFAULT 'America/Sao_Paulo',
+    dia_inteiro BOOLEAN NOT NULL DEFAULT FALSE,
+    local_evento VARCHAR(255) NULL,
+    google_event_id VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    UNIQUE KEY uk_agendamentos_google_event (google_event_id)
 );
 
 CREATE TABLE login (
@@ -218,7 +232,8 @@ CREATE TABLE produtos (
     estoque_minimo DECIMAL(12,3) NOT NULL DEFAULT 0.000,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    valor_custo DECIMAL(12,2) NOT NULL DEFAULT 0.00
 );
 
 CREATE TABLE servicos (
@@ -659,4 +674,150 @@ BEGIN
   WHERE id=NEW.id_chamado;
  END IF;
 END//
+DELIMITER ;
+
+-- Estruturas de compatibilidade para executores e importacao de XML.
+CREATE TABLE executores_legado_backup (
+    origem VARCHAR(20) NOT NULL,
+    origem_id INT NOT NULL,
+    executores LONGTEXT,
+    migrado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (origem, origem_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE importacoes_xml (
+    id_compra INT NOT NULL,
+    id_cliente INT DEFAULT NULL,
+    id_empresa INT DEFAULT NULL,
+    cliente_nome VARCHAR(120) NOT NULL,
+    cliente_documento VARCHAR(20) NOT NULL,
+    PRIMARY KEY (id_compra),
+    KEY fk_importacao_xml_cliente (id_cliente),
+    KEY fk_importacao_xml_empresa (id_empresa),
+    CONSTRAINT fk_importacao_xml_cliente FOREIGN KEY (id_cliente) REFERENCES clientes (id) ON DELETE SET NULL,
+    CONSTRAINT fk_importacao_xml_compra FOREIGN KEY (id_compra) REFERENCES compras (id),
+    CONSTRAINT fk_importacao_xml_empresa FOREIGN KEY (id_empresa) REFERENCES empresas (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE xml_produtos_fornecedor (
+    id_fornecedor INT NOT NULL,
+    codigo_fornecedor VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    id_produto INT NOT NULL,
+    PRIMARY KEY (id_fornecedor, codigo_fornecedor),
+    KEY fk_xml_produto_catalogo (id_produto),
+    CONSTRAINT fk_xml_produto_catalogo FOREIGN KEY (id_produto) REFERENCES produtos (id) ON DELETE CASCADE,
+    CONSTRAINT fk_xml_produto_fornecedor FOREIGN KEY (id_fornecedor) REFERENCES fornecedores (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Google Calendar
+CREATE TABLE agenda_google_pendencias (
+    google_event_id VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    versao CHAR(36) NOT NULL,
+    excluir BOOLEAN NOT NULL,
+    tentar_em DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    tentativas INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE agenda_google_conexao (
+    id INT PRIMARY KEY,
+    calendario VARCHAR(255) NOT NULL,
+    tokens TEXT NOT NULL,
+    sincronizado_em DATETIME NULL
+);
+
+-- TMA e bloqueios de ordens de servico
+CREATE TABLE ordem_servico_bloqueios (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_ordem_servico INT NOT NULL,
+    motivo VARCHAR(500) NOT NULL,
+    inicio DATETIME NOT NULL,
+    fim DATETIME NULL,
+    bloqueado_por INT NOT NULL,
+    desbloqueado_por INT NULL,
+    ativo TINYINT GENERATED ALWAYS AS (CASE WHEN fim IS NULL THEN 1 END) STORED,
+    UNIQUE KEY uk_os_bloqueio_ativo (id_ordem_servico, ativo),
+    KEY idx_os_bloqueios (id_ordem_servico, inicio),
+    FOREIGN KEY (id_ordem_servico) REFERENCES ordens_servico(id) ON DELETE CASCADE
+);
+
+DELIMITER $$
+CREATE FUNCTION os_tma_base() RETURNS BIGINT
+READS SQL DATA
+BEGIN
+    DECLARE base BIGINT;
+    WITH amostra AS (
+        SELECT tma_segundos
+        FROM ordens_servico
+        WHERE status_atendimento IN (3,6) AND tma_finalizado_em IS NOT NULL AND tma_segundos >= 0
+        ORDER BY tma_finalizado_em DESC, id DESC
+        LIMIT 100
+    ), resumo AS (
+        SELECT COUNT(*) AS quantidade, AVG(tma_segundos) AS media FROM amostra
+    )
+    SELECT CASE WHEN MAX(r.quantidade) < 100 THEN 259200
+           ELSE ROUND(AVG(CASE WHEN a.tma_segundos <= r.media + 259200 THEN a.tma_segundos END))
+           END INTO base
+    FROM resumo r LEFT JOIN amostra a ON TRUE;
+    RETURN base;
+END$$
+
+CREATE FUNCTION os_horario_local() RETURNS DATETIME
+NOT DETERMINISTIC NO SQL
+RETURN COALESCE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', 'America/Sao_Paulo'),
+                TIMESTAMPADD(HOUR, -3, UTC_TIMESTAMP()))$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE TRIGGER os_tma_abertura_com_agendamento BEFORE INSERT ON ordens_servico
+FOR EACH ROW
+BEGIN
+    DECLARE abertura DATETIME;
+    SET abertura = os_horario_local();
+    IF NEW.status_atendimento = 5 THEN
+        SET NEW.tma_base_segundos = NULL;
+        SET NEW.prazo_previsto = NULL;
+    ELSE
+        SET NEW.tma_base_segundos = os_tma_base();
+        SET NEW.prazo_previsto = TIMESTAMPADD(SECOND, NEW.tma_base_segundos, abertura);
+    END IF;
+    IF NEW.status_atendimento IN (3,6) THEN
+        SET NEW.tma_finalizado_em = abertura;
+        SET NEW.tma_segundos = 0;
+    ELSEIF NEW.status_atendimento <> 4 THEN
+        SET NEW.tma_ciclo_inicio = abertura;
+    END IF;
+END$$
+
+CREATE TRIGGER os_tma_movimento_com_agendamento BEFORE UPDATE ON ordens_servico
+FOR EACH ROW
+BEGIN
+    DECLARE momento DATETIME;
+    DECLARE inicio_ciclo DATETIME;
+    DECLARE pausas BIGINT DEFAULT 0;
+    IF NOT (OLD.status_atendimento <=> NEW.status_atendimento) THEN
+        SET momento = os_horario_local();
+        IF OLD.status_atendimento = 5 AND OLD.prazo_previsto IS NULL THEN
+            SET NEW.tma_base_segundos = os_tma_base();
+            SET NEW.prazo_previsto = TIMESTAMPADD(SECOND, NEW.tma_base_segundos, momento);
+        END IF;
+        IF OLD.status_atendimento NOT IN (3,4,6) AND NEW.status_atendimento IN (3,4,6) THEN
+            SET inicio_ciclo = COALESCE(OLD.tma_ciclo_inicio, OLD.data_inicio, momento);
+            UPDATE ordem_servico_bloqueios SET fim = GREATEST(inicio, momento)
+            WHERE id_ordem_servico = OLD.id AND ativo = 1;
+            SELECT COALESCE(SUM(GREATEST(0, TIMESTAMPDIFF(SECOND, GREATEST(inicio, inicio_ciclo), LEAST(fim, momento)))),0)
+            INTO pausas FROM ordem_servico_bloqueios WHERE id_ordem_servico = OLD.id AND fim > inicio_ciclo;
+            SET NEW.tma_segundos = COALESCE(OLD.tma_segundos, 0)
+                + GREATEST(0, TIMESTAMPDIFF(SECOND, inicio_ciclo, momento) - pausas);
+            SET NEW.tma_ciclo_inicio = NULL;
+            IF NEW.status_atendimento IN (3,6) THEN
+                SET NEW.tma_finalizado_em = momento;
+            END IF;
+        ELSEIF OLD.status_atendimento IN (3,4,6) AND NEW.status_atendimento NOT IN (3,4,6) THEN
+            SET NEW.tma_ciclo_inicio = momento;
+        ELSEIF OLD.status_atendimento = 4 AND NEW.status_atendimento IN (3,6) THEN
+            SET NEW.tma_finalizado_em = momento;
+            SET NEW.tma_segundos = COALESCE(OLD.tma_segundos, 0);
+        END IF;
+    END IF;
+END$$
 DELIMITER ;

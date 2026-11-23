@@ -6,3 +6,4 @@
 /db/README*
 /db/readme*
 /.env
+/backup/os-antes-do-tma-*.sql

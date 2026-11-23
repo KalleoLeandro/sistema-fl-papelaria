@@ -5,5 +5,7 @@ export interface AgendaEvento {
   titulo: string;
   subtitulo: string;
   dataEvento: string;
+  dataFim?: string | null;
+  diaInteiro?: boolean | null;
   concluido: boolean;
 }

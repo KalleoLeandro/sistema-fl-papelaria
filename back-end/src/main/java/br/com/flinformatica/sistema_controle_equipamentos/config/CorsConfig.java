@@ -47,11 +47,13 @@ public class CorsConfig {
                 		"/login/validar-token",
                 		"/login/refresh",
                 		"/login/logout",
-						"/swagger-ui.html",
+						"/agendamento/google/callback",
+                        "/swagger-ui.html",
 						"/swagger-ui/**",
 						"/v3/api-docs/**"
                 		).permitAll()
                 .requestMatchers("/login/retorna-perfil","/login/buscar-por-token").authenticated()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/dashboard/tma-os").hasAnyRole("ADMIN","DEV","COMERCIAL","USER","CLIENTE")
                 .requestMatchers("/portal/**").hasRole("CLIENTE")
                 .anyRequest().hasAnyRole("ADMIN","DEV","COMERCIAL","USER")
             )

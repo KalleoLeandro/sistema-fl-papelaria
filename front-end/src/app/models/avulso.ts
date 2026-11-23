@@ -20,6 +20,10 @@ export interface Avulso {
     contato?: string;
     data_inicio: Date;
     data_fim: Date;
+    prazo_previsto?: string | null;
+    tma_finalizado_em?: string | null;
+    tma_segundos?: number | null;
+    motivo_bloqueio?: string | null;
     executores: string; 
     descricao?: string;
     cep?: string;

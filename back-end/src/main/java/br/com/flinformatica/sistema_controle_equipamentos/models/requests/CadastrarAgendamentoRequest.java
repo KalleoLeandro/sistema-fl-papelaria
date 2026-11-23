@@ -18,6 +18,10 @@ public class CadastrarAgendamentoRequest {
 	private String titulo;
 	private String tipo_tarefa;
 	private LocalDateTime data_agendamento;
+	private LocalDateTime data_fim;
+	private String fuso_horario;
+	private Boolean dia_inteiro;
+	private String local_evento;
 	private String detalhes;
 	private boolean concluido;
 }

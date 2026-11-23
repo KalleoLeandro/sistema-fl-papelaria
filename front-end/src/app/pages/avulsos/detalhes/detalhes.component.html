@@ -113,6 +113,24 @@
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Fim do Serviço</label>
                                 <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy HH:mm' }}</h6>
+                                @if(avulso?.prazo_previsto){
+                                  <p class="mb-1">Prazo previsto {{ avulso?.prazo_previsto | date:'dd/MM/yyyy HH:mm' }}</p>
+                                }
+                                @if(avulso?.tma_finalizado_em && avulso?.tma_segundos != null){
+                                  <p class="mb-1">Conclus&atilde;o {{ avulso?.tma_finalizado_em | date:'dd/MM/yyyy HH:mm' }}</p>
+                                  <p class="mb-1">Tempo l&iacute;quido {{ avulso!.tma_segundos! / 3600 | number:'1.0-2' }} h</p>
+                                }
+                                @if(bloqueios.length){
+                                  <details class="mt-2"><summary>Hist&oacute;rico de bloqueios</summary>
+                                    <ul class="ps-3">
+                                      @for(bloqueio of bloqueios; track bloqueio.id){
+                                        <li>{{ bloqueio.motivo }} &middot; {{ bloqueio.inicio | date:'dd/MM/yyyy HH:mm' }} &ndash;
+                                          {{ bloqueio.fim ? (bloqueio.fim | date:'dd/MM/yyyy HH:mm') : 'Ativo' }}</li>
+                                      }
+                                    </ul>
+                                  </details>
+                                }
+                                @if(erroHistoricoBloqueios){<p>N&atilde;o foi poss&iacute;vel carregar os bloqueios.</p>}
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Tipo de Atendimento</label>

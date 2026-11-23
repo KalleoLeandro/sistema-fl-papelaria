@@ -61,7 +61,7 @@ export class DetalhesComponent implements OnInit {
     this.navigationHistoryService.navigateBack('/agenda');
   }
 
-  public formatarData(dataEvento?: string): string {
+  public formatarData(dataEvento?: string, diaInteiro?: boolean): string {
     if (!dataEvento) {
       return '-';
     }
@@ -70,8 +70,7 @@ export class DetalhesComponent implements OnInit {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+      ...(diaInteiro ? {} : { hour: '2-digit', minute: '2-digit' })
     }).format(new Date(dataEvento));
   }
 

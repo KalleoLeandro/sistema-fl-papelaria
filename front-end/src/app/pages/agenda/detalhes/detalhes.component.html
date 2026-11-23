@@ -36,14 +36,28 @@
         </div>
 
         <div class="details-item">
-          <label>Data do agendamento</label>
-          <h6>{{ formatarData(agendamento.data_agendamento) }}</h6>
+          <label>Início</label>
+          <h6>{{ formatarData(agendamento.data_agendamento, agendamento.dia_inteiro) }}</h6>
         </div>
 
         <div class="details-item">
           <label>Status</label>
           <h6 [class.is-overdue]="atrasado">{{ status }}{{ atrasado ? ' • Em atraso' : '' }}</h6>
         </div>
+
+        <div class="details-item">
+          <label>{{ agendamento.dia_inteiro ? 'Fim (dia exclusivo)' : 'Término' }}</label>
+          <h6>{{ formatarData(agendamento.data_fim, agendamento.dia_inteiro) }}</h6>
+        </div>
+        <div class="details-item">
+          <label>Fuso horário</label>
+          <h6>{{ agendamento.fuso_horario }}</h6>
+        </div>
+        <div class="details-item" *ngIf="agendamento.local_evento">
+          <label>Local</label>
+          <h6>{{ agendamento.local_evento }}</h6>
+        </div>
+        <p role="status" *ngIf="agendamento.sincronizacao_pendente">Pendente de sincronização</p>
 
         <div class="details-item details-item--full">
           <label>Detalhes</label>

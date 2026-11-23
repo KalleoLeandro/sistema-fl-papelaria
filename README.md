@@ -170,7 +170,7 @@ docker compose up -d --build
 | MySQL | `localhost:3306` |
 | MongoDB | `localhost:27017` |
 
-O banco é inicializado por `db/init.sql` na criação de um volume MySQL vazio. Volumes existentes mantêm seus dados e exigem aplicação das atualizações de estrutura correspondentes à versão do código.
+Em um volume MySQL vazio, o Docker executa apenas `db/init.sql`, que define o esquema completo. Toda mudança de esquema deve atualizar o `init.sql` e ter uma migração correspondente para volumes existentes.
 
 ### Acompanhar e atualizar os serviços
 
@@ -191,14 +191,12 @@ docker compose down
 
 ### Atualizar um banco existente
 
-Para uma base existente com o fluxo de chamados, ordens de serviço, vendas e financeiro, faça um backup e pare o backend. Execute [a atualização consolidada](db/20261121_atualizacao_consolidada.sql) antes de subir os novos containers. Ela inclui a padronização dos nomes e os campos de título de chamados e OS manuais.
+Faça um backup, pare o backend e aplique [a migração](db/migracao.sql) ao volume MySQL existente antes de subir a versão que depende dela. Esta migração abrange o Google Calendar e o TMA de OS.
 
 ```powershell
-Get-Content -Raw -Encoding UTF8 db/20261121_atualizacao_consolidada.sql |
+Get-Content -Raw -Encoding UTF8 db/migracao.sql |
   docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --database=sistema_controle_equipamentos --default-character-set=utf8mb4'
 ```
-
-Se a criação de um índice único acusar duplicidade de vendas legadas, confira os registros antes de repetir a execução. O script preserva os registros e o MySQL confirma alterações de estrutura por etapa. Para uma instalação nova, o container MySQL inicializa o banco com `db/init.sql`.
 
 ### Backups
 
@@ -269,3 +267,18 @@ Desenvolvido por **[Kalleo Leandro](https://github.com/KalleoLeandro)**, com foc
 [⬆ Voltar ao topo](#-sistema-de-controle-de-equipamentos)
 
 </div>
+
+## Integração da agenda com o Google Calendar
+
+1. Crie uma agenda dedicada no Google Calendar e copie o **ID da agenda** em suas configurações. A conta que fará a autorização precisa ter permissão de escrita nessa agenda.
+2. No Google Cloud, ative a **Google Calendar API** e crie um cliente OAuth do tipo **Aplicativo da Web**. Cadastre a URI de redirecionamento utilizada pelo front-end. No Compose local padrão, use `http://localhost:4200/api/agendamento/google/callback` e abra o sistema por `http://localhost:4200`.
+3. Preencha as variáveis `GOOGLE_*` indicadas em `.env.example` no `.env` privado do ambiente. Use 32 bytes aleatórios em Base64 para `GOOGLE_TOKEN_KEY`, por exemplo com `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))"`. Guarde a chave junto dos segredos do ambiente para que os tokens gravados continuem utilizáveis após a restauração do banco.
+4. Se estiver atualizando um volume MySQL existente, aplique `db/migracao.sql` ao banco antes de atualizar os serviços.
+5. Recrie o backend para carregar a configuração. Abra a **Agenda** como **ADMIN** ou **DEV**, clique em **Conectar Google Calendar** e conclua a autenticação e o consentimento na aba do Google. Ao voltar para a agenda, acompanhe o número de pendências até zerar.
+
+O MySQL guarda a cópia local e a fila de alterações. A duração inicial para registros antigos é uma hora, no fuso `America/Sao_Paulo`. O backend envia a fila em lotes e traz eventos comuns avulsos da agenda configurada, incluindo alterações e cancelamentos. Uma alteração local ainda pendente prevalece sobre alterações remotas ao mesmo evento. Recorrências e eventos especiais do Google ficam fora da sincronização.
+
+A troca do ID da agenda após vincular uma conta exige uma nova migração dos vínculos. Se o Google revogar a autorização, use **Reconectar Google Calendar**. Em um projeto OAuth externo ainda em modo *Testing*, o Google emite refresh tokens de sete dias para o escopo utilizado pela integração.
+
+- [OAuth para aplicativos de servidor web](https://developers.google.com/identity/protocols/oauth2/web-server)
+- [Ativação da API e credenciais](https://developers.google.com/workspace/calendar/api/quickstart/java)

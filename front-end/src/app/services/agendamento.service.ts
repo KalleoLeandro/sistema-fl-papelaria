@@ -4,11 +4,24 @@ import { Agendamento } from '@models/agendamento';
 import { environment } from '@environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
 
+export interface GoogleCalendarStatus {
+  configurado: boolean;
+  conectado: boolean;
+  requer_autorizacao: boolean;
+  fonte: 'GOOGLE' | 'LOCAL';
+  ultima_sincronizacao: string;
+  pendencias: number;
+}
+
 export interface AgendamentoPayload {
   id?: number;
   titulo: string;
   tipo_tarefa: string;
   data_agendamento: string;
+  data_fim?: string;
+  fuso_horario?: string;
+  dia_inteiro?: boolean;
+  local_evento?: string;
   detalhes: string;
   concluido: boolean;
 }
@@ -29,6 +42,14 @@ export class AgendamentoService {
     'Retorno ao cliente'
   ];
 
+  public statusGoogle(): Observable<GoogleCalendarStatus> {
+    return this.httpClient.get<GoogleCalendarStatus>(`${this.url}/agendamento/google/status`, this.httpOptions);
+  }
+
+  public autorizarGoogle(): Observable<{ url: string }> {
+    return this.httpClient.post<{ url: string }>(`${this.url}/agendamento/google/autorizar`, {}, this.httpOptions);
+  }
+
   public cadastrar(payload: AgendamentoPayload): Observable<any> {
     return this.httpClient.post<any>(`${this.url}/agendamento/cadastrar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
@@ -47,32 +68,6 @@ export class AgendamentoService {
 
   public excluir(id: number): Observable<any> {
     return this.httpClient.delete<any>(`${this.url}/agendamento/excluir/${id}`, this.httpOptions).pipe(catchError(this.handleError));
-  }
-
-  public montarPayload(formValue: { titulo: string | null; tipoTarefa: string | null; data: Date | null; detalhes: string | null }, id?: number | null): AgendamentoPayload {
-    const dataBase = formValue.data ? new Date(formValue.data) : new Date();
-    const dataAgendamento = new Date(
-      dataBase.getFullYear(),
-      dataBase.getMonth(),
-      dataBase.getDate(),
-      12,
-      0,
-      0
-    );
-
-    return {
-      ...(id ? { id } : {}),
-      titulo: formValue.titulo ?? '',
-      tipo_tarefa: formValue.tipoTarefa ?? '',
-      data_agendamento: this.formatarDataHora(dataAgendamento),
-      detalhes: formValue.detalhes ?? '',
-      concluido: false
-    };
-  }
-
-  public formatarDataHora(data: Date): string {
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return `${data.getFullYear()}-${pad(data.getMonth() + 1)}-${pad(data.getDate())}T${pad(data.getHours())}:${pad(data.getMinutes())}:${pad(data.getSeconds())}`;
   }
 
   private handleError(error: HttpErrorResponse) {

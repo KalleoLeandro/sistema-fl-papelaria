@@ -11,3 +11,17 @@
   overflow-wrap: anywhere;
   font-weight: 600;
 }
+
+.os-card-atrasada {
+    position: relative;
+    padding-right: 36px;
+}
+
+.os-atraso {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    color: #b91c1c;
+    font-size: 14px;
+    line-height: 1;
+}

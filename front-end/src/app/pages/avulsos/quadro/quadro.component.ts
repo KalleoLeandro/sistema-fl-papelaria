@@ -1,23 +1,32 @@
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { DragDropModule, CdkDragDrop, CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
+import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Router,RouterLink } from '@angular/router';
 import { Avulso } from '@models/avulso';
 import { AvulsoService } from '@services/avulso.service';
 import { ToastService } from '@services/toast.service';
 import { StatusPipe } from 'app/pipes/status.pipe';
 @Component({ selector: 'app-quadro', standalone: true,
-    imports: [CommonModule, FormsModule, DragDropModule, MatButtonModule, RouterLink, StatusPipe],
+    imports: [CommonModule, FormsModule, DragDropModule, MatButtonModule, MatMenuModule, RouterLink, StatusPipe],
     templateUrl: './quadro.component.html', styleUrl: './quadro.component.css' })
 export class QuadroComponent implements OnInit {
   private readonly acompanhar = atualizacaoDaTela();
     private service = inject(AvulsoService);
     private router = inject(Router);
     private toast = inject(ToastService);
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly horarioDoPrazo = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium'
+    });
+    private readonly agora = signal(this.horarioDoPrazo.format(new Date()).replace(' ', 'T'));
     perfil = sessionStorage.getItem('perfil') || 'USER';
     podeReceber = (_drag: CdkDrag<Avulso>, destino: CdkDropList<number>): boolean => this.podeMoverPara(destino.data) && (destino.data !== 6 || _drag.data.status_atendimento === 3);
     podeMoverPara(status: number): boolean { return status !== 6 || this.perfil !== 'USER'; }
@@ -33,6 +42,8 @@ export class QuadroComponent implements OnInit {
         status: number;
     } | null = null;
     motivo = '';
+    ordemParaBloquear: Avulso | null = null;
+    motivoBloqueio = '';
     arrastandoQuadro = false;
     arrastandoOs = false;
     private arrasteQuadro: { pointerId: number; inicioX: number; scrollLeft: number } | null = null;
@@ -65,8 +76,12 @@ export class QuadroComponent implements OnInit {
         if (quadro.hasPointerCapture(event.pointerId)) quadro.releasePointerCapture(event.pointerId);
     }
     ngOnInit(): void {
-    this.acompanhar(['avulso', 'atendimento', 'vendas', 'orcamentos', 'portal'], () => this.carregar(), () => !this.salvando && !this.pendente && !this.arrastandoOs && !this.arrastandoQuadro);
-    this.carregar(); }
+    this.acompanhar(['avulso', 'atendimento', 'vendas', 'orcamentos', 'portal'], () => this.carregar(), () => !this.salvando && !this.pendente && !this.ordemParaBloquear && !this.arrastandoOs && !this.arrastandoQuadro);
+    this.carregar();
+    interval(1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.agora.set(this.horarioDoPrazo.format(new Date()).replace(' ', 'T'));
+    });
+    }
     carregar(): void { this.service.buscarQuadro().subscribe({ next: ordens => { this.ordens = ordens; this.carregando = false; this.erro = false; }, error: () => { this.carregando = false; this.erro = true; this.toast.error('Erro ao carregar o quadro.'); } }); }
     itens(status: number): Avulso[] { const termo = this.pesquisa.trim().toLocaleLowerCase('pt-BR'); return this.ordens.filter(o => o.status_atendimento === status && (!termo || [String(o.id), o.nome_cliente, o.titulo_chamado, this.executores(o)].some(v => v?.toLocaleLowerCase('pt-BR').includes(termo)))); }
     executores(o: Avulso): string { try {
@@ -76,6 +91,52 @@ export class QuadroComponent implements OnInit {
     catch {
         return '';
     } }
+    podeBloquear(ordem: Avulso): boolean {
+        return [1, 2, 5].includes(ordem.status_atendimento);
+    }
+
+    entregaAtrasada(ordem: Avulso): boolean {
+        const prazo = ordem.prazo_previsto;
+        return this.podeBloquear(ordem) && !ordem.motivo_bloqueio && !!prazo
+            && prazo.padEnd(19, ':00') < this.agora();
+    }
+
+    abrirBloqueio(ordem: Avulso): void {
+        this.motivoBloqueio = '';
+        this.ordemParaBloquear = ordem;
+    }
+
+    salvarBloqueio(): void {
+        const ordem = this.ordemParaBloquear;
+        const motivo = this.motivoBloqueio.trim();
+        if (!ordem || !motivo || this.salvando) return;
+        this.salvando = true;
+        this.service.bloquear(ordem.id, motivo).subscribe({
+            next: () => {
+                this.salvando = false;
+                this.ordemParaBloquear = null;
+                this.carregar();
+            },
+            error: erro => {
+                this.salvando = false;
+                this.toast.error(getHttpErrorMessage(erro, 'Não foi possível bloquear a OS.'));
+            }
+        });
+    }
+
+    desbloquear(ordem: Avulso): void {
+        if (this.salvando) return;
+        this.salvando = true;
+        this.service.desbloquear(ordem.id).subscribe({
+            next: () => { this.salvando = false; this.carregar(); },
+            error: erro => {
+                this.salvando = false;
+                this.toast.error(getHttpErrorMessage(erro, 'Não foi possível desbloquear a OS.'));
+                this.carregar();
+            }
+        });
+    }
+
     soltar(event: CdkDragDrop<number>, status: number): void { this.mover(event.item.data as Avulso, status); }
     mover(ordem: Avulso, status: number): void {
         if (!this.podeMoverPara(status)) { this.toast.error('Seu perfil nao permite concluir ordens de servico.'); return; }

@@ -1,3 +1,4 @@
+import { TmaOsComponent } from '@components/tma-os/tma-os.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { Component,OnInit,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,7 +14,7 @@ import { LoginService } from '@services/login.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Imagem } from '@models/imagem';
 import { StatusPipe } from 'app/pipes/status.pipe';
-@Component({selector:'app-portal',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
+@Component({selector:'app-portal',standalone:true,imports: [TmaOsComponent, CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
 export class PortalComponent implements OnInit {
   readonly ordenacaoTabela1 = new OrdenacaoTabela();
 
