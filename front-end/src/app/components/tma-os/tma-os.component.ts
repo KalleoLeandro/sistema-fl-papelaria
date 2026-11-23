@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { AfterViewInit, Component, DestroyRef, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '@environments/environment';
 import Chart from 'chart.js/auto';
+import { PRESERVAR_SESSAO_NA_FALHA } from 'app/interceptors/auth.interceptor';
 
 interface TmaDia {
   dia: string;
@@ -34,7 +35,10 @@ export class TmaOsComponent implements AfterViewInit, OnDestroy {
   mensagem = 'Carregando TMA...';
 
   ngAfterViewInit(): void {
-    this.http.get<TmaDia[]>(`${environment.apiUrl}/dashboard/tma-os`, { withCredentials: true })
+    this.http.get<TmaDia[]>(`${environment.apiUrl}/dashboard/tma-os`, {
+      withCredentials: true,
+      context: new HttpContext().set(PRESERVAR_SESSAO_NA_FALHA, true)
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: dias => {

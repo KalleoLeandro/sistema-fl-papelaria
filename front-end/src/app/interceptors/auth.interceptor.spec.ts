@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -6,7 +6,7 @@ import { of, throwError } from 'rxjs';
 
 import { LoginService } from '@services/login.service';
 
-import { authInterceptor } from './auth.interceptor';
+import { authInterceptor, PRESERVAR_SESSAO_NA_FALHA } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   let httpClient: HttpClient;
@@ -125,5 +125,31 @@ describe('authInterceptor', () => {
     request.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
     expect(loginServiceSpy.refreshToken).not.toHaveBeenCalled();
+  });
+
+  it('preserva a sessao se o endpoint continuar retornando 401 apos refresh bem-sucedido', () => {
+    loginServiceSpy.refreshToken.and.returnValue(of({ status: 200 }));
+    loginServiceSpy.isAuthenticationError.and.returnValue(true);
+    const url = '/api/dashboard/tma-os';
+    const erro = jasmine.createSpy('erro');
+    httpClient.get(url).subscribe({ error: erro });
+    httpMock.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpMock.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(erro).toHaveBeenCalledOnceWith(jasmine.objectContaining({ status: 401 }));
+    expect(loginServiceSpy.clearSessionMetadata).not.toHaveBeenCalled();
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
+  });
+
+  it('deixa o TMA indisponivel sem redirecionar quando o refresh e rejeitado', () => {
+    loginServiceSpy.refreshToken.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+    loginServiceSpy.isAuthenticationError.and.returnValue(true);
+    const url = '/api/dashboard/tma-os';
+    const erro = jasmine.createSpy('erro');
+    httpClient.get(url, { context: new HttpContext().set(PRESERVAR_SESSAO_NA_FALHA, true) })
+      .subscribe({ error: erro });
+    httpMock.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(erro).toHaveBeenCalledOnceWith(jasmine.objectContaining({ status: 401 }));
+    expect(loginServiceSpy.clearSessionMetadata).not.toHaveBeenCalled();
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
   });
 });

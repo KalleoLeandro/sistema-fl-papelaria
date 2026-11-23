@@ -1,8 +1,10 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { LoginService } from '@services/login.service';
 import { catchError, switchMap, throwError } from 'rxjs';
+
+export const PRESERVAR_SESSAO_NA_FALHA = new HttpContextToken<boolean>(() => false);
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const loginService = inject(LoginService);
@@ -31,9 +33,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return loginService.refreshToken().pipe(
-        switchMap(() => next(request)),
         catchError((refreshError) => {
-          if (isNotificationReadRoute) {
+          if (isNotificationReadRoute || request.context.get(PRESERVAR_SESSAO_NA_FALHA)) {
             return throwError(() => refreshError);
           }
 
@@ -43,7 +44,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           }
 
           return throwError(() => refreshError);
-        })
+        }),
+        switchMap(() => next(request))
       );
     })
   );
