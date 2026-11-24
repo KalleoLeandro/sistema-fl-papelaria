@@ -221,9 +221,10 @@ public class GoogleCalendarSync {
                             .google_event_id(rs.getString("google_event_id"))
                             .titulo(nome)
                             .data_agendamento(rs.getObject("data_inicio", LocalDateTime.class))
-                            .data_fim(rs.getObject("prazo_previsto", LocalDateTime.class))
+                            // O fim do evento de dia inteiro no Google e exclusivo.
+                            .data_fim(rs.getObject("prazo_previsto", LocalDateTime.class).toLocalDate().plusDays(1).atStartOfDay())
                             .fuso_horario(FUSO_PADRAO)
-                            .dia_inteiro(false)
+                            .dia_inteiro(true)
                             .build();
                 }, evento).stream().findFirst().orElse(null);
     }
@@ -288,7 +289,14 @@ public class GoogleCalendarSync {
         Set<String> idsRemotos = new HashSet<>();
         for (JsonNode evento : eventos) {
             String id = evento.path("id").asText();
-            if (id.isBlank() || eventoDaOs(id)) {
+            if (id.isBlank()) {
+                continue;
+            }
+            if (eventoDaOs(id)) {
+                if (!"cancelled".equals(evento.path("status").asText())
+                        && evento.path("start").hasNonNull("dateTime")) {
+                    reenfileirarOsComHorario(id);
+                }
                 continue;
             }
             idsRemotos.add(id);
@@ -312,6 +320,17 @@ public class GoogleCalendarSync {
             }
         }
         jdbc.update("UPDATE agenda_google_conexao SET sincronizado_em = UTC_TIMESTAMP() WHERE id = 1");
+    }
+
+    private void reenfileirarOsComHorario(String id) {
+        jdbc.update("""
+                INSERT INTO agenda_google_pendencias (google_event_id, versao, excluir)
+                SELECT os.google_event_id, UUID(), FALSE
+                FROM ordens_servico os
+                WHERE os.google_event_id = ? AND os.status_atendimento <> 4
+                  AND os.prazo_previsto > os.data_inicio
+                ON DUPLICATE KEY UPDATE google_event_id = agenda_google_pendencias.google_event_id
+                """, id);
     }
 
     private boolean pendenciaExiste(String id) {
