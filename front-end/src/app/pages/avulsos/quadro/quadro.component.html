@@ -3,13 +3,13 @@
 <div class="board-tools"><label for="buscar-quadro">Pesquisar ordens</label><input id="buscar-quadro" class="form-control" [(ngModel)]="pesquisa" placeholder="Cliente, t&#237;tulo, executor ou n&#250;mero da OS"><button mat-button (click)="carregar()" [disabled]="salvando">Atualizar</button></div>
 @if(carregando){<p class="p-3" role="status">Carregando ordens...</p>}
 @if(erro){<p class="p-3 text-danger" role="alert">Erro ao carregar. Use Atualizar para tentar novamente.</p>}
-<div class="priority-legend" aria-label="Prioridades"><span class="low">Baixa</span><span class="medium">M&#233;dia</span><span class="high">Alta</span></div>
+<div class="prazo-legend" aria-label="Prazo de entrega"><span class="verde">Mais de 2 dias</span><span class="amarelo">De 1 a 2 dias</span><span class="vermelho">Menos de 1 dia ou vencido</span></div>
 <div class="kanban" cdkDropListGroup [attr.aria-busy]="salvando" [class.kanban-panning]="arrastandoQuadro" (pointerdown)="iniciarArrasteQuadro($event)" (pointermove)="arrastarQuadro($event)" (pointerup)="encerrarArrasteQuadro($event)" (pointercancel)="encerrarArrasteQuadro($event)" (lostpointercapture)="encerrarArrasteQuadro($event)">
 @for(status of colunas;track status){
 <section class="kanban-column" [attr.aria-label]="status | statusAtendimento"><header><div><strong>{{status | statusAtendimento}}</strong><span class="count">{{itens(status).length}}</span></div>@if(!podeMoverPara(status)){<small>Seu perfil n&#227;o pode mover ordens para esta coluna.</small>}</header>
 <div class="kanban-list" cdkDropList [cdkDropListData]="status" [cdkDropListEnterPredicate]="podeReceber" [cdkDropListDisabled]="salvando" (cdkDropListDropped)="soltar($event,status)">
 @for(ordem of itens(status);track ordem.id){
-<article class="os-card" [attr.data-priority]="ordem.prioridade || 'MEDIA'" [class.os-card-atrasada]="entregaAtrasada(ordem)" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando" (cdkDragStarted)="arrastandoOs = true" (cdkDragEnded)="arrastandoOs = false"><div class="os-heading"><div class="os-card-title">{{ ordem.titulo_chamado || 'Ordem de serviço' }}</div><i class="fa-solid fa-grip-vertical drag-indicator" aria-hidden="true"></i>
+<article class="os-card" [attr.data-prazo]="faixaPrazo(ordem)" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando" (cdkDragStarted)="arrastandoOs = true" (cdkDragEnded)="arrastandoOs = false"><div class="os-heading"><div class="os-card-title">{{ ordem.titulo_chamado || 'Ordem de serviço' }}</div><i class="fa-solid fa-grip-vertical drag-indicator" aria-hidden="true"></i>
 @if(podeBloquear(ordem)){
 <button mat-button type="button" [matMenuTriggerFor]="acoesBloqueio" [disabled]="salvando" [attr.aria-label]="'Bloqueios da OS ' + ordem.id"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
 <mat-menu #acoesBloqueio="matMenu">
@@ -19,14 +19,13 @@
 <button mat-menu-item (click)="abrirBloqueio(ordem)">Bloquear OS</button>
 }
 </mat-menu>
-}</div><small>OS #{{ordem.id}} &middot; {{ordem.data_inicio | date:'dd/MM/yyyy'}}</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p><span class="priority-label">{{ordem.prioridade==='ALTA'?'Alta':ordem.prioridade==='BAIXA'?'Baixa':'Média'}}</span>
+}</div><small>OS #{{ordem.id}} &middot; {{ordem.data_inicio | date:'dd/MM/yyyy'}}</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p>
 @if(ordem.prazo_previsto){<small class="d-block">Prazo previsto {{ordem.prazo_previsto | date:'dd/MM/yyyy HH:mm'}}</small>}
 @if(ordem.motivo_bloqueio){<p class="small mt-2 mb-0 text-break"><strong>Bloqueada</strong> &middot; {{ordem.motivo_bloqueio}}</p>}
-@if(entregaAtrasada(ordem)){
-  <span class="os-atraso" title="Em atraso de entrega" role="img" aria-label="Em atraso de entrega">
-    <i class="fa-solid fa-clock" aria-hidden="true"></i>
-  </span>
-}
+<span class="priority-plate" [attr.data-priority]="ordem.prioridade || 'MEDIA'" role="img"
+  [attr.title]="'Prioridade ' + nomePrioridade(ordem.prioridade)" [attr.aria-label]="'Prioridade ' + nomePrioridade(ordem.prioridade)">
+  <i class="fa-solid" [ngClass]="ordem.prioridade === 'ALTA' ? 'fa-angles-up' : ordem.prioridade === 'BAIXA' ? 'fa-angle-down' : 'fa-minus'" aria-hidden="true"></i>
+</span>
 </article>
 }@empty{<p class="empty-column">Nenhuma ordem</p>}
 </div></section>

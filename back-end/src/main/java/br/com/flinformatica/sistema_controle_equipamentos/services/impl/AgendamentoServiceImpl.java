@@ -39,6 +39,7 @@ public class AgendamentoServiceImpl implements AgendamentoService {
         request.setData_fim(evento.fim());
         request.setFuso_horario(evento.fuso());
         request.setDia_inteiro(evento.diaInteiro());
+        validarCor(request.getCor_google());
         int id = repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
         googleCalendar.pendente(repository.buscarPorId(id).getGoogle_event_id(), false);
 	}
@@ -65,6 +66,10 @@ public class AgendamentoServiceImpl implements AgendamentoService {
         request.setData_fim(evento.fim());
         request.setFuso_horario(evento.fuso());
         request.setDia_inteiro(evento.diaInteiro());
+        if (request.getCor_google() == null) {
+            request.setCor_google(atual.getCor_google());
+        }
+        validarCor(request.getCor_google());
 		repository.atualizar(request);
         googleCalendar.pendente(atual.getGoogle_event_id(), false);
 		notificacaoService.notificarAlteracao("AGENDAMENTO", request.getId(), "atualizou");
@@ -77,6 +82,12 @@ public class AgendamentoServiceImpl implements AgendamentoService {
 		repository.excluir(id);
         googleCalendar.pendente(atual.getGoogle_event_id(), true);
 	}
+
+    private void validarCor(String cor) {
+        if (cor != null && !cor.isEmpty() && !cor.matches("[1-9]|1[01]")) {
+            throw new DefaultErrorException("Cor de agendamento invalida.", HttpStatus.BAD_REQUEST);
+        }
+    }
 
     private Evento validar(String titulo, String tipo, LocalDateTime inicio, LocalDateTime fim,
             String fuso, Boolean diaInteiro, String local) {

@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { CORES_AGENDAMENTO } from '@models/agendamento-cores';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,10 +7,9 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { AgendamentoService } from '@services/agendamento.service';
-import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ToastService } from '@services/toast.service';
 
 @Component({
@@ -18,6 +18,7 @@ import { ToastService } from '@services/toast.service';
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -33,7 +34,6 @@ export class CadastrarComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly agendamentoService = inject(AgendamentoService);
-  private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly toastService = inject(ToastService);
 
   public agendamentoId: number | null = null;
@@ -43,6 +43,8 @@ export class CadastrarComponent implements OnInit {
 
   public readonly fusos = Intl.supportedValuesOf('timeZone');
 
+  public readonly cores = CORES_AGENDAMENTO;
+
   public cadastroForm = this.formBuilder.group({
     titulo: ['', Validators.required],
     tipoTarefa: ['', Validators.required],
@@ -51,6 +53,7 @@ export class CadastrarComponent implements OnInit {
     fuso: ['America/Sao_Paulo', Validators.required],
     diaInteiro: [false],
     local: [''],
+    cor: [''],
     concluido: [false],
     detalhes: ['']
   });
@@ -93,6 +96,7 @@ export class CadastrarComponent implements OnInit {
       fuso_horario: form.fuso!,
       dia_inteiro: !!form.diaInteiro,
       local_evento: form.local ?? '',
+      ...(!this.agendamentoId || this.cadastroForm.controls.cor.dirty ? { cor_google: form.cor ?? '' } : {}),
       detalhes: form.detalhes ?? '',
       concluido: !!form.concluido
     };
@@ -115,7 +119,7 @@ export class CadastrarComponent implements OnInit {
 
   public limpar(): void {
     if (!this.agendamentoId) {
-      this.cadastroForm.reset({ fuso: 'America/Sao_Paulo', diaInteiro: false, concluido: false });
+      this.cadastroForm.reset({ fuso: 'America/Sao_Paulo', diaInteiro: false, concluido: false, cor: '' });
       return;
     }
 
@@ -130,10 +134,6 @@ export class CadastrarComponent implements OnInit {
       inicio: ajustar(this.cadastroForm.controls.inicio.value),
       fim: ajustar(this.cadastroForm.controls.fim.value)
     });
-  }
-
-  public voltar(): void {
-    this.navigationHistoryService.navigateBack('/agenda');
   }
 
   public get tituloPagina(): string {
@@ -162,9 +162,11 @@ export class CadastrarComponent implements OnInit {
           fuso: agendamento.fuso_horario ?? 'America/Sao_Paulo',
           diaInteiro: !!agendamento.dia_inteiro,
           local: agendamento.local_evento ?? '',
+          cor: agendamento.cor_google ?? '',
           concluido: agendamento.concluido,
           detalhes: agendamento.detalhes
         });
+        this.cadastroForm.controls.cor.markAsPristine();
       },
       error: () => {
         this.toastService.error('Agendamento nÃ£o encontrado.');

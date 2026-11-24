@@ -23,6 +23,7 @@ public class AtualizarAgendamentoRequest {
 	private String fuso_horario;
 	private Boolean dia_inteiro;
 	private String local_evento;
+	private String cor_google;
 	private String detalhes;
 	private boolean concluido;
 }

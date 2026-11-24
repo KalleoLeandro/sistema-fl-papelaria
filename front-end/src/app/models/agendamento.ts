@@ -7,6 +7,7 @@ export interface Agendamento {
   fuso_horario?: string;
   dia_inteiro?: boolean;
   local_evento?: string;
+  cor_google?: string | null;
   sincronizacao_pendente?: boolean;
   detalhes: string;
   concluido: boolean;

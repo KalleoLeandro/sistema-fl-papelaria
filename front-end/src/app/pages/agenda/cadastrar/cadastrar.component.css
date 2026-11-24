@@ -76,3 +76,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.amostra-cor {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  vertical-align: middle;
+}

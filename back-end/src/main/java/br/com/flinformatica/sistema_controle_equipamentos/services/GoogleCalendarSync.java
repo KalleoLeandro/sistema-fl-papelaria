@@ -141,7 +141,8 @@ public class GoogleCalendarSync {
                 if (pendencia.excluir()) {
                     google.delete(pendencia.evento());
                 } else {
-                    AgendamentoResponse agendamento = repository.buscarPorEventoGoogle(pendencia.evento());
+                    AgendamentoResponse agendamento = eventoDaOs(pendencia.evento())
+                            ? buscarEventoDaOs(pendencia.evento()) : repository.buscarPorEventoGoogle(pendencia.evento());
                     if (agendamento == null) {
                         continue;
                     }
@@ -200,12 +201,45 @@ public class GoogleCalendarSync {
                 ? "HTTP " + response.getStatusCode().value() : e.getClass().getSimpleName();
     }
 
+    private boolean eventoDaOs(String id) {
+        return id.startsWith("sceos");
+    }
+
+    private AgendamentoResponse buscarEventoDaOs(String evento) {
+        return jdbc.query("""
+                SELECT google_event_id, id, titulo, data_inicio, prazo_previsto,
+                       status_atendimento IN (3,6) AS finalizada
+                FROM ordens_servico WHERE google_event_id = ? AND status_atendimento <> 4
+                  AND prazo_previsto > data_inicio
+                """, (rs, linha) -> {
+                    String titulo = rs.getString("titulo");
+                    String nome = (rs.getBoolean("finalizada") ? "\u2713 " : "") + "OS #" + rs.getInt("id");
+                    if (titulo != null && !titulo.isBlank()) {
+                        nome += " - " + titulo;
+                    }
+                    return AgendamentoResponse.builder()
+                            .google_event_id(rs.getString("google_event_id"))
+                            .titulo(nome)
+                            .data_agendamento(rs.getObject("data_inicio", LocalDateTime.class))
+                            .data_fim(rs.getObject("prazo_previsto", LocalDateTime.class))
+                            .fuso_horario(FUSO_PADRAO)
+                            .dia_inteiro(false)
+                            .build();
+                }, evento).stream().findFirst().orElse(null);
+    }
+
     private ObjectNode evento(AgendamentoResponse a) {
         ObjectNode evento = json.createObjectNode();
         evento.put("id", a.getGoogle_event_id());
         evento.put("summary", a.getTitulo());
         evento.put("description", a.getDetalhes() == null ? "" : a.getDetalhes());
         evento.put("location", a.getLocal_evento() == null ? "" : a.getLocal_evento());
+        String cor = a.getCor_google();
+        if ("".equals(cor)) {
+            evento.putNull("colorId");
+        } else if (cor != null) {
+            evento.put("colorId", cor);
+        }
         horario(evento.putObject("start"), a.getData_agendamento(), a);
         horario(evento.putObject("end"), a.getData_fim(), a);
         return evento;
@@ -254,7 +288,7 @@ public class GoogleCalendarSync {
         Set<String> idsRemotos = new HashSet<>();
         for (JsonNode evento : eventos) {
             String id = evento.path("id").asText();
-            if (id.isBlank()) {
+            if (id.isBlank() || eventoDaOs(id)) {
                 continue;
             }
             idsRemotos.add(id);
@@ -311,22 +345,24 @@ public class GoogleCalendarSync {
         String titulo = limitar(evento.path("summary").asText("Evento do Google Calendar"), 150);
         String detalhes = limitar(evento.path("description").asText(""), 16000);
         String local = limitar(evento.path("location").asText(""), 255);
+        String cor = evento.path("colorId").asText("");
+        String corGoogle = cor.matches("[1-9]|1[01]") ? cor : null;
 
         List<Integer> existentes = jdbc.queryForList(
                 "SELECT id FROM agendamentos WHERE google_event_id = ? FOR UPDATE", Integer.class, id);
         if (existentes.isEmpty()) {
             jdbc.update("""
                     INSERT INTO agendamentos
-                    (google_event_id, titulo, tipo_tarefa, data_agendamento, data_fim, fuso_horario, dia_inteiro, detalhes, local_evento)
-                    SELECT ?, ?, 'Google Calendar', ?, ?, ?, ?, ?, ?
+                    (google_event_id, titulo, tipo_tarefa, data_agendamento, data_fim, fuso_horario, dia_inteiro, detalhes, local_evento, cor_google)
+                    SELECT ?, ?, 'Google Calendar', ?, ?, ?, ?, ?, ?, ?
                     WHERE NOT EXISTS (SELECT 1 FROM agenda_google_pendencias WHERE google_event_id = ?)
-                    """, id, titulo, de, ate, zona.getId(), diaInteiro, detalhes, local, id);
+                    """, id, titulo, de, ate, zona.getId(), diaInteiro, detalhes, local, corGoogle, id);
         } else {
             jdbc.update("""
                     UPDATE agendamentos SET titulo = ?, data_agendamento = ?, data_fim = ?,
-                       fuso_horario = ?, dia_inteiro = ?, detalhes = ?, local_evento = ?
+                       fuso_horario = ?, dia_inteiro = ?, detalhes = ?, local_evento = ?, cor_google = ?
                     WHERE id = ? AND NOT EXISTS (SELECT 1 FROM agenda_google_pendencias WHERE google_event_id = ?)
-                    """, titulo, de, ate, zona.getId(), diaInteiro, detalhes, local, existentes.getFirst(), id);
+                    """, titulo, de, ate, zona.getId(), diaInteiro, detalhes, local, corGoogle, existentes.getFirst(), id);
         }
     }
 

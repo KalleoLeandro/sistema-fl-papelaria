@@ -139,6 +139,8 @@ CREATE TABLE ordens_servico (
     tma_finalizado_em DATETIME NULL,
     tma_ciclo_inicio DATETIME NULL,
     tma_segundos BIGINT NULL,
+    google_event_id VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    UNIQUE KEY uk_os_google_event (google_event_id),
     KEY idx_os_tma_finalizacao (tma_finalizado_em DESC, id DESC)
 );
 
@@ -199,6 +201,7 @@ CREATE TABLE agendamentos (
     fuso_horario VARCHAR(80) NOT NULL DEFAULT 'America/Sao_Paulo',
     dia_inteiro BOOLEAN NOT NULL DEFAULT FALSE,
     local_evento VARCHAR(255) NULL,
+    cor_google VARCHAR(2) NULL,
     google_event_id VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin NULL,
     UNIQUE KEY uk_agendamentos_google_event (google_event_id)
 );
@@ -821,3 +824,64 @@ BEGIN
     END IF;
 END$$
 DELIMITER ;
+
+-- Sincronizacao das ordens de servico com o Google Calendar.
+DELIMITER $$
+CREATE PROCEDURE enfileirar_os_google(IN evento VARCHAR(1024), IN remover BOOLEAN)
+BEGIN
+    INSERT INTO agenda_google_pendencias (google_event_id, versao, excluir)
+    VALUES (evento, UUID(), remover)
+    ON DUPLICATE KEY UPDATE versao = UUID(), excluir = remover,
+        tentar_em = CURRENT_TIMESTAMP(6), tentativas = 0;
+END$$
+
+CREATE TRIGGER os_google_identificar BEFORE INSERT ON ordens_servico
+FOR EACH ROW
+SET NEW.google_event_id = CONCAT('sceos', REPLACE(UUID(), '-', ''))$$
+
+CREATE TRIGGER os_google_reabrir BEFORE UPDATE ON ordens_servico
+FOR EACH ROW FOLLOWS os_tma_movimento_com_agendamento
+BEGIN
+    IF OLD.google_event_id IS NOT NULL
+       AND (OLD.status_atendimento = 4 OR NOT COALESCE(OLD.prazo_previsto > OLD.data_inicio, FALSE))
+       AND NEW.status_atendimento <> 4 AND NEW.prazo_previsto > NEW.data_inicio THEN
+        SET NEW.google_event_id = CONCAT('sceos', REPLACE(UUID(), '-', ''));
+    END IF;
+END$$
+
+CREATE TRIGGER os_google_inserir AFTER INSERT ON ordens_servico
+FOR EACH ROW
+BEGIN
+    IF NEW.status_atendimento <> 4 AND NEW.prazo_previsto > NEW.data_inicio THEN
+        CALL enfileirar_os_google(NEW.google_event_id, FALSE);
+    END IF;
+END$$
+
+CREATE TRIGGER os_google_atualizar AFTER UPDATE ON ordens_servico
+FOR EACH ROW
+BEGIN
+    IF NEW.google_event_id IS NOT NULL AND NEW.status_atendimento <> 4 AND NEW.prazo_previsto > NEW.data_inicio THEN
+        IF NOT (OLD.google_event_id <=> NEW.google_event_id)
+           OR NOT (OLD.titulo <=> NEW.titulo)
+           OR NOT (OLD.data_inicio <=> NEW.data_inicio)
+           OR NOT (OLD.prazo_previsto <=> NEW.prazo_previsto)
+           OR (OLD.status_atendimento IN (3, 6)) <> (NEW.status_atendimento IN (3, 6)) THEN
+            CALL enfileirar_os_google(NEW.google_event_id, FALSE);
+        END IF;
+    ELSEIF OLD.google_event_id IS NOT NULL AND OLD.status_atendimento <> 4 AND OLD.prazo_previsto > OLD.data_inicio THEN
+        CALL enfileirar_os_google(OLD.google_event_id, TRUE);
+    END IF;
+END$$
+
+CREATE TRIGGER os_google_excluir AFTER DELETE ON ordens_servico
+FOR EACH ROW
+BEGIN
+    IF OLD.google_event_id IS NOT NULL AND OLD.status_atendimento <> 4 AND OLD.prazo_previsto > OLD.data_inicio THEN
+        CALL enfileirar_os_google(OLD.google_event_id, TRUE);
+    END IF;
+END$$
+DELIMITER ;
+
+UPDATE ordens_servico
+SET google_event_id = CONCAT('sceos', REPLACE(UUID(), '-', ''))
+WHERE google_event_id IS NULL;

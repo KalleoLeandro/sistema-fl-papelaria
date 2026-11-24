@@ -250,7 +250,6 @@
 :host ::ng-deep .fc .fc-event {
   border-radius: 0.7rem;
   padding: 0.1rem 0.25rem;
-  background: transparent !important;
   border-width: 2px !important;
   box-shadow: none !important;
 }
@@ -280,4 +279,12 @@
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+.cor-evento {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.25rem;
+  border-radius: 50%;
 }

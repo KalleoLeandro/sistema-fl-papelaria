@@ -95,10 +95,19 @@ export class QuadroComponent implements OnInit {
         return [1, 2, 5].includes(ordem.status_atendimento);
     }
 
-    entregaAtrasada(ordem: Avulso): boolean {
-        const prazo = ordem.prazo_previsto;
-        return this.podeBloquear(ordem) && !ordem.motivo_bloqueio && !!prazo
-            && prazo.padEnd(19, ':00') < this.agora();
+    faixaPrazo(ordem: Avulso, agora = this.agora()): 'verde' | 'amarelo' | 'vermelho' | null {
+        if (!this.podeBloquear(ordem) || !ordem.prazo_previsto) return null;
+
+        const prazo = Date.parse(ordem.prazo_previsto + 'Z');
+        const restante = prazo - Date.parse(agora + 'Z');
+        const umDia = 24 * 60 * 60 * 1000;
+        if (!Number.isFinite(restante)) return null;
+        if (restante > 2 * umDia) return 'verde';
+        return restante >= umDia ? 'amarelo' : 'vermelho';
+    }
+
+    nomePrioridade(prioridade: Avulso['prioridade']): string {
+        return prioridade === 'ALTA' ? 'Alta' : prioridade === 'BAIXA' ? 'Baixa' : 'Média';
     }
 
     abrirBloqueio(ordem: Avulso): void {

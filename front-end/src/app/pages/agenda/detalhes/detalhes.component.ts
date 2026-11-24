@@ -1,10 +1,10 @@
+import { agendamentoEmAtraso } from '@utils/agendamento-atraso.util';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Agendamento } from '@models/agendamento';
 import { AgendamentoService } from '@services/agendamento.service';
-import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ToastService } from '@services/toast.service';
 
 @Component({
@@ -18,7 +18,6 @@ export class DetalhesComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly agendamentoService = inject(AgendamentoService);
-  private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly toastService = inject(ToastService);
 
   public agendamento?: Agendamento;
@@ -57,10 +56,6 @@ export class DetalhesComponent implements OnInit {
     });
   }
 
-  public voltar(): void {
-    this.navigationHistoryService.navigateBack('/agenda');
-  }
-
   public formatarData(dataEvento?: string, diaInteiro?: boolean): string {
     if (!dataEvento) {
       return '-';
@@ -79,10 +74,6 @@ export class DetalhesComponent implements OnInit {
   }
 
   public get atrasado(): boolean {
-    if (!this.agendamento?.data_agendamento || this.agendamento.concluido) {
-      return false;
-    }
-
-    return new Date(this.agendamento.data_agendamento).getTime() < Date.now();
+    return agendamentoEmAtraso(this.agendamento?.data_agendamento, !!this.agendamento?.concluido);
   }
 }

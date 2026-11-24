@@ -22,6 +22,7 @@ export interface AgendamentoPayload {
   fuso_horario?: string;
   dia_inteiro?: boolean;
   local_evento?: string;
+  cor_google?: string | null;
   detalhes: string;
   concluido: boolean;
 }

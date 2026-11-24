@@ -21,6 +21,7 @@ public class AgendaEventoDTO {
 	private LocalDateTime dataEvento;
 	private LocalDateTime dataFim;
 	private Boolean diaInteiro;
+	private String corGoogle;
 	private Boolean concluido;
 }
 

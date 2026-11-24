@@ -127,6 +127,9 @@ public class GoogleCalendarClient {
                 throw e;
             }
             try {
+                if (event.path("colorId").isNull()) {
+                    event.remove("colorId");
+                }
                 for (String field : List.of("start", "end")) {
                     ObjectNode date = (ObjectNode) event.get(field);
                     date.remove(List.of("date", "dateTime", "timeZone").stream()

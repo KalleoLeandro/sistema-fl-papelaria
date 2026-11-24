@@ -9,9 +9,9 @@
             <p class="page-description">{{ subtituloPagina }}</p>
           </div>
 
-          <button mat-stroked-button type="button" class="btn btn-warning" (click)="voltar()">
+          <a mat-stroked-button class="btn btn-warning" routerLink="/agenda">
             Voltar para agenda
-          </button>
+          </a>
         </div>
       </div>
   
@@ -81,6 +81,17 @@
         <mat-form-field appearance="fill">
           <mat-label>Local</mat-label>
           <input matInput formControlName="local" maxlength="255">
+        </mat-form-field>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Cor do agendamento</mat-label>
+          <mat-select formControlName="cor">
+            <mat-option value="">Padrão</mat-option>
+            <mat-option *ngFor="let cor of cores" [value]="cor.id">
+              <span class="amostra-cor" [style.background-color]="cor.fundo" aria-hidden="true"></span>
+              {{ cor.nome }}
+            </mat-option>
+          </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="fill" class="span-full">

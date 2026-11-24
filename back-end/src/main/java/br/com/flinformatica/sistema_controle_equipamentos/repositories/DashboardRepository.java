@@ -53,6 +53,7 @@ public class DashboardRepository {
 			.dataEvento(rs.getTimestamp("data_evento") != null ? rs.getTimestamp("data_evento").toLocalDateTime() : null)
 			.dataFim(rs.getObject("data_fim", LocalDateTime.class))
             .diaInteiro(rs.getObject("dia_inteiro", Boolean.class))
+            .corGoogle(rs.getString("cor_google"))
             .concluido(rs.getBoolean("concluido"))
 			.build();
 
@@ -527,7 +528,8 @@ public class DashboardRepository {
 	 */
 	public List<AgendaEventoDTO> retornarAgendaEventos() {
 		String sql = """
-				SELECT agenda.*, ag.data_fim, ag.dia_inteiro
+				SELECT agenda.*, COALESCE(ag.data_fim, os.prazo_previsto) AS data_fim,
+                       CASE WHEN os.id IS NOT NULL THEN FALSE ELSE ag.dia_inteiro END AS dia_inteiro, ag.cor_google
 				FROM (
 					SELECT
 						'FINALIZACAO_CONTRATO' AS tipo,
@@ -546,14 +548,14 @@ public class DashboardRepository {
 						'ORDEM_SERVICO' AS tipo,
 						a.id AS referencia_id,
 						NULL AS empresa_id,
-						COALESCE(c.nome, e.nome_fantasia) AS titulo,
+						CONCAT('OS #', a.id, COALESCE(CONCAT(' - ', NULLIF(a.titulo, '')), '')) AS titulo,
 						'Ordem de servico' AS subtitulo,
 						a.data_inicio AS data_evento,
-						CASE WHEN a.status_atendimento = 3 THEN TRUE ELSE FALSE END AS concluido
+						CASE WHEN a.status_atendimento IN (3,6) THEN TRUE ELSE FALSE END AS concluido
 					FROM ordens_servico a
 					LEFT JOIN clientes c ON c.id = a.id_cliente
 					LEFT JOIN empresas e ON e.id = a.id_empresa
-					WHERE a.data_inicio IS NOT NULL
+					WHERE a.data_inicio IS NOT NULL AND a.status_atendimento <> 4
 
 					UNION ALL
 
@@ -598,6 +600,7 @@ public class DashboardRepository {
 					WHERE m.data_inicio IS NOT NULL
 				) agenda
                 LEFT JOIN agendamentos ag ON agenda.tipo = 'AGENDAMENTO' AND ag.id = agenda.referencia_id
+                LEFT JOIN ordens_servico os ON agenda.tipo = 'ORDEM_SERVICO' AND os.id = agenda.referencia_id
 				ORDER BY data_evento ASC, titulo ASC
 				""";
 

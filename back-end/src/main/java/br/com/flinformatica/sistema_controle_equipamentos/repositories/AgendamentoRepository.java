@@ -28,7 +28,7 @@ public class AgendamentoRepository {
 
 	private static final String COLUNAS = """
             id, titulo, tipo_tarefa, data_agendamento, detalhes, concluido, data_fim,
-            fuso_horario, dia_inteiro, local_evento, google_event_id,
+            fuso_horario, dia_inteiro, local_evento, cor_google, google_event_id,
             EXISTS(SELECT 1 FROM agenda_google_pendencias p
                 WHERE p.google_event_id = agendamentos.google_event_id) AS sincronizacao_pendente
             """;
@@ -42,6 +42,7 @@ public class AgendamentoRepository {
             .fuso_horario(rs.getString("fuso_horario"))
             .dia_inteiro(rs.getBoolean("dia_inteiro"))
             .local_evento(rs.getString("local_evento"))
+            .cor_google(rs.getString("cor_google"))
             .google_event_id(rs.getString("google_event_id"))
             .sincronizacao_pendente(rs.getBoolean("sincronizacao_pendente"))
             .detalhes(rs.getString("detalhes"))
@@ -50,8 +51,8 @@ public class AgendamentoRepository {
 
 	public int cadastrar(CadastrarAgendamentoRequest request, Integer idUsuarioCriacao) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO agendamentos(id_usuario_criacao, titulo, tipo_tarefa, data_agendamento, detalhes, concluido, data_fim, fuso_horario, dia_inteiro, local_evento, google_event_id) "
-				+ "VALUES(:id_usuario_criacao, :titulo, :tipo_tarefa, :data_agendamento, :detalhes, :concluido, :data_fim, :fuso, :dia_inteiro, :local, CONCAT('sce', REPLACE(UUID(), '-', '')))";
+		String sql = "INSERT INTO agendamentos(id_usuario_criacao, titulo, tipo_tarefa, data_agendamento, detalhes, concluido, data_fim, fuso_horario, dia_inteiro, local_evento, cor_google, google_event_id) "
+				+ "VALUES(:id_usuario_criacao, :titulo, :tipo_tarefa, :data_agendamento, :detalhes, :concluido, :data_fim, :fuso, :dia_inteiro, :local, :cor, CONCAT('sce', REPLACE(UUID(), '-', '')))";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("titulo", request.getTitulo())
@@ -61,6 +62,7 @@ public class AgendamentoRepository {
                 .addValue("fuso", request.getFuso_horario())
                 .addValue("dia_inteiro", request.getDia_inteiro())
                 .addValue("local", request.getLocal_evento())
+                .addValue("cor", request.getCor_google())
                 .addValue("detalhes", request.getDetalhes())
 				.addValue("concluido", request.isConcluido());
 		try {
@@ -112,7 +114,7 @@ public class AgendamentoRepository {
 
 	public void atualizar(AtualizarAgendamentoRequest request) {
 		String sql = "UPDATE agendamentos SET titulo = :titulo, tipo_tarefa = :tipo_tarefa, "
-				+ "data_agendamento = :data_agendamento, detalhes = :detalhes, concluido = :concluido, data_fim = :data_fim, fuso_horario = :fuso, dia_inteiro = :dia_inteiro, local_evento = :local WHERE id = :id";
+				+ "data_agendamento = :data_agendamento, detalhes = :detalhes, concluido = :concluido, data_fim = :data_fim, fuso_horario = :fuso, dia_inteiro = :dia_inteiro, local_evento = :local, cor_google = :cor WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id", request.getId())
 				.addValue("titulo", request.getTitulo())
@@ -122,6 +124,7 @@ public class AgendamentoRepository {
                 .addValue("fuso", request.getFuso_horario())
                 .addValue("dia_inteiro", request.getDia_inteiro())
                 .addValue("local", request.getLocal_evento())
+                .addValue("cor", request.getCor_google())
                 .addValue("detalhes", request.getDetalhes())
 				.addValue("concluido", request.isConcluido());
 

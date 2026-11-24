@@ -7,5 +7,6 @@ export interface AgendaEvento {
   dataEvento: string;
   dataFim?: string | null;
   diaInteiro?: boolean | null;
+  corGoogle?: string | null;
   concluido: boolean;
 }

@@ -38,7 +38,7 @@
       <mat-card class="panel-card side-panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Lista de agendamentos</h2>
+            <h2 class="panel-title">Agendamentos e ordens de servi&ccedil;o</h2>
             <p class="event-legend">
               <span class="event-legend__dot"></span>
               Atrasado ou vencido
@@ -52,9 +52,13 @@
             type="button"
             class="contract-item"
             [ngClass]="classesStatusEvento(evento)"
-            (click)="navegarParaDetalhe(evento.referenciaId)">
+            (click)="navegarParaDetalhe(evento.referenciaId, evento.tipo)">
             <div>
-              <p class="contract-name">{{ tituloEvento(evento) }}</p>
+              <p class="contract-name">
+                <span *ngIf="corEvento(evento) as cor" class="cor-evento" [style.background-color]="cor.fundo"
+                  [attr.aria-label]="cor.nome" role="img"></span>
+                {{ tituloEvento(evento) }}
+              </p>
               <p class="contract-company">{{ evento.subtitulo }}</p>
             </div>
 

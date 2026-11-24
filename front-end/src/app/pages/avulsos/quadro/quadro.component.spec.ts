@@ -35,16 +35,15 @@ describe('Quadro de OS', () => {
  it('status alterado por outra pessoa impede abrir recebimento',()=>{
   service.buscarPorId.and.returnValue(of({...ordem,status_atendimento:2}));component.mover(ordem,6);expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
  });
- it('indica atraso de entrega somente para OS aberta, sem bloqueio e com prazo vencido', () => {
-  const vencida = { ...ordem, status_atendimento: 2, prazo_previsto: '2020-01-01T10:00:00' };
-  for (const status of [1, 2, 5]) {
-   expect(component.entregaAtrasada({ ...vencida, status_atendimento: status })).toBeTrue();
-  }
-  for (const status of [3, 4, 6]) {
-   expect(component.entregaAtrasada({ ...vencida, status_atendimento: status })).toBeFalse();
-  }
-  expect(component.entregaAtrasada({ ...vencida, motivo_bloqueio: 'Aguardando material' })).toBeFalse();
-  expect(component.entregaAtrasada({ ...vencida, prazo_previsto: null })).toBeFalse();
-  expect(component.entregaAtrasada({ ...vencida, prazo_previsto: '2099-01-01T10:00:00' })).toBeFalse();
+ it('classifica o prazo em horas e mantem ordens encerradas ou sem prazo neutras', () => {
+  const agora = '2026-11-24T10:00:00';
+  const aberta = { ...ordem, status_atendimento: 2 };
+  expect(component.faixaPrazo({ ...aberta, prazo_previsto: '2026-11-26T10:00:01' }, agora)).toBe('verde');
+  expect(component.faixaPrazo({ ...aberta, prazo_previsto: '2026-11-26T10:00:00' }, agora)).toBe('amarelo');
+  expect(component.faixaPrazo({ ...aberta, prazo_previsto: '2026-11-25T10:00:00' }, agora)).toBe('amarelo');
+  expect(component.faixaPrazo({ ...aberta, prazo_previsto: '2026-11-25T09:59:59' }, agora)).toBe('vermelho');
+  expect(component.faixaPrazo({ ...aberta, prazo_previsto: '2026-11-23T10:00:00' }, agora)).toBe('vermelho');
+  expect(component.faixaPrazo({ ...aberta, prazo_previsto: null }, agora)).toBeNull();
+  expect(component.faixaPrazo({ ...ordem, prazo_previsto: '2026-11-23T10:00:00' }, agora)).toBeNull();
  });
 });
