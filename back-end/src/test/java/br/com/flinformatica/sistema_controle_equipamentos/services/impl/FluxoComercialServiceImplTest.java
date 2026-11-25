@@ -3,6 +3,7 @@ package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -90,7 +91,7 @@ class FluxoComercialServiceImplTest {
 	}
 
 	@Test
-	void deveBloquearOrcamentoForaDaOsEReaproveitarOJaVinculado() {
+	void deveBloquearOrigemDeAtendimentoEReaproveitarOrcamentoVinculadoAOs() {
 		assertThrows(DefaultErrorException.class, () -> service.criarOrcamento(null));
 		var request = new CriarOrcamentoRequest();
 		request.setOrigem_tipo("ATENDIMENTO");
@@ -101,6 +102,20 @@ class FluxoComercialServiceImplTest {
 		when(repository.buscarUltimoIdOrcamentoPorOrigemQualquerStatus("AVULSO", 10)).thenReturn(40);
 		when(repository.buscarOrcamentoPorId(40)).thenReturn(OrcamentoResponse.builder().id(40).status("REJEITADO").build());
 		assertEquals(40, service.criarOrcamento(request).getId());
+	}
+
+	@Test
+	void deveCriarOrcamentoSemOsComConsumidorFinalPorPadrao() {
+		var request = new CriarOrcamentoRequest();
+		request.setOrigem_tipo("LIVRE");
+		var origem = OrigemComercialDTO.builder().origemTipo("LIVRE").clienteNome("Consumidor final").build();
+		var orcamento = OrcamentoResponse.builder().id(51).origem_tipo("LIVRE").cliente_nome("Consumidor final").build();
+		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(3);
+		when(repository.inserirOrcamento(eq(null), eq(origem), contains("manualmente"), eq(3))).thenReturn(51);
+		when(repository.buscarOrcamentoPorId(51)).thenReturn(orcamento);
+
+		assertEquals(orcamento, service.criarOrcamento(request));
+		verify(repository, never()).bloquearOs(anyInt());
 	}
 
 	@Test

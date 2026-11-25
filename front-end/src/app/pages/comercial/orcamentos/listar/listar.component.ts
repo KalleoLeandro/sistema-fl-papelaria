@@ -7,7 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ListaPaginada } from '@models/lista-paginada';
 import { Orcamento } from '@models/orcamento';
 import { ComercialService } from '@services/comercial.service';
@@ -15,7 +15,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-comercial-orcamentos-listar',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -46,6 +46,7 @@ export class ListarComponent implements OnInit {
     { valor: 'ATENDIMENTO', descricao: 'Atendimento' },
     { valor: 'MANUTENCAO', descricao: 'Manutenção' },
     { valor: 'AVULSO', descricao: 'Avulso' },
+    { valor: 'LIVRE', descricao: 'Sem OS' },
     { valor: 'PDV', descricao: 'PDV' }
   ];
 

@@ -144,19 +144,35 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	@Override
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public OrcamentoResponse criarOrcamento(CriarOrcamentoRequest request) {
-        if (request == null || !"AVULSO".equalsIgnoreCase(blankToNull(request.getOrigem_tipo()))) {
-            throw new DefaultErrorException("Novos orcamentos devem ser abertos pela OS.", HttpStatus.CONFLICT);
+        if (request == null) {
+            throw new DefaultErrorException("Informe os dados do orcamento.", HttpStatus.BAD_REQUEST);
         }
-        int os = normalizarOrigemId(request.getOrigem_id());
-        int estado = repository.bloquearOs(os);
-        Integer existente = repository.buscarUltimoIdOrcamentoPorOrigemQualquerStatus("AVULSO", os);
-        if (existente != null) return repository.buscarOrcamentoPorId(existente);
-        validarOsParaOrcamento(os, estado);
+        String tipoOrigem = blankToNull(request.getOrigem_tipo());
+        OrigemComercialDTO origem;
+        String observacoesPadrao;
+        if ("AVULSO".equalsIgnoreCase(tipoOrigem)) {
+            int os = normalizarOrigemId(request.getOrigem_id());
+            int estado = repository.bloquearOs(os);
+            Integer existente = repository.buscarUltimoIdOrcamentoPorOrigemQualquerStatus("AVULSO", os);
+            if (existente != null) return repository.buscarOrcamentoPorId(existente);
+            validarOsParaOrcamento(os, estado);
+            origem = repository.buscarOrigem("AVULSO", os);
+            observacoesPadrao = "Orcamento criado a partir da OS.";
+        } else if ((tipoOrigem == null || "LIVRE".equalsIgnoreCase(tipoOrigem)) && request.getOrigem_id() == null) {
+            String clienteNome = blankToNull(request.getCliente_nome());
+            origem = OrigemComercialDTO.builder()
+                    .origemTipo("LIVRE")
+                    .clienteNome(clienteNome != null ? clienteNome : "Consumidor final")
+                    .clienteDocumento(blankToNull(request.getCliente_documento()))
+                    .build();
+            observacoesPadrao = "Orcamento criado manualmente.";
+        } else {
+            throw new DefaultErrorException("Informe uma OS valida ou crie um orcamento sem vinculo.", HttpStatus.CONFLICT);
+        }
 
-        OrigemComercialDTO origem = repository.buscarOrigem("AVULSO", os);
         String observacoes = blankToNull(request.getObservacoes());
         int idOrcamento = repository.inserirOrcamento(null, origem,
-                observacoes != null ? observacoes : "Orcamento criado a partir da OS.",
+                observacoes != null ? observacoes : observacoesPadrao,
                 currentUserService.buscarIdUsuarioAtual());
 
 		Map<String, Object> payload = new LinkedHashMap<>();
@@ -168,7 +184,9 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		payload.put("clienteDocumento", origem.getClienteDocumento());
 		adicionarUsuarioAoPayload(payload);
 		repository.registrarEventoOutbox("ORCAMENTO", idOrcamento, "ORCAMENTO_GERADO", payload);
-        atualizacoes.ordem(os);
+        if ("AVULSO".equals(origem.getOrigemTipo())) {
+            atualizacoes.ordem(origem.getOrigemId());
+        }
 
 		return repository.buscarOrcamentoPorId(idOrcamento);
 	}

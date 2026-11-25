@@ -4,7 +4,7 @@
       <div class="comercial-header">
         <div>
           <small class="eyebrow">Fluxo comercial</small>
-          <h2>{{ tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
+          <h2>{{ cadastroOrcamento ? 'Novo orçamento' : tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
         </div>
         <div class="toolbar-actions">
           <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
@@ -22,6 +22,17 @@
         </div>
       }
 
+      @if (cadastroOrcamento) {
+        <form class="p-4 d-flex align-items-baseline gap-3 flex-wrap" #cadastro="ngForm" (ngSubmit)="iniciarOrcamento()">
+          <mat-form-field appearance="fill">
+            <mat-label>Número da OS (opcional)</mat-label>
+            <input matInput type="number" name="numeroOs" [(ngModel)]="numeroOsOrcamento" min="1" step="1" />
+          </mat-form-field>
+          <button mat-flat-button type="submit" class="btn btn-primary" [disabled]="cadastro.invalid || processando">
+            {{ numeroOsOrcamento === null ? 'Criar orçamento sem OS' : 'Abrir orçamento da OS' }}
+          </button>
+        </form>
+      } @else {
       <div *ngIf="registroAtual as dados; else loadingState" class="content-stack">
           <section class="summary-grid">
             <article class="summary-card">
@@ -318,6 +329,7 @@
             </aside>
           </section>
       </div>
+      }
     </div>
   </app-form-submit-loader>
 </div>

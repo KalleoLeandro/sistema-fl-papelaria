@@ -85,6 +85,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   public origemTipo = '';
   public origemId = 0;
+  public cadastroOrcamento = false;
+  public numeroOsOrcamento: number | null = null;
   public modoPdv = false;
   public modoEdicao = false;
   public somenteLeitura = false;
@@ -132,6 +134,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
 
   ngOnInit(): void {
+    this.cadastroOrcamento = this.route.snapshot.data['cadastroOrcamento'] === true;
     this.modoPdv = this.route.snapshot.data['modo'] === 'pdv' || this.route.snapshot.routeConfig?.path === 'pdv';
     this.modoEdicao = !!this.route.snapshot.data['edicao'];
     this.somenteLeitura = !!this.route.snapshot.data['readonly'];
@@ -192,12 +195,50 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    if (this.cadastroOrcamento) {
+      return;
+    }
+
     if (!this.origemTipo || !this.origemId) {
       this.router.navigate(['/comercial/orcamentos/listar'], { replaceUrl: true });
       return;
     }
 
     this.carregarOrcamento();
+  }
+
+  public iniciarOrcamento(): void {
+    const numeroOs = this.numeroOsOrcamento;
+    if (this.processando) {
+      return;
+    }
+    if (numeroOs !== null && (!Number.isInteger(numeroOs) || numeroOs < 1)) {
+      this.toastService.warning('Informe um número de OS válido.');
+      return;
+    }
+
+    this.processando = true;
+    this.mensagemProcessamento = 'Abrindo orçamento...';
+    const dados = numeroOs === null ? { origem_tipo: 'LIVRE' } : { origem_tipo: 'AVULSO', origem_id: numeroOs };
+    this.comercialService.criarOrcamento(dados)
+      .pipe(takeUntilDestroyed(this.cicloDeVida))
+      .subscribe({
+        next: (orcamento) => {
+          this.processando = false;
+          if (numeroOs === null) {
+            this.router.navigate(['/comercial/orcamentos/editar', orcamento.id], { replaceUrl: true });
+          } else {
+            this.router.navigate(['/comercial/orcamento'], {
+              queryParams: { origemTipo: 'AVULSO', origemId: numeroOs, orcamentoId: orcamento.id },
+              replaceUrl: true
+            });
+          }
+        },
+        error: (erro) => {
+          this.processando = false;
+          this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível iniciar o orçamento.'));
+        }
+      });
   }
 
   ngOnDestroy(): void {

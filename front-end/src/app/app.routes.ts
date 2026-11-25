@@ -162,6 +162,7 @@ export const routes: Routes = [
                     { path: 'orcamento', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'], modo: 'orcamento' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
                     { path: 'pdv', data: { modo: 'pdv' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
                     { path: 'orcamentos/listar', loadComponent: () => import("@pages/comercial/orcamentos/listar/listar.component").then(c => c.ListarComponent) },
+                    { path: 'orcamentos/cadastrar', data: { cadastroOrcamento: true, modo: 'orcamento' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
                     { path: 'orcamentos/editar/:id', data: { detalheTipo: 'orcamento', modo: 'orcamento', edicao: true }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
                     { path: 'orcamentos/detalhes/:id', data: { readonly: true, detalheTipo: 'orcamento', modo: 'orcamento' }, loadComponent: () => import("@pages/comercial/orcamento/orcamento.component").then(c => c.OrcamentoComponent) },
                     { path: 'vendas/listar', loadComponent: () => import("@pages/comercial/vendas/listar/listar.component").then(c => c.ListarComponent) },
