@@ -207,7 +207,9 @@ public class GoogleCalendarSync {
 
     private AgendamentoResponse buscarEventoDaOs(String evento) {
         return jdbc.query("""
-                SELECT google_event_id, id, titulo, data_inicio, prazo_previsto,
+                SELECT google_event_id, id, titulo, data_inicio,
+                       CASE WHEN status_atendimento IN (3,6) THEN COALESCE(data_fim, tma_finalizado_em, prazo_previsto)
+                            ELSE prazo_previsto END AS fim_evento,
                        status_atendimento IN (3,6) AS finalizada
                 FROM ordens_servico WHERE google_event_id = ? AND status_atendimento <> 4
                   AND prazo_previsto > data_inicio
@@ -217,12 +219,14 @@ public class GoogleCalendarSync {
                     if (titulo != null && !titulo.isBlank()) {
                         nome += " - " + titulo;
                     }
+                    LocalDateTime inicio = rs.getObject("data_inicio", LocalDateTime.class);
+                    LocalDateTime fim = rs.getObject("fim_evento", LocalDateTime.class);
                     return AgendamentoResponse.builder()
                             .google_event_id(rs.getString("google_event_id"))
                             .titulo(nome)
-                            .data_agendamento(rs.getObject("data_inicio", LocalDateTime.class))
+                            .data_agendamento(inicio)
                             // O fim do evento de dia inteiro no Google e exclusivo.
-                            .data_fim(rs.getObject("prazo_previsto", LocalDateTime.class).toLocalDate().plusDays(1).atStartOfDay())
+                            .data_fim((fim.isBefore(inicio) ? inicio : fim).toLocalDate().plusDays(1).atStartOfDay())
                             .fuso_horario(FUSO_PADRAO)
                             .dia_inteiro(true)
                             .build();
@@ -293,9 +297,8 @@ public class GoogleCalendarSync {
                 continue;
             }
             if (eventoDaOs(id)) {
-                if (!"cancelled".equals(evento.path("status").asText())
-                        && evento.path("start").hasNonNull("dateTime")) {
-                    reenfileirarOsComHorario(id);
+                if (!"cancelled".equals(evento.path("status").asText())) {
+                    reenfileirarOsComDatasDesatualizadas(id, evento);
                 }
                 continue;
             }
@@ -322,15 +325,19 @@ public class GoogleCalendarSync {
         jdbc.update("UPDATE agenda_google_conexao SET sincronizado_em = UTC_TIMESTAMP() WHERE id = 1");
     }
 
-    private void reenfileirarOsComHorario(String id) {
+    private void reenfileirarOsComDatasDesatualizadas(String id, JsonNode evento) {
         jdbc.update("""
                 INSERT INTO agenda_google_pendencias (google_event_id, versao, excluir)
                 SELECT os.google_event_id, UUID(), FALSE
                 FROM ordens_servico os
                 WHERE os.google_event_id = ? AND os.status_atendimento <> 4
                   AND os.prazo_previsto > os.data_inicio
+                  AND (DATE_FORMAT(os.data_inicio, '%Y-%m-%d') <> ?
+                       OR DATE_FORMAT(DATE_ADD(DATE(GREATEST(os.data_inicio,
+                           CASE WHEN os.status_atendimento IN (3,6) THEN COALESCE(os.data_fim, os.tma_finalizado_em, os.prazo_previsto)
+                                ELSE os.prazo_previsto END)), INTERVAL 1 DAY), '%Y-%m-%d') <> ?)
                 ON DUPLICATE KEY UPDATE google_event_id = agenda_google_pendencias.google_event_id
-                """, id);
+                """, id, evento.path("start").path("date").asText(), evento.path("end").path("date").asText());
     }
 
     private boolean pendenciaExiste(String id) {

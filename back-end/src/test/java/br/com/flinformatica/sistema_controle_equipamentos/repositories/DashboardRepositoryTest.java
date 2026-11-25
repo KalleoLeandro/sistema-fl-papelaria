@@ -160,7 +160,7 @@ class DashboardRepositoryTest {
 			when(rs.getBoolean("concluido")).thenReturn(false);
 			return List.of(rowMapper.mapRow(rs, 1));
 		}).when(namedParameterJdbcTemplate).query(argThat((String sql) -> sql != null
-                && sql.contains("COALESCE(ag.data_fim, os.prazo_previsto)")
+                && sql.contains("COALESCE(os.data_fim, os.tma_finalizado_em, os.prazo_previsto)")
                 && sql.contains("LEFT JOIN agendamentos ag")), any(RowMapper.class));
 
 		List<TipoAtendimentoDTO> tipos = repository.retornarQuantidadeAtendimentoPorTipoPorExecutor("Maria");

@@ -67,6 +67,86 @@ describe('AgendaComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Usando a agenda local');
   });
 
+  it('opens the selected date and expands a crowded day in the monthly view', () => {
+    dashboardServiceSpy.retornarAgendaEventos.and.returnValue(of(Array.from({ length: 8 }, (_, i) => ({
+      tipo: 'AGENDAMENTO', referenciaId: i + 1, empresaId: null, titulo: 'Compromisso ' + i,
+      subtitulo: '', dataEvento: '2026-11-23', concluido: false, diaInteiro: true
+    }))));
+    component.carregarAgenda();
+    fixture.detectChanges();
+
+    const pagina: HTMLElement = fixture.nativeElement;
+    const data = pagina.querySelector<HTMLInputElement>('input[type=date]')!;
+    data.value = '2026-11-23';
+    data.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const dia = pagina.querySelector('[data-date="2026-11-23"].fc-daygrid-day')!;
+    const visiveis = Array.from(dia.querySelectorAll('.fc-event'))
+      .filter(evento => getComputedStyle(evento).visibility !== 'hidden')
+      .map(evento => evento.getBoundingClientRect())
+      .sort((a, b) => a.top - b.top);
+    expect(visiveis.length).toBe(8);
+    expect(visiveis.every((evento, i) => i === 0 || evento.top >= visiveis[i - 1].bottom)).toBeTrue();
+    expect(dia.querySelector('.fc-more-link')).toBeNull();
+    pagina.querySelector<HTMLButtonElement>('.fc-timeGridDay-button')!.click();
+    fixture.detectChanges();
+    expect(pagina.querySelector('.fc-timeGridDay-view')).not.toBeNull();
+    expect(pagina.querySelector('.fc-popover')).toBeNull();
+    expect(pagina.querySelectorAll('.fc-timeGridDay-view .fc-event').length).toBe(8);
+
+    pagina.querySelector<HTMLButtonElement>('.fc-timeGridWeek-button')!.click();
+    fixture.detectChanges();
+    expect(pagina.querySelector('.fc-timeGridWeek-view')).not.toBeNull();
+  });
+
+  it('counts events spanning the selected date and keeps their monthly bars clear of each other', () => {
+    const intervalos = [
+      ['2026-11-19', '2026-11-26'],
+      ['2026-11-20', '2026-11-24'],
+      ['2026-11-21', '2026-11-25'],
+      ['2026-11-22', '2026-11-27'],
+      ['2026-11-23', '2026-11-25'],
+      ['2026-11-23T08:30:00', '2026-11-23T09:30:00'],
+      ['2026-11-20', '2026-11-23']
+    ];
+    dashboardServiceSpy.retornarAgendaEventos.and.returnValue(of(intervalos.map(([inicio, fim], i) => ({
+      tipo: i === 5 ? 'AGENDAMENTO' : 'ORDEM_SERVICO', referenciaId: i + 1,
+      titulo: 'Evento com titulo longo ' + i, subtitulo: '',
+      dataEvento: inicio, dataFim: fim, concluido: false, diaInteiro: i !== 5
+    }))));
+    component.carregarAgenda();
+    fixture.detectChanges();
+
+    const pagina: HTMLElement = fixture.nativeElement;
+    pagina.style.width = '580px';
+    const data = pagina.querySelector<HTMLInputElement>('input[type=date]')!;
+    data.value = '2026-11-23';
+    data.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const dia = pagina.querySelector('[data-date="2026-11-23"].fc-daygrid-day')!;
+    const celula = dia.getBoundingClientRect();
+    const meio = (celula.left + celula.right) / 2;
+    const faixas = Array.from(pagina.querySelectorAll('.fc-dayGridMonth-view .fc-event'))
+      .filter(evento => getComputedStyle(evento).visibility !== 'hidden')
+      .map(evento => evento.getBoundingClientRect())
+      .filter(evento => evento.left <= meio && meio < evento.right
+        && evento.top >= celula.top && evento.bottom <= celula.bottom)
+      .sort((a, b) => a.top - b.top);
+
+    expect(faixas.length).toBe(6);
+    const tooltips = Array.from(pagina.querySelectorAll<HTMLElement>('.fc-dayGridMonth-view .fc-event'))
+      .map(evento => evento.title);
+    expect(tooltips).toContain(jasmine.stringMatching(/19\/11\/2026[\s\S]*25\/11\/2026/));
+    expect(tooltips).toContain(jasmine.stringMatching(/23\/11\/2026[\s\S]*08:30[\s\S]*09:30/));
+    expect(faixas.every((faixa, i) => i === 0 || faixa.top >= faixas[i - 1].bottom)).toBeTrue();
+    expect(dia.querySelector('.fc-more-link')).toBeNull();
+    pagina.querySelector<HTMLButtonElement>('.fc-timeGridDay-button')!.click();
+    fixture.detectChanges();
+    expect(pagina.querySelectorAll('.fc-timeGridDay-view .fc-event').length).toBe(6);
+  });
+
   it('shows appointments and service orders in the calendar and list', () => {
     const tipos = ['AGENDAMENTO', 'ATENDIMENTO', 'ORDEM_SERVICO', 'MANUTENCAO', 'FINALIZACAO_CONTRATO'];
     dashboardServiceSpy.retornarAgendaEventos.and.returnValue(of(tipos.map((tipo, i) => ({

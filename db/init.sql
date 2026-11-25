@@ -865,6 +865,7 @@ BEGIN
            OR NOT (OLD.titulo <=> NEW.titulo)
            OR NOT (OLD.data_inicio <=> NEW.data_inicio)
            OR NOT (OLD.prazo_previsto <=> NEW.prazo_previsto)
+           OR (NEW.status_atendimento IN (3, 6) AND NOT (OLD.data_fim <=> NEW.data_fim))
            OR (OLD.status_atendimento IN (3, 6)) <> (NEW.status_atendimento IN (3, 6)) THEN
             CALL enfileirar_os_google(NEW.google_event_id, FALSE);
         END IF;

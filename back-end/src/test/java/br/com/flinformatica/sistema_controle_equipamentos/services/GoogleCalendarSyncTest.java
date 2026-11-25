@@ -13,7 +13,8 @@ import java.sql.ResultSet;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -25,8 +26,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.AgendamentoRepository;
 
 class GoogleCalendarSyncTest {
-    @Test
-    void exportaOsComoEventoDeDiaInteiroIncluindoODiaDoPrazo() throws Exception {
+    @ParameterizedTest
+    @CsvSource({"false, 27, 2026-11-28", "true, 25, 2026-11-26", "true, 30, 2026-12-01"})
+    void exportaOsComoEventoDeDiaInteiro(boolean finalizada, int diaFim, String fimExclusivo) throws Exception {
         String id = "sceosabc";
         GoogleCalendarClient google = mock(GoogleCalendarClient.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
@@ -43,8 +45,9 @@ class GoogleCalendarSyncTest {
         ResultSet os = mock(ResultSet.class);
         when(os.getString("google_event_id")).thenReturn(id);
         when(os.getInt("id")).thenReturn(123);
+        when(os.getBoolean("finalizada")).thenReturn(finalizada);
         when(os.getObject("data_inicio", LocalDateTime.class)).thenReturn(LocalDateTime.of(2026, 11, 24, 16, 30));
-        when(os.getObject("prazo_previsto", LocalDateTime.class)).thenReturn(LocalDateTime.of(2026, 11, 27, 17, 0));
+        when(os.getObject("fim_evento", LocalDateTime.class)).thenReturn(LocalDateTime.of(2026, 11, diaFim, 17, 0));
         when(jdbc.query(contains("FROM ordens_servico"), any(RowMapper.class), eq(id))).thenAnswer(
                 chamada -> List.of(chamada.<RowMapper<?>>getArgument(1).mapRow(os, 0)));
 
@@ -52,9 +55,9 @@ class GoogleCalendarSyncTest {
 
         ArgumentCaptor<ObjectNode> corpo = ArgumentCaptor.forClass(ObjectNode.class);
         verify(google).upsert(eq(id), corpo.capture());
-        assertEquals("OS #123", corpo.getValue().path("summary").asText());
+        assertEquals((finalizada ? "\u2713 " : "") + "OS #123", corpo.getValue().path("summary").asText());
         assertEquals("2026-11-24", corpo.getValue().path("start").path("date").asText());
-        assertEquals("2026-11-28", corpo.getValue().path("end").path("date").asText());
+        assertEquals(fimExclusivo, corpo.getValue().path("end").path("date").asText());
         assertFalse(corpo.getValue().path("start").hasNonNull("dateTime"));
     }
 }

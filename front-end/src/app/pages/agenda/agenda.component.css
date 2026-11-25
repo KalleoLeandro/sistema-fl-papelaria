@@ -120,9 +120,9 @@
 }
 
 .contract-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
   padding: 0.9rem 1.25rem 1.25rem;
 }
 
@@ -134,7 +134,8 @@
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.96);
-  padding: 0.95rem 1rem;
+  padding: 0.55rem 0.75rem;
+  overflow-wrap: anywhere;
   text-align: left;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -194,6 +195,7 @@
 }
 
 .contract-empty {
+  grid-column: 1 / -1;
   border-radius: 1rem;
   background: rgba(248, 250, 252, 0.9);
   color: rgb(100 116 139);
@@ -202,66 +204,11 @@
   text-align: center;
 }
 
-:host ::ng-deep .fc {
-  --fc-border-color: rgba(148, 163, 184, 0.18);
-  --fc-button-bg-color: #0f172a;
-  --fc-button-border-color: #0f172a;
-  --fc-button-hover-bg-color: #1e293b;
-  --fc-button-hover-border-color: #1e293b;
-  --fc-button-active-bg-color: #2563eb;
-  --fc-button-active-border-color: #2563eb;
-  --fc-event-border-color: transparent;
-  --fc-event-text-color: #0f172a;
-  --fc-page-bg-color: transparent;
-  --fc-neutral-bg-color: rgba(248, 250, 252, 0.85);
-  --fc-list-event-hover-bg-color: rgba(226, 232, 240, 0.7);
-}
-
-:host ::ng-deep .fc .fc-toolbar.fc-header-toolbar {
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-:host ::ng-deep .fc .fc-toolbar-title {
-  color: rgb(15 23 42);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-:host ::ng-deep .fc .fc-button {
-  border-radius: 0.85rem;
-  box-shadow: none !important;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.55rem 0.8rem;
-  text-transform: capitalize;
-}
-
-:host ::ng-deep .fc .fc-daygrid-day-frame {
-  min-height: 6.3rem;
-}
-
-:host ::ng-deep .fc .fc-daygrid-day-number,
-:host ::ng-deep .fc .fc-col-header-cell-cushion {
-  color: rgb(51 65 85);
-  text-decoration: none;
-}
-
-:host ::ng-deep .fc .fc-event {
-  border-radius: 0.7rem;
-  padding: 0.1rem 0.25rem;
-  border-width: 2px !important;
-  box-shadow: none !important;
-}
-
-@media (min-width: 1280px) {
-  .content-grid {
-    grid-template-columns: minmax(0, 2fr) minmax(320px, 0.95fr);
-    align-items: start;
-  }
-}
-
 @media (max-width: 767px) {
+  .contract-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .panel-caption {
     display: none;
   }
@@ -275,10 +222,6 @@
     align-items: flex-start;
   }
 
-  :host ::ng-deep .fc .fc-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }
 
 .cor-evento {

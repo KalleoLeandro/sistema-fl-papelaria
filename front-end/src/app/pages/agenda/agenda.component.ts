@@ -7,11 +7,8 @@ import { catchError, of, switchMap, timer } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { Router } from '@angular/router';
-import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, EventInput } from '@fullcalendar/core';
-import ptBrLocale from '@fullcalendar/core/locales/pt-br';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import listPlugin from '@fullcalendar/list';
+import { CalendarioComponent } from './calendario.component';
 import { AgendaEvento } from '@models/agenda-evento';
 import { CORES_AGENDAMENTO } from '@models/agendamento-cores';
 import { DashboardService } from '@services/dashboard.service';
@@ -25,7 +22,7 @@ import { ToastService } from '@services/toast.service';
     CommonModule,
     MatButtonModule,
     MatCardModule,
-    FullCalendarModule
+    CalendarioComponent
   ],
   templateUrl: './agenda.component.html',
   styleUrl: './agenda.component.css'
@@ -44,24 +41,6 @@ export class AgendaComponent implements OnInit {
 
   public agendaEventos: AgendaEvento[] = [];
   public calendarioOptions: CalendarOptions = {
-    plugins: [dayGridPlugin, listPlugin],
-    initialView: 'dayGridMonth',
-    locale: ptBrLocale,
-    firstDay: 1,
-    height: 'auto',
-    dayMaxEventRows: 4,
-    fixedWeekCount: false,
-    headerToolbar: {
-      left: 'prev,next today',
-      center: 'title',
-      right: 'dayGridMonth,listMonth'
-    },
-    buttonText: {
-      today: 'Hoje',
-      month: 'Mês',
-      list: 'Lista'
-    },
-    noEventsContent: 'Nenhum compromisso disponível.',
     events: [],
     eventClick: ({ event }) => this.navegarParaDetalhe(event.extendedProps['referenciaId'], event.extendedProps['tipo'])
   };
@@ -155,14 +134,15 @@ export class AgendaComponent implements OnInit {
   private atualizarEventosCalendario(): void {
     const events: EventInput[] = this.agendaEventos.map((evento) => {
       const cor = this.corEvento(evento);
+      const diaInteiro = evento.diaInteiro ?? true;
       return {
         id: `${evento.tipo}-${evento.referenciaId}`,
         title: this.tituloEvento(evento),
-        start: evento.diaInteiro === false ? evento.dataEvento : this.normalizarDataCalendario(evento.dataEvento),
-        end: evento.dataFim ? (evento.diaInteiro ? this.normalizarDataCalendario(evento.dataFim) : evento.dataFim) : undefined,
-        allDay: evento.diaInteiro ?? true,
+        start: diaInteiro ? this.normalizarDataCalendario(evento.dataEvento) : evento.dataEvento,
+        end: evento.dataFim ? (diaInteiro ? this.normalizarDataCalendario(evento.dataFim) : evento.dataFim) : undefined,
+        allDay: diaInteiro,
         display: cor ? 'block' : undefined,
-        backgroundColor: cor?.fundo ?? 'transparent',
+        backgroundColor: cor?.fundo ?? (evento.concluido ? '#ecfdf5' : '#fffbeb'),
         borderColor: cor?.fundo ?? this.resolverCorEvento(evento.concluido),
         textColor: cor?.texto ?? '#0f172a',
         extendedProps: { referenciaId: evento.referenciaId, tipo: evento.tipo }

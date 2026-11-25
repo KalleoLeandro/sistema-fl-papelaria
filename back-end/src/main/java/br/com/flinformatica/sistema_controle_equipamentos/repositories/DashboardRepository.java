@@ -528,8 +528,12 @@ public class DashboardRepository {
 	 */
 	public List<AgendaEventoDTO> retornarAgendaEventos() {
 		String sql = """
-				SELECT agenda.*, COALESCE(ag.data_fim, os.prazo_previsto) AS data_fim,
-                       CASE WHEN os.id IS NOT NULL THEN FALSE ELSE ag.dia_inteiro END AS dia_inteiro, ag.cor_google
+				SELECT agenda.*, CASE WHEN os.id IS NOT NULL THEN
+                           DATE_ADD(DATE(GREATEST(os.data_inicio,
+                               CASE WHEN os.status_atendimento IN (3,6) THEN COALESCE(os.data_fim, os.tma_finalizado_em, os.prazo_previsto)
+                                    ELSE os.prazo_previsto END)), INTERVAL 1 DAY)
+                           ELSE ag.data_fim END AS data_fim,
+                       CASE WHEN os.id IS NOT NULL THEN TRUE ELSE ag.dia_inteiro END AS dia_inteiro, ag.cor_google
 				FROM (
 					SELECT
 						'FINALIZACAO_CONTRATO' AS tipo,
