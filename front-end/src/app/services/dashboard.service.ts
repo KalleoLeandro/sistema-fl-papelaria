@@ -40,12 +40,12 @@ export class DashboardService {
     return this.httpClient.get<any>(`${this.url}/dashboard/retornar-chamados-atendidos-por-mim`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public retornarLucrosPorMes(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-por-mes`, this.httpOptions).pipe(catchError(this.handleError));
+  public retornarLucrosPorMes(_token?: string, operacional = false): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-por-mes`, operacional ? { ...this.httpOptions, params: { operacional } } : this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public retornarQuantidadeAtendimentosPorTipo(_token?: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-proporcao-atendimento`, this.httpOptions).pipe(catchError(this.handleError));
+  public retornarQuantidadeAtendimentosPorTipo(_token?: string, operacional = false): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/dashboard/retornar-proporcao-atendimento`, operacional ? { ...this.httpOptions, params: { operacional } } : this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public retornarVendasPorMes(_token?: string): Observable<any> {

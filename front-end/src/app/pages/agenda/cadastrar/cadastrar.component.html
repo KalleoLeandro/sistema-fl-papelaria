@@ -26,7 +26,7 @@
         </mat-form-field>
 
         <mat-form-field appearance="fill">
-          <mat-label>Tipo de tarefa</mat-label>
+          <mat-label>Tipo de agendamento</mat-label>
           <mat-select formControlName="tipoTarefa">
             <mat-option value="">--Selecione uma opção--</mat-option>
             <mat-option *ngIf="tipoCarregado && !tiposTarefa.includes(tipoCarregado)" [value]="tipoCarregado">{{ tipoCarregado }}</mat-option>
@@ -36,6 +36,25 @@
             Campo obrigatório
           </mat-error>
         </mat-form-field>
+
+
+        <div class="span-full d-flex flex-wrap align-items-center gap-2">
+          <button *ngIf="!mostrandoCampoTipo" mat-stroked-button type="button"
+            [disabled]="alterandoTipos" (click)="mostrandoCampoTipo = true">Novo tipo</button>
+          <button *ngIf="tipoSelecionadoEditavel && !mostrandoCampoTipo" mat-stroked-button type="button"
+            [disabled]="alterandoTipos" (click)="abrirEdicaoTipo()">Editar tipo selecionado</button>
+          <ng-container *ngIf="mostrandoCampoTipo">
+            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+              <mat-label>{{ tipoEmEdicao ? 'Editar tipo de agendamento' : 'Novo tipo de agendamento' }}</mat-label>
+              <input matInput [formControl]="novoTipo" maxlength="100"
+                (keydown.enter)="$event.preventDefault(); salvarTipo()">
+            </mat-form-field>
+            <button mat-flat-button type="button" [disabled]="alterandoTipos || !novoTipo.value.trim() || novoTipo.invalid"
+              (click)="salvarTipo()">{{ tipoEmEdicao ? 'Salvar nome' : 'Adicionar tipo' }}</button>
+            <button mat-stroked-button type="button" [disabled]="alterandoTipos"
+              (click)="fecharCampoTipo()">Cancelar</button>
+          </ng-container>
+        </div>
 
         <div class="span-full">
           <label class="form-check">
@@ -100,7 +119,7 @@
         </mat-form-field>
 
         <div class="form-actions span-full">
-          <button mat-flat-button type="button" class="btn btn-primary" (click)="salvar()">
+          <button mat-flat-button type="button" class="btn btn-primary" [disabled]="alterandoTipos" (click)="salvar()">
             {{ agendamentoId ? 'Salvar alterações' : 'Cadastrar agendamento' }}
           </button>
           <button mat-stroked-button type="button" class="btn btn-warning" (click)="limpar()">

@@ -50,8 +50,12 @@ class DashboardControllerTest {
 		assertEquals(5, controller.retornarTotalChamadosMes().getBody().get("valor"));
 		assertEquals(6, controller.retornarChamadosAtrasados().getBody().get("valor"));
 		assertEquals(7, controller.retornarChamadosAtendidosPorMim().getBody().get("valor"));
-		assertEquals(1, controller.retornarTotalPorMes().getBody().size());
-		assertEquals(1, controller.retornarProporcaoAtendimento().getBody().size());
+		assertEquals(1, controller.retornarTotalPorMes(false).getBody().size());
+		assertEquals(1, controller.retornarProporcaoAtendimento(false).getBody().size());
+		when(dashboardService.retornarChamadosPorMesDoUsuario()).thenReturn(List.of(new LucroDTO()));
+		when(dashboardService.retornarAtendimentosPorTipoDoUsuario()).thenReturn(List.of(new TipoAtendimentoDTO()));
+		assertEquals(1, controller.retornarTotalPorMes(true).getBody().size());
+		assertEquals(1, controller.retornarProporcaoAtendimento(true).getBody().size());
 		assertEquals(1, controller.retornarContratosCalendario().getBody().size());
 		assertEquals(1, controller.retornarAgendaEventos().getBody().size());
 	}

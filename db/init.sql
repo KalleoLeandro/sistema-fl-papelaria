@@ -886,3 +886,12 @@ DELIMITER ;
 UPDATE ordens_servico
 SET google_event_id = CONCAT('sceos', REPLACE(UUID(), '-', ''))
 WHERE google_event_id IS NULL;
+
+CREATE TABLE IF NOT EXISTS tipos_agendamento (
+    nome VARCHAR(100) NOT NULL PRIMARY KEY,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT IGNORE INTO tipos_agendamento (nome) VALUES
+    ('Visita técnica'), ('Compra de material'), ('Entrega'), ('Coleta'),
+    ('Reunião'), ('Instalação'), ('Retorno ao cliente');

@@ -51,12 +51,16 @@ public interface DashboardService {
 	 * @return resultado da operacao.
 	 */
 	public List<LucroDTO> retornarTotalLucrosPorMes();
+
+	List<LucroDTO> retornarChamadosPorMesDoUsuario();
 	
 	/**
 	 * Executa o metodo retornarQuantidadeAtendimentosPorTipo.
 	 * @return resultado da operacao.
 	 */
 	public List<TipoAtendimentoDTO> retornarQuantidadeAtendimentosPorTipo();
+
+	List<TipoAtendimentoDTO> retornarAtendimentosPorTipoDoUsuario();
 
 	/**
 	 * Executa o metodo retornarTotalVendasPorMes.

@@ -34,14 +34,18 @@ export class AgendamentoService {
   private httpClient = inject(HttpClient);
   private url = `${environment.apiUrl}`;
 
-  public readonly tiposTarefa: string[] = [
-    'Visita técnica',
-    'Compra de material',
-    'Entrega',
-    'Reunião',
-    'Instalação',
-    'Retorno ao cliente'
-  ];
+  public listarTipos(): Observable<string[]> {
+    return this.httpClient.get<string[]>(`${this.url}/agendamento/tipos`, this.httpOptions);
+  }
+
+  public adicionarTipo(nome: string): Observable<{ nome: string }> {
+    return this.httpClient.post<{ nome: string }>(`${this.url}/agendamento/tipos`, { nome }, this.httpOptions);
+  }
+
+  public editarTipo(anterior: string, nome: string): Observable<{ nome: string }> {
+    return this.httpClient.put<{ nome: string }>(`${this.url}/agendamento/tipos`, { nome },
+      { ...this.httpOptions, params: { anterior } });
+  }
 
   public statusGoogle(): Observable<GoogleCalendarStatus> {
     return this.httpClient.get<GoogleCalendarStatus>(`${this.url}/agendamento/google/status`, this.httpOptions);

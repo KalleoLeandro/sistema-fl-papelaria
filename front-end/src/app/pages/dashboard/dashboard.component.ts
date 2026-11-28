@@ -27,6 +27,60 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private router = inject(Router);
 
   public perfil = sessionStorage.getItem('perfil') || '';
+  public visaoOperacional = false;
+
+  private readonly itensExecutivos = [
+    { id: 'lucroMes', nome: 'Lucro do mês' },
+    { id: 'lucroAno', nome: 'Lucro anual' },
+    { id: 'contratosEncerrando', nome: 'Contratos encerrando' },
+    { id: 'chamadosCancelados', nome: 'Chamados cancelados' }
+  ];
+  private readonly itensOperacionais = [
+    { id: 'chamadosMes', nome: 'Chamados no mês' },
+    { id: 'chamadosAtrasados', nome: 'Chamados em atraso' },
+    { id: 'chamadosAtendidos', nome: 'Atendidos por mim' }
+  ];
+
+  public get itensDashboard() {
+    return [
+      ...(this.isAdmin ? this.itensExecutivos : this.itensOperacionais),
+      { id: 'tma', nome: 'Tempo médio das OS' },
+      { id: 'graficoPrincipal', nome: this.isAdmin ? 'Lucros por mês' : 'Chamados por mês' },
+      { id: 'atendimentosTipo', nome: 'Atendimentos por tipo' },
+      { id: 'vendas', nome: 'Vendas por mês' },
+      ...(this.isAdmin ? [{ id: 'calendario', nome: 'Calendário de contratos' }] : [])
+    ];
+  }
+
+  public itemVisivel(id: string): boolean {
+    return localStorage.getItem(this.chavePreferencia(id)) !== 'oculto';
+  }
+
+  public alterarVisibilidade(id: string, visivel: boolean): void {
+    const chave = this.chavePreferencia(id);
+    if (visivel) {
+      localStorage.removeItem(chave);
+    } else {
+      localStorage.setItem(chave, 'oculto');
+    }
+  }
+
+  private chavePreferencia(id: string): string {
+    const usuario = sessionStorage.getItem('userName') || this.perfil;
+    return JSON.stringify(['dashboard', usuario, this.isAdmin ? 'executivo' : 'operacional', id]);
+  }
+
+  public alternarVisao(operacional: boolean): void {
+    if (this.perfil !== 'ADMIN' || this.visaoOperacional === operacional) {
+      return;
+    }
+    this.visaoOperacional = operacional;
+    this.areaChart?.destroy();
+    this.tipoChart?.destroy();
+    this.areaChart = null;
+    this.tipoChart = null;
+    this.carregarDashboard();
+  }
 
   public lucroMes = 0;
   public lucroAno = 0;
@@ -94,7 +148,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   public get isAdmin(): boolean {
-    return this.perfil === 'ADMIN';
+    return this.perfil === 'ADMIN' && !this.visaoOperacional;
   }
 
   public get dashboardDescricao(): string {
@@ -184,8 +238,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private carregarGraficoPrincipal(): void {
-    this.dashboardService.retornarLucrosPorMes().subscribe({
+    const operacional = !this.isAdmin;
+    this.dashboardService.retornarLucrosPorMes(undefined, operacional).subscribe({
       next: (response) => {
+        if (operacional === this.isAdmin) return;
         const labels = response.map((item: { mes: string }) => item.mes);
         const valores = response.map((item: { valor: number }) => item.valor);
         this.renderAreaChart(labels, valores);
@@ -195,8 +251,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private carregarGraficoTipoAtendimento(): void {
-    this.dashboardService.retornarQuantidadeAtendimentosPorTipo().subscribe({
+    const operacional = !this.isAdmin;
+    this.dashboardService.retornarQuantidadeAtendimentosPorTipo(undefined, operacional).subscribe({
       next: (response) => {
+        if (operacional === this.isAdmin) return;
         const labels = response.map((item: { tipo: string | null }) => {
           const tipo = item.tipo?.trim();
           return tipo ? tipo : 'Sem definição';

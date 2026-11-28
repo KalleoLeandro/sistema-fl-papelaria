@@ -6,53 +6,6 @@
   padding-bottom: 1.25rem !important;
 }
 
-.dashboard-hero-grid {
-  display: grid;
-  gap: 1.25rem;
-  align-items: end;
-}
-
-.dashboard-hero-aside {
-  display: grid;
-  gap: 0.9rem;
-}
-
-.dashboard-badge,
-.dashboard-hero-note {
-  border-radius: 1.35rem;
-  padding: 1rem 1.1rem;
-}
-
-.dashboard-badge {
-  border: 1px solid rgba(217, 158, 4, 0.16);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(250, 246, 239, 0.9));
-  color: rgb(92 67 22);
-  font-size: 0.92rem;
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.06);
-}
-
-.dashboard-hero-note {
-  border: 1px solid rgba(217, 158, 4, 0.18);
-  background: linear-gradient(135deg, rgba(217, 158, 4, 0.14), rgba(33, 37, 41, 0.05));
-}
-
-.dashboard-hero-note strong,
-.dashboard-hero-note span {
-  display: block;
-}
-
-.dashboard-hero-note strong {
-  color: rgb(15 23 42);
-  font-size: 0.92rem;
-}
-
-.dashboard-hero-note span {
-  margin-top: 0.35rem;
-  color: rgb(71 85 105);
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-
 .metric-card {
   display: block;
   height: 100%;
@@ -362,10 +315,6 @@
 }
 
 @media (min-width: 1200px) {
-  .dashboard-hero-grid {
-    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.8fr);
-  }
-
   .calendar-layout {
     grid-template-columns: minmax(0, 2fr) minmax(280px, 0.9fr);
     align-items: start;
@@ -390,4 +339,33 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+.dashboard-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1.25rem;
+}
+
+.dashboard-controls select {
+  margin-inline-start: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+}
+
+.dashboard-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding-top: 0.5rem;
+}
+
+.dashboard-checkboxes input {
+  margin-inline-end: 0.2rem;
+}
+
+.panel-card[hidden] {
+  display: none !important;
 }

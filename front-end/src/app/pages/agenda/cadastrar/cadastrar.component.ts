@@ -39,7 +39,15 @@ export class CadastrarComponent implements OnInit {
   public agendamentoId: number | null = null;
   public salvando = false;
   public tipoCarregado?: string;
-  public readonly tiposTarefa = this.agendamentoService.tiposTarefa;
+  public tiposTarefa: string[] = [];
+  public mostrandoCampoTipo = false;
+  public alterandoTipos = false;
+  public tipoEmEdicao?: string;
+  public readonly novoTipo = this.formBuilder.nonNullable.control('', Validators.maxLength(100));
+
+  public get tipoSelecionadoEditavel(): boolean {
+    return this.tiposTarefa.includes(this.cadastroForm.controls.tipoTarefa.value ?? '');
+  }
 
   public readonly fusos = Intl.supportedValuesOf('timeZone');
 
@@ -59,6 +67,7 @@ export class CadastrarComponent implements OnInit {
   });
 
   public ngOnInit(): void {
+    this.carregarTipos();
     const idParam = this.activatedRoute.snapshot.paramMap.get('id');
     this.agendamentoId = idParam ? Number(idParam) : null;
 
@@ -69,8 +78,64 @@ export class CadastrarComponent implements OnInit {
     this.carregarAgendamento();
   }
 
+  public abrirEdicaoTipo(): void {
+    if (!this.tipoSelecionadoEditavel) return;
+    this.tipoEmEdicao = this.cadastroForm.controls.tipoTarefa.value!;
+    this.novoTipo.setValue(this.tipoEmEdicao);
+    this.mostrandoCampoTipo = true;
+  }
+
+  public fecharCampoTipo(): void {
+    this.tipoEmEdicao = undefined;
+    this.novoTipo.reset();
+    this.mostrandoCampoTipo = false;
+  }
+
+  public salvarTipo(): void {
+    const nome = this.novoTipo.value.trim();
+    if (!nome || this.novoTipo.invalid || this.alterandoTipos) {
+      return;
+    }
+
+    this.alterandoTipos = true;
+    const anterior = this.tipoEmEdicao;
+    const request = anterior
+      ? this.agendamentoService.editarTipo(anterior, nome)
+      : this.agendamentoService.adicionarTipo(nome);
+    request.subscribe({
+      next: ({ nome: tipo }) => {
+        const outrosTipos = this.tiposTarefa.filter(item => item !== anterior && item !== tipo);
+        this.tiposTarefa = [...outrosTipos, tipo].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        if (anterior && this.tipoCarregado === anterior) {
+          this.tipoCarregado = tipo;
+        }
+        this.cadastroForm.controls.tipoTarefa.setValue(tipo);
+        this.fecharCampoTipo();
+        this.alterandoTipos = false;
+      },
+      error: error => {
+        this.alterandoTipos = false;
+        this.toastService.error(error.status === 409 ? 'J? existe um tipo com esse nome.' : 'N?o foi poss?vel salvar o tipo.');
+      }
+    });
+  }
+
+  private carregarTipos(): void {
+    this.alterandoTipos = true;
+    this.agendamentoService.listarTipos().subscribe({
+      next: tipos => {
+        this.tiposTarefa = tipos;
+        this.alterandoTipos = false;
+      },
+      error: () => {
+        this.alterandoTipos = false;
+        this.toastService.error('Não foi possível carregar os tipos de agendamento.');
+      }
+    });
+  }
+
   public salvar(): void {
-    if (this.salvando) {
+    if (this.salvando || this.alterandoTipos) {
       return;
     }
 

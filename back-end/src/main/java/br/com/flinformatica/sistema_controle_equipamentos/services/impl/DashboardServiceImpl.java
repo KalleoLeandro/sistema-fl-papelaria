@@ -113,6 +113,11 @@ public class DashboardServiceImpl implements DashboardService{
 			return repository.retornarTotalPorMes();
 		}
 
+		return retornarChamadosPorMesDoUsuario();
+	}
+
+	@Override
+	public List<LucroDTO> retornarChamadosPorMesDoUsuario() {
 		return repository.retornarTotalChamadosPorMesPorExecutor(resolveExecutorNome());
 	}
 
@@ -126,6 +131,11 @@ public class DashboardServiceImpl implements DashboardService{
 			return repository.retornarQuantidadeAtendimentoPorTipo();
 		}
 
+		return retornarAtendimentosPorTipoDoUsuario();
+	}
+
+	@Override
+	public List<TipoAtendimentoDTO> retornarAtendimentosPorTipoDoUsuario() {
 		return repository.retornarQuantidadeAtendimentoPorTipoPorExecutor(resolveExecutorNome());
 	}
 

@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.schemas.DefaultErrorResponse;
@@ -140,8 +141,9 @@ public class DashboardController {
 			@ApiResponse(responseCode = "200", description = "Serie retornada com sucesso", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LucroDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
-	public ResponseEntity<List<LucroDTO>> retornarTotalPorMes(){		
-		return ResponseEntity.status(HttpStatus.OK).body(dashboardService.retornarTotalLucrosPorMes());
+	public ResponseEntity<List<LucroDTO>> retornarTotalPorMes(@RequestParam(defaultValue = "false") boolean operacional) {
+		return ResponseEntity.ok(operacional ? dashboardService.retornarChamadosPorMesDoUsuario()
+				: dashboardService.retornarTotalLucrosPorMes());
 	}
 	
 	/**
@@ -154,8 +156,9 @@ public class DashboardController {
 			@ApiResponse(responseCode = "200", description = "Serie retornada com sucesso", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = TipoAtendimentoDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "Sessao invalida ou expirada", content = @Content),
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
-	public ResponseEntity<List<TipoAtendimentoDTO>> retornarProporcaoAtendimento(){		
-		return ResponseEntity.status(HttpStatus.OK).body(dashboardService.retornarQuantidadeAtendimentosPorTipo());
+	public ResponseEntity<List<TipoAtendimentoDTO>> retornarProporcaoAtendimento(@RequestParam(defaultValue = "false") boolean operacional) {
+		return ResponseEntity.ok(operacional ? dashboardService.retornarAtendimentosPorTipoDoUsuario()
+				: dashboardService.retornarQuantidadeAtendimentosPorTipo());
 	}
 
 	/**

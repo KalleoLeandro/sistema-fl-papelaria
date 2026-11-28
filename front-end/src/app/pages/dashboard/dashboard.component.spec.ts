@@ -89,6 +89,42 @@ describe('DashboardComponent', () => {
     expect(component.dashboardDescricao).toContain('sua execu');
   });
 
+  it('alterna para a visao operacional e salva a visibilidade por visao', () => {
+    try {
+      const tela: HTMLElement = fixture.nativeElement;
+      const checkbox = tela.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      checkbox.checked = false;
+      checkbox.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(component.itemVisivel('lucroMes')).toBeFalse();
+
+      component.alternarVisao(true);
+      fixture.detectChanges();
+      expect(component.isAdmin).toBeFalse();
+      expect(dashboardServiceSpy.retornarLucrosPorMes).toHaveBeenCalledWith(undefined, true);
+      expect(dashboardServiceSpy.retornarTotalChamadosMes).toHaveBeenCalled();
+      expect(component.itemVisivel('chamadosMes')).toBeTrue();
+
+      component.alternarVisao(false);
+      expect(component.itemVisivel('lucroMes')).toBeFalse();
+    } finally {
+      component.alterarVisibilidade('lucroMes', true);
+    }
+  });
+
+  it('usa a visao operacional para DEV', () => {
+    loginServiceSpy.getPerfil.and.returnValue(of({ role: 'DEV' }));
+    const devFixture = TestBed.createComponent(DashboardComponent);
+    spyOn<any>(devFixture.componentInstance, 'renderAreaChart');
+    spyOn<any>(devFixture.componentInstance, 'renderTipoChart');
+    spyOn<any>(devFixture.componentInstance, 'renderVendasChart');
+    devFixture.detectChanges();
+    expect(devFixture.componentInstance.isAdmin).toBeFalse();
+    expect(devFixture.componentInstance.itensDashboard.map(item => item.id)).toContain('chamadosMes');
+    expect(dashboardServiceSpy.retornarQuantidadeAtendimentosPorTipo).toHaveBeenCalledWith(undefined, true);
+    devFixture.destroy();
+  });
+
   it('formata contratos e descreve dias restantes', () => {
     expect(component.formatarDataContrato('2026-03-21T00:00:00')).toBe('21/03/2026');
     expect(component.formatarDataContrato('')).toBe('-');

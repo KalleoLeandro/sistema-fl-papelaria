@@ -176,9 +176,36 @@ describe('Voltar dos agendamentos', () => {
           { path: 'agenda/cadastrar/:id', component: CadastrarComponent },
           { path: 'agenda/detalhes/:id', component: DetalhesComponent }
         ]),
-        { provide: AgendamentoService, useValue: { tiposTarefa: [], buscarPorId: () => of({ id: 1 }) } }
+        { provide: AgendamentoService, useValue: {
+          listarTipos: () => of(['Coleta']),
+          adicionarTipo: (nome: string) => of({ nome }),
+          editarTipo: (_anterior: string, nome: string) => of({ nome }),
+          buscarPorId: () => of({ id: 1, tipo_tarefa: 'Coleta' })
+        } }
       ]
     });
+  });
+
+  it('adiciona e edita um tipo de agendamento', async () => {
+    const harness = await RouterTestingHarness.create();
+    const cadastro = await harness.navigateByUrl('/agenda/cadastrar/1', CadastrarComponent);
+    cadastro.mostrandoCampoTipo = true;
+    cadastro.novoTipo.setValue('  Vistoria  ');
+    cadastro.salvarTipo();
+
+    expect(cadastro.tiposTarefa).toContain('Vistoria');
+    expect(cadastro.cadastroForm.controls.tipoTarefa.value).toBe('Vistoria');
+    expect(cadastro.mostrandoCampoTipo).toBeFalse();
+
+    cadastro.cadastroForm.controls.tipoTarefa.setValue('Coleta');
+    cadastro.abrirEdicaoTipo();
+    expect(cadastro.novoTipo.value).toBe('Coleta');
+    cadastro.novoTipo.setValue('Coleta programada');
+    cadastro.salvarTipo();
+
+    expect(cadastro.tiposTarefa).not.toContain('Coleta');
+    expect(cadastro.cadastroForm.controls.tipoTarefa.value).toBe('Coleta programada');
+    expect(cadastro.tipoCarregado).toBe('Coleta programada');
   });
 
   for (const caminho of ['/agenda/cadastrar', '/agenda/cadastrar/1', '/agenda/detalhes/1']) {
