@@ -200,7 +200,7 @@ Get-Content -Raw -Encoding UTF8 db/migracao.sql |
 
 ### Backups
 
-O serviço `backup` executa cópias de **MySQL e MongoDB** a cada quatro horas, às **00:00, 04:00, 08:00, 12:00, 16:00 e 20:00**, no fuso `America/Sao_Paulo`. O agendamento está em [`backup/crontab`](backup/crontab), e a rotina em [`backup/backup.sh`](backup/backup.sh).
+O serviço `backup` executa cópias de **MySQL e MongoDB** no início de cada hora, no fuso `America/Sao_Paulo`. O agendamento está em [`backup/crontab`](backup/crontab), e a rotina em [`backup/backup.sh`](backup/backup.sh).
 
 ## 🔐 Segurança e autenticação
 
