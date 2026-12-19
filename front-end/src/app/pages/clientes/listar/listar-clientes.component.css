@@ -137,6 +137,21 @@ label {
 
 .search-toolbar {
   align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.contract-list .book-columns,
+.contract-list .book-line {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) repeat(2, 7rem);
+}
+
+@media screen and (max-width: 919.98px) {
+  .contract-list .book-columns,
+  .contract-list .book-line {
+    grid-template-columns: minmax(0, 1fr) repeat(2, 5.25rem);
+    column-gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
 }
 
 .search-button-wrap {
@@ -144,6 +159,7 @@ label {
 }
 
 :host ::ng-deep .search-field .mat-mdc-form-field-subscript-wrapper,
+:host ::ng-deep .contract-filter .mat-mdc-form-field-subscript-wrapper,
 :host ::ng-deep .limit-field .mat-mdc-form-field-subscript-wrapper {
   display: none;
 }

@@ -85,6 +85,11 @@ public class EmpresaServiceImpl implements EmpresaService {
 		return repository.listarPorPaginaENome(limit, page, nome);
 	}
 
+	@Override
+	public Map<String, Object> listarContratos(int limit, int page, boolean encerrados, boolean ambos, String nome) {
+		return repository.listarContratos(limit, page, encerrados, ambos, nome);
+	}
+
 	/**
 	 * Executa o metodo atualizar.
 	 * @param request valor do parametro request.

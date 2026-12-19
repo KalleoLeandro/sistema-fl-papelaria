@@ -2,10 +2,13 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Empresa } from '@models/empresa';
+import { ListaEmpresaResponse } from '@models/listaEmpresaResponse';
 import { Cliente } from '@models/cliente';
 import { environment } from 'environments/environment';
 import { Observable, catchError, throwError } from 'rxjs';
 import { RelatorioPeriodoClientes } from '@models/relatorio-periodo-clientes';
+
+export type SituacaoContrato = 'ativos' | 'encerrados' | 'ambos';
 
 @Injectable({
   providedIn: 'root'
@@ -34,6 +37,13 @@ export class EmpresasService {
 
   public buscarPorId(id: number | null): Observable<Empresa> {
     return this.httpClient.get<Empresa>(`${this.url}/empresa/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public buscarContratos(page: number, limit: number, situacao: SituacaoContrato, nome: string): Observable<ListaEmpresaResponse> {
+    return this.httpClient.get<ListaEmpresaResponse>(`${this.url}/empresa/contratos`, {
+      ...this.httpOptions,
+      params: { page, limit, encerrados: situacao === 'encerrados', ambos: situacao === 'ambos', nome }
+    }).pipe(catchError(this.handleError));
   }
 
   public cadastrarCliente(cliente: Partial<Cliente>): Observable<void> {

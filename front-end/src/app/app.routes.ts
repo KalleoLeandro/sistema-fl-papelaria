@@ -37,6 +37,9 @@ export const routes: Routes = [
                         path: 'listar', loadComponent: () => import('@pages/clientes/listar/listar-clientes.component').then(c => c.ListarClientesComponent)
                     },
                     {
+                        path: 'contratos', data: { contratos: true }, loadComponent: () => import('@pages/clientes/listar/listar-clientes.component').then(c => c.ListarClientesComponent)
+                    },
+                    {
                         path: 'detalhes/:id', data: { tipoPessoa: 'f' }, loadComponent: () => import('@pages/empresas/detalhes/detalhes.component').then(c => c.DetalhesComponent)
                     },
                 ]

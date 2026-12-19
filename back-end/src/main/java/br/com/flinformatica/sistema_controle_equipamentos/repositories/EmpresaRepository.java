@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -288,6 +289,34 @@ public class EmpresaRepository {
 			throw new DefaultErrorException("Erro ao consultar as empresas na base de dados.",
 					HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	public Map<String, Object> listarContratos(int limit, int page, boolean encerrados, boolean ambos, String nome) {
+		if (limit < 1 || limit > 50 || page < 1) {
+			throw new DefaultErrorException("Parâmetros de paginação inválidos.", HttpStatus.BAD_REQUEST);
+		}
+
+		LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+		String filtro = """
+				FROM empresas WHERE possui_contrato = TRUE
+				AND (LOWER(nome_fantasia) LIKE LOWER(:nome)
+				     OR LOWER(razao_social) LIKE LOWER(:nome)
+				     OR COALESCE(cnpj, '') LIKE :nome)
+				""";
+		String ativos = "(data_inicio IS NULL OR data_inicio < :amanha) AND (data_fim IS NULL OR data_fim >= :hoje)";
+		String expirados = "data_fim < :hoje";
+		String situacao = ambos ? "((" + ativos + ") OR " + expirados + ")" : encerrados ? expirados : ativos;
+		filtro += " AND " + situacao;
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("nome", "%" + nome.strip() + "%")
+				.addValue("hoje", hoje).addValue("amanha", hoje.plusDays(1))
+				.addValue("limit", limit).addValue("offset", ((long) page - 1) * limit);
+
+		List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(
+				"SELECT empresas.*, 'j' AS tipo_pessoa " + filtro + " ORDER BY nome_fantasia, id LIMIT :limit OFFSET :offset",
+				params, empresaMapper);
+		Long total = namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) " + filtro, params, Long.class);
+		return Map.of("lista", lista, "total", total);
 	}
 
 	private String consultaClientesUnificados() {

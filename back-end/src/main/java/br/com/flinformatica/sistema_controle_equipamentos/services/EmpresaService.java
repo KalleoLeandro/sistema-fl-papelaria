@@ -30,6 +30,8 @@ public interface EmpresaService {
 	 * @return resultado da operacao.
 	 */
 	public Map<String, Object> listarPorPaginaENome(int limit, int page, String nome);
+
+	Map<String, Object> listarContratos(int limit, int page, boolean encerrados, boolean ambos, String nome);
 	
 	/**
 	 * Executa o metodo atualizar.

@@ -39,6 +39,13 @@
                                         <a [routerLink]="cadastro.route" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
                                             <i class="fa-solid {{ cadastro.icon }}" aria-hidden="true"></i><span>{{ cadastro.label }}</span>
                                         </a>
+                                        @if (cadastro.route === '/clientes/listar') {
+                                            <div class="nav-submenu nav-clientes-submenu" role="group" aria-label="Clientes">
+                                                <a routerLink="/clientes/contratos" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                                    <i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Contratos</span>
+                                                </a>
+                                            </div>
+                                        }
                                     }
                                 }
                             </div>

@@ -1,7 +1,7 @@
 <div class="container-fluid">
   <div class="card mb-4">
     <div class="card-header py-3 mb-2">
-      <h6 class="m-0 font-weight-bold text-secondary">Lista de Clientes</h6>
+      <h6 class="m-0 font-weight-bold text-secondary">{{ listarContratos ? 'Contratos' : 'Lista de Clientes' }}</h6>
     </div>
 
     <div class="col-12">
@@ -16,6 +16,16 @@
             [(ngModel)]="dadosPesquisa"
             (input)="pesquisarAoDigitar()">
         </mat-form-field>
+        @if (listarContratos) {
+          <mat-form-field appearance="fill" class="contract-filter">
+            <mat-label>Situação do contrato</mat-label>
+            <mat-select [(ngModel)]="situacaoContrato" (selectionChange)="carregarClientes()">
+              <mat-option value="ativos">Ativos</mat-option>
+              <mat-option value="encerrados">Encerrados</mat-option>
+              <mat-option value="ambos">Ambos</mat-option>
+            </mat-select>
+          </mat-form-field>
+        }
       </div>
 
       <div class="d-flex flex-column justify-content-between w-100 p-4 list-pagination-bar">
@@ -42,26 +52,36 @@
         </nav>
       </div>
 
-      <div class="book-shell">
+      <div class="book-shell" [class.contract-list]="listarContratos">
         <section class="book-page">
           <div class="book-page-header">
             <span>Página {{ paginaAtual }}</span>
           </div>
           <div class="book-columns">
-            <span ordenarPor="nome_fantasia" [ordenacao]="ordenacao">Cliente</span>
+            <span ordenarPor="nome_fantasia" [ordenacao]="ordenacao">{{ listarContratos ? 'Empresa' : 'Cliente' }}</span>
             <span ordenarPor="razao_social" [ordenacao]="ordenacao">Razão social</span>
-            <span ordenarPor="tipo_pessoa" [ordenacao]="ordenacao">Tipo</span>
+            @if (listarContratos) {
+              <span ordenarPor="data_inicio" [ordenacao]="ordenacao">Início do contrato</span>
+              <span ordenarPor="data_fim" [ordenacao]="ordenacao">Fim do contrato</span>
+            } @else {
+              <span ordenarPor="tipo_pessoa" [ordenacao]="ordenacao">Tipo</span>
+            }
           </div>
 
           <div class="book-page-body">
             @if (pagina().lista.length === 0) {
-              <div class="book-empty">Nenhum cliente encontrado.</div>
+              <div class="book-empty">{{ listarContratos ? 'Nenhuma empresa encontrada para esta situação.' : 'Nenhum cliente encontrado.' }}</div>
             } @else {
               @for (item of ordenacao.ordenar(pagina().lista); track trackCliente($index, item)) {
                 <a class="book-line" [routerLink]="linkCliente(item)" [queryParams]="queryParamsCliente(item)" [routerLinkActive]="['active']">
                   <span class="client-name">{{ item.nome_fantasia }}</span>
                   <span class="company-name">{{ item.razao_social || '—' }}</span>
-                  <small class="person-type">{{ item.tipo_pessoa === 'j' ? 'PJ' : 'PF' }}</small>
+                  @if (listarContratos) {
+                    <small class="person-type">{{ (item.data_inicio | date:'dd/MM/yyyy') || '—' }}</small>
+                    <small class="person-type">{{ (item.data_fim | date:'dd/MM/yyyy') || '—' }}</small>
+                  } @else {
+                    <small class="person-type">{{ item.tipo_pessoa === 'j' ? 'PJ' : 'PF' }}</small>
+                  }
                 </a>
               }
             }
@@ -70,7 +90,7 @@
 
       </div>
 
-      <div class="book-actions">
+      <div class="book-actions" *ngIf="!listarContratos">
         <button mat-flat-button type="button" class="btn btn-primary mx-1 my-3" (click)="cadastrarNovo()" *ngIf="perfil != 'USER'">
           Cadastrar cliente
         </button>

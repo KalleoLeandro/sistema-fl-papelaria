@@ -10,9 +10,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Empresa } from '@models/empresa';
 import { ListaEmpresaResponse } from '@models/listaEmpresaResponse';
-import { EmpresasService } from '@services/empresas.service';
+import { EmpresasService, SituacaoContrato } from '@services/empresas.service';
 import { LoginService } from '@services/login.service';
 import { ToastService } from '@services/toast.service';
+import { Subscription } from 'rxjs';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 
 @Component({
@@ -27,6 +28,8 @@ export class ListarClientesComponent implements OnDestroy {
   private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
+  public readonly listarContratos = this.activatedRoute.snapshot.data?.['contratos'] === true;
+  public situacaoContrato: SituacaoContrato = 'ativos';
   private empresaService = inject(EmpresasService);
   private loginService = inject(LoginService);
   private toastService = inject(ToastService);
@@ -47,6 +50,7 @@ export class ListarClientesComponent implements OnDestroy {
   public totalItens = 0;
   public paginaAtual = 1;
   private timerPesquisa: ReturnType<typeof setTimeout> | null = null;
+  private consultaPagina?: Subscription;
 
   public pagina = signal<ListaEmpresaResponse>({ lista: [], total: 0 });
 
@@ -55,6 +59,10 @@ export class ListarClientesComponent implements OnDestroy {
 
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    const situacao = this.activatedRoute.snapshot.queryParamMap.get('situacao');
+    if (this.listarContratos && (situacao === 'encerrados' || situacao === 'ambos')) {
+      this.situacaoContrato = situacao;
+    }
 
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.paginaAtual = pageParam;
@@ -149,6 +157,7 @@ export class ListarClientesComponent implements OnDestroy {
   }
 
   public ngOnDestroy(): void {
+    this.consultaPagina?.unsubscribe();
     if (this.timerPesquisa) {
       clearTimeout(this.timerPesquisa);
     }
@@ -206,7 +215,8 @@ export class ListarClientesComponent implements OnDestroy {
   }
 
   private carregarPagina(paginaSolicitada: number): void {
-    this.buscarPagina(paginaSolicitada).subscribe({
+    this.consultaPagina?.unsubscribe();
+    this.consultaPagina = this.buscarPagina(paginaSolicitada).subscribe({
       next: (resultado) => {
         this.pagina.set(resultado);
         this.totalItens = resultado.total;
@@ -229,6 +239,10 @@ export class ListarClientesComponent implements OnDestroy {
   }
 
   private buscarPagina(page: number) {
+    if (this.listarContratos) {
+      return this.empresaService.buscarContratos(page, this.limit, this.situacaoContrato, this.dadosPesquisa ?? '');
+    }
+
     return !this.dadosPesquisa
       ? this.empresaService.buscarEmpresasPorPagina(page, this.limit)
       : this.empresaService.buscarEmpresasPorPaginaENome(page, this.limit, this.dadosPesquisa || '');
@@ -249,7 +263,8 @@ export class ListarClientesComponent implements OnDestroy {
       relativeTo: this.activatedRoute,
       queryParams: {
         page,
-        limit: this.limit
+        limit: this.limit,
+        ...(this.listarContratos && this.situacaoContrato !== 'ativos' ? { situacao: this.situacaoContrato } : {})
       },
       replaceUrl: true
     });

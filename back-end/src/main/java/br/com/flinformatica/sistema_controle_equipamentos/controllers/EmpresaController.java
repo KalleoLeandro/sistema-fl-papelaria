@@ -75,6 +75,14 @@ public class EmpresaController {
 		return ResponseEntity.status(HttpStatus.OK).body(empresaService.listarPorPagina(limit, page));
 	}
 	
+	@GetMapping("/contratos")
+	@Operation(summary = "Lista empresas por situação do contrato")
+	public ResponseEntity<Map<String, Object>> listarContratos(@RequestParam int limit, @RequestParam int page,
+			@RequestParam(defaultValue = "false") boolean encerrados,
+			@RequestParam(defaultValue = "false") boolean ambos, @RequestParam(defaultValue = "") String nome) {
+		return ResponseEntity.ok(empresaService.listarContratos(limit, page, encerrados, ambos, nome));
+	}
+
 	/**
 	 * Executa o metodo listarTodasPorPaginaENome.
 	 * @param limit valor do parametro limit.

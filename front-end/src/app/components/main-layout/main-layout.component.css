@@ -545,6 +545,9 @@
   padding: 0.25rem 0 0.25rem 0.65rem;
   border-left: 1px solid rgba(217, 158, 4, 0.28);
 }
+.nav-clientes-submenu {
+  margin-bottom: 0;
+}
 .nav-submenu a {
   display: flex;
   align-items: center;
