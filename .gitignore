@@ -7,3 +7,25 @@
 /db/readme*
 /.env
 /backup/os-antes-do-tma-*.sql
+
+# Build outputs, dependencies and local tooling
+dist/
+lib/
+libs/
+node_modules/
+target/
+build/
+out/
+out-tsc/
+.angular/
+coverage/
+/back-end/bin/
+*.class
+*.jar
+*.war
+*.log
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
