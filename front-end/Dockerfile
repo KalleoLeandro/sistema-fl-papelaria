@@ -2,7 +2,7 @@ FROM nginx:alpine
 
 COPY nginx.conf /etc/nginx/nginx.conf
 
-COPY dist/sistema-fl-papelaria/browser/ /usr/share/nginx/html/
+COPY dist/front-end/browser/ /usr/share/nginx/html/
 
 EXPOSE 80
 
