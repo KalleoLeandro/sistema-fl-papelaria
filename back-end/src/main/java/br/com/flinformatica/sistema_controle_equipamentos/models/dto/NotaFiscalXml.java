@@ -14,7 +14,7 @@ public record NotaFiscalXml(String chave, String numero, String serie, LocalDate
     public record Endereco(String cep, String logradouro, String numero, String complemento, String bairro,
             String cidade, String uf, String telefone) {}
 
-    public record Item(int linha, String codigo, String codigoBarras, String nome, String unidade, BigDecimal quantidade,
+    public record Item(int linha, String codigo, String codigoBarras, String ncm, String cest, String nome, String unidade, BigDecimal quantidade,
             BigDecimal unitario, BigDecimal total) {}
 
     public record Parcela(String numero, LocalDate vencimento, BigDecimal valor) {}

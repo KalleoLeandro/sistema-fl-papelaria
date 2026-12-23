@@ -58,13 +58,13 @@ class CommercialControllersCoverageTest {
 		CadastrarProdutoRequest cadastrarProduto = new CadastrarProdutoRequest();
 		AtualizarProdutoRequest atualizarProduto = new AtualizarProdutoRequest();
 		when(produtoService.cadastrar(cadastrarProduto)).thenReturn(12);
-		when(produtoService.listarPorPagina(10, 1)).thenReturn(Map.of("total", 1));
+		when(produtoService.listarPorPagina(10, 1, "teste")).thenReturn(Map.of("total", 1));
 		when(produtoService.listarAtivos()).thenReturn(List.of(produto));
 		when(produtoService.listarEmFalta()).thenReturn(List.of(produto));
 		when(produtoService.buscarPorId(12)).thenReturn(produto);
 
 		assertEquals(12, produtoController.cadastrar(cadastrarProduto).getBody());
-		assertEquals(HttpStatus.OK, produtoController.listar(10, 1).getStatusCode());
+		assertEquals(HttpStatus.OK, produtoController.listar(10, 1, "teste").getStatusCode());
 		assertEquals(List.of(produto), produtoController.listarAtivos().getBody());
 		assertEquals(List.of(produto), produtoController.listarEmFalta().getBody());
 		assertEquals(produto, produtoController.buscarPorId(12).getBody());
@@ -76,12 +76,12 @@ class CommercialControllersCoverageTest {
 		ServicoResponse servico = new ServicoResponse();
 		CadastrarServicoRequest cadastrarServico = new CadastrarServicoRequest();
 		AtualizarServicoRequest atualizarServico = new AtualizarServicoRequest();
-		when(servicoService.listarPorPagina(10, 1)).thenReturn(Map.of("total", 1));
+		when(servicoService.listarPorPagina(10, 1, "teste")).thenReturn(Map.of("total", 1));
 		when(servicoService.listarAtivos()).thenReturn(List.of(servico));
 		when(servicoService.buscarPorId(7)).thenReturn(servico);
 
 		assertEquals(HttpStatus.CREATED, servicoController.cadastrar(cadastrarServico).getStatusCode());
-		assertEquals(HttpStatus.OK, servicoController.listar(10, 1).getStatusCode());
+		assertEquals(HttpStatus.OK, servicoController.listar(10, 1, "teste").getStatusCode());
 		assertEquals(List.of(servico), servicoController.listarAtivos().getBody());
 		assertEquals(servico, servicoController.buscarPorId(7).getBody());
 		assertEquals(HttpStatus.NO_CONTENT, servicoController.atualizar(atualizarServico).getStatusCode());

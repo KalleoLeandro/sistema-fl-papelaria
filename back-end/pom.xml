@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -10,10 +10,10 @@
 		<relativePath /> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>br.com.flinformatica</groupId>
-	<artifactId>sistema-controle-equipamentos</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<name>sistema-controle-equipamentos</name>
-	<description>Back end sistema de controle de equipamentos</description>
+	<artifactId>sistema-fl-informatica</artifactId>
+	<version>1.0.0</version>
+	<name>sistema-fl-informatica</name>
+	<description>Backend do Sistema FL Papelaria</description>
 	<url />
 	<licenses>
 		<license />
@@ -114,7 +114,7 @@
 		</dependency>
 	</dependencies>
 	<build>
-		<finalName>sistema_controle_equipamentos</finalName>
+		<finalName>${project.artifactId}</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

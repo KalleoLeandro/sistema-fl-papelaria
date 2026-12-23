@@ -1,3 +1,7 @@
+import { cestValido, complementoProduto } from '@models/detalhes-produto';
+import { DetalhesProdutoComponent } from '@components/detalhes-produto.component';
+import { getHttpErrorMessage } from '@utils/http-error.util';
+import { CodigosProdutoComponent, normalizarCodigos } from '@components/codigos-produto.component';
 import { CompraFormComponent } from '../../compras/compra-form.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
@@ -7,7 +11,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
-import { ActivatedRoute, Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import { ImagemManagerComponent } from '@components/imagem-manager/imagem-manager.component';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { NavigationHistoryService } from '@services/navigation-history.service';
@@ -16,19 +21,22 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-cadastrar',
-  imports: [CompraFormComponent,CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
+  imports: [DetalhesProdutoComponent, CodigosProdutoComponent, CompraFormComponent,CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+
   private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly produtoService = inject(ProdutoService);
   private readonly toastService = inject(ToastService);
 
-  public id: number | null = null;
+  public codigoProduto: number | null = null;
   public salvando = false;
+  public estoqueOriginal = 0;
+  private valorVendaOriginal = 0;
+  public complemento = '';
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
   public form: ProdutoPayload = {
     codigo: '',
@@ -42,44 +50,60 @@ export class CadastrarComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!Number.isNaN(id) && id > 0) {
-      this.id = id;
-      this.carregar();
+    const parametro = this.route.snapshot.paramMap.get('codigo');
+    if (parametro === null) return;
+    if (!/^[0-9]{1,10}$/.test(parametro) || Number(parametro) < 1 || Number(parametro) > 2147483647) {
+      this.toastService.error('Código de produto inválido.');
+      this.voltar();
+      return;
     }
+    const codigoProduto = Number(parametro);
+    this.codigoProduto = codigoProduto;
+    this.carregar();
   }
 
   public salvar(): void {
-    if (this.salvando) {
+    if (this.salvando || !this.form.codigo) return;
+    const nome = this.form.nome.trim();
+    const unidade = this.form.unidade_medida?.trim();
+    const { valor_venda: valorVenda, estoque_atual: estoqueAtual, estoque_minimo: estoqueMinimo } = this.form;
+    if (!nome || !unidade) {
+      this.toastService.warning('Informe o nome e a unidade do produto.');
       return;
     }
-
-    if (!this.form.nome?.trim()) {
-      this.toastService.warning('Informe o nome do produto.');
+    if (valorVenda == null || !Number.isFinite(valorVenda) || valorVenda < 0) {
+      this.toastService.warning('Informe um preço de venda válido.');
       return;
     }
-
+    if (estoqueAtual == null || estoqueMinimo == null || estoqueMinimo < 0 ||
+        (estoqueAtual < 0 && estoqueAtual !== this.estoqueOriginal) ||
+        ![estoqueAtual, estoqueMinimo].every(n => Number.isFinite(n) && Number(n.toFixed(3)) === n)) {
+      this.toastService.warning('Confira os saldos de estoque. Use até três casas decimais.');
+      return;
+    }
+    const edicao = {
+      nome, unidade, valorVenda, estoqueAtual, estoqueMinimo, ativo: this.form.ativo ?? true,
+      estoqueOriginal: this.estoqueOriginal, valorVendaOriginal: this.valorVendaOriginal
+    };
+    const ncm = this.form.ncm?.trim() || '';
+    if (ncm && !/^[0-9]{8}$/.test(ncm)) {
+      this.toastService.warning('Informe os oito dígitos do NCM ou deixe em branco.');
+      return;
+    }
+    if (!cestValido(this.form.detalhes)) {
+      this.toastService.warning('Informe o CEST com 6 ou 7 dígitos ou deixe em branco.');
+      return;
+    }
     this.salvando = true;
-    const payload = { ...this.form, id: this.id ?? undefined };
-    const request$ = this.id ? this.produtoService.atualizar(payload) : this.produtoService.cadastrar(payload);
-
-    request$.subscribe({
-      next: (responseId) => {
-        if (!this.id) {
-          this.id = responseId;
-          this.toastService.success('Produto cadastrado com sucesso. Agora voce ja pode adicionar imagens.');
-          this.router.navigate(['/produtos/cadastrar', responseId], { replaceUrl: true });
-          this.salvando = false;
-          return;
-        }
-
-        this.toastService.success('Produto atualizado com sucesso.');
-        this.salvando = false;
+    const codigos = normalizarCodigos(this.form.codigosAdicionais);
+    this.produtoService.salvarFicha(Number(this.form.codigo), codigos, ncm, this.form.detalhes ?? {}, this.complemento, edicao).subscribe({
+      next: () => {
         this.carregar();
+        this.toastService.success('Ficha do produto atualizada.');
       },
-      error: () => {
+      error: erro => {
         this.salvando = false;
-        this.toastService.error('Nao foi possivel salvar o produto.');
+        this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível salvar a ficha do produto.'));
       }
     });
   }
@@ -89,13 +113,22 @@ export class CadastrarComponent implements OnInit {
   }
 
   private carregar(): void {
-    if (!this.id) {
+    if (!this.codigoProduto) {
       return;
     }
 
-    this.produtoService.buscarPorId(this.id).subscribe({
+    this.produtoService.buscarPorCodigo(this.codigoProduto).pipe(
+      finalize(() => this.salvando = false)
+    ).subscribe({
       next: (response) => {
+        if (Number(response.codigo) !== this.codigoProduto) {
+          this.toastService.error('O código retornado não corresponde ao produto solicitado.');
+          return;
+        }
         this.form = { ...response };
+        this.estoqueOriginal = response.estoque_atual;
+        this.valorVendaOriginal = response.valor_venda;
+        this.complemento = complementoProduto(response.detalhes ?? {}, response.descricao ?? '');
       },
       error: () => this.toastService.error('Nao foi possivel carregar o produto.')
     });

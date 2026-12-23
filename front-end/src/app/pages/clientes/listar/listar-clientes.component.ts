@@ -24,7 +24,7 @@ import { getHttpErrorMessage } from 'app/utils/http-error.util';
   styleUrl: './listar-clientes.component.css'
 })
 export class ListarClientesComponent implements OnDestroy {
-  readonly ordenacao = new OrdenacaoTabela();
+  readonly ordenacao = new OrdenacaoTabela(() => { this.carregarPagina(1); });
   private readonly acompanhar = atualizacaoDaTela();
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
@@ -240,12 +240,12 @@ export class ListarClientesComponent implements OnDestroy {
 
   private buscarPagina(page: number) {
     if (this.listarContratos) {
-      return this.empresaService.buscarContratos(page, this.limit, this.situacaoContrato, this.dadosPesquisa ?? '');
+      return this.empresaService.buscarContratos(page, this.limit, this.situacaoContrato, this.dadosPesquisa ?? '', ...this.ordenacao.parametros);
     }
 
     return !this.dadosPesquisa
-      ? this.empresaService.buscarEmpresasPorPagina(page, this.limit)
-      : this.empresaService.buscarEmpresasPorPaginaENome(page, this.limit, this.dadosPesquisa || '');
+      ? this.empresaService.buscarEmpresasPorPagina(page, this.limit, ...this.ordenacao.parametros)
+      : this.empresaService.buscarEmpresasPorPaginaENome(page, this.limit, this.dadosPesquisa || '', ...this.ordenacao.parametros);
   }
 
   private rolarParaTopo(): void {

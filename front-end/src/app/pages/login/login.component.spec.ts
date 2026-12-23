@@ -34,6 +34,28 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
   });
 
+  it('alterna o tema da página e salva a preferência', () => {
+    const raiz = document.documentElement;
+    const anterior = raiz.getAttribute('data-tema');
+    const salvo = localStorage.getItem('fl.tema');
+    try {
+      raiz.dataset['tema'] = 'claro';
+      const botao = fixture.nativeElement.querySelector('app-tema button');
+      botao.click();
+      fixture.detectChanges();
+      expect(raiz.dataset['tema']).toBe('escuro');
+      expect(localStorage.getItem('fl.tema')).toBe('escuro');
+      expect(botao.getAttribute('aria-pressed')).toBe('true');
+      botao.click();
+      expect(raiz.dataset['tema']).toBe('claro');
+    } finally {
+      if (anterior === null) raiz.removeAttribute('data-tema');
+      else raiz.dataset['tema'] = anterior;
+      if (salvo === null) localStorage.removeItem('fl.tema');
+      else localStorage.setItem('fl.tema', salvo);
+    }
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

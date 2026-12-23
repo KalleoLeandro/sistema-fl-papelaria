@@ -171,7 +171,7 @@ public class LoginRepository {
 	 * @return resultado da operacao.
 	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
-		String sqlList = "SELECT * FROM login WHERE id <> 1 ORDER BY nome DESC LIMIT :limit OFFSET :offset";
+		String sqlList = "SELECT * FROM login WHERE id <> 1" + OrdenacaoPagina.USUARIOS.sql() + " LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()				
 				.addValue("limit", limit)
 				.addValue("offset", (page - 1) * limit);

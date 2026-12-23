@@ -19,5 +19,7 @@ public interface ImagemService {
 
 	void excluir(String id);
 
+    List<Integer> produtosComImagemExibicao();
+
 	Map<Integer, String> buscarIdsImagemExibicaoProduto(Collection<Integer> entityIds);
 }

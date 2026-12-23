@@ -7,17 +7,17 @@
     display: block;
     margin-bottom: 0.45rem;
     font-weight: 700;
-    color: #705214;
+    color: var(--fl-link);
 }
 
 .tab-content h6 {
   min-height: 3.25rem;
   margin: 0;
   padding: 1rem 1.1rem;
-  border: 1px solid rgba(217, 158, 4, 0.18);
+  border: 1px solid rgba(var(--fl-blue-rgb), 0.18);
   border-radius: 1rem;
-  background: linear-gradient(180deg, #fffdf7 0%, #f7f2e3 100%);
-  color: rgba(33, 37, 41, 0.82);
+  background: var(--fl-soft);
+  color: var(--fl-muted);
   line-height: 1.45;
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
 }
@@ -32,7 +32,7 @@
 }
 
 .card.h-100 {
-    border: 1px solid rgba(217, 158, 4, 0.14);
+    border: 1px solid rgba(var(--fl-blue-rgb), 0.14);
     border-radius: 1.35rem;
     overflow: hidden;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
@@ -40,11 +40,11 @@
 
 .details-richtext {
     padding: 1rem 1.125rem;
-    border: 1px solid rgba(217, 158, 4, 0.16);
+    border: 1px solid rgba(var(--fl-blue-rgb), 0.16);
     border-radius: 1rem;
-    background: linear-gradient(180deg, #fffdf8 0%, #f8f3e7 100%);
+    background: var(--fl-soft);
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
-    color: rgba(33, 37, 41, 0.8);
+    color: var(--fl-muted);
     line-height: 1.6;
 }
 

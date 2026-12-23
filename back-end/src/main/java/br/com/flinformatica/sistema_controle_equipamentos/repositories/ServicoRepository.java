@@ -55,22 +55,27 @@ public class ServicoRepository {
 		}
 	}
 
-	public Map<String, Object> listarPorPagina(int limit, int page) {
+	public Map<String, Object> listarPorPagina(int limit, int page, String pesquisa) {
+        String filtro = pesquisa.isBlank() ? "" : """
+                WHERE LOCATE(:pesquisa, nome) > 0 OR LOCATE(:pesquisa, codigo) > 0
+                   OR LOCATE(:pesquisa, descricao) > 0
+                """;
 		String sql = """
 				SELECT id, codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
 				FROM servicos
-				ORDER BY nome ASC, id ASC
+				%s
+				%s
 				LIMIT :limit OFFSET :offset
-				""";
+				""".formatted(filtro, OrdenacaoPagina.SERVICOS.sql());
 		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("pesquisa", pesquisa)
 				.addValue("limit", limit)
 				.addValue("offset", (page - 1) * limit);
 
 		try {
 			List<ServicoResponse> lista = namedParameterJdbcTemplate.query(sql, params, servicoMapper);
 			Integer total = namedParameterJdbcTemplate.queryForObject(
-					"SELECT COUNT(id) FROM servicos",
-					new MapSqlParameterSource(),
+					"SELECT COUNT(id) FROM servicos " + filtro, params,
 					Integer.class);
 
 			Map<String, Object> resultado = new HashMap<>();

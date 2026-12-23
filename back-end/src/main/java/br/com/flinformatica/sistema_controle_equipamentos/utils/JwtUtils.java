@@ -27,8 +27,8 @@ import jakarta.servlet.http.HttpServletRequest;
 public class JwtUtils implements Serializable {
 
 	private static final long serialVersionUID = -2550185165626007488L;
-	public static final String ACCESS_COOKIE_NAME = "access_token";
-	public static final String REFRESH_COOKIE_NAME = "refresh_token";
+	public static final String ACCESS_COOKIE_NAME = "fl_access_token";
+	public static final String REFRESH_COOKIE_NAME = "fl_refresh_token";
 	private static final String TOKEN_TYPE_CLAIM = "token_type";
 	private static final String ACCESS_TOKEN_TYPE = "access";
 	private static final String REFRESH_TOKEN_TYPE = "refresh";

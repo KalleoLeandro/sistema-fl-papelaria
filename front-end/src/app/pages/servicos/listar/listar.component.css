@@ -24,7 +24,7 @@
 .empty-state {
   text-align: center;
   padding: 2rem;
-  color: #64748b;
+  color: var(--fl-muted);
 }
 
 .limit-field {
@@ -36,10 +36,10 @@
 }
 
 :host ::ng-deep .limit-field .mat-mdc-text-field-wrapper {
-  background: #f8fafc;
+  background: var(--fl-soft);
 }
 
 :host ::ng-deep .limit-field .mdc-line-ripple::before,
 :host ::ng-deep .limit-field .mdc-line-ripple::after {
-  border-bottom-color: #D99E04 !important;
+  border-bottom-color: var(--fl-blue) !important;
 }

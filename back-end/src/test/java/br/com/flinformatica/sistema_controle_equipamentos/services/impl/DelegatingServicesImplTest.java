@@ -149,12 +149,12 @@ class DelegatingServicesImplTest {
 		atualizar.setId(40);
 		ServicoResponse response = new ServicoResponse();
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(11);
-		when(servicoRepository.listarPorPagina(10, 1)).thenReturn(Map.of("total", 1));
+		when(servicoRepository.listarPorPagina(10, 1, "teste")).thenReturn(Map.of("total", 1));
 		when(servicoRepository.listarAtivos()).thenReturn(List.of(response));
 		when(servicoRepository.buscarPorId(40)).thenReturn(response);
 
 		service.cadastrar(cadastrar);
-		assertEquals(Map.of("total", 1), service.listarPorPagina(10, 1));
+		assertEquals(Map.of("total", 1), service.listarPorPagina(10, 1, "teste"));
 		assertEquals(List.of(response), service.listarAtivos());
 		assertEquals(response, service.buscarPorId(40));
 		service.atualizar(atualizar);

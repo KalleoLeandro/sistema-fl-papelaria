@@ -1,9 +1,11 @@
+name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}
 services:
   mysql:
     build:
       context: ./db
-    container_name: sistema_controle_equipamentos_mysql
+    container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-mysql
     environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-sistema_fl_informatica}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
     volumes:
       - mysql-data:/var/lib/mysql
@@ -20,11 +22,11 @@ services:
   mongodb:
     build:
       context: ./ndb
-    container_name: sistema_controle_equipamentos_mongodb
+    container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?defina MONGO_INITDB_ROOT_USERNAME no .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?defina MONGO_INITDB_ROOT_PASSWORD no .env}
-      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-sistema_controle_equipamentos_auditoria}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-sistema_fl_informatica_auditoria}
     volumes:
       - mongodb-data:/data/db
     networks:
@@ -45,7 +47,7 @@ services:
   rabbitmq:
     build:
       context: ./mensageria
-    container_name: sistema_controle_equipamentos_rabbitmq
+    container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?defina RABBITMQ_DEFAULT_USER no .env}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?defina RABBITMQ_DEFAULT_PASS no .env}
@@ -65,7 +67,7 @@ services:
   back-end:
     build:
       context: ./back-end
-    container_name: sistema_controle_equipamentos_back-end
+    container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-back-end
     networks:
       - minharede
     ports:
@@ -83,10 +85,10 @@ services:
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-http://localhost:4200/api/agendamento/google/callback}
       GOOGLE_TOKEN_KEY: ${GOOGLE_TOKEN_KEY:-}
-      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-sistema_controle_equipamentos}}"
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-sistema_fl_informatica}}"
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-root}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      SPRING_DATA_MONGODB_URI: "${SPRING_DATA_MONGODB_URI:-mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_INITDB_DATABASE:-sistema_controle_equipamentos_auditoria}?authSource=admin}"
+      SPRING_DATA_MONGODB_URI: "${SPRING_DATA_MONGODB_URI:-mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_INITDB_DATABASE:-sistema_fl_informatica_auditoria}?authSource=admin}"
       SPRING_RABBITMQ_HOST: ${SPRING_RABBITMQ_HOST:-rabbitmq}
       SPRING_RABBITMQ_PORT: "${SPRING_RABBITMQ_PORT:-5672}"
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER}
@@ -96,7 +98,7 @@ services:
   front-end:
     build:
       context: ./front-end
-    container_name: sistema_controle_equipamentos_front-end
+    container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-front-end
     networks:
       - minharede
     ports:
@@ -107,7 +109,7 @@ services:
   backup:
     build:
       context: ./backup
-    container_name: sistema_controle_equipamentos_backup
+    container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-backup
     restart: unless-stopped
     depends_on:
       mysql:
@@ -115,9 +117,11 @@ services:
       mongodb:
         condition: service_healthy
     environment:
+      MYSQL_CONTAINER: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-mysql
+      MONGO_CONTAINER: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-mongodb
       TZ: ${BACKUP_TZ:-America/Sao_Paulo}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-sistema_controle_equipamentos}
-      MONGO_DATABASE: ${MONGO_INITDB_DATABASE:-sistema_controle_equipamentos_auditoria}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-sistema_fl_informatica}
+      MONGO_DATABASE: ${MONGO_INITDB_DATABASE:-sistema_fl_informatica_auditoria}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - "${BACKUP_DIR_C:?defina BACKUP_DIR_C no .env}:/backups/c"

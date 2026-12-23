@@ -27,22 +27,22 @@ export class EmpresasService {
     return this.httpClient.put<any>(`${this.url}/empresa/atualizar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarEmpresasPorPagina(page: number, limit: number): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/empresa/listar?page=${page}&limit=${limit}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarEmpresasPorPagina(page: number, limit: number, ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/empresa/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarEmpresasPorPaginaENome(page: number, limit: number, dadosPesquisa: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/empresa/listar-por-nome?page=${page}&limit=${limit}&nome=${dadosPesquisa}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarEmpresasPorPaginaENome(page: number, limit: number, dadosPesquisa: string, ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/empresa/listar-por-nome?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&nome=${encodeURIComponent(dadosPesquisa)}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarPorId(id: number | null): Observable<Empresa> {
     return this.httpClient.get<Empresa>(`${this.url}/empresa/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarContratos(page: number, limit: number, situacao: SituacaoContrato, nome: string): Observable<ListaEmpresaResponse> {
+  public buscarContratos(page: number, limit: number, situacao: SituacaoContrato, nome: string, ordem = ''): Observable<ListaEmpresaResponse> {
     return this.httpClient.get<ListaEmpresaResponse>(`${this.url}/empresa/contratos`, {
       ...this.httpOptions,
-      params: { page, limit, encerrados: situacao === 'encerrados', ambos: situacao === 'ambos', nome }
+      params: { ...(ordem ? { ordem } : {}), page, limit, encerrados: situacao === 'encerrados', ambos: situacao === 'ambos', nome }
     }).pipe(catchError(this.handleError));
   }
 

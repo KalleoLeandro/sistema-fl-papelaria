@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { Produto } from '@models/produto';
 import { CompraService } from '@services/compra.service';
-import { CadastroXml, ImportacaoXmlService, ItemXml, PreviaXml, ResultadoXml, TipoImportacaoXml } from '@services/importacao-xml.service';
+import { CadastroXml, ImportacaoXmlService, ItemXml, ProdutoCatalogoXml, PreviaXml, ResultadoXml, TipoImportacaoXml } from '@services/importacao-xml.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 
 @Component({
@@ -23,7 +23,7 @@ export class ImportarXmlComponent {
   ordenarTabela1(itens: NonNullable<NonNullable<typeof this.previa>['nota']>['itens'], associacoes: NonNullable<typeof this.previa>['associacoes']) {
     const associacao = (item: (typeof itens)[number]) => associacoes[itens.indexOf(item)]?.produto;
     return this.ordenacaoTabela1.ordenar(itens, {
-      codigoBarras: item => this.selecionados[item.linha]?.codigo ?? this.codigosBarras[item.linha] ?? item.codigoBarras,
+      codigoBarras: item => this.codigosBarras[item.linha] ?? item.codigoBarras,
       valorVenda: item => this.selecionados[item.linha]?.valor_venda ?? associacao(item)?.valorVenda ?? this.valoresVenda[item.linha],
       estoqueMinimo: item => this.selecionados[item.linha]?.estoque_minimo ?? associacao(item)?.estoqueMinimo ?? this.estoquesMinimos[item.linha],
       catalogo: item => this.selecionados[item.linha]?.nome ?? associacao(item)?.nome,
@@ -173,7 +173,7 @@ export class ImportarXmlComponent {
 
   removerAssociacao(codigo: string): void {
     for (const item of this.previa?.nota.itens || []) {
-      if (item.codigo === codigo) delete this.selecionados[item.linha];
+      if (!item.codigoBarras && item.codigo === codigo) delete this.selecionados[item.linha];
     }
   }
 
@@ -185,8 +185,25 @@ export class ImportarXmlComponent {
     this.erroBusca = '';
   }
 
+  opcaoSelecionada(associacao: PreviaXml['associacoes'][number]): ProdutoCatalogoXml | null {
+    return associacao.opcoes?.find(p => p.codigo === this.selecionados[associacao.linha]?.codigo) ?? null;
+  }
+
+  escolherCompartilhado(linha: number, produto: ProdutoCatalogoXml | null): void {
+    if (!produto) {
+      delete this.selecionados[linha];
+      return;
+    }
+    this.selecionados[linha] = {
+      codigo: produto.codigo, nome: produto.nome, ativo: produto.ativo,
+      unidade_medida: produto.unidade, valor_venda: produto.valorVenda,
+      estoque_atual: produto.estoque, estoque_minimo: produto.estoqueMinimo
+    };
+  }
+
   get temConflito(): boolean {
-    return this.previa?.associacoes.some(associacao => !!associacao.conflito) ?? false;
+    return this.previa?.associacoes.some(a => !!a.conflito &&
+      !a.opcoes?.some(p => p.codigo === this.selecionados[a.linha]?.codigo)) ?? false;
   }
 
   get temGtinPendente(): boolean {
@@ -233,7 +250,7 @@ export class ImportarXmlComponent {
     this.processando = true;
     this.erro = '';
     this.fecharBusca();
-    const ids = Object.fromEntries(Object.entries(this.selecionados).map(([linha, produto]) => [linha, produto.id]));
+    const ids = Object.fromEntries(Object.entries(this.selecionados).map(([linha, produto]) => [linha, Number(produto.codigo)]));
     const novos = this.previa.nota.itens.filter((item, indice) =>
       !this.previa?.associacoes[indice].produto && !this.selecionados[item.linha]);
     this.importacoes.confirmar(this.arquivo, this.previa.nota.chave, this.vencimento, ids,

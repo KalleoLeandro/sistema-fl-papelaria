@@ -32,10 +32,11 @@ public class EntradaProdutoService {
   Map<String,Object> produto;
   try{produto=repository.produto(id);}catch(EmptyResultDataAccessException e){throw new DefaultErrorException("Produto selecionado nao encontrado.",HttpStatus.NOT_FOUND);}
   if(!Boolean.TRUE.equals(produto.get("ativo")) && !Objects.toString(produto.get("ativo")).equals("1"))conflito("O produto esta inativo. Confira seu cadastro antes da compra.");
-  boolean vinculoManualXml=xml && item.getId_produto()!=null;
+  boolean vinculoManualXml=xml && item.getId_produto()!=null && item.getCodigo()==null;
   if(!vinculoManualXml && !item.getUnidade_medida().equalsIgnoreCase(produto.get("unidade_medida").toString().trim()))conflito("A unidade da compra deve ser igual a unidade do produto. Conversao de embalagens precisa ser informada antes da entrada.");
   BigDecimal estoque=new BigDecimal(produto.get("estoque_atual").toString()).add(item.getQuantidade());
   if(estoque.compareTo(new BigDecimal("999999999.999"))>0)conflito("O estoque ultrapassa o limite do cadastro.");
+  if (item.getCodigosAdicionais()!=null) repository.vincularCodigos(id,item.getCodigosAdicionais());
   if (xml) repository.somarEstoque(id,item.getQuantidade());
   else repository.entrada(id,item);
   return produto;
@@ -43,7 +44,7 @@ public class EntradaProdutoService {
  private List<Integer> encontrar(CompraRequest.Item item,boolean xml) {
   if (xml && item.getCodigo()!=null) {
    var encontrados=repository.procurarCodigoBarras(item.getCodigo());
-   if(encontrados.size()>1)conflito("Este código de barras está duplicado no catálogo. Confira os cadastros antes de importar.");
+   if(encontrados.size()>1)conflito("Selecione o produto correspondente ao código de barras antes de importar.");
    return encontrados;
   }
   List<Integer> encontrados=item.getCodigo()==null?List.of():repository.procurarExato("codigo",item.getCodigo());

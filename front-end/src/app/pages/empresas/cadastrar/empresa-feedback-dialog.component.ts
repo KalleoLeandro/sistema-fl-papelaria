@@ -23,7 +23,7 @@ import { MatButtonModule } from '@angular/material/button';
 
     .dialog-close-button {
       background: #212529;
-      color: #D99E04;
+      color: #0067c4;
     }
   `]
 })

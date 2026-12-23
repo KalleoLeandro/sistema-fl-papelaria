@@ -41,12 +41,12 @@ export class AvulsoService {
     return this.httpClient.post<number>(`${this.url}/ordens-servico/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarAvulsosPorPagina(page: number, limit: number, inicio = '', fim = ''): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/ordens-servico/listar?page=${page}&limit=${limit}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarAvulsosPorPagina(page: number, limit: number, inicio = '', fim = '', ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/ordens-servico/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarAvulsosAtributoEPorPagina(page: number, limit: number, pesquisa: string, tipoConsulta: string, inicio = '', fim = ''): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/ordens-servico/listar-com-pesquisa?page=${page}&limit=${limit}&pesquisa=${encodeURIComponent(pesquisa)}&tipoConsulta=${encodeURIComponent(tipoConsulta)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarAvulsosAtributoEPorPagina(page: number, limit: number, pesquisa: string, tipoConsulta: string, inicio = '', fim = '', ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/ordens-servico/listar-com-pesquisa?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&pesquisa=${encodeURIComponent(pesquisa)}&tipoConsulta=${encodeURIComponent(tipoConsulta)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarPorId(id: number | null): Observable<Avulso> {

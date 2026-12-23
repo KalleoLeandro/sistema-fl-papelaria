@@ -1,3 +1,4 @@
+import { TemaComponent } from '@components/tema.component';
 import { TmaOsComponent } from '@components/tma-os/tma-os.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { Component,OnInit,inject } from '@angular/core';
@@ -14,9 +15,9 @@ import { LoginService } from '@services/login.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Imagem } from '@models/imagem';
 import { StatusPipe } from 'app/pipes/status.pipe';
-@Component({selector:'app-portal',standalone:true,imports: [TmaOsComponent, CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
+@Component({selector:'app-portal',standalone:true,imports: [TemaComponent, TmaOsComponent, CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
 export class PortalComponent implements OnInit {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.carregar(); });
 
 
 
@@ -29,7 +30,7 @@ export class PortalComponent implements OnInit {
   this.acompanhar(['chamados'], () => this.carregar(false), () => !this.processando && !this.carregando, 'portal');
  }
  get podeAbrir(){return !!this.contexto?.pode_abrir;}
- carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.atualizarSelecionado(atual.id, req);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
+ carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page, ...this.ordenacaoTabela1.parametros)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.atualizarSelecionado(atual.id, req);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
  async abrir(){
   if(this.processando||(!this.chamadoPendente&&!this.podeAbrir)||!this.descricao.trim())return;
   this.processando=true;this.erro='';

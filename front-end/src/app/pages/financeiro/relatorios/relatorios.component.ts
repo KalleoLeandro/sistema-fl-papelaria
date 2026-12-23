@@ -14,7 +14,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 @Component({selector:'app-financeiro-relatorios',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./relatorios.component.html',styleUrl:'../financeiro.css'})
 export class RelatoriosFinanceiroComponent implements OnInit {
   readonly ordenacaoTabela1 = new OrdenacaoTabela();
-  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+  readonly ordenacaoTabela2 = new OrdenacaoTabela(() => { this.filtrar(); });
 
   ordenarTabela2(itens: NonNullable<typeof this.fluxo>['movimentos']) {
     return this.ordenacaoTabela2.ordenar(itens, {
@@ -36,7 +36,7 @@ export class RelatoriosFinanceiroComponent implements OnInit {
  filtrar(){this.page=1;this.carregar();}
  carregar(){this.carregando=true;this.erro=false;const req=++this.requisicao;
   if(this.modo==='dre')this.service.dre(this.inicio,this.fim).subscribe({next:d=>{if(req!==this.requisicao)return;this.dre=d;this.carregando=false;},error:e=>this.falha(e,req)});
-  else this.service.fluxo(this.inicio,this.fim,this.page,this.limit).subscribe({next:d=>{if(req!==this.requisicao)return;this.fluxo=d;this.carregando=false;},error:e=>this.falha(e,req)});
+  else this.service.fluxo(this.inicio,this.fim,this.page,this.limit, ...this.ordenacaoTabela2.parametros).subscribe({next:d=>{if(req!==this.requisicao)return;this.fluxo=d;this.carregando=false;},error:e=>this.falha(e,req)});
  }
  private falha(e:unknown,req:number){if(req!==this.requisicao)return;this.carregando=false;this.erro=true;this.toast.error(getHttpErrorMessage(e,'Erro ao carregar o relatorio.'));}
  irPara(p:number){if(p<1||!this.fluxo||p>Math.ceil(this.fluxo.total/this.limit))return;this.page=p;this.carregar();}

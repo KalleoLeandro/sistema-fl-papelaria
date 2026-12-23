@@ -18,9 +18,8 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Código</th>
               <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
-              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Codigo</th>
               <th ordenarPor="unidade_medida" [ordenacao]="ordenacaoTabela1">Unidade</th>
               <th ordenarPor="estoque_atual" [ordenacao]="ordenacaoTabela1">Estoque Atual</th>
               <th ordenarPor="estoque_minimo" [ordenacao]="ordenacaoTabela1">Estoque Minimo</th>
@@ -30,11 +29,10 @@
             </tr>
           </thead>
           <tbody>
-            @for (item of ordenarTabela1(produtos()); track item.id) {
+            @for (item of ordenarTabela1(produtos()); track item.codigo) {
               <tr>
-                <td>{{ item.id }}</td>
+                <td>{{ item.codigo }}</td>
                 <td>{{ item.nome }}</td>
-                <td>{{ item.codigo || '-' }}</td>
                 <td>{{ item.unidade_medida }}</td>
                 <td>{{ item.estoque_atual }}</td>
                 <td>{{ item.estoque_minimo }}</td>
@@ -45,12 +43,12 @@
                 </td>
                 <td>{{ item.valor_venda | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td class="actions-col">
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.id)">Editar</button>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.codigo)">Editar</button>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="empty-state">Nenhum produto esta abaixo do estoque minimo.</td>
+                <td colspan="8" class="empty-state">Nenhum produto esta abaixo do estoque minimo.</td>
               </tr>
             }
           </tbody>

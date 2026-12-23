@@ -93,9 +93,9 @@ public class FluxoComercialRepository {
         }
         for(var delta:deltas.entrySet()){
             var p=new MapSqlParameterSource("id",delta.getKey()).addValue("delta",delta.getValue());
-            var estoques=namedParameterJdbcTemplate.queryForList("SELECT estoque_atual FROM produtos WHERE id=:id FOR UPDATE",p,java.math.BigDecimal.class);
+            var estoques=namedParameterJdbcTemplate.queryForList("SELECT estoque_atual FROM produtos WHERE codigo=:id FOR UPDATE",p,java.math.BigDecimal.class);
             if(estoques.isEmpty()||estoques.get(0).add(delta.getValue()).signum()<0)throw new DefaultErrorException("Estoque insuficiente para o produto #"+delta.getKey()+".",HttpStatus.CONFLICT);
-            namedParameterJdbcTemplate.update("UPDATE produtos SET estoque_atual=estoque_atual+:delta WHERE id=:id",p);
+            namedParameterJdbcTemplate.update("UPDATE produtos SET estoque_atual=estoque_atual+:delta WHERE codigo=:id",p);
         }
         namedParameterJdbcTemplate.update("UPDATE vendas SET estoque_baixado=TRUE WHERE id=:id",new MapSqlParameterSource("id",venda));
     }
@@ -453,7 +453,7 @@ public class FluxoComercialRepository {
 				       OR UPPER(COALESCE(cliente_documento, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(origem_tipo, '')) LIKE :pesquisa
 				       OR UPPER(COALESCE(status, '')) LIKE :pesquisa)
-				%s ORDER BY id DESC
+				%s %s
 				LIMIT :limit OFFSET :offset
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
@@ -474,7 +474,7 @@ public class FluxoComercialRepository {
 				""";
         String datas = PeriodoListagem.filtro(periodo, "criado_em", params);
 		try {
-			List<OrcamentoResponse> lista = namedParameterJdbcTemplate.query(sql.formatted(datas), params, orcamentoMapper);
+			List<OrcamentoResponse> lista = namedParameterJdbcTemplate.query(sql.formatted(datas, OrdenacaoPagina.ORCAMENTOS.sql()), params, orcamentoMapper);
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlTotal + datas, params, Integer.class);
 			Map<String, Object> resultado = new HashMap<>();
 			resultado.put("lista", lista);
@@ -796,7 +796,7 @@ public class FluxoComercialRepository {
         consulta += PeriodoListagem.filtro(periodo, "data_venda", params);
 		try {
             String sql = "SELECT vendas.*, " + origem + " AS origem_listagem " + consulta
-                    + " ORDER BY id DESC LIMIT :limit OFFSET :offset";
+                    + OrdenacaoPagina.VENDAS.sql() + " LIMIT :limit OFFSET :offset";
 			List<VendaResponse> lista = namedParameterJdbcTemplate.query(sql, params, (rs, linha) -> {
                 VendaResponse venda = vendaMapper.mapRow(rs, linha);
                 venda.setOrigem_tipo(rs.getString("origem_listagem"));

@@ -12,14 +12,14 @@
 
 .page-header p {
   margin: 0;
-  color: #6b7280;
+  color: var(--fl-muted);
 }
 
 .eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-weight: 700;
-  color: #0f766e;
+  color: var(--fl-link);
 }
 
 .caixa-grid {
@@ -29,7 +29,7 @@
 }
 
 .caixa-card {
-  background: #ffffff;
+  background: var(--fl-panel);
   border: 1px solid #d8e3ea;
   border-radius: 1.25rem;
   padding: 1.5rem;
@@ -37,7 +37,7 @@
 }
 
 .caixa-card.destaque {
-  background: linear-gradient(135deg, #fff9ec 0%, #ffffff 55%, #eef8f7 100%);
+  background: linear-gradient(135deg, #fff9ec 0%, var(--fl-panel) 55%, #eef8f7 100%);
 }
 
 .card-top {
@@ -53,7 +53,7 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--fl-muted);
   margin-bottom: 0.35rem;
 }
 
@@ -70,8 +70,8 @@
   gap: 1rem;
   padding: 1rem 1.1rem;
   border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid #e7eef3;
+  background: rgba(var(--fl-panel-rgb), 0.88);
+  border: 1px solid var(--fl-soft);
   margin-bottom: 1rem;
 }
 
@@ -89,14 +89,14 @@
 .totais-secundarios > div {
   padding: 0.9rem 1rem;
   border-radius: 0.95rem;
-  background: #f8fafc;
-  border: 1px solid #e7eef3;
+  background: var(--fl-soft);
+  border: 1px solid var(--fl-soft);
 }
 
 .totais-secundarios span,
 .resumo-item small {
   display: block;
-  color: #64748b;
+  color: var(--fl-muted);
 }
 
 .resumo-list,
@@ -121,8 +121,8 @@
   gap: 1rem;
   padding: 0.95rem 1rem;
   border-radius: 0.95rem;
-  background: #f8fafc;
-  border: 1px solid #e7eef3;
+  background: var(--fl-soft);
+  border: 1px solid var(--fl-soft);
 }
 
 .historico-item > div {
@@ -150,7 +150,7 @@
 .historico-item small,
 .helper-text,
 .empty-state {
-  color: #64748b;
+  color: var(--fl-muted);
 }
 
 .quebra-status {
@@ -173,7 +173,7 @@
 .btn-editar-fechamento {
   padding: 0;
   font-weight: 700;
-  color: #0f766e;
+  color: var(--fl-link);
   text-decoration: none;
 }
 
@@ -206,7 +206,7 @@
   overflow-y: auto;
   padding: 1.5rem;
   border-radius: 1.25rem;
-  background: #ffffff;
+  background: var(--fl-panel);
   border: 1px solid #d8e3ea;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
   pointer-events: auto;
@@ -257,15 +257,15 @@
 .quebra-box {
   padding: 0.95rem 1rem;
   border-radius: 0.95rem;
-  background: #f8fafc;
-  border: 1px solid #e7eef3;
+  background: var(--fl-soft);
+  border: 1px solid var(--fl-soft);
 }
 
 .conferencia-grid span,
 .quebra-box span,
 .observacoes-label {
   display: block;
-  color: #64748b;
+  color: var(--fl-muted);
   font-size: 0.9rem;
   margin-bottom: 0.35rem;
 }
@@ -285,7 +285,7 @@
 
 .quebra-box.sobra {
   border-color: #bfdbfe;
-  background: #eff6ff;
+  background: var(--fl-soft);
 }
 
 .quebra-box.falta {

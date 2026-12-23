@@ -18,7 +18,7 @@ public class RegistroAutoriaRepository {
 
 	public Integer buscarIdUsuarioCriacao(String tipoRegistro, long registroId) {
 		String tabela = resolverTabela(tipoRegistro);
-		String sql = "SELECT id_usuario_criacao FROM " + tabela + " WHERE id = :id";
+		String sql = "SELECT id_usuario_criacao FROM " + tabela + " WHERE " + ("produtos".equals(tabela) ? "codigo" : "id") + " = :id";
 		try {
 			return namedParameterJdbcTemplate.queryForObject(sql,
 					new MapSqlParameterSource("id", registroId), Integer.class);

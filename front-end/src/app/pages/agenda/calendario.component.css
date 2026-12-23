@@ -17,22 +17,22 @@
   width: auto;
   min-height: 2.25rem;
   padding: 0.3rem 0.6rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--fl-line);
   border-radius: 0.6rem;
 }
 
 :host ::ng-deep .fc {
   --fc-border-color: rgba(148, 163, 184, 0.18);
-  --fc-button-bg-color: #0f172a;
-  --fc-button-border-color: #0f172a;
-  --fc-button-hover-bg-color: #1e293b;
-  --fc-button-hover-border-color: #1e293b;
+  --fc-button-bg-color: #004c99;
+  --fc-button-border-color: #004c99;
+  --fc-button-hover-bg-color: var(--fl-ink);
+  --fc-button-hover-border-color: var(--fl-ink);
   --fc-button-active-bg-color: #2563eb;
   --fc-button-active-border-color: #2563eb;
   --fc-event-border-color: transparent;
-  --fc-event-text-color: #0f172a;
+  --fc-event-text-color: var(--fl-ink);
   --fc-page-bg-color: #fff;
-  --fc-neutral-bg-color: rgba(248, 250, 252, 0.85);
+  --fc-neutral-bg-color: var(--fl-soft);
   --fc-list-event-hover-bg-color: rgba(226, 232, 240, 0.7);
 }
 
@@ -42,7 +42,7 @@
 }
 
 :host ::ng-deep .fc .fc-toolbar-title {
-  color: rgb(15 23 42);
+  color: var(--fl-ink);
   font-size: 1.05rem;
   font-weight: 700;
 }
@@ -62,7 +62,7 @@
 
 :host ::ng-deep .fc .fc-daygrid-day-number,
 :host ::ng-deep .fc .fc-col-header-cell-cushion {
-  color: rgb(51 65 85);
+  color: var(--fl-ink);
   text-decoration: none;
 }
 

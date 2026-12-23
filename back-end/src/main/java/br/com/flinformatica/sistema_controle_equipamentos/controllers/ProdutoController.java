@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -33,14 +34,15 @@ public class ProdutoController {
 
 	@PostMapping("/cadastrar")
 	@Operation(summary = "Cadastra um produto")
-	public ResponseEntity<Integer> cadastrar(@RequestBody CadastrarProdutoRequest request) {
+	public ResponseEntity<Integer> cadastrar(@jakarta.validation.Valid @RequestBody CadastrarProdutoRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(produtoService.cadastrar(request));
 	}
 
 	@GetMapping("/listar")
 	@Operation(summary = "Lista produtos paginados")
-	public ResponseEntity<Map<String, Object>> listar(@RequestParam int limit, @RequestParam int page) {
-		return ResponseEntity.status(HttpStatus.OK).body(produtoService.listarPorPagina(limit, page));
+	public ResponseEntity<Map<String, Object>> listar(@RequestParam int limit, @RequestParam int page,
+			@RequestParam(defaultValue = "") String pesquisa) {
+		return ResponseEntity.status(HttpStatus.OK).body(produtoService.listarPorPagina(limit, page, pesquisa.trim()));
 	}
 
 	@GetMapping("/listar-ativos")
@@ -55,7 +57,7 @@ public class ProdutoController {
 		return ResponseEntity.status(HttpStatus.OK).body(produtoService.listarEmFalta());
 	}
 
-	@GetMapping("/buscar-por-id/{id}")
+	@GetMapping({"/buscar-por-codigo/{id}", "/buscar-por-id/{id}"})
 	@Operation(summary = "Busca um produto por id")
 	public ResponseEntity<ProdutoResponse> buscarPorId(@PathVariable int id) {
 		return ResponseEntity.status(HttpStatus.OK).body(produtoService.buscarPorId(id));
@@ -63,7 +65,7 @@ public class ProdutoController {
 
 	@PutMapping("/atualizar")
 	@Operation(summary = "Atualiza um produto")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarProdutoRequest request) {
+	public ResponseEntity<Void> atualizar(@jakarta.validation.Valid @RequestBody AtualizarProdutoRequest request) {
 		produtoService.atualizar(request);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
@@ -74,5 +76,23 @@ public class ProdutoController {
 		produtoService.excluir(id);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
-}
 
+    @GetMapping("/categorias")
+    public List<String> categorias() {
+        return produtoService.categorias();
+    }
+
+    @PutMapping("/{id}/ficha")
+    public ResponseEntity<Void> salvarFicha(@PathVariable int id,
+            @jakarta.validation.Valid @RequestBody FichaProdutoRequest ficha) {
+        produtoService.salvarFicha(id, ficha);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}/codigos")
+    public ResponseEntity<Void> salvarCodigos(@PathVariable int id, @RequestBody List<String> codigos,
+            @RequestParam(required = false) String ncm) {
+        produtoService.salvarCodigos(id, codigos, ncm);
+        return ResponseEntity.noContent().build();
+    }
+}

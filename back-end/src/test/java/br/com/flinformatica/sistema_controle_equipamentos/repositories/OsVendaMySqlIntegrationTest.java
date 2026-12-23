@@ -40,14 +40,14 @@ class OsVendaMySqlIntegrationTest {
     String init=Files.readString(Path.of("../db/init.sql"));String views=init.substring(init.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),init.indexOf("CREATE TABLE IF NOT EXISTS compras"));for(String sql:views.split(";"))if(!sql.isBlank())jdbc.execute(sql);
     var named=new NamedParameterJdbcTemplate(jdbc);var repository=new FluxoComercialRepository(named,new ObjectMapper().findAndRegisterModules());var usuario=mock(CurrentUserService.class);when(usuario.buscarIdUsuarioAtual()).thenReturn(1);var service=new FluxoComercialServiceImpl(repository,mock(ClienteService.class),usuario,mock(NotificacaoService.class),mock(AtualizacoesService.class));var tx=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     perfil("ADMIN");
-    jdbc.update("INSERT INTO produtos(id,nome,estoque_atual,valor_venda) VALUES(11,'Item de teste',100,150)");
+    jdbc.update("INSERT INTO produtos(codigo,nome,estoque_atual,valor_venda) VALUES(11,'Item de teste',100,150)");
     var insuficiente=venda(1);insuficiente.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("90"),null)));
     assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(insuficiente)));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=1",Integer.class));
     assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(2))));
     perfil("USER");assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(1))));perfil("ADMIN");
     var criada=tx.execute(s->service.criarVenda(venda(1)));assertEquals(1,criada.getId_ordem_servico());assertEquals(6,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=1",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT total FROM ordens_servico WHERE id=1",Integer.class));
     assertEquals(new BigDecimal("100.00"),criada.getItens().getFirst().getValor_unitario());
-    assertEquals(new BigDecimal("150.00"),jdbc.queryForObject("SELECT valor_venda FROM produtos WHERE id=11",BigDecimal.class));
+    assertEquals(new BigDecimal("150.00"),jdbc.queryForObject("SELECT valor_venda FROM produtos WHERE codigo=11",BigDecimal.class));
     assertEquals(0,new BigDecimal("100").compareTo(jdbc.queryForObject("SELECT SUM(valor_pago) FROM pagamentos WHERE id_venda=?",BigDecimal.class,criada.getId())));assertEquals(0,new BigDecimal("20").compareTo(jdbc.queryForObject("SELECT SUM(troco) FROM pagamentos WHERE id_venda=?",BigDecimal.class,criada.getId())));
     assertEquals(criada.getId(),tx.execute(s->service.criarVenda(venda(1))).getId());assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));
     assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=1",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE origem_tipo='OS' AND origem_id=1",Integer.class));assertEquals(0,new BigDecimal("100").compareTo(jdbc.queryForObject("SELECT SUM(valor) FROM financeiro_movimentos WHERE origem_tipo='VENDA' AND origem_id=?",BigDecimal.class,criada.getId())));
@@ -55,7 +55,7 @@ class OsVendaMySqlIntegrationTest {
     assertEquals(0,new BigDecimal("155").compareTo(repository.listarResumoCaixaDia(java.time.LocalDate.now()).stream().map(p->p.getValor_recebido()).reduce(BigDecimal.ZERO,BigDecimal::add)));
     // O rascunho pode ser preparado antes de Finalizado, sem caixa, financeiro ou estoque.
     jdbc.update("INSERT INTO ordens_servico(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(5,1,2,0,'[]','Com pecas'),(6,1,2,0,'[]','Cancelar rascunho')");
-    jdbc.update("INSERT INTO produtos(id,nome,estoque_atual) VALUES(10,'Peca teste',5)");
+    jdbc.update("INSERT INTO produtos(codigo,nome,estoque_atual) VALUES(10,'Peca teste',5)");
     jdbc.update("""
         INSERT INTO compras(id,fornecedor_nome,data_compra,vencimento,chave_operacao,resumo_requisicao,subtotal,total,status,id_usuario_criacao)
         VALUES (1,'Fornecedor',CURRENT_DATE - INTERVAL 2 DAY,CURRENT_DATE,UUID(),REPEAT('a',64),3,3,'CONFIRMADA',1),
@@ -74,7 +74,7 @@ class OsVendaMySqlIntegrationTest {
     assertEquals(0,new BigDecimal("140").compareTo(salva.getTotal_geral()));
     assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos WHERE id_venda=?",Integer.class,salva.getId()));
     assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=5",Integer.class));
-    assertEquals(0,new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    assertEquals(0,new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10",BigDecimal.class)));
     assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(rascunho)));
     // Alteracao de itens preserva a mesma venda; somente o recebimento baixa as pecas.
     peca.setQuantidade(new BigDecimal("3"));
@@ -83,9 +83,9 @@ class OsVendaMySqlIntegrationTest {
     rascunho.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("160"),null)));
     var paga=tx.execute(s->service.criarVenda(rascunho));assertEquals(0,salva.getId());assertTrue(paga.getId()>0);assertEquals("FINALIZADA",paga.getStatus());
     assertEquals(new BigDecimal("5.00"),jdbc.queryForObject("SELECT valor_custo_unitario FROM venda_itens WHERE id_venda=? AND id_produto=10",BigDecimal.class,paga.getId()));
-    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10",BigDecimal.class)));
     assertEquals(paga.getId(),tx.execute(s->service.criarVenda(rascunho)).getId());
-    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10",BigDecimal.class)));
     var osService=new br.com.flinformatica.sistema_controle_equipamentos.services.impl.AvulsoServiceImpl(new AvulsoRepository(named),usuario,mock(ClienteService.class),mock(EmpresaRepository.class),mock(NotificacaoService.class),mock(AtualizacoesService.class));
     assertThrows(DefaultErrorException.class, () -> tx.executeWithoutResult(s -> osService.alterarStatus(5, 2, "")));
     perfil("USER");
@@ -95,7 +95,7 @@ class OsVendaMySqlIntegrationTest {
     tx.executeWithoutResult(s -> osService.alterarStatus(5, 4, "Repetir cancelamento"));
     assertEquals("CANCELADA", repository.buscarVendaPorId(paga.getId()).getStatus());
     assertEquals(4, jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=5", Integer.class));
-    assertEquals(0, new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10", BigDecimal.class)));
+    assertEquals(0, new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10", BigDecimal.class)));
     assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos WHERE id_venda=?", Integer.class, paga.getId()));
     assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_movimentos WHERE origem_tipo='VENDA' AND origem_id=?", Integer.class, paga.getId()));
     tx.executeWithoutResult(s -> osService.alterarStatus(4, 4, "Estornar recebimento anterior"));
@@ -130,7 +130,7 @@ class OsVendaMySqlIntegrationTest {
     assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(semEstoque)));
     assertEquals("RASCUNHO",repository.buscarPreparacaoOs(7).getStatus());
     assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM pagamentos WHERE id_venda=?",Integer.class,pendente.getId()));
-    assertEquals(0,new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=10",BigDecimal.class)));
+    assertEquals(0,new BigDecimal("5").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10",BigDecimal.class)));
     assertEquals("OS", paga.getOrigem_tipo());
     var diaFiltro = java.time.LocalDate.of(2020, 2, 3);
     var periodo = new PeriodoListagem(diaFiltro, diaFiltro);
@@ -180,9 +180,9 @@ class OsVendaMySqlIntegrationTest {
     var cortesia = venda(24);
     cortesia.getItens().getFirst().setPercentual_desconto(new BigDecimal("100"));
     cortesia.setPagamentos(List.of());
-    var saldoAnterior = jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=11",BigDecimal.class);
+    var saldoAnterior = jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=11",BigDecimal.class);
     assertEquals(0,tx.execute(s->service.criarVenda(cortesia)).getId());
-    assertEquals(saldoAnterior,jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE id=11",BigDecimal.class));
+    assertEquals(saldoAnterior,jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=11",BigDecimal.class));
     assertEquals(vendasAntes,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));
     assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=21",Integer.class));
     assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_documentos WHERE id_os=24",Integer.class));

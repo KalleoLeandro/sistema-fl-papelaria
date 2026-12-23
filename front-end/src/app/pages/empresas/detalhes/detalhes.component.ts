@@ -31,8 +31,8 @@ import { QuillModule } from 'ngx-quill';
   styleUrl: './detalhes.component.css'
 })
 export class DetalhesComponent implements OnDestroy {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
-  readonly ordenacaoTabela2 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.carregarEquipamentos(); });
+  readonly ordenacaoTabela2 = new OrdenacaoTabela(() => { this.pageHistorico = 1; this.carregarHistoricoAtendimentos(); });
 
   ordenarTabela2(itens: ReturnType<typeof this.listaAtendimentos>['lista']) {
     return this.ordenacaoTabela2.ordenar(itens, {
@@ -194,7 +194,7 @@ export class DetalhesComponent implements OnDestroy {
   }
 
   public carregarEquipamentos() {
-    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id).subscribe({
+    this.equipamentoService.buscarEquipamentosPorPagina(this.page, this.limit, this.id, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response: ListaEquipamementoResponse) => {
         this.listaEquipamentos.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);
@@ -206,10 +206,10 @@ export class DetalhesComponent implements OnDestroy {
   }
 
   public carregarHistoricoAtendimentos() {
-    this.atendimentoService.buscarAtendimentosPorPagina(this.page, this.limit, this.id).subscribe({
+    this.atendimentoService.buscarAtendimentosPorPagina(this.pageHistorico, this.limitHistorico, this.id, ...this.ordenacaoTabela2.parametros).subscribe({
       next: (response: ListaAtendimentoResponse) => {
         this.listaAtendimentos.set(response);
-        this.totalPagesHistorico = Math.ceil(response.total / this.limit);
+        this.totalPagesHistorico = Math.ceil(response.total / this.limitHistorico);
       },
       error: (error: any) => {
         console.log(error);

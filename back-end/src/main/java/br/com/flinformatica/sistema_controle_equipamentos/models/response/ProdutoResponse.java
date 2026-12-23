@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.response;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,6 +17,9 @@ public class ProdutoResponse {
 
 	private int id;
 	private String codigo;
+	private String ncm;
+    private DetalhesProduto detalhes;
+	private java.util.List<String> codigosAdicionais;
 	private String nome;
 	private String descricao;
 	private String unidade_medida;

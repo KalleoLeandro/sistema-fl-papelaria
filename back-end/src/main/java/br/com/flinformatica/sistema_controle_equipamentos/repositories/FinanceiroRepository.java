@@ -26,7 +26,7 @@ public class FinanceiroRepository {
   var resumo=jdbc.queryForMap("SELECT COALESCE(SUM(IF(NOT cancelado,valor,0)),0) total,COALESCE(SUM(IF(NOT cancelado AND vencimento<:hoje,saldo,0)),0) vencidos,COALESCE(SUM(IF(NOT cancelado AND vencimento=:hoje,saldo,0)),0) vencem_hoje,COALESCE(SUM(IF(NOT cancelado AND vencimento>:hoje,saldo,0)),0) a_vencer,COALESCE(SUM(IF(NOT cancelado,valor_baixado,0)),0) baixado FROM financeiro_contas"+where,p);
   String status=switch(situacao){case "VENCIDO"->" AND NOT cancelado AND saldo>0 AND vencimento<:hoje";case "HOJE"->" AND NOT cancelado AND saldo>0 AND vencimento=:hoje";case "A_VENCER"->" AND NOT cancelado AND saldo>0 AND vencimento>:hoje";case "PENDENTE"->" AND NOT cancelado AND saldo>0";case "QUITADO","PARCIAL","CANCELADO","ABERTO"->" AND situacao=:situacao";default->"";};
   p.addValue("situacao",situacao);
-  var lista=jdbc.query("SELECT financeiro_contas.*, (SELECT c.id FROM compras c WHERE financeiro_contas.origem_tipo='MANUAL' AND c.id_titulo_financeiro=financeiro_contas.origem_id LIMIT 1) AS id_compra"+COLUNA_RECEBIMENTO_OS+" FROM financeiro_contas"+where+status+" ORDER BY vencimento,origem_tipo,origem_id LIMIT :limit OFFSET :offset",p,CONTA);
+  var lista=jdbc.query("SELECT financeiro_contas.*, (SELECT c.id FROM compras c WHERE financeiro_contas.origem_tipo='MANUAL' AND c.id_titulo_financeiro=financeiro_contas.origem_id LIMIT 1) AS id_compra"+COLUNA_RECEBIMENTO_OS+" FROM financeiro_contas"+where+status+ OrdenacaoPagina.CONTAS.sql() + " LIMIT :limit OFFSET :offset",p,CONTA);
   Long total=jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_contas"+where+status,p,Long.class);
   return Map.of("lista",lista,"total",total==null?0:total,"resumo",resumo,"hoje",hoje);
  }
@@ -71,7 +71,7 @@ public class FinanceiroRepository {
   BigDecimal anterior=jdbc.queryForObject("SELECT COALESCE(SUM(IF(tipo='RECEBER',valor,-valor)),0) FROM financeiro_movimentos WHERE data_movimento<:inicio",p,BigDecimal.class);
   var realizado=jdbc.queryForList("SELECT data_movimento AS data, SUM(IF(tipo='RECEBER',valor,0)) entradas,SUM(IF(tipo='PAGAR',valor,0)) saidas FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim GROUP BY data_movimento ORDER BY data_movimento",p);
   var previstos=jdbc.queryForList("SELECT GREATEST(vencimento,:inicio) AS data,SUM(IF(tipo='RECEBER',saldo,0)) entradas,SUM(IF(tipo='PAGAR',saldo,0)) saidas FROM financeiro_contas WHERE NOT cancelado AND saldo>0 AND vencimento<=:fim GROUP BY GREATEST(vencimento,:inicio)",p);
-  var movimentos=jdbc.query("SELECT * FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim ORDER BY data_movimento DESC,origem_tipo,origem_id LIMIT :limit OFFSET :offset",p,MOVIMENTO);
+  var movimentos=jdbc.query("SELECT * FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim" + OrdenacaoPagina.MOVIMENTOS.sql() + " LIMIT :limit OFFSET :offset",p,MOVIMENTO);
   Long total=jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim",p,Long.class);
   return Map.of("saldo_anterior",anterior==null?BigDecimal.ZERO:anterior,"realizado",realizado,"previstos",previstos,"movimentos",movimentos,"total",total==null?0:total);
  }

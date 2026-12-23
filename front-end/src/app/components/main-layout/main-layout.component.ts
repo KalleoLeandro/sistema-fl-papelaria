@@ -1,3 +1,4 @@
+import { TemaComponent } from '@components/tema.component';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,7 @@ import { atualizacaoDaTela } from '@services/atualizacoes.service';
 @Component({
   selector: 'app-main-layout',
   imports: [
+    TemaComponent,
     CommonModule,
     RouterOutlet,
     RouterLink,
@@ -43,6 +45,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public isMobile = false;
   public sidebarOpened = true;
   public cadastrosExpanded = this.cadastroAtivo;
+  public readonly exibirContratosNoMenu = false;
   public estoqueExpanded = this.estoqueAtivo;
   public ordensExpanded = this.route.url.startsWith('/ordens-servico');
   public financeiroExpanded = this.route.url.startsWith('/financeiro') || this.route.url.startsWith('/caixa');

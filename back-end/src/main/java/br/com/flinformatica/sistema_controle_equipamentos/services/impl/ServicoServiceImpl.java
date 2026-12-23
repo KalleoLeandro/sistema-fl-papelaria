@@ -31,8 +31,8 @@ public class ServicoServiceImpl implements ServicoService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Map<String, Object> listarPorPagina(int limit, int page) {
-		return repository.listarPorPagina(limit, page);
+	public Map<String, Object> listarPorPagina(int limit, int page, String pesquisa) {
+		return repository.listarPorPagina(limit, page, pesquisa);
 	}
 
 	@Override

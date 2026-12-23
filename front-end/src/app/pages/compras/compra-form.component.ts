@@ -1,5 +1,7 @@
+import { cestValido } from '@models/detalhes-produto';
+import { normalizarCodigos } from '@components/codigos-produto.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
-import { Component,Input,OnInit,OnDestroy,inject } from '@angular/core';
+import { Component,ViewChild,Input,OnInit,OnDestroy,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router,RouterLink } from '@angular/router';
@@ -42,9 +44,13 @@ export class CompraFormComponent implements OnInit,OnDestroy {
  ngOnDestroy(){this.sub?.unsubscribe();}
  digitarFornecedor(valor:unknown){if(typeof valor!=='string')return;this.fornecedorTexto=valor;this.form.id_fornecedor=null;this.fornecedores=[];this.busca.next(valor);}
  selecionarFornecedor(f:Fornecedor){this.form.id_fornecedor=f.id!;this.fornecedorTexto=f.nome_fantasia||f.razao_social;}
+ @ViewChild(CompraItemComponent) editor?: CompraItemComponent;
  adicionar(){
-  if(this.salvando)return;
-  const item=this.novoItem;
+  if(this.salvando || this.editor?.pendente)return;
+  const item={...this.novoItem,codigosAdicionais:normalizarCodigos(this.novoItem.codigosAdicionais)};
+  if(!cestValido(item.detalhes)){this.toast.warning('Informe o CEST com 6 ou 7 dígitos ou deixe em branco.');return;}
+  if(item.ncm && !/^[0-9]{8}$/.test(item.ncm)){this.toast.warning('Informe os oito dígitos do NCM ou deixe em branco.');return;}
+  if(item.codigosAdicionais.some(c=>c.length>40)){this.toast.warning('Use até 40 caracteres por código.');return;}
   if(!item.nome.trim()||!item.unidade_medida.trim()||!Number.isFinite(Number(item.quantidade))||Number(item.quantidade)<=0||!Number.isFinite(Number(item.valor_unitario))||Number(item.valor_unitario)<0){this.toast.warning('Confira o nome, a unidade, a quantidade e o custo do produto.');return;}
   if(this.indiceEdicao===null){if(this.form.itens.length>=200)return;this.form.itens.push({...item});}
   else this.form.itens[this.indiceEdicao]={...item};
@@ -57,7 +63,7 @@ export class CompraFormComponent implements OnInit,OnDestroy {
  get total(){return Math.round((this.subtotal-Number(this.form.desconto)+Number(this.form.frete)+Number(this.form.outras_despesas))*100)/100;}
  salvar(){
   if(this.salvando)return;
-  if(this.novoItem.nome.trim()||this.novoItem.codigo.trim()){this.toast.warning('Adicione o produto em preenchimento a lista ou limpe os campos antes de confirmar.');return;}
+  if(normalizarCodigos(this.novoItem.codigosAdicionais).length||this.novoItem.nome.trim()||this.novoItem.codigo.trim()){this.toast.warning('Adicione o produto em preenchimento a lista ou limpe os campos antes de confirmar.');return;}
   if(!this.form.data_compra||!this.form.vencimento||this.form.itens.length===0){this.toast.warning('Informe as datas e pelo menos um item.');return;}
   if(this.form.itens.some(i=>!i.nome.trim()||!i.unidade_medida.trim()||!Number.isFinite(Number(i.quantidade))||Number(i.quantidade)<=0||!Number.isFinite(Number(i.valor_unitario))||Number(i.valor_unitario)<0)||this.total<=0||this.form.desconto>this.subtotal){this.toast.warning('Confira os produtos, quantidades, valores e desconto.');return;}
   if(this.form.ja_pago&&(!this.form.data_pagamento||!this.form.forma_pagamento||this.form.data_pagamento>this.hoje)){this.toast.warning('Informe a data e a forma do pagamento.');return;}

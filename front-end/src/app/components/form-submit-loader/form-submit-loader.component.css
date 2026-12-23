@@ -11,7 +11,7 @@
 
 .form-submit-loader p {
   margin: 0;
-  color: #4b5563;
+  color: var(--fl-link);
   font-size: 1rem;
   font-weight: 500;
 }

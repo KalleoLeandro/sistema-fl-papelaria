@@ -113,9 +113,8 @@
                     @let existente = !!produtoCatalogo || !!produtoSelecionado;
                     <tr>
                       <td>
-                        @if (produtoSelecionado) {
-                          <input class="form-control" type="text" readonly placeholder="Produto sem código"
-                                 [attr.aria-label]="'Código cadastrado de ' + item.nome" [value]="produtoSelecionado.codigo ?? ''">
+                        @if (produtoSelecionado && !item.codigoBarras) {
+                          <span>Sem GTIN</span>
                         } @else {
                           <input class="form-control" type="text" inputmode="numeric" placeholder="Sem GTIN"
                                  [attr.aria-label]="'GTIN de ' + item.nome"
@@ -140,20 +139,33 @@
                                (ngModelChange)="estoquesMinimos[item.linha] = $event" [disabled]="processando || existente">
                       </td>
                       <td>
-                        @if (associacao.produto; as produto) {
-                          <a [routerLink]="['/produtos/cadastrar', produto.id]">{{ produto.nome }}</a>
+                        @if (associacao.opcoes?.length) {
+                          <select class="form-control" [disabled]="processando || temGtinPendente"
+                            [attr.aria-label]="'Produto para ' + item.codigoBarras"
+                            [ngModel]="opcaoSelecionada(associacao)"
+                            (ngModelChange)="escolherCompartilhado(item.linha, $event)">
+                            <option [ngValue]="null">Selecione o produto</option>
+                            @for (opcao of associacao.opcoes; track opcao.codigo) {
+                              <option [ngValue]="opcao" [disabled]="!opcao.ativo || opcao.unidade.toUpperCase() !== item.unidade.toUpperCase()">
+                                Código {{ opcao.codigo }} · {{ opcao.nome }} · {{ opcao.valorVenda | currency:'BRL' }} · Estoque {{ opcao.estoque }} {{ opcao.unidade }}
+                              </option>
+                            }
+                          </select>
+                        } @else if (produtoCatalogo) {
+                          @let produto = produtoCatalogo;
+                          <a [routerLink]="['/produtos/codigo', produto.codigo]">{{ produto.nome }}</a>
                           <div><small>Código {{ produto.codigo || '—' }} · {{ produto.unidade }}</small></div>
                           <div><small>Estoque atual {{ produto.estoque | number:'1.0-3' }}</small></div>
                         } @else if (item.codigoBarras && !associacao.conflito) {
                           <span>Novo produto</span>
                         } @else if (selecionados[item.linha]) {
-                          {{ selecionados[item.linha].nome }}
+                          Código {{ selecionados[item.linha].codigo }} · {{ selecionados[item.linha].nome }}
                           <div><small>Entrada no estoque: {{ item.quantidade | number:'1.0-3' }} {{ selecionados[item.linha].unidade_medida }}</small></div>
                           <button mat-button type="button" (click)="removerAssociacao(item.codigo)" [disabled]="processando">Remover vínculo</button>
                         } @else if (!item.codigoBarras) {
                           <button mat-button type="button" (click)="buscarPara(item)" [disabled]="processando || temGtinPendente">Selecionar produto</button>
                         }
-                        @if (associacao.conflito; as conflito) {
+                        @if (!produtoSelecionado && associacao.conflito; as conflito) {
                           <div class="text-danger">{{ conflito }}</div>
                         }
                       </td>
@@ -170,7 +182,7 @@
               <p>A quantidade comercial da NF-e será somada na unidade do produto selecionado, na proporção de 1 para 1.</p>
               <form class="acoes" (ngSubmit)="buscarProduto()">
                 <select class="form-select" name="campo" aria-label="Buscar por" [(ngModel)]="campo">
-                  <option value="nome">Nome</option><option value="codigo">Código interno</option>
+                  <option value="nome">Nome</option><option value="codigo">Código interno ou de barras</option>
                 </select>
                 <input class="form-control" name="termo" [attr.aria-label]="campo === 'nome' ? 'Pesquisar por parte do nome' : 'Pesquisar por código interno'" [(ngModel)]="termo" type="search">
                 <button mat-flat-button type="submit" [disabled]="buscando || !termo.trim()">Buscar</button>
@@ -180,7 +192,7 @@
               @else if (erroBusca) { <p class="text-danger" role="alert">{{ erroBusca }}</p> }
               @else {
                 <ul class="list-group">
-                  @for (produto of resultados; track produto.id) {
+                  @for (produto of resultados; track produto.codigo) {
                     <li class="list-group-item d-flex align-items-center justify-content-between">
                       <div>
                         {{ produto.nome }} · {{ produto.codigo || 'Sem código' }} · {{ produto.unidade_medida }}

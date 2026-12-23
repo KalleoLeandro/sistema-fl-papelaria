@@ -62,7 +62,7 @@ class ImportacaoXmlMySqlIntegrationTest {
     @EnabledIfEnvironmentVariable(named = "COMPRAS_TEST_MYSQL_URL", matches = ".+")
     void importaUmaVezReutilizaCadastrosEEstornaComACompra() throws Exception {
         String url = System.getenv("COMPRAS_TEST_MYSQL_URL");
-        var fontePrincipal = new DriverManagerDataSource(url, "root", "root");
+        var fontePrincipal = new DriverManagerDataSource(url, "root",System.getenv().getOrDefault("COMPRAS_TEST_MYSQL_PASSWORD","root"));
         String origem;
         try (var conexao = fontePrincipal.getConnection()) { origem = conexao.getCatalog(); }
         var admin = new JdbcTemplate(fontePrincipal);
@@ -70,12 +70,12 @@ class ImportacaoXmlMySqlIntegrationTest {
         admin.execute("CREATE DATABASE " + banco);
         try (var validadores = Validation.buildDefaultValidatorFactory()) {
             for (String tabela : List.of("compras", "compra_itens", "compras_catalogo_lock", "os_preparacoes", "fornecedores",
-                    "clientes", "empresas", "produtos", "financeiro_titulos", "financeiro_baixas",
+                    "clientes", "empresas", "produtos", "produto_codigos", "financeiro_titulos", "financeiro_baixas",
                     "financeiro_vencimentos",
                     "vendas", "pagamentos", "ordens_servico", "ordem_servico_pagamentos", "orcamentos")) {
                 admin.execute("CREATE TABLE " + banco + "." + tabela + " LIKE " + origem + "." + tabela);
             }
-            var fonte = new DriverManagerDataSource(url, "root", "root");
+            var fonte = new DriverManagerDataSource(url, "root",System.getenv().getOrDefault("COMPRAS_TEST_MYSQL_PASSWORD","root"));
             fonte.setCatalog(banco);
             var jdbc = new JdbcTemplate(fonte);
             jdbc.update("INSERT INTO compras_catalogo_lock VALUES (1)");
@@ -152,8 +152,9 @@ class ImportacaoXmlMySqlIntegrationTest {
 
             jdbc.update("""
                     INSERT INTO produtos(codigo,nome,descricao,estoque_atual,estoque_minimo,valor_venda)
-                    VALUES ('07894900011517','Produto do catálogo','Descrição original',5,4.500,30)
+                    VALUES (1012,'Produto do catálogo','Descrição original',5,4.500,30)
                     """);
+            jdbc.update("INSERT INTO produto_codigos(id_produto,codigo) VALUES(1012,'07894900011517')");
             String chaveBarras = "4".repeat(44);
             var comBarras = xml(chaveBarras, "Nome recebido no XML", "7894900011517");
             var existente = service.previa(comBarras).associacoes().getFirst().produto();
@@ -163,13 +164,13 @@ class ImportacaoXmlMySqlIntegrationTest {
             tx.execute(status -> service.confirmar(comBarras,
                     new ImportacaoXmlService.Confirmacao(chaveBarras, VENCIMENTO, Map.of(), null, null, null, null, null)));
             assertEquals(new BigDecimal("8.333"), jdbc.queryForObject(
-                    "SELECT estoque_atual FROM produtos WHERE id=?", BigDecimal.class, existente.id()));
+                    "SELECT estoque_atual FROM produtos WHERE codigo=?", BigDecimal.class, existente.id()));
             assertEquals(new BigDecimal("30.00"), jdbc.queryForObject(
-                    "SELECT valor_venda FROM produtos WHERE id=?", BigDecimal.class, existente.id()));
+                    "SELECT valor_venda FROM produtos WHERE codigo=?", BigDecimal.class, existente.id()));
             assertEquals(new BigDecimal("4.500"), jdbc.queryForObject(
-                    "SELECT estoque_minimo FROM produtos WHERE id=?", BigDecimal.class, existente.id()));
+                    "SELECT estoque_minimo FROM produtos WHERE codigo=?", BigDecimal.class, existente.id()));
             assertEquals("Descrição original", jdbc.queryForObject(
-                    "SELECT descricao FROM produtos WHERE id=?", String.class, existente.id()));
+                    "SELECT descricao FROM produtos WHERE codigo=?", String.class, existente.id()));
             assertEquals(2, contar(jdbc, "produtos"));
 
             String chaveVinculo = "6".repeat(44);
@@ -181,15 +182,15 @@ class ImportacaoXmlMySqlIntegrationTest {
             var vinculo = tx.execute(status -> service.confirmar(arquivoEmRolos,
                     new ImportacaoXmlService.Confirmacao(chaveVinculo, VENCIMENTO, Map.of(1, existente.id()), null, null, Map.of(1, new BigDecimal("45.50")), null, Map.of(1, new BigDecimal("2.500")))));
             assertEquals(new BigDecimal("9.333"), jdbc.queryForObject(
-                    "SELECT estoque_atual FROM produtos WHERE id=?", BigDecimal.class, existente.id()));
+                    "SELECT estoque_atual FROM produtos WHERE codigo=?", BigDecimal.class, existente.id()));
             assertEquals("UN", jdbc.queryForObject(
                     "SELECT unidade_medida FROM compra_itens WHERE id_compra=?", String.class, vinculo.compra()));
             assertEquals(new BigDecimal("30.00"), jdbc.queryForObject(
-                    "SELECT valor_venda FROM produtos WHERE id=?", BigDecimal.class, existente.id()));
+                    "SELECT valor_venda FROM produtos WHERE codigo=?", BigDecimal.class, existente.id()));
             assertEquals(new BigDecimal("4.500"), jdbc.queryForObject(
-                    "SELECT estoque_minimo FROM produtos WHERE id=?", BigDecimal.class, existente.id()));
+                    "SELECT estoque_minimo FROM produtos WHERE codigo=?", BigDecimal.class, existente.id()));
             assertEquals("Descrição original", jdbc.queryForObject(
-                    "SELECT descricao FROM produtos WHERE id=?", String.class, existente.id()));
+                    "SELECT descricao FROM produtos WHERE codigo=?", String.class, existente.id()));
             assertEquals(2, contar(jdbc, "produtos"));
 
             String chaveNovo = "5".repeat(44);
@@ -203,16 +204,17 @@ class ImportacaoXmlMySqlIntegrationTest {
                     new ImportacaoXmlService.Confirmacao(chaveNovo, VENCIMENTO, Map.of(), null, Map.of(1, "Nome revisado"), Map.of(1, new BigDecimal("15.90")), gtinDigitado, Map.of(1, new BigDecimal("3.125")))));
             assertEquals(3, contar(jdbc, "produtos"));
             assertEquals(new BigDecimal("3.333"), jdbc.queryForObject(
-                    "SELECT estoque_atual FROM produtos WHERE codigo='7894900011524'", BigDecimal.class));
+                    "SELECT estoque_atual FROM produtos WHERE codigo=(SELECT id_produto FROM produto_codigos WHERE codigo='7894900011524')", BigDecimal.class));
             assertEquals(new BigDecimal("15.90"), jdbc.queryForObject(
-                    "SELECT valor_venda FROM produtos WHERE codigo='7894900011524'", BigDecimal.class));
+                    "SELECT valor_venda FROM produtos WHERE codigo=(SELECT id_produto FROM produto_codigos WHERE codigo='7894900011524')", BigDecimal.class));
             assertEquals(new BigDecimal("3.125"), jdbc.queryForObject(
-                    "SELECT estoque_minimo FROM produtos WHERE codigo='7894900011524'", BigDecimal.class));
-            assertEquals("Nome revisado", jdbc.queryForObject(
-                    "SELECT descricao FROM produtos WHERE codigo='7894900011524'", String.class));
+                    "SELECT estoque_minimo FROM produtos WHERE codigo=(SELECT id_produto FROM produto_codigos WHERE codigo='7894900011524')", BigDecimal.class));
+            assertEquals("Fornecedor Principal: Fornecedor XML\nNome revisado", jdbc.queryForObject(
+                    "SELECT descricao FROM produtos WHERE codigo=(SELECT id_produto FROM produto_codigos WHERE codigo='7894900011524')", String.class));
 
-            jdbc.update("INSERT INTO produtos(codigo,nome) VALUES ('7894900011517','Legado duplicado')");
+            jdbc.update("INSERT INTO produtos(codigo,nome) VALUES(2000,'Legado duplicado')");jdbc.update("INSERT INTO produto_codigos(id_produto,codigo) VALUES(2000,'7894900011517')");
             assertNotNull(service.previa(comBarras).associacoes().getFirst().conflito());
+            assertEquals(2, service.previa(comBarras).associacoes().getFirst().opcoes().size());
         } finally {
             admin.execute("DROP DATABASE " + banco);
         }

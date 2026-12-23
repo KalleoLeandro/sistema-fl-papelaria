@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -11,7 +12,7 @@ public interface ProdutoService {
 
 	int cadastrar(CadastrarProdutoRequest request);
 
-	Map<String, Object> listarPorPagina(int limit, int page);
+	Map<String, Object> listarPorPagina(int limit, int page, String pesquisa);
 
 	List<ProdutoResponse> listarAtivos();
 
@@ -22,5 +23,10 @@ public interface ProdutoService {
 	void atualizar(AtualizarProdutoRequest request);
 
 	void excluir(int id);
-}
 
+    List<String> categorias();
+
+    void salvarFicha(int id, FichaProdutoRequest ficha);
+
+    void salvarCodigos(int id, List<String> codigos, String ncm);
+}

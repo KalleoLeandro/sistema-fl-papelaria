@@ -106,7 +106,7 @@ public class AtendimentoRepository {
 				+ " chamados.data_fim as data_fim, chamados.solicitante as solicitante, chamados.valor_servico as valor_servico, "
 				+ "chamados.executores as executores, chamados.observacoes as observacoes, chamados.status_atendimento as status_atendimento "
 				+ "FROM chamados "
-				+ "WHERE id_empresa = :id_empresa ORDER BY chamados.id DESC LIMIT :limit OFFSET :offset";
+				+ "WHERE id_empresa = :id_empresa" + OrdenacaoPagina.CHAMADOS.sql() + " LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("id_empresa", id)
 				.addValue("limit", limit)

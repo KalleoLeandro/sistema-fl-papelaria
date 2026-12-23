@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -117,7 +118,8 @@ public class ImportacaoXmlService {
         if (item.codigoBarras() != null) {
             var ids = catalogo.procurarCodigoBarras(item.codigoBarras());
             if (ids.size() > 1) {
-                return new Associacao(item.linha(), null, "Código de barras duplicado no catálogo.");
+                return new Associacao(item.linha(), null, "Selecione o produto para este código.",
+                        ids.stream().map(catalogo::produtoPorId).toList());
             }
             if (!ids.isEmpty()) produto = catalogo.produtoPorId(ids.getFirst());
         }
@@ -126,7 +128,7 @@ public class ImportacaoXmlService {
         else if (produto != null && !produto.unidade().trim().equalsIgnoreCase(item.unidade().trim())) {
             conflito = "A unidade do catálogo é diferente da unidade da NF-e.";
         }
-        return new Associacao(item.linha(), produto, conflito);
+        return new Associacao(item.linha(), produto, conflito, List.of());
     }
 
     private Map<String, Integer> reunirSelecoes(NotaFiscalXml nota, Map<Integer, Integer> selecoes) {
@@ -134,7 +136,13 @@ public class ImportacaoXmlService {
         for (var item : nota.itens()) {
             Integer selecionado = selecoes.get(item.linha());
             if (selecionado == null) continue;
-            if (item.codigoBarras() != null) throw erro("Itens com código de barras são identificados pelo catálogo.");
+            if (item.codigoBarras() != null) {
+                var ids = catalogo.procurarCodigoBarras(item.codigoBarras());
+                if (ids.size() < 2 || !ids.contains(selecionado)) {
+                    throw erro("Confira o produto selecionado para o código " + item.codigoBarras() + ".");
+                }
+                continue;
+            }
             Integer anterior = escolhidos.putIfAbsent(item.codigo(), selecionado);
             if (anterior != null && !anterior.equals(selecionado)) {
                 throw erro("Selecione o mesmo produto para todas as linhas com o código " + item.codigo() + ".");
@@ -146,8 +154,13 @@ public class ImportacaoXmlService {
     private CompraRequest.Item montarItem(NotaFiscalXml.Item item, Map<String, Integer> escolhidos, Confirmacao dados) {
         Integer selecionado = escolhidos.get(item.codigo());
         var entrada = new CompraRequest.Item();
-        entrada.setId_produto(item.codigoBarras() == null ? selecionado : null);
+        entrada.setId_produto(item.codigoBarras() == null ? selecionado :
+                dados.produtos() == null ? null : dados.produtos().get(item.linha()));
         entrada.setCodigo(item.codigoBarras());
+        if (item.cest() != null && item.cest().matches("[0-9]{6,7}")) {
+            entrada.setDetalhes(new DetalhesProduto(null, null, null, null, item.cest()));
+        }
+        if (item.ncm() != null && item.ncm().matches("[0-9]{8}")) entrada.setNcm(item.ncm());
         String nome = dados.nomes() == null ? item.nome() : dados.nomes().getOrDefault(item.linha(), item.nome());
         entrada.setNome(nome == null ? null : nome.trim());
         entrada.setDescricao(entrada.getNome());
@@ -256,6 +269,6 @@ public class ImportacaoXmlService {
             Map<Integer, BigDecimal> estoquesMinimos) {}
     public record Previa(NotaFiscalXml nota, boolean fornecedorCadastrado,
             Integer compraExistente, LocalDate vencimento, List<Associacao> associacoes) {}
-    public record Associacao(int linha, ProdutoVinculado produto, String conflito) {}
+    public record Associacao(int linha, ProdutoVinculado produto, String conflito, List<ProdutoVinculado> opcoes) {}
     public record Resultado(int compra, Integer titulo, boolean existente, String status, LocalDate vencimento) {}
 }

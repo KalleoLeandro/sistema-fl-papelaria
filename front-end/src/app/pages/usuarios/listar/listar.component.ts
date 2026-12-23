@@ -15,7 +15,7 @@ import { LoginService } from '@services/login.service';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.atualizarQueryParams(); this.carregarLogins(); });
 
   private readonly acompanhar = atualizacaoDaTela();
 
@@ -59,7 +59,7 @@ export class ListarComponent {
   }
 
   public carregarLogins() {
-    this.loginService.buscarLoginsPorPagina(this.limit, this.page).subscribe({
+    this.loginService.buscarLoginsPorPagina(this.limit, this.page, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response: ListaLoginsResponse) => {
         this.listaLogins.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);
@@ -71,7 +71,7 @@ export class ListarComponent {
   }
 
    public buscarLoginsPorAtributo() {
-    this.loginService.buscarLoginsPorPagina(this.limit, this.page).subscribe({
+    this.loginService.buscarLoginsPorPagina(this.limit, this.page, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response: ListaLoginsResponse) => {
         this.listaLogins.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);

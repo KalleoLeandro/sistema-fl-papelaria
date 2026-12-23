@@ -22,7 +22,7 @@ import { NgxMaskDirective } from 'ngx-mask';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.atualizarQueryParams(); this.carregarHistoricoAvulsos(); });
 
   ordenarTabela1(itens: ReturnType<typeof this.listaAvulsos>['lista']) {
     return this.ordenacaoTabela1.ordenar(itens, {
@@ -84,7 +84,7 @@ export class ListarComponent implements OnInit {
 
   public carregarHistoricoAvulsos() {
     if (!this.dadosPesquisa) {
-      this.avulsoService.buscarAvulsosPorPagina(this.page, this.limit, this.inicio, this.fim).subscribe({
+      this.avulsoService.buscarAvulsosPorPagina(this.page, this.limit, this.inicio, this.fim, ...this.ordenacaoTabela1.parametros).subscribe({
         next: (response: ListaAvulsoResponse) => {
           this.listaAvulsos.set(response);
           this.totalPages = Math.ceil(response.total / this.limit);
@@ -96,7 +96,7 @@ export class ListarComponent implements OnInit {
       return;
     }
 
-    this.avulsoService.buscarAvulsosAtributoEPorPagina(this.page, this.limit, this.dadosPesquisa, this.tipo_consulta, this.inicio, this.fim).subscribe({
+    this.avulsoService.buscarAvulsosAtributoEPorPagina(this.page, this.limit, this.dadosPesquisa, this.tipo_consulta, this.inicio, this.fim, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response: ListaAvulsoResponse) => {
         this.listaAvulsos.set(response);
         this.totalPages = Math.ceil(response.total / this.limit);

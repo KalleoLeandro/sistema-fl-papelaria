@@ -1,7 +1,9 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
+import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 
 import java.util.List;
 import java.util.Map;
+import br.com.flinformatica.sistema_controle_equipamentos.repositories.OrdenacaoPagina;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +35,10 @@ public class ProdutoServiceImpl implements ProdutoService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Map<String, Object> listarPorPagina(int limit, int page) {
-		Map<String, Object> resultado = repository.listarPorPagina(limit, page);
+	public Map<String, Object> listarPorPagina(int limit, int page, String pesquisa) {
+		Map<String, Object> resultado = OrdenacaoPagina.PRODUTOS.porImagem()
+                ? repository.listarPorPagina(limit, page, pesquisa, imagemService.produtosComImagemExibicao())
+                : repository.listarPorPagina(limit, page, pesquisa);
 		@SuppressWarnings("unchecked")
 		List<ProdutoResponse> produtos = (List<ProdutoResponse>) resultado.get("lista");
 		enriquecerImagemExibicao(produtos);
@@ -85,5 +89,24 @@ public class ProdutoServiceImpl implements ProdutoService {
 				produtos.stream().map(ProdutoResponse::getId).toList());
 		produtos.forEach(produto -> produto.setImagem_exibicao_id(imagens.get(produto.getId())));
 	}
-}
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> categorias() {
+        return repository.categorias();
+    }
+
+    @Override
+    @Transactional
+    public void salvarFicha(int id, FichaProdutoRequest ficha) {
+        repository.salvarFicha(id, ficha);
+        notificacaoService.notificarAlteracao("PRODUTO", id, "atualizou");
+    }
+
+    @Override
+    @Transactional
+    public void salvarCodigos(int id, List<String> codigos, String ncm) {
+        repository.salvarCodigos(id, codigos, ncm);
+        notificacaoService.notificarAlteracao("PRODUTO", id, "atualizou");
+    }
+}

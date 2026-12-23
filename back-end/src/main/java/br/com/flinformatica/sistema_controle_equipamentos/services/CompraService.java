@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.math.*;
@@ -60,6 +61,14 @@ public class CompraService {
   int id=repository.cadastrar(r,fornecedor,subtotal,total,hash,autor);
   for(int indice=0;indice<r.getItens().size();indice++){
    var item=r.getItens().get(indice);
+   // Usa uma cópia para não alterar o conteúdo usado na verificação de reenvio.
+   if (item.getId_produto() == null && r.getId_fornecedor() != null) {
+    var copia = new CompraRequest.Item();
+    org.springframework.beans.BeanUtils.copyProperties(item, copia);
+    copia.setDetalhes(Objects.requireNonNullElse(item.getDetalhes(),DetalhesProduto.VAZIO)
+        .comFornecedorPadrao(fornecedor));
+    item = copia;
+   }
    var produto=xml==null?entrada.receber(item,autor):entrada.receberXml(item,autor);
    repository.item(id,produto,item,totaisItens.get(indice));
   }

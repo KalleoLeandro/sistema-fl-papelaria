@@ -7,8 +7,8 @@ import { Fornecedor, ListaFornecedores } from '@models/fornecedor';
 export class FornecedorService {
   private http = inject(HttpClient);
   private url = environment.apiUrl + '/fornecedores';
-  listar(page: number, limit: number, pesquisa = '') {
-    const params: Record<string, string | number> = { page, limit, pesquisa };
+  listar(page: number, limit: number, pesquisa = '', ordem = '') {
+    const params: Record<string, string | number> = { page, limit, pesquisa, ...(ordem ? { ordem } : {}) };
     return this.http.get<ListaFornecedores>(this.url, { withCredentials: true, params });
   }
   buscar(id: number) { return this.http.get<Fornecedor>(this.url + '/' + id, { withCredentials: true }); }

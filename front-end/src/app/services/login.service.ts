@@ -91,8 +91,8 @@ export class LoginService {
     return this.httpClient.get<any>(`${this.url}/login/buscar-por-nome?nome=${nome}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarLoginsPorPagina(limit: number, page: number): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/login/listar?page=${page}&limit=${limit}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarLoginsPorPagina(limit: number, page: number, ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/login/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarTodos(): Observable<any> {

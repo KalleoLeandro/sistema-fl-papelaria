@@ -7,13 +7,21 @@ export class OrdenacaoTabela {
   coluna = '';
   crescente = true;
 
+  constructor(private readonly recarregar?: () => void) {}
+
+  // Nas listas paginadas, a API ordena o conjunto filtrado antes de aplicar o limite.
+  get parametros(): [] | [string] {
+    return this.coluna ? [(this.crescente ? '' : '-') + this.coluna] : [];
+  }
+
   alternar(coluna: string): void {
     this.crescente = this.coluna !== coluna || !this.crescente;
     this.coluna = coluna;
+    this.recarregar?.();
   }
 
   ordenar<T>(itens: readonly T[] | null | undefined, valores: Record<string, (item: T) => Valor> = {}): readonly T[] {
-    if (!itens || !this.coluna) return itens ?? [];
+    if (this.recarregar || !itens || !this.coluna) return itens ?? [];
 
     const valor = valores[this.coluna] ?? ((item: T) => this.valorPorCaminho(item));
     const sentido = this.crescente ? 1 : -1;

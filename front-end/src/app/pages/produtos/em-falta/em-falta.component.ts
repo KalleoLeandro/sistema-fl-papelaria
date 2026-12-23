@@ -44,8 +44,8 @@ export class EmFaltaComponent implements OnInit {
     this.router.navigate(['/dashboard']);
   }
 
-  public editar(id: number): void {
-    this.router.navigate(['/produtos/cadastrar', id]);
+  public editar(codigo: string): void {
+    this.router.navigate(['/produtos/codigo', codigo]);
   }
 
   public get totalProdutos(): number {

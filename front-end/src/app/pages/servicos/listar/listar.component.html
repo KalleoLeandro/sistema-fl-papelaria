@@ -5,6 +5,10 @@
       <button mat-flat-button type="button" class="btn btn-primary" (click)="cadastrarNovo()">Cadastrar</button>
     </div>
 
+    <app-pesquisa-catalogo alvo="serviços"
+      placeholder="Nome, descrição ou código"
+      [texto]="pesquisa" (pesquisar)="pesquisar($event)" />
+
     <div class="col-12">
       <div class="d-flex flex-column justify-content-between w-100 p-4 list-pagination-bar">
         <nav aria-label="Paginacao" class="mt-5 list-pagination-nav">
@@ -56,7 +60,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty-state">Nenhum serviço cadastrado.</td>
+                <td colspan="6" class="empty-state">{{ pesquisa ? 'Nenhum serviço encontrado para esta pesquisa.' : 'Nenhum serviço cadastrado.' }}</td>
               </tr>
             }
           </tbody>

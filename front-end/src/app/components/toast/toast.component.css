@@ -38,7 +38,7 @@
 }
 
 .toast-message {
-  color: #0f172a;
+  color: var(--fl-ink);
   font-size: 0.95rem;
   line-height: 1.45;
 }
@@ -46,7 +46,7 @@
 .toast-close {
   border: 0;
   background: transparent;
-  color: #475569;
+  color: var(--fl-ink);
   cursor: pointer;
   padding: 0;
 }

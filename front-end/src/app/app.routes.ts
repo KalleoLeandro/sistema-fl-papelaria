@@ -144,7 +144,8 @@ export const routes: Routes = [
                     { path: 'listar', loadComponent: () => import("@pages/produtos/listar/listar.component").then(c => c.ListarComponent) },
                     { path: 'em-falta', loadComponent: () => import("@pages/produtos/em-falta/em-falta.component").then(c => c.EmFaltaComponent) },
                     { path: 'cadastrar', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
-                    { path: 'cadastrar/:id', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'cadastrar/:id', redirectTo: 'listar', pathMatch: 'full' },
+                    { path: 'codigo/:codigo', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
                 ]
             },
             {

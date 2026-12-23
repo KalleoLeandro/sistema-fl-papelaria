@@ -1,7 +1,9 @@
+import { PesquisaCatalogoComponent } from '@components/pesquisa-catalogo.component';
+import { Subscription } from 'rxjs';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,15 +17,16 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-listar',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
+  imports: [PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.atualizarQueryParams(); this.carregar(); });
 
   ordenarTabela1(itens: ReturnType<typeof this.produtos>['lista']) {
     return this.ordenacaoTabela1.ordenar(itens, {
+      categoria: item => item.detalhes?.categoria || '',
       imagem: item => this.urlImagemExibicao(item) ? 'Com imagem' : 'Sem imagem',
     });
   }
@@ -45,10 +48,15 @@ export class ListarComponent implements OnInit {
   public limit = 10;
   public page = 1;
   public totalPages = 0;
+  public pesquisa = '';
+  private consulta?: Subscription;
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.acompanhar(['produtos', 'compras', 'vendas', 'avulso', 'imagens'], () => this.carregar());
 
+    this.destroyRef.onDestroy(() => this.consulta?.unsubscribe());
+    this.pesquisa = this.activatedRoute.snapshot.queryParamMap.get('pesquisa') ?? '';
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 
@@ -63,8 +71,16 @@ export class ListarComponent implements OnInit {
     this.carregar();
   }
 
+  public pesquisar(termo: string): void {
+    this.pesquisa = termo;
+    this.page = 1;
+    this.atualizarQueryParams();
+    this.carregar();
+  }
+
   public carregar(): void {
-    this.produtoService.listar(this.page, this.limit).subscribe({
+    this.consulta?.unsubscribe();
+    this.consulta = this.produtoService.listar(this.page, this.limit, this.pesquisa, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response) => {
         this.produtos.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));
@@ -77,8 +93,8 @@ export class ListarComponent implements OnInit {
     this.router.navigate(['/produtos/cadastrar']);
   }
 
-  public editar(id: number): void {
-    this.router.navigate(['/produtos/cadastrar', id]);
+  public editar(codigo: string): void {
+    this.router.navigate(['/produtos/codigo', codigo]);
   }
 
   public excluir(id: number): void {
@@ -129,7 +145,7 @@ export class ListarComponent implements OnInit {
   private atualizarQueryParams(): void {
     this.router.navigate([], {
       relativeTo: this.activatedRoute,
-      queryParams: { page: this.page, limit: this.limit },
+      queryParams: { page: this.page, limit: this.limit, pesquisa: this.pesquisa || null },
       replaceUrl: true
     });
   }

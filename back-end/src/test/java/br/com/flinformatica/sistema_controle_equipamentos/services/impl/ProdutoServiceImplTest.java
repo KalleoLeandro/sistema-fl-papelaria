@@ -58,10 +58,10 @@ class ProdutoServiceImplTest {
 		ProdutoResponse produto = ProdutoResponse.builder().id(10).build();
 		Map<String, Object> resultado = new HashMap<>();
 		resultado.put("lista", List.of(produto));
-		when(repository.listarPorPagina(20, 1)).thenReturn(resultado);
+		when(repository.listarPorPagina(20, 1, "")).thenReturn(resultado);
 		when(imagemService.buscarIdsImagemExibicaoProduto(List.of(10))).thenReturn(Map.of(10, "img-10"));
 
-		assertEquals(resultado, service.listarPorPagina(20, 1));
+		assertEquals(resultado, service.listarPorPagina(20, 1, ""));
 
 		assertEquals("img-10", produto.getImagem_exibicao_id());
 	}

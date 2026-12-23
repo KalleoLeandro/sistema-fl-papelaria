@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.requests;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +26,9 @@ public class CompraRequest {
  @Data public static class Item {
   @Positive private Integer id_produto;
   @Size(max=40) private String codigo;
+  @Pattern(regexp="(?:[0-9]{8})?",message="NCM deve conter oito dígitos") private String ncm;
+    @jakarta.validation.Valid private DetalhesProduto detalhes;
+  @Size(max=200) private List<@NotBlank @Size(max=40) String> codigosAdicionais;
   @NotBlank @Size(max=120) private String nome;
   @Size(max=2000) private String descricao;
   @NotBlank @Size(max=20) private String unidade_medida;

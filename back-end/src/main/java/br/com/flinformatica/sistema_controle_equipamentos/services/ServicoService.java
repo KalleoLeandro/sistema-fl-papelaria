@@ -11,7 +11,7 @@ public interface ServicoService {
 
 	void cadastrar(CadastrarServicoRequest request);
 
-	Map<String, Object> listarPorPagina(int limit, int page);
+	Map<String, Object> listarPorPagina(int limit, int page, String pesquisa);
 
 	List<ServicoResponse> listarAtivos();
 

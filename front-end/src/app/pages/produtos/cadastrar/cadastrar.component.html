@@ -1,51 +1,58 @@
-@if(!id){<app-compra-form [cadastroProdutos]="true"></app-compra-form>}@else{
-<app-form-submit-loader [loading]="salvando" [message]="id ? 'Atualizando produto...' : 'Cadastrando produto...'">
+@if(!codigoProduto){<app-compra-form [cadastroProdutos]="true"></app-compra-form>}@else{
+<app-form-submit-loader [loading]="salvando" [message]="codigoProduto ? 'Atualizando produto...' : 'Cadastrando produto...'">
   <div class="container-fluid">
     <div class="card page-card">
       <div class="page-header">
         <div>
-          <small class="eyebrow">Catalogo</small>
-          <h2>Conferir produto</h2>
+          <small class="eyebrow">Catálogo</small>
+          <h2>Editar produto</h2>
         </div>
       </div>
 
       <div class="form-grid">
         <mat-form-field appearance="fill">
-          <mat-label>Codigo</mat-label>
+          <mat-label>Código interno</mat-label>
           <input matInput readonly [(ngModel)]="form.codigo" />
         </mat-form-field>
         <mat-form-field appearance="fill">
-          <mat-label>Nome</mat-label>
-          <input matInput readonly [(ngModel)]="form.nome" />
-        </mat-form-field>
-        <mat-form-field appearance="fill" class="full">
-          <mat-label>Descricao</mat-label>
-          <textarea matInput readonly [(ngModel)]="form.descricao" rows="4"></textarea>
+          <mat-label>NCM</mat-label>
+          <input matInput [(ngModel)]="form.ncm" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" placeholder="8 dígitos" [disabled]="salvando || !form.codigo" />
         </mat-form-field>
         <mat-form-field appearance="fill">
+          <mat-label>Nome do produto</mat-label>
+          <input matInput required maxlength="120" [disabled]="salvando || !form.codigo" [(ngModel)]="form.nome" />
+        </mat-form-field>
+        <app-detalhes-produto [(dados)]="form.detalhes" [(complemento)]="complemento"
+          [bloqueado]="salvando || !form.codigo" />
+        <mat-form-field appearance="fill">
           <mat-label>Unidade</mat-label>
-          <input matInput readonly [(ngModel)]="form.unidade_medida" />
+          <input matInput required maxlength="20" [disabled]="salvando || !form.codigo" [(ngModel)]="form.unidade_medida" />
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Valor de venda</mat-label>
-          <input matInput readonly [(ngModel)]="form.valor_venda" type="text" currencyMask [options]="moneyMaskOptions" />
+          <input matInput required [disabled]="salvando || !form.codigo" [(ngModel)]="form.valor_venda" type="text" currencyMask [options]="moneyMaskOptions" />
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Estoque atual</mat-label>
-          <input matInput readonly [(ngModel)]="form.estoque_atual" type="number" min="0" step="0.001" />
+          <input matInput required [disabled]="salvando || !form.codigo" [(ngModel)]="form.estoque_atual" type="number" min="0" step="0.001" />
         </mat-form-field>
         <mat-form-field appearance="fill">
-          <mat-label>Estoque minimo</mat-label>
-          <input matInput readonly [(ngModel)]="form.estoque_minimo" type="number" min="0" step="0.001" />
+          <mat-label>Estoque mínimo</mat-label>
+          <input matInput required [disabled]="salvando || !form.codigo" [(ngModel)]="form.estoque_minimo" type="number" min="0" step="0.001" />
         </mat-form-field>
         <div class="toggle-field">
-          <mat-checkbox [disabled]="true" [(ngModel)]="form.ativo">Produto ativo</mat-checkbox>
+          <mat-checkbox [disabled]="salvando || !form.codigo" [(ngModel)]="form.ativo">Produto ativo</mat-checkbox>
         </div>
       </div>
 
+      <p class="text-secondary">O preço de venda vale para novos itens. Compras e vendas já registradas mantêm os valores originais.</p>
+      @if (form.estoque_atual != null && form.estoque_atual !== estoqueOriginal) {
+        <p role="status">O saldo será ajustado de {{ estoqueOriginal }} para {{ form.estoque_atual }} sem gerar compra, venda ou lançamento financeiro.</p>
+      }
+
       <div class="image-sections">
         <app-imagem-manager
-          [entityId]="id"
+          [entityId]="codigoProduto"
           entityType="PRODUTO"
           categoria="PRODUTO_EXIBICAO"
           titulo="Imagem de exibição"
@@ -56,7 +63,7 @@
         </app-imagem-manager>
 
         <app-imagem-manager
-          [entityId]="id"
+          [entityId]="codigoProduto"
           entityType="PRODUTO"
           categoria="PRODUTO_CONTROLE"
           titulo="Imagens de controle"
@@ -66,7 +73,9 @@
         </app-imagem-manager>
       </div>
 
+      <app-codigos-produto [(codigos)]="form.codigosAdicionais" [bloqueado]="salvando || !form.codigo" />
       <div class="actions">
+        <button mat-flat-button type="button" class="btn btn-primary" [disabled]="salvando || !form.codigo" (click)="salvar()">Salvar alterações</button>
         <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
       </div>
     </div>

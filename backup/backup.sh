@@ -3,8 +3,8 @@ set -eu
 
 BACKUP_DIR_C=/backups/c
 BACKUP_DIR_D=/backups/d
-MYSQL_CONTAINER=sistema_controle_equipamentos_mysql
-MONGO_CONTAINER=sistema_controle_equipamentos_mongodb
+: "${MYSQL_CONTAINER:?Defina MYSQL_CONTAINER no Compose}"
+: "${MONGO_CONTAINER:?Defina MONGO_CONTAINER no Compose}"
 : "${MYSQL_DATABASE:?Defina MYSQL_DATABASE no Compose}"
 : "${MONGO_DATABASE:?Defina MONGO_DATABASE no Compose}"
 TIMESTAMP="$(date '+%Y-%m-%d_%H-%M-%S')"

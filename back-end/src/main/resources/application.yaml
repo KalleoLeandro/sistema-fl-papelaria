@@ -9,9 +9,9 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   application:
-    name: sistema-controle-equipamentos
+    name: sistema-fl-informatica
   datasource:
-    url: jdbc:mysql://localhost:3306/sistema_controle_equipamentos
+    url: jdbc:mysql://localhost:3306/sistema_fl_informatica
     username: root
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -22,7 +22,7 @@ spring:
     database-platform: org.hibernate.dialect.MySQLDialect
   data:
     mongodb:
-      uri: ${SPRING_DATA_MONGODB_URI:mongodb://root:root@localhost:27017/sistema_controle_equipamentos_auditoria?authSource=admin}
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://root:root@localhost:27017/sistema_fl_informatica_auditoria?authSource=admin}
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
     port: ${SPRING_RABBITMQ_PORT:5672}

@@ -204,7 +204,7 @@
                         <div class="pdv-cart-item__main">
                           <div class="pdv-cart-item__info">
                             <strong>{{ item.descricao }}</strong>
-                            @if (itemComValoresEmEdicao !== item || somenteLeitura || !ehFluxoVenda) {
+                            @if (itemComValoresEmEdicao !== item || somenteLeitura) {
                               <small>{{ item.valor_unitario | currency:'BRL':'symbol':'1.2-2' }}</small>
                             }
                           </div>
@@ -225,52 +225,50 @@
                         </div>
                       </div>
 
-                      @if (ehFluxoVenda) {
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                          @if (!somenteLeitura && itemComValoresEmEdicao === item) {
-                            <mat-form-field appearance="fill">
-                              <mat-label>Preço unitário</mat-label>
-                              <input matInput type="text" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
-                                     [attr.aria-label]="'Preço unitário de ' + item.descricao"
-                                     [(ngModel)]="item.valor_unitario" (ngModelChange)="aoAlterarValorUnitario(item)"
-                                     [disabled]="orcamentoBloqueado || processando">
-                            </mat-form-field>
-                            <mat-form-field appearance="fill">
-                              <mat-label>Desconto do item (R$)</mat-label>
-                              <input matInput type="text" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
-                                     [attr.aria-label]="'Desconto em reais de ' + item.descricao"
-                                     [(ngModel)]="item.valor_desconto" (ngModelChange)="aoAlterarValorDesconto(item)"
-                                     [disabled]="orcamentoBloqueado || processando">
-                            </mat-form-field>
-                            @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO') {
-                              <button mat-button type="button" (click)="retirarDescontoItem(item)"
-                                      [disabled]="orcamentoBloqueado || processando || (item.desconto_definido && !item.valor_desconto && !item.percentual_desconto)">
-                                Cobrar sem desconto
-                              </button>
-                            }
+                      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        @if (!somenteLeitura && itemComValoresEmEdicao === item) {
+                          <mat-form-field appearance="fill">
+                            <mat-label>Preço unitário</mat-label>
+                            <input matInput type="text" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
+                                   [attr.aria-label]="'Preço unitário de ' + item.descricao"
+                                   [(ngModel)]="item.valor_unitario" (ngModelChange)="aoAlterarValorUnitario(item)"
+                                   [disabled]="orcamentoBloqueado || processando">
+                          </mat-form-field>
+                          <mat-form-field appearance="fill">
+                            <mat-label>Desconto do item (R$)</mat-label>
+                            <input matInput type="text" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
+                                   [attr.aria-label]="'Desconto em reais de ' + item.descricao"
+                                   [(ngModel)]="item.valor_desconto" (ngModelChange)="aoAlterarValorDesconto(item)"
+                                   [disabled]="orcamentoBloqueado || processando">
+                          </mat-form-field>
+                          @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO') {
+                            <button mat-button type="button" (click)="retirarDescontoItem(item)"
+                                    [disabled]="orcamentoBloqueado || processando || (item.desconto_definido && !item.valor_desconto && !item.percentual_desconto)">
+                              Cobrar sem desconto
+                            </button>
                           }
-                          <small>Desconto {{ item.valor_desconto | currency:'BRL' }} · Total {{ item.valor_total | currency:'BRL' }}</small>
-                          @if (!somenteLeitura) {
-                            @if (itemComValoresEmEdicao === item) {
-                              <button type="button" class="btn btn-sm btn-outline-secondary"
-                                      (click)="itemComValoresEmEdicao = null">
-                                Concluir edição
-                              </button>
-                            } @else {
-                              <button type="button" class="btn btn-sm btn-outline-secondary"
-                                      title="Editar preço e desconto"
-                                      [attr.aria-label]="'Editar preço e desconto de ' + item.descricao"
-                                      [disabled]="orcamentoBloqueado || processando"
-                                      (click)="itemComValoresEmEdicao = item">
-                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                              </button>
-                            }
+                        }
+                        <small>Desconto {{ item.valor_desconto | currency:'BRL' }} · Total {{ item.valor_total | currency:'BRL' }}</small>
+                        @if (!somenteLeitura) {
+                          @if (itemComValoresEmEdicao === item) {
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    (click)="itemComValoresEmEdicao = null">
+                              Concluir edição
+                            </button>
+                          } @else {
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    title="Editar preço e desconto"
+                                    [attr.aria-label]="'Editar preço e desconto de ' + item.descricao"
+                                    [disabled]="orcamentoBloqueado || processando"
+                                    (click)="itemComValoresEmEdicao = item">
+                              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                            </button>
                           }
-                          @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO' && !item.desconto_definido && item.percentual_desconto === 100) {
-                            <small class="text-secondary">Desconto padrão de contrato</small>
-                          }
-                        </div>
-                      }
+                        }
+                        @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO' && !item.desconto_definido && item.percentual_desconto === 100) {
+                          <small class="text-secondary">Desconto padrão de contrato</small>
+                        }
+                      </div>
                     </div>
                   </article>
                 </div>

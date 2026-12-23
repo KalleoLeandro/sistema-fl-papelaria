@@ -8,6 +8,12 @@
 /.env
 /backup/os-antes-do-tma-*.sql
 
+# Arquivos locais do catálogo e relatórios de conferência
+/PRODUTOS.txt
+/PRODUTOS.xls
+/produtos-codigos-compartilhados.xlsx
+/db/codigos-repetidos.md
+
 # Build outputs, dependencies and local tooling
 dist/
 lib/

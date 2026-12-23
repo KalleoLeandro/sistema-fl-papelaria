@@ -11,7 +11,7 @@ import { ToastService } from '@services/toast.service';
   styleUrl: './app.component.css'
 })
 export class AppComponent {
-  title = 'front-end';
+  title = 'Sistema FL Papelaria';
 
   constructor() {
     const toast = inject(ToastService);

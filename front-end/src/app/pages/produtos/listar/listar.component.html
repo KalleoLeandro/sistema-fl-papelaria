@@ -5,6 +5,10 @@
       <button mat-flat-button type="button" class="btn btn-primary" (click)="cadastrarNovo()">Cadastrar produtos</button>
     </div>
 
+    <app-pesquisa-catalogo alvo="produtos"
+      placeholder="Nome, categoria, marca, descrição, código, barras ou NCM"
+      [texto]="pesquisa" (pesquisar)="pesquisar($event)" />
+
     <div class="col-12">
       <div class="d-flex flex-column justify-content-between w-100 p-4 list-pagination-bar">
         <nav aria-label="Paginacao" class="mt-5 list-pagination-nav">
@@ -31,10 +35,11 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Código</th>
               <th ordenarPor="imagem" [ordenacao]="ordenacaoTabela1">Imagem</th>
               <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
-              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Codigo</th>
+              <th ordenarPor="categoria" [ordenacao]="ordenacaoTabela1">Categoria</th>
+              <th ordenarPor="ncm" [ordenacao]="ordenacaoTabela1">NCM</th>
               <th ordenarPor="unidade_medida" [ordenacao]="ordenacaoTabela1">Unidade</th>
               <th ordenarPor="valor_venda" [ordenacao]="ordenacaoTabela1">Venda</th>
               <th ordenarPor="estoque_atual" [ordenacao]="ordenacaoTabela1">Estoque</th>
@@ -43,9 +48,9 @@
             </tr>
           </thead>
           <tbody>
-            @for (item of ordenarTabela1(produtos().lista); track item.id) {
+            @for (item of ordenarTabela1(produtos().lista); track item.codigo) {
               <tr>
-                <td>{{ item.id }}</td>
+                <td>{{ item.codigo }}</td>
                 <td>
                   <ng-container *ngIf="urlImagemExibicao(item) as imagemUrl; else semImagemProduto">
                     <img class="product-thumb" [src]="imagemUrl" [alt]="item.nome" loading="lazy" />
@@ -55,7 +60,8 @@
                   </ng-template>
                 </td>
                 <td>{{ item.nome }}</td>
-                <td>{{ item.codigo || '-' }}</td>
+                <td>{{ item.detalhes?.categoria || '-' }}</td>
+                <td>{{ item.ncm || '-' }}</td>
                 <td>{{ item.unidade_medida }}</td>
                 <td>{{ item.valor_venda | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td>{{ item.estoque_atual }}</td>
@@ -63,12 +69,12 @@
                   <span class="status-chip" [class.inactive]="!item.ativo">{{ item.ativo ? 'Ativo' : 'Inativo' }}</span>
                 </td>
                 <td class="actions-col">
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.id)">Conferir</button>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.codigo)">Editar</button>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="empty-state">Nenhum produto cadastrado.</td>
+                <td colspan="10" class="empty-state">{{ pesquisa ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.' }}</td>
               </tr>
             }
           </tbody>

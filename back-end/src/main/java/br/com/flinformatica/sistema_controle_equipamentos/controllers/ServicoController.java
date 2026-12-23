@@ -40,8 +40,9 @@ public class ServicoController {
 
 	@GetMapping("/listar")
 	@Operation(summary = "Lista servicos paginados")
-	public ResponseEntity<Map<String, Object>> listar(@RequestParam int limit, @RequestParam int page) {
-		return ResponseEntity.status(HttpStatus.OK).body(servicoService.listarPorPagina(limit, page));
+	public ResponseEntity<Map<String, Object>> listar(@RequestParam int limit, @RequestParam int page,
+			@RequestParam(defaultValue = "") String pesquisa) {
+		return ResponseEntity.status(HttpStatus.OK).body(servicoService.listarPorPagina(limit, page, pesquisa.trim()));
 	}
 
 	@GetMapping("/listar-ativos")

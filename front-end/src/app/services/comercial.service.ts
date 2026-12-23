@@ -203,9 +203,9 @@ export class ComercialService {
     return this.httpClient.get<Orcamento>(`${this.url}/orcamentos/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public listarOrcamentos(page: number, limit: number, pesquisa = '', origemTipo = '', inicio = '', fim = ''): Observable<ListaPaginada<Orcamento>> {
+  public listarOrcamentos(page: number, limit: number, pesquisa = '', origemTipo = '', inicio = '', fim = '', ordem = ''): Observable<ListaPaginada<Orcamento>> {
     return this.httpClient.get<ListaPaginada<Orcamento>>(
-      `${this.url}/orcamentos/listar?page=${page}&limit=${limit}&pesquisa=${encodeURIComponent(pesquisa)}&origemTipo=${encodeURIComponent(origemTipo)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`,
+      `${this.url}/orcamentos/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&pesquisa=${encodeURIComponent(pesquisa)}&origemTipo=${encodeURIComponent(origemTipo)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`,
       this.httpOptions
     ).pipe(catchError(this.handleError));
   }
@@ -277,8 +277,8 @@ export class ComercialService {
   }
   public buscarVendaPorOs(id:number){return this.httpClient.get<Venda|null>(`${this.url}/vendas/por-os/${id}`,this.httpOptions);}
   public contextoOs(id:number){return this.httpClient.get<Avulso>(`${this.url}/ordens-servico/buscar-por-id/${id}`,{withCredentials:true});}
-  public listarVendas(page: number, limit: number, pesquisa = '', inicio = '', fim = ''): Observable<ListaPaginada<Venda>> {
-    return this.httpClient.get<ListaPaginada<Venda>>(`${this.url}/vendas/listar?page=${page}&limit=${limit}&pesquisa=${encodeURIComponent(pesquisa)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
+  public listarVendas(page: number, limit: number, pesquisa = '', inicio = '', fim = '', ordem = ''): Observable<ListaPaginada<Venda>> {
+    return this.httpClient.get<ListaPaginada<Venda>>(`${this.url}/vendas/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&pesquisa=${encodeURIComponent(pesquisa)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarResumoCaixaDia(): Observable<CaixaResumoDia> {

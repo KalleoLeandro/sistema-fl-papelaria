@@ -128,7 +128,14 @@ public class ImagemServiceImpl implements ImagemService {
     }
 
 	@Override
-	public Map<Integer, String> buscarIdsImagemExibicaoProduto(Collection<Integer> entityIds) {
+	public List<Integer> produtosComImagemExibicao() {
+        Query query = Query.query(Criteria.where("entityType").is(ENTITY_PRODUTO)
+                .and("categoria").is(CATEGORIA_PRODUTO_EXIBICAO));
+        return mongoTemplate.findDistinct(query, "entityId", ImagemDocumento.class, Integer.class);
+    }
+
+    @Override
+    public Map<Integer, String> buscarIdsImagemExibicaoProduto(Collection<Integer> entityIds) {
 		List<Integer> idsValidos = entityIds == null ? List.of() : entityIds.stream()
 				.filter(Objects::nonNull)
 				.filter(id -> id > 0)

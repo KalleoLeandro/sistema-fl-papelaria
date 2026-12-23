@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛠️ Sistema de Controle de Equipamentos
+# 🛠️ Sistema FL Papelaria
 
 ### Gestão de equipamentos, atendimento técnico, ordens de serviço, vendas e financeiro
 
@@ -23,7 +23,7 @@
 
 ## ✨ Sobre o projeto
 
-O **Sistema de Controle de Equipamentos** reúne cadastros de clientes, empresas e equipamentos com agenda, atendimentos, manutenções, ordens de serviço, orçamentos, vendas e controle financeiro.
+O **Sistema FL Papelaria** reúne cadastros de clientes, empresas e equipamentos com agenda, atendimentos, manutenções, ordens de serviço, orçamentos, vendas e controle financeiro.
 
 A interface utiliza **Angular**, **Angular Material** e **Bootstrap**. A API em **Spring Boot** concentra validações, permissões e transações. Os dados operacionais ficam no **MySQL**, a auditoria utiliza **MongoDB** e os eventos comerciais são processados com **RabbitMQ**.
 
@@ -123,7 +123,7 @@ O Dockerfile do backend usa a imagem `openjdk:25-ea-oracle` para executar o JAR 
 ## 📂 Organização do repositório
 
 ```text
-sistema_controle_equipamentos/
+sistema-fl-informatica/
 ├── back-end/              # API Spring Boot, regras e testes Java
 ├── front-end/             # Aplicação Angular e configuração Nginx
 ├── db/                    # Imagem MySQL e inicialização do banco
@@ -144,8 +144,7 @@ sistema_controle_equipamentos/
 - Diretórios de backup ajustados ao ambiente: o Compose atual monta `C:/banco_sistema` e `D:/banco_sistema`.
 
 ```bash
-git clone https://github.com/KalleoLeandro/sistema_controle_equipamentos.git
-cd sistema_controle_equipamentos
+# Na raiz do repositório sistema-fl-informatica
 
 # Preencha as credenciais e os diretórios de backup no arquivo local.
 cp .env.example .env
@@ -157,6 +156,30 @@ cd ..
 
 docker compose up -d --build
 ```
+
+### Sistema FL Papelaria
+
+O Compose usa o projeto `sistema-fl-informatica`, com volumes próprios e backups na subpasta `fl-informatica`. Para o Google Calendar, registre a URL de retorno do novo ambiente.
+
+O seletor de tema no login, no menu superior e no portal salva a preferência neste navegador. Os componentes Material e os estilos compartilhados usam a paleta de `front-end/src/design-system.css` e as classes de `front-end/src/styles.css`.
+
+Em **Produtos → Conferir**, edite um código adicional por linha e salve os vínculos sem movimentar estoque. No cadastro ou na compra, leia o código. Se for desconhecido, escolha **Vincular a produto existente**, pesquise pelo nome e selecione o produto. O sistema mantém o código lido como adicional. Para um item realmente novo, escolha **Cadastrar novo produto**. Eles serão vinculados ao confirmar a entrada. Para desvincular um código, remova a linha na ficha. O código principal permanece no histórico da compra.
+
+### Descrição de produtos
+
+Em compras e cadastros, escolha uma categoria ou digite uma nova. A descrição reúne os campos preenchidos na ordem categoria, marca, fornecedor principal, código de referência e CEST, seguidos das observações. Em produtos novos, o fornecedor da compra é usado quando o principal estiver vazio. A entrada de estoque de um produto existente preserva a ficha. Para editar os dados, use **Produtos → Conferir → Salvar ficha**.
+
+Em bancos com o catálogo anterior, aplique `db/migracao.sql` para separar os dados das descrições já importadas. A migração mantém o texto original. O SQL autônomo de importação inclui a mesma preparação.
+
+### Importação do catálogo anterior
+
+Para produção, use [db/importar-produtos.sql](db/importar-produtos.sql). O arquivo traz os dados e prepara a coluna NCM e a tabela de códigos adicionais. Faça backup e pause as gravações. Selecione o banco do FL já instalado no MySQL Workbench e execute o arquivo inteiro em uma conexão exclusiva com interrupção no primeiro erro. O usuário precisa de permissões para criar tabelas temporárias, alterar o esquema e criar, executar e remover a rotina fl_importar_catalogo_txt_v1. A preparação do esquema ocorre fora da transação de dados.
+
+Em uma base vazia com o esquema instalado, o resultado esperado é 982 produtos, 26 serviços e 864 vínculos. Uma repetição ignora códigos internos existentes. Para regenerar o arquivo a partir do TXT, execute `node db/importar-produtos.cjs --sql`.
+
+Na raiz do projeto, execute `node db/importar-produtos.cjs` para conferir o relatório de largura fixa `PRODUTOS.txt` em UTF-16LE. Acrescente `--aplicar` para gravar no MySQL local do FL após aplicar a migração. O script ignora códigos internos já existentes, mantém o estoque atual informado e não gera contas a pagar. Valores numéricos vazios viram zero e a unidade padrão é UN.
+
+A categoria SERVIÇO vai para serviços. Os demais registros vão para produtos, com NCM opcional de oito dígitos. O código interno é o principal. EAN / GTIN e Código Extra são vínculos adicionais. Os 34 códigos repetidos da lista original ficam apenas nas descrições. Novos vínculos podem compartilhar um código entre produtos.
 
 ### Endereços locais
 
@@ -171,6 +194,8 @@ docker compose up -d --build
 | MongoDB | `localhost:27017` |
 
 Em um volume MySQL vazio, o Docker executa apenas `db/init.sql`, que define o esquema completo. Toda mudança de esquema deve atualizar o `init.sql` e ter uma migração correspondente para volumes existentes.
+
+Ao criar ou alterar uma migração, atualize e teste o `init.sql` sozinho em um banco vazio. A carga inicial inclui apenas dados de controle, como o usuário master, a trava do catálogo e os tipos de agendamento. Mantenha produtos, serviços, clientes, movimentações e demais dados operacionais em scripts separados.
 
 ### Acompanhar e atualizar os serviços
 
@@ -191,11 +216,11 @@ docker compose down
 
 ### Atualizar um banco existente
 
-Faça um backup, pare o backend e aplique [a migração](db/migracao.sql) ao volume MySQL existente antes de subir a versão que depende dela. Esta migração abrange o Google Calendar e o TMA de OS.
+Faça um backup, pare o backend e aplique [a migração](db/migracao.sql) ao volume MySQL existente antes de subir a versão que depende dela. Esta migração cria a tabela de códigos adicionais por produto.
 
 ```powershell
 Get-Content -Raw -Encoding UTF8 db/migracao.sql |
-  docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --database=sistema_controle_equipamentos --default-character-set=utf8mb4'
+  docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --database=sistema_fl_informatica --default-character-set=utf8mb4'
 ```
 
 ### Backups
@@ -264,7 +289,7 @@ Desenvolvido por **[Kalleo Leandro](https://github.com/KalleoLeandro)**, com foc
 
 ---
 
-[⬆ Voltar ao topo](#-sistema-de-controle-de-equipamentos)
+[⬆ Voltar ao topo](#-sistema-fl-informática)
 
 </div>
 

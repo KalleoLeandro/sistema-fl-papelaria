@@ -68,7 +68,7 @@ public class LeitorNotaFiscalXml {
             if (unitario.compareTo(LIMITE_DINHEIRO) > 0) throw invalido("Valor unitário acima do limite.");
             int linha = itens.size() + 1;
             String codigoBarras = validarCodigoBarras(codigosBarras.getOrDefault(linha, texto(produto, "cEAN")), linha);
-            itens.add(new NotaFiscalXml.Item(linha, codigo, codigoBarras, nome, unidade,
+            itens.add(new NotaFiscalXml.Item(linha, codigo, codigoBarras, texto(produto, "NCM"), texto(produto, "CEST"), nome, unidade,
                     quantidade, unitario, dinheiro(produto, "vProd", true)));
         }
 

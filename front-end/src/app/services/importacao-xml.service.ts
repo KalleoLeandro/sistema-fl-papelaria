@@ -35,6 +35,11 @@ export interface ItemXml {
   total: number;
 }
 
+export interface ProdutoCatalogoXml {
+  codigo: string; nome: string; unidade: string;
+  estoque: number; estoqueMinimo: number; valorVenda: number; ativo: boolean;
+}
+
 export interface PreviaXml {
   nota: {
     chave: string; numero: string; serie: string; emissao: string;
@@ -47,10 +52,8 @@ export interface PreviaXml {
   associacoes: {
     linha: number;
     conflito: string | null;
-    produto: {
-      id: number; codigo: string | null; nome: string; unidade: string;
-      estoque: number; estoqueMinimo: number; valorVenda: number; ativo: boolean;
-    } | null;
+    produto: ProdutoCatalogoXml | null;
+    opcoes?: ProdutoCatalogoXml[];
   }[];
 }
 

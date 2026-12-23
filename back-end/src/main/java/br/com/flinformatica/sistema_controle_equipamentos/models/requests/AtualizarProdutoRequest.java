@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.models.requests;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
 
 import java.math.BigDecimal;
 
@@ -13,6 +14,8 @@ public class AtualizarProdutoRequest {
 
 	private int id;
 	private String codigo;
+	private String ncm;
+    @jakarta.validation.Valid private DetalhesProduto detalhes;
 	private String nome;
 	private String descricao;
 	private String unidade_medida;

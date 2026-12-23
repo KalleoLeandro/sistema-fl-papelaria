@@ -1,4 +1,4 @@
-db = db.getSiblingDB('sistema_controle_equipamentos_auditoria');
+db = db.getSiblingDB('sistema_fl_informatica_auditoria');
 
 db.createCollection('historico_eventos');
 db.createCollection('notificacoes');

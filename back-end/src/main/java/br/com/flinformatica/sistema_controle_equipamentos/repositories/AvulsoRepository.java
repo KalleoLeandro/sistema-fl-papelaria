@@ -84,7 +84,7 @@ public class AvulsoRepository {
                 GROUP BY i.id_produto ORDER BY i.id_produto
                 """, params);
         for (var peca : pecas) {
-            namedParameterJdbcTemplate.update("UPDATE produtos SET estoque_atual=estoque_atual+:quantidade WHERE id=:id_produto", peca);
+            namedParameterJdbcTemplate.update("UPDATE produtos SET estoque_atual=estoque_atual+:quantidade WHERE codigo=:id_produto", peca);
         }
         namedParameterJdbcTemplate.update("""
                 UPDATE vendas SET status='CANCELADA', cancelado_em=NOW(), motivo_cancelamento=:motivo,
@@ -264,7 +264,7 @@ public class AvulsoRepository {
 
 		String datas = PeriodoListagem.filtro(periodo, "ordens_servico.data_inicio", params);
 		try {
-			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + " ORDER BY ordens_servico.id DESC LIMIT :limit OFFSET :offset", params, historicoMapper);
+			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + OrdenacaoPagina.OS.sql() + " LIMIT :limit OFFSET :offset", params, historicoMapper);
 
 			String sqlCount = "SELECT COUNT(id) FROM ordens_servico WHERE 1=1" + datas;
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params,
@@ -301,7 +301,7 @@ public class AvulsoRepository {
 
 		String datas = PeriodoListagem.filtro(periodo, "ordens_servico.data_inicio", params);
 		try {
-			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + " ORDER BY ordens_servico.id DESC LIMIT :limit OFFSET :offset", params, historicoMapper);
+			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + OrdenacaoPagina.OS.sql() + " LIMIT :limit OFFSET :offset", params, historicoMapper);
 
 			String sqlCount = "SELECT COUNT(ordens_servico.id)" + sqlBase + datas;
 			Integer total = namedParameterJdbcTemplate.queryForObject(sqlCount, params,

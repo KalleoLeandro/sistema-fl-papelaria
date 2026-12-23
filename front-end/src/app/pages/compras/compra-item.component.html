@@ -1,10 +1,53 @@
-<article class="purchase-item"><header><strong>Dados do produto</strong><span class="purchase-badge">{{item.id_produto?'Produto #'+item.id_produto:'Localizar ou cadastrar produto'}}</span></header>
+<article class="purchase-item"><header><strong>Dados do produto</strong><span class="purchase-badge">{{item.id_produto?'Código '+(''+item.id_produto).padStart(6,'0'):'Localizar ou cadastrar produto'}}</span></header>
 <div class="purchase-grid purchase-product-grid">
-<mat-form-field appearance="fill" class="product-code"><mat-label>C&#243;digo</mat-label><input matInput [ngModel]="item.codigo" (ngModelChange)="digitar('codigo',$event)" [matAutocomplete]="codigos" maxlength="40" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #codigos="matAutocomplete" [displayWith]="mostrarCodigo" (optionSelected)="selecionar($event.option.value)">@if(campo==='codigo'){@for(p of resultados;track p.id){<mat-option [value]="p">{{p.codigo || 'Sem codigo'}} &middot; {{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
-<mat-form-field appearance="fill" class="product-name"><mat-label>Nome do produto</mat-label><input matInput [ngModel]="item.nome" (ngModelChange)="digitar('nome',$event)" [matAutocomplete]="nomes" maxlength="120" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #nomes="matAutocomplete" [displayWith]="mostrarNome" (optionSelected)="selecionar($event.option.value)">@if(campo==='nome'){@for(p of resultados;track p.id){<mat-option [value]="p">{{p.nome}} &middot; {{p.codigo || 'Sem codigo'}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
+<mat-form-field appearance="fill" class="product-code"><mat-label>Código interno ou de barras</mat-label><input matInput [readonly]="identidadeBloqueada" (keydown.enter)="$event.preventDefault()" [ngModel]="item.codigo" (ngModelChange)="digitar('codigo',$event)" [matAutocomplete]="codigos" maxlength="40" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #codigos="matAutocomplete" [displayWith]="mostrarCodigo" (optionSelected)="selecionar($event.option.value)">@if(campo==='codigo'){@for(p of resultados;track p.codigo){<mat-option [value]="p">Código {{p.codigo}} · {{p.valor_venda | currency:'BRL'}} · @if(p.codigoEncontrado && p.codigoEncontrado !== p.codigo){Barras {{p.codigoEncontrado}} · }{{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
+<mat-form-field appearance="fill" class="product-name"><mat-label>Nome do produto</mat-label><input #nomeProduto matInput [readonly]="(pendente && modo !== 'vincular') || identidadeBloqueada" [ngModel]="item.nome" (ngModelChange)="digitar('nome',$event)" [matAutocomplete]="nomes" maxlength="120" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #nomes="matAutocomplete" [displayWith]="mostrarNome" (optionSelected)="selecionar($event.option.value)">@if(campo==='nome' && modo!=='novo'){@for(p of resultados;track p.codigo){<mat-option [value]="p">Código {{p.codigo}} · {{p.valor_venda | currency:'BRL'}} · {{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
+@if (modo === 'escolher' || modo === 'vincular' || modo === 'ambiguo' || modo === 'erro') {
+  <section class="barcode-choice" aria-live="polite">
+    @if (modo === 'escolher') {
+      <strong>Código de barras não encontrado</strong>
+      <p>O código <b>{{ item.codigo }}</b> ainda não está cadastrado.</p>
+      <button mat-flat-button class="btn btn-primary" type="button" [disabled]="bloqueado" (click)="escolher('vincular')">Vincular a produto existente</button>
+      <button mat-button type="button" [disabled]="bloqueado" (click)="escolher('novo')">Cadastrar novo produto</button>
+    } @else if (modo === 'vincular') {
+      <p>Pesquise pelo nome e selecione o produto que receberá o código <b>{{ item.codigo }}</b>.</p>
+      @if (item.nome.trim() && !pesquisando && !erroBusca && !resultados.length) {
+        <p>Nenhum produto encontrado. Tente outro nome.</p>
+      }
+      <button mat-button type="button" (click)="digitar('codigo', item.codigo)">Voltar</button>
+    } @else if (modo === 'erro') {
+      <p>Não foi possível conferir o código.</p>
+      <button mat-button type="button" (click)="digitar('codigo', item.codigo)">Tentar novamente</button>
+    } @else {
+      <p>Código compartilhado. Confira o preço e o estoque e selecione o produto pelo campo de código.</p>
+    }
+  </section>
+}
+@if (modo === 'novo') {
+  <div class="barcode-choice">Novo produto com o código de barras {{ item.codigo }}. O código interno será gerado ao salvar.
+    <button mat-button type="button" (click)="escolher('vincular')">Vincular a produto existente</button>
+  </div>
+}
 <mat-form-field appearance="fill" class="product-unit"><mat-label>Unidade</mat-label><input matInput [(ngModel)]="item.unidade_medida" maxlength="20" [readonly]="!!item.id_produto" [disabled]="bloqueado"></mat-form-field>
 <mat-form-field appearance="fill" class="product-quantity"><mat-label>Qtd.</mat-label><input matInput type="number" [(ngModel)]="item.quantidade" min="0.001" step="0.001" [disabled]="bloqueado"></mat-form-field>
 <mat-form-field appearance="fill" class="product-cost"><mat-label>Custo unit&#225;rio</mat-label><input matInput currencyMask [options]="money" [(ngModel)]="item.valor_unitario" [disabled]="bloqueado"></mat-form-field>
 <mat-form-field appearance="fill" class="product-price"><mat-label>Pre&#231;o de venda</mat-label><input matInput currencyMask [options]="money" [(ngModel)]="item.valor_venda" [disabled]="bloqueado"></mat-form-field>
-@if(!item.id_produto){<mat-form-field appearance="fill" class="product-minimum"><mat-label>Estoque m&#237;nimo</mat-label><input matInput type="number" [(ngModel)]="item.estoque_minimo" min="0" step="0.001" [disabled]="bloqueado"></mat-form-field><mat-form-field appearance="fill" class="product-description"><mat-label>Descri&#231;&#227;o do novo produto</mat-label><input matInput [(ngModel)]="item.descricao" maxlength="2000" [disabled]="bloqueado"></mat-form-field>}
-</div><footer><small>@if(pesquisando){Consultando produtos...}@else if(erroBusca){Falha na consulta. Digite novamente para tentar.}@else{Selecione uma sugest&#227;o para usar o cadastro existente. Produtos novos ser&#227;o criados ao confirmar a compra.}</small><strong>Total: {{total | currency:'BRL'}}</strong></footer></article>
+<mat-form-field appearance="fill" class="product-code">
+  <mat-label>NCM</mat-label>
+  <input matInput [(ngModel)]="item.ncm" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" placeholder="8 dígitos" [readonly]="!!item.id_produto" [disabled]="bloqueado">
+</mat-form-field>
+@if(!item.id_produto){<mat-form-field appearance="fill" class="product-minimum"><mat-label>Estoque m&#237;nimo</mat-label><input matInput type="number" [(ngModel)]="item.estoque_minimo" min="0" step="0.001" [disabled]="bloqueado"></mat-form-field>
+  <app-detalhes-produto [(dados)]="item.detalhes" [(complemento)]="item.descricao"
+    [fornecedor]="fornecedorPrincipal" [bloqueado]="bloqueado" />
+} @else if (item.descricao) {
+  <mat-form-field appearance="fill" style="grid-column: 1/-1">
+    <mat-label>Descrição do produto cadastrado</mat-label>
+    <textarea matInput readonly rows="4" [value]="item.descricao"></textarea>
+  </mat-form-field>
+}
+</div>
+<app-codigos-produto [(codigos)]="item.codigosAdicionais" [bloqueado]="bloqueado" />
+@if (identidadeBloqueada) {
+  <p class="barcode-choice" role="status">Ao confirmar, os códigos adicionais serão vinculados a <strong>{{ item.nome }}</strong> e a quantidade será somada ao estoque desse produto. Para trocar de produto, remova os códigos adicionais.</p>
+}
+<footer><small>@if(pesquisando){Consultando produtos...}@else if(erroBusca){Falha na consulta. Digite novamente para tentar.}@else if(item.id_produto){Produto selecionado. A entrada será somada ao estoque existente.}@else if(!pendente && modo !== 'novo'){Selecione uma sugest&#227;o para usar o cadastro existente. Produtos novos ser&#227;o criados ao confirmar a compra.}</small><strong>Total: {{total | currency:'BRL'}}</strong></footer></article>

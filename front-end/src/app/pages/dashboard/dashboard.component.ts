@@ -333,7 +333,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         labels,
         datasets: [{
           data: valores,
-          backgroundColor: ['#0f172a', '#d99e04', '#2563eb', '#ef4444'],
+          backgroundColor: ['#0f172a', '#0067c4', '#2563eb', '#ef4444'],
           borderColor: '#ffffff',
           borderWidth: 3,
           hoverOffset: 8
@@ -360,14 +360,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
         datasets: [{
           label: 'Faturamento de vendas',
           data: valores,
-          borderColor: '#d99e04',
-          backgroundColor: 'rgba(217, 158, 4, 0.18)',
+          borderColor: '#0067c4',
+          backgroundColor: 'rgba(0, 103, 196, 0.18)',
           fill: true,
           tension: 0.35,
           borderWidth: 3,
           pointRadius: 4,
           pointHoverRadius: 6,
-          pointBackgroundColor: '#d99e04'
+          pointBackgroundColor: '#0067c4'
         }]
       },
       options: {

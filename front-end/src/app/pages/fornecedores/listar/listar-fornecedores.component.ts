@@ -16,7 +16,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
  imports:[CabecalhoOrdenavelComponent,CommonModule,FormsModule,RouterLink,MatButtonModule,MatInputModule,MatFormFieldModule,MatSelectModule],
  templateUrl:'./listar-fornecedores.component.html',styleUrl:'./listar-fornecedores.component.css'})
 export class ListarFornecedoresComponent implements OnInit {
-  readonly ordenacao = new OrdenacaoTabela();
+  readonly ordenacao = new OrdenacaoTabela(() => { this.pesquisar(); });
   private readonly acompanhar = atualizacaoDaTela();
  private service = inject(FornecedorService);
  private toast = inject(ToastService);
@@ -38,7 +38,7 @@ export class ListarFornecedoresComponent implements OnInit {
  carregar():void {
   this.carregando=true; this.erro=false;
   const requisicao=++this.requisicao;
-  this.service.listar(this.page,this.limit,this.pesquisa).subscribe({
+  this.service.listar(this.page,this.limit,this.pesquisa, ...this.ordenacao.parametros).subscribe({
    next: dados => { if(requisicao!==this.requisicao)return; this.pagina=dados; this.carregando=false; },
    error: erro => { if(requisicao!==this.requisicao)return; this.carregando=false; this.erro=true; this.toast.error(getHttpErrorMessage(erro,'Erro ao listar fornecedores.')); }
   });

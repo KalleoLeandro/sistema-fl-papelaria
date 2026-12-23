@@ -1,4 +1,8 @@
+import { DetalhesProduto } from '@models/detalhes-produto';
 export interface CompraItem {
+ ncm?: string | null;
+  detalhes?: DetalhesProduto;
+  codigosAdicionais?: string[];
  id_produto?:number;codigo:string;nome:string;descricao?:string;unidade_medida:string;quantidade:number;valor_unitario:number;valor_venda:number|null;estoque_minimo:number|null;
 }
 export interface CompraPayload {

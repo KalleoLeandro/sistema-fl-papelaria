@@ -18,7 +18,7 @@ public class FornecedorRepository {
         var params = new MapSqlParameterSource("pesquisa", "%" + pesquisa + "%")
             .addValue("documento", "%" + pesquisa.toUpperCase(java.util.Locale.ROOT).replaceAll("[. /-]", "") + "%")
             .addValue("limit", limit).addValue("offset", (page - 1) * limit);
-        List<Fornecedor> lista = jdbc.query("SELECT * FROM fornecedores" + where + " ORDER BY razao_social, id LIMIT :limit OFFSET :offset", params, MAPPER);
+        List<Fornecedor> lista = jdbc.query("SELECT * FROM fornecedores" + where + OrdenacaoPagina.FORNECEDORES.sql() + " LIMIT :limit OFFSET :offset", params, MAPPER);
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM fornecedores" + where, params, Long.class);
         return Map.of("lista", lista, "total", total == null ? 0 : total);
     }

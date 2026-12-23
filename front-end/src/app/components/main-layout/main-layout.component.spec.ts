@@ -54,6 +54,24 @@ describe('MainLayoutComponent', () => {
     fixture.detectChanges();
   });
 
+  it('mostra o seletor de tema após o login e atualiza o rótulo', () => {
+    const botao = fixture.nativeElement.querySelector('.toolbar-actions app-tema button');
+    const tema = document.documentElement.getAttribute('data-tema');
+    const salvo = localStorage.getItem('fl.tema');
+    try {
+      expect(botao.textContent.trim()).toBe(tema === 'escuro' ? 'Modo claro' : 'Modo escuro');
+      botao.click();
+      fixture.detectChanges();
+      expect(botao.textContent.trim()).toBe(tema === 'escuro' ? 'Modo escuro' : 'Modo claro');
+      expect(document.documentElement.dataset['tema']).toBe(tema === 'escuro' ? 'claro' : 'escuro');
+    } finally {
+      if (tema === null) document.documentElement.removeAttribute('data-tema');
+      else document.documentElement.dataset['tema'] = tema;
+      if (salvo === null) localStorage.removeItem('fl.tema');
+      else localStorage.setItem('fl.tema', salvo);
+    }
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

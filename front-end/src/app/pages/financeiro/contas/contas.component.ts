@@ -17,7 +17,7 @@ import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 @Component({selector:'app-financeiro-contas',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,CurrencyMaskModule],templateUrl:'./contas.component.html',styleUrl:'../financeiro.css'})
 export class ContasFinanceiroComponent implements OnInit {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.filtrar(); });
 
   ordenarTabela1(itens: typeof this.dados.lista) {
     return this.ordenacaoTabela1.ordenar(itens, {
@@ -68,7 +68,7 @@ export class ContasFinanceiroComponent implements OnInit {
     }
     this.acompanhar(['financeiro', 'compras', 'vendas', 'avulso'], () => this.carregar(), () => !this.processando && !this.modal && !this.carregando);
    this.carregar();this.service.categorias().subscribe({next:r=>this.categorias=r,error:e=>this.toast.error(getHttpErrorMessage(e,'Erro ao carregar categorias.'))});}
- carregar(){this.carregando=true;this.erro=false;const r=++this.requisicao;this.service.contas(this.tipo,this.inicio,this.fim,this.pesquisa,this.situacao,this.page,this.limit).subscribe({next:d=>{if(r!==this.requisicao)return;this.dados=d;this.carregando=false;},error:e=>{if(r!==this.requisicao)return;this.carregando=false;this.erro=true;this.toast.error(getHttpErrorMessage(e,'Erro ao carregar contas.'));}});}
+ carregar(){this.carregando=true;this.erro=false;const r=++this.requisicao;this.service.contas(this.tipo,this.inicio,this.fim,this.pesquisa,this.situacao,this.page,this.limit, ...this.ordenacaoTabela1.parametros).subscribe({next:d=>{if(r!==this.requisicao)return;this.dados=d;this.carregando=false;},error:e=>{if(r!==this.requisicao)return;this.carregando=false;this.erro=true;this.toast.error(getHttpErrorMessage(e,'Erro ao carregar contas.'));}});}
  filtrar(){this.page=1;this.carregar();}
  irPara(p:number){if(p<1||p>this.totalPages)return;this.page=p;this.carregar();}
  status(c:FinanceiroConta){return !c.cancelado&&c.saldo>0&&c.vencimento<this.dados.hoje?'VENCIDO':!c.cancelado&&c.saldo>0&&c.vencimento===this.dados.hoje?'VENCE HOJE':c.situacao;}

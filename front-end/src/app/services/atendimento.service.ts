@@ -29,8 +29,8 @@ export class AtendimentoService {
     }).pipe(catchError(this.handleError));
   }
 
-  public buscarAtendimentosPorPagina(page: number, limit: number, id: number): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/chamados/listar?page=${page}&limit=${limit}&id=${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarAtendimentosPorPagina(page: number, limit: number, id: number, ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/chamados/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&id=${id}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarPorId(id: number | null): Observable<Atendimento> {

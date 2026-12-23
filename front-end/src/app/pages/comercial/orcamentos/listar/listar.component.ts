@@ -20,7 +20,7 @@ import { ToastService } from '@services/toast.service';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.atualizarQueryParams(); this.carregar(); });
 
   private readonly acompanhar = atualizacaoDaTela();
   private readonly router = inject(Router);
@@ -72,7 +72,7 @@ export class ListarComponent implements OnInit {
   }
 
   public carregar(): void {
-    this.comercialService.listarOrcamentos(this.page, this.limit, this.pesquisa, this.origemTipo, this.inicio, this.fim).subscribe({
+    this.comercialService.listarOrcamentos(this.page, this.limit, this.pesquisa, this.origemTipo, this.inicio, this.fim, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response) => {
         this.orcamentos.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));

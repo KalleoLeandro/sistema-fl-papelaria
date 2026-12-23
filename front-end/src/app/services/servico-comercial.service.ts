@@ -29,8 +29,8 @@ export class ServicoComercialService {
     return this.httpClient.put<any>(`${this.url}/servicos/atualizar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public listar(page: number, limit: number): Observable<ListaPaginada<ServicoComercial>> {
-    return this.httpClient.get<ListaPaginada<ServicoComercial>>(`${this.url}/servicos/listar?page=${page}&limit=${limit}`, this.httpOptions).pipe(catchError(this.handleError));
+  public listar(page: number, limit: number, pesquisa = '', ordem = ''): Observable<ListaPaginada<ServicoComercial>> {
+    return this.httpClient.get<ListaPaginada<ServicoComercial>>(`${this.url}/servicos/listar`, { ...this.httpOptions, params: { ...(ordem ? { ordem } : {}), page, limit, pesquisa } }).pipe(catchError(this.handleError));
   }
 
   public listarAtivos(): Observable<ServicoComercial[]> {

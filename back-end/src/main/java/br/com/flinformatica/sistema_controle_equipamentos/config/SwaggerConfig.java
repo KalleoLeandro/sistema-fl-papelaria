@@ -23,10 +23,10 @@ public class SwaggerConfig {
 	public OpenAPI customOpenAPI() {
 		return new OpenAPI()
 				.info(new Info()
-						.title("Sistema Controle Equipamentos API")
-						.description("Documentacao da API do backend do sistema de controle de equipamentos.")
-						.version("v1")
-						.contact(new Contact().name("FL Informatica")))
+						.title("Sistema FL Papelaria API")
+						.description("Documentação da API do Sistema FL Papelaria.")
+						.version("1.0.0")
+						.contact(new Contact().name("FL Papelaria")))
 				.addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH))
 				.components(new Components().addSecuritySchemes(BEARER_AUTH,
 						new SecurityScheme()

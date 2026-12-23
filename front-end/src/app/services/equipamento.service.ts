@@ -18,8 +18,8 @@ export class EquipamentoService {
     return this.httpClient.post<any>(`${this.url}/equipamento/cadastrar`, formulario.getRawValue(), this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarEquipamentosPorPagina(page: number, limit: number, id_empresa: number): Observable<any> {
-    return this.httpClient.get<any>(`${this.url}/equipamento/listar?page=${page}&limit=${limit}&id_empresa=${id_empresa}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarEquipamentosPorPagina(page: number, limit: number, id_empresa: number, ordem = ''): Observable<any> {
+    return this.httpClient.get<any>(`${this.url}/equipamento/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&id_empresa=${id_empresa}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public buscarEquipamentoPorId(id: number): Observable<Equipamento> {

@@ -305,7 +305,7 @@ export class PdfExportService {
     const host = document.createElement('div');
     let logoBase64 = '';
     try {
-      const logoUrl = new URL('/icon.png', window.location.origin).href;
+      const logoUrl = new URL('/fl.png', window.location.origin).href;
       logoBase64 = await this.imageToBase64(logoUrl);
     } catch {
       logoBase64 = '';
@@ -334,7 +334,7 @@ export class PdfExportService {
             ${logoBase64 ? `<img src="${logoBase64}" alt="Logo">` : `<span class="pdf-render-brand-text">GI</span>`}
           </div>
           <div class="pdf-render-heading">
-            <p class="pdf-render-kicker">Gestão da Informação</p>
+            <p class="pdf-render-kicker">Sistema FL Papelaria</p>
             <h1 class="pdf-render-title">${title}</h1>
             <p class="pdf-render-subtitle">Documento gerado em ${generatedAt}</p>
           </div>
@@ -1811,7 +1811,7 @@ export class PdfExportService {
         ${logoBase64 ? `<img src="${logoBase64}" alt="Logo">` : `<span class="pdf-render-brand-text">GI</span>`}
       </div>
       <div class="pdf-render-heading">
-        <p class="pdf-render-kicker">Gestão da Informação</p>
+        <p class="pdf-render-kicker">Sistema FL Papelaria</p>
         <h1 class="pdf-render-title">${title}</h1>
         <p class="pdf-render-subtitle">Documento gerado em ${generatedAt}</p>
       </div>
@@ -2417,7 +2417,7 @@ export class PdfExportService {
       .pdf-render-content .pdf-period-description-box {
         margin: 18px 0 24px;
         padding: 18px 20px;
-        border: 2px solid #d99e04;
+        border: 2px solid #0067c4;
         border-radius: 14px;
         background: #fffaf0;
       }
@@ -2675,7 +2675,7 @@ export class PdfExportService {
       .pdf-render-content .details-richtext blockquote,
       .pdf-render-content .ql-editor blockquote {
         margin-left: 0;
-        border-left: 4px solid #d99e04;
+        border-left: 4px solid #0067c4;
         padding-left: 12px;
         color: #475569;
       }

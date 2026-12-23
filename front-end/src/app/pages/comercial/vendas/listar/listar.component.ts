@@ -22,7 +22,7 @@ import { ToastService } from '@services/toast.service';
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
-  readonly ordenacaoTabela1 = new OrdenacaoTabela();
+  readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.atualizarQueryParams(); this.carregar(); });
 
   ordenarTabela1(itens: ReturnType<typeof this.vendas>['lista']) {
     return this.ordenacaoTabela1.ordenar(itens, {
@@ -71,7 +71,7 @@ export class ListarComponent implements OnInit {
   }
 
   public carregar(): void {
-    this.comercialService.listarVendas(this.page, this.limit, this.pesquisa, this.inicio, this.fim).subscribe({
+    this.comercialService.listarVendas(this.page, this.limit, this.pesquisa, this.inicio, this.fim, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response) => {
         this.vendas.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));

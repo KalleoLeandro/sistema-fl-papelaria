@@ -132,7 +132,7 @@ public class EmpresaRepository {
 	 * @return resultado da operacao.
 	 */
 	public Map<String, Object> listarPorPagina(Integer limit, Integer page) {
-		String sqlList = consultaClientesUnificados() + " ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
+		String sqlList = "SELECT * FROM (" + consultaClientesUnificados() + ") unificados" + OrdenacaoPagina.CLIENTES.sql() + " LIMIT :limit OFFSET :offset";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit);
 
@@ -259,7 +259,7 @@ public class EmpresaRepository {
 				+ ") clientes_unificados WHERE LOWER(nome_fantasia) LIKE LOWER(:nome_fantasia) "
 				+ "OR LOWER(razao_social) LIKE LOWER(:nome_fantasia) "
 				+ "OR LOWER(COALESCE(cnpj, '')) LIKE LOWER(:nome_fantasia) "
-				+ "ORDER BY nome_fantasia ASC LIMIT :limit OFFSET :offset";
+				+ OrdenacaoPagina.CLIENTES.sql() + " LIMIT :limit OFFSET :offset";
 
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("nome_fantasia", "%" + nome + "%")
 				.addValue("limit", limit).addValue("offset", (page - 1) * limit);
@@ -313,7 +313,7 @@ public class EmpresaRepository {
 				.addValue("limit", limit).addValue("offset", ((long) page - 1) * limit);
 
 		List<EmpresaResponse> lista = namedParameterJdbcTemplate.query(
-				"SELECT empresas.*, 'j' AS tipo_pessoa " + filtro + " ORDER BY nome_fantasia, id LIMIT :limit OFFSET :offset",
+				"SELECT empresas.*, 'j' AS tipo_pessoa " + filtro + OrdenacaoPagina.CONTRATOS.sql() + " LIMIT :limit OFFSET :offset",
 				params, empresaMapper);
 		Long total = namedParameterJdbcTemplate.queryForObject("SELECT COUNT(*) " + filtro, params, Long.class);
 		return Map.of("lista", lista, "total", total);
