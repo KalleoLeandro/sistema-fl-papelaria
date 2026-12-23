@@ -205,7 +205,7 @@ public class FluxoComercialRepository {
 			.id(rs.getInt("id"))
 			.tipo_item(rs.getString("tipo_item"))
 			.id_produto((Integer) rs.getObject("id_produto"))
-			.id_servico((Integer) rs.getObject("id_servico"))
+			.codigo_servico((Integer) rs.getObject("codigo_servico"))
 			.descricao(rs.getString("descricao"))
 			.quantidade(rs.getBigDecimal("quantidade"))
 			.valor_unitario(rs.getBigDecimal("valor_unitario"))
@@ -506,10 +506,10 @@ public class FluxoComercialRepository {
 	public void inserirItemOrcamento(int idOrcamento, OrcamentoItemResponse item) {
 		String sql = """
 				INSERT INTO orcamento_itens (
-					id_orcamento, tipo_item, id_produto, id_servico, descricao, quantidade,
+					id_orcamento, tipo_item, id_produto, codigo_servico, descricao, quantidade,
 					valor_unitario, percentual_desconto, valor_desconto, valor_total, ordem
 				) VALUES (
-					:idOrcamento, :tipoItem, :idProduto, :idServico, :descricao, :quantidade,
+					:idOrcamento, :tipoItem, :idProduto, :codigoServico, :descricao, :quantidade,
 					:valorUnitario, :percentualDesconto, :valorDesconto, :valorTotal, :ordem
 				)
 				""";
@@ -517,7 +517,7 @@ public class FluxoComercialRepository {
 				.addValue("idOrcamento", idOrcamento)
 				.addValue("tipoItem", item.getTipo_item())
 				.addValue("idProduto", item.getId_produto())
-				.addValue("idServico", item.getId_servico())
+				.addValue("codigoServico", item.getCodigo_servico())
 				.addValue("descricao", item.getDescricao())
 				.addValue("quantidade", item.getQuantidade())
 				.addValue("valorUnitario", item.getValor_unitario())
@@ -640,10 +640,10 @@ public class FluxoComercialRepository {
 	public void inserirItemVenda(int idVenda, OrcamentoItemResponse item) {
 		String sql = """
 				INSERT INTO venda_itens (
-					id_venda, tipo_item, id_produto, id_servico, descricao, quantidade,
+					id_venda, tipo_item, id_produto, codigo_servico, descricao, quantidade,
 					valor_unitario, percentual_desconto, valor_desconto, valor_total, valor_custo_unitario
 				) VALUES (
-					:idVenda, :tipoItem, :idProduto, :idServico, :descricao, :quantidade,
+					:idVenda, :tipoItem, :idProduto, :codigoServico, :descricao, :quantidade,
 					:valorUnitario, :percentualDesconto, :valorDesconto, :valorTotal,
                     CASE WHEN :tipoItem = 'PRODUTO' THEN (
                         SELECT i.valor_unitario
@@ -658,7 +658,7 @@ public class FluxoComercialRepository {
 				.addValue("idVenda", idVenda)
 				.addValue("tipoItem", item.getTipo_item())
 				.addValue("idProduto", item.getId_produto())
-				.addValue("idServico", item.getId_servico())
+				.addValue("codigoServico", item.getCodigo_servico())
 				.addValue("descricao", item.getDescricao())
 				.addValue("quantidade", item.getQuantidade())
 				.addValue("valorUnitario", item.getValor_unitario())
@@ -821,7 +821,7 @@ public class FluxoComercialRepository {
 		}
 
 		String sql = """
-				SELECT id_venda, id, tipo_item, id_produto, id_servico, descricao, quantidade, valor_unitario,
+				SELECT id_venda, id, tipo_item, id_produto, codigo_servico, descricao, quantidade, valor_unitario,
 				       percentual_desconto, valor_desconto, valor_total, 1 AS ordem, criado_em, atualizado_em
 				FROM venda_itens
 				WHERE id_venda IN (:idsVenda)
@@ -838,7 +838,7 @@ public class FluxoComercialRepository {
 
 	public List<OrcamentoItemResponse> listarItensVenda(int idVenda) {
 		String sql = """
-				SELECT id, tipo_item, id_produto, id_servico, descricao, quantidade, valor_unitario,
+				SELECT id, tipo_item, id_produto, codigo_servico, descricao, quantidade, valor_unitario,
 				       percentual_desconto, valor_desconto, valor_total, 1 AS ordem, criado_em, atualizado_em
 				FROM venda_itens
 				WHERE id_venda = :idVenda

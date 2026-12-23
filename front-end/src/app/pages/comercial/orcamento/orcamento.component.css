@@ -287,6 +287,7 @@
   align-items: start;
 }
 
+.pdv-search-toolbar { flex-wrap: wrap; }
 .pdv-search-toolbar h3,.pdv-cart-card__header h3{margin:0}
 .pdv-search-toolbar p,.pdv-cart-card__header p,.pdv-cart-empty p{margin:.35rem 0 0;color:var(--fl-muted)}
 

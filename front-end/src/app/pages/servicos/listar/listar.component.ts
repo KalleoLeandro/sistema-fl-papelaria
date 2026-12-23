@@ -83,17 +83,17 @@ export class ListarComponent implements OnInit {
     this.router.navigate(['/servicos/cadastrar']);
   }
 
-  public editar(id: number): void {
-    this.router.navigate(['/servicos/cadastrar', id]);
+  public editar(codigo: string): void {
+    this.router.navigate(['/servicos/codigo', codigo]);
   }
 
-  public excluir(id: number): void {
+  public excluir(codigo: string): void {
     const confirmou = window.confirm('Deseja excluir este serviço?');
     if (!confirmou) {
       return;
     }
 
-    this.servicoService.excluir(id).subscribe({
+    this.servicoService.excluir(Number(codigo)).subscribe({
       next: () => {
         this.toastService.success('Serviço excluido com sucesso.');
         this.carregar();

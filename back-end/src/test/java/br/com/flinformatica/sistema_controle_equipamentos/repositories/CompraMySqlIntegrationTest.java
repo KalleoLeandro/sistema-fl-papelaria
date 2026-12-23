@@ -83,9 +83,23 @@ class CompraMySqlIntegrationTest {
   assertEquals(List.of("B01"),repo.buscarPorId(codigo).getCodigosAdicionais());
  }
 
+ @Test void servicoUsaCodigoGeradoAPartirDoMaiorCodigoImportado() {
+  jdbc.update("INSERT INTO servicos(codigo,nome) VALUES(452,'Anterior'),(1,'Primeiro')");
+  var repo=new ServicoRepository(new NamedParameterJdbcTemplate(jdbc));
+  int codigo=repo.cadastrar(new CadastrarServicoRequest("Revisão",null,BigDecimal.TEN,true),1);
+  assertEquals(453,codigo);
+  assertEquals("000453",repo.buscarPorCodigo(codigo).getCodigo());
+  assertEquals(1,repo.listarPorPagina(10,1,"000453").get("total"));
+  repo.atualizar(new AtualizarServicoRequest(codigo,"Revisão técnica",null,BigDecimal.ONE,true));
+  assertEquals("Revisão técnica",repo.buscarPorCodigo(codigo).getNome());
+  assertEquals("Anterior",repo.buscarPorCodigo(452).getNome());
+  repo.excluir(codigo);
+  assertThrows(DefaultErrorException.class,()->repo.buscarPorCodigo(codigo));
+ }
+
  @Test void ordenaAntesDoLimiteComFiltroEDesempateEstavel() {
   jdbc.update("INSERT INTO produtos(codigo,nome,valor_venda) VALUES(1,'Mouse A',20),(2,'Mouse B',90),(3,'Mouse C',20),(4,'Outro',999)");
-  jdbc.update("INSERT INTO servicos(id,nome,valor_padrao) VALUES(1,'A',30),(2,'B',10)");
+  jdbc.update("INSERT INTO servicos(codigo,nome,valor_padrao) VALUES(1,'A',30),(2,'B',10)");
   var named = new NamedParameterJdbcTemplate(jdbc);
   var produtos = new ProdutoRepository(named);
   var servicos = new ServicoRepository(named);
@@ -103,9 +117,9 @@ class CompraMySqlIntegrationTest {
    assertEquals(4,((br.com.flinformatica.sistema_controle_equipamentos.models.response.ProdutoResponse)imagens.getFirst()).getId());
    req.setParameter("ordem","valor_padrao");
    var serv = (List<?>)servicos.listarPorPagina(1,1,"").get("lista");
-   assertEquals(2,((br.com.flinformatica.sistema_controle_equipamentos.models.response.ServicoResponse)serv.getFirst()).getId());
+   assertEquals("000002",((br.com.flinformatica.sistema_controle_equipamentos.models.response.ServicoResponse)serv.getFirst()).getCodigo());
    req.setParameter("ordem","desconhecido");
-   assertEquals(" ORDER BY nome, id",OrdenacaoPagina.SERVICOS.sql());
+   assertEquals(" ORDER BY nome, codigo",OrdenacaoPagina.SERVICOS.sql());
   } finally {
    org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
   }
@@ -114,7 +128,7 @@ class CompraMySqlIntegrationTest {
  @Test void pesquisaCatalogoAntesDePaginarESemRepetirVinculos() {
   jdbc.update("INSERT INTO produtos(codigo,nome,ncm) VALUES(1,'Mouse','01234567'),(2,'Teclado',NULL)");
   jdbc.update("INSERT INTO produto_codigos(id_produto,codigo) VALUES(1,'78901'),(1,'78902'),(2,'78901')");
-  jdbc.update("INSERT INTO servicos(codigo,nome,descricao) VALUES('S01','Revisão','Notebook'),('S02','Limpeza','Desktop')");
+  jdbc.update("INSERT INTO servicos(codigo,nome,descricao) VALUES(1,'Revisão','Notebook'),(2,'Limpeza','Desktop')");
   var named = new NamedParameterJdbcTemplate(jdbc);
   var produtos = new ProdutoRepository(named);
   var servicos = new ServicoRepository(named);

@@ -74,7 +74,7 @@
             } @else {
               @for (item of ordenacao.ordenar(pagina().lista); track trackCliente($index, item)) {
                 <a class="book-line" [routerLink]="linkCliente(item)" [queryParams]="queryParamsCliente(item)" [routerLinkActive]="['active']">
-                  <span class="client-name">{{ item.nome_fantasia }}</span>
+                  <span class="client-name">{{ item.nome_fantasia }}<small class="d-block fw-normal">Código {{ item.id }}</small></span>
                   <span class="company-name">{{ item.razao_social || '—' }}</span>
                   @if (listarContratos) {
                     <small class="person-type">{{ (item.data_inicio | date:'dd/MM/yyyy') || '—' }}</small>

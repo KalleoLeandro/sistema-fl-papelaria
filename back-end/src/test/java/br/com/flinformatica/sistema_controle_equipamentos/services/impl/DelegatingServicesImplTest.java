@@ -146,17 +146,17 @@ class DelegatingServicesImplTest {
 		ServicoServiceImpl service = new ServicoServiceImpl(servicoRepository, currentUserService, notificacaoService);
 		CadastrarServicoRequest cadastrar = new CadastrarServicoRequest();
 		AtualizarServicoRequest atualizar = new AtualizarServicoRequest();
-		atualizar.setId(40);
+		atualizar.setCodigo(40);
 		ServicoResponse response = new ServicoResponse();
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(11);
 		when(servicoRepository.listarPorPagina(10, 1, "teste")).thenReturn(Map.of("total", 1));
 		when(servicoRepository.listarAtivos()).thenReturn(List.of(response));
-		when(servicoRepository.buscarPorId(40)).thenReturn(response);
+		when(servicoRepository.buscarPorCodigo(40)).thenReturn(response);
 
 		service.cadastrar(cadastrar);
 		assertEquals(Map.of("total", 1), service.listarPorPagina(10, 1, "teste"));
 		assertEquals(List.of(response), service.listarAtivos());
-		assertEquals(response, service.buscarPorId(40));
+		assertEquals(response, service.buscarPorCodigo(40));
 		service.atualizar(atualizar);
 		service.excluir(40);
 

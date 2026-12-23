@@ -1,7 +1,7 @@
 import { ExecutoresComponent,normalizarExecutores } from '@components/executores/executores.component';
 ﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
-import { Cliente } from '@models/cliente';
+import { Cliente, codigoDoCliente } from '@models/cliente';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
@@ -34,6 +34,7 @@ declare const bootstrap: any;
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly codigoDoCliente = codigoDoCliente;
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private utilsService = inject(UtilsService);

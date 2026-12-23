@@ -9,16 +9,16 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.Servic
 
 public interface ServicoService {
 
-	void cadastrar(CadastrarServicoRequest request);
+	int cadastrar(CadastrarServicoRequest request);
 
 	Map<String, Object> listarPorPagina(int limit, int page, String pesquisa);
 
 	List<ServicoResponse> listarAtivos();
 
-	ServicoResponse buscarPorId(int id);
+	ServicoResponse buscarPorCodigo(int codigo);
 
 	void atualizar(AtualizarServicoRequest request);
 
-	void excluir(int id);
+	void excluir(int codigo);
 }
 

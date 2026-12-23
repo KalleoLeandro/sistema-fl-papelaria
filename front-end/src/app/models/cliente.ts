@@ -18,3 +18,8 @@ export interface Cliente {
   criado_em?: string;
   atualizado_em?: string;
 }
+
+// A busca unificada usa o sinal negativo para identificar empresas.
+export function codigoDoCliente(cliente: Cliente): number {
+  return Math.abs(cliente.id);
+}

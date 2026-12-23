@@ -1,28 +1,28 @@
-<app-form-submit-loader [loading]="salvando" [message]="id ? 'Atualizando serviço...' : 'Cadastrando serviço...'">
+<app-form-submit-loader [loading]="salvando" [message]="codigo ? 'Atualizando serviço...' : 'Cadastrando serviço...'">
   <div class="container-fluid">
     <div class="card page-card">
       <div class="page-header">
         <div>
           <small class="eyebrow">Catalogo</small>
-          <h2>{{ id ? 'Editar serviço' : 'Novo serviço' }}</h2>
+          <h2>{{ codigo ? 'Editar serviço' : 'Novo serviço' }}</h2>
         </div>
       </div>
 
       <div class="form-grid">
         <mat-form-field appearance="fill">
-          <mat-label>Codigo</mat-label>
-          <input matInput [(ngModel)]="form.codigo" />
+          <mat-label>Código interno</mat-label>
+          <input matInput readonly [value]="codigo ? ('' + codigo).padStart(6, '0') : 'Gerado ao salvar'" />
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Nome</mat-label>
           <input matInput [(ngModel)]="form.nome" />
         </mat-form-field>
         <mat-form-field appearance="fill" class="full">
-          <mat-label>Descricao</mat-label>
+          <mat-label>Descrição</mat-label>
           <textarea matInput [(ngModel)]="form.descricao" rows="4"></textarea>
         </mat-form-field>
         <mat-form-field appearance="fill">
-          <mat-label>Valor padrao</mat-label>
+          <mat-label>Valor padrão</mat-label>
           <input matInput [(ngModel)]="form.valor_padrao" type="text" currencyMask [options]="moneyMaskOptions" />
         </mat-form-field>
         <div class="toggle-field">

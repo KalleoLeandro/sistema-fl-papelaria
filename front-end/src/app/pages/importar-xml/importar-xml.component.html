@@ -52,6 +52,7 @@
             <h2>{{ tipo === 'CLIENTE' ? 'Cliente · Destinatário' : 'Fornecedor · Emitente' }}</h2>
             <ng-container [ngTemplateOutlet]="camposPessoa" [ngTemplateOutletContext]="{ $implicit: dadosCadastro.pessoa, fornecedor: tipo === 'FORNECEDOR' }"></ng-container>
             @if (dadosCadastro.id) {
+              @if (tipo !== 'FORNECEDOR') { <p>Código: {{ dadosCadastro.id }}</p> }
               <p role="status">{{ dadosCadastro.existente ? 'Cadastro já encontrado pelo CPF/CNPJ.' : 'Cadastro importado.' }}</p>
               <a mat-button [routerLink]="[tipo === 'FORNECEDOR' ? '/fornecedores/detalhes'
                   : dadosCadastro.empresa ? '/empresas/detalhes' : '/clientes/detalhes', dadosCadastro.id]">Ver cadastro</a>

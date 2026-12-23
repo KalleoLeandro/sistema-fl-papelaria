@@ -129,6 +129,7 @@ public class ProdutoRepository {
 			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao), keyHolder, new String[] { "codigo" });
 			int codigo = keyHolder.getKey().intValue();
             if (blankToNull(request.getCodigo()) != null) catalogo.vincular(codigo, List.of(request.getCodigo()), false);
+            if (request.getCodigosAdicionais() != null) catalogo.vincular(codigo, request.getCodigosAdicionais(), false);
             return codigo;
 		} catch (DataAccessException exception) {
 			exception.printStackTrace();

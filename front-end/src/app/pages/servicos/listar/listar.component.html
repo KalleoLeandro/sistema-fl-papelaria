@@ -35,32 +35,30 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Código</th>
               <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
-              <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Codigo</th>
-              <th ordenarPor="valor_padrao" [ordenacao]="ordenacaoTabela1">Valor padrao</th>
+              <th ordenarPor="valor_padrao" [ordenacao]="ordenacaoTabela1">Valor padrão</th>
               <th ordenarPor="ativo" [ordenacao]="ordenacaoTabela1">Status</th>
-              <th class="actions-col">Acoes</th>
+              <th class="actions-col">Ações</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of ordenacaoTabela1.ordenar(servicos().lista); track item.id) {
+            @for (item of ordenacaoTabela1.ordenar(servicos().lista); track item.codigo) {
               <tr>
-                <td>{{ item.id }}</td>
+                <td>{{ item.codigo }}</td>
                 <td>{{ item.nome }}</td>
-                <td>{{ item.codigo || '-' }}</td>
                 <td>{{ item.valor_padrao | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td>
                   <span class="status-chip" [class.inactive]="!item.ativo">{{ item.ativo ? 'Ativo' : 'Inativo' }}</span>
                 </td>
                 <td class="actions-col">
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.id)">Editar</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="excluir(item.id)">Excluir</button>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.codigo)">Editar</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="excluir(item.codigo)">Excluir</button>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty-state">{{ pesquisa ? 'Nenhum serviço encontrado para esta pesquisa.' : 'Nenhum serviço cadastrado.' }}</td>
+                <td colspan="5" class="empty-state">{{ pesquisa ? 'Nenhum serviço encontrado para esta pesquisa.' : 'Nenhum serviço cadastrado.' }}</td>
               </tr>
             }
           </tbody>

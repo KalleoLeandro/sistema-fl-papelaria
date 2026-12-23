@@ -11,7 +11,7 @@ import { Observable, TimeoutError, catchError, map, retry, throwError, timeout, 
 export interface OrcamentoItemPayload {
   tipo_item: string;
   id_produto?: number | null;
-  id_servico?: number | null;
+  codigo_servico?: number | null;
   descricao: string;
   quantidade: number;
   valor_unitario: number;

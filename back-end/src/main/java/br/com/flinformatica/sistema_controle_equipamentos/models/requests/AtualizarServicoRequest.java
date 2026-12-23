@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AtualizarServicoRequest {
 
-	private int id;
-	private String codigo;
+	@jakarta.validation.constraints.Positive
+    private int codigo;
 	private String nome;
 	private String descricao;
 	private BigDecimal valor_padrao;

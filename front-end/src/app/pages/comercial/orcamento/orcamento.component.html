@@ -61,6 +61,12 @@
                     <h3>{{ ehFluxoVenda ? 'Adicionar itens' : 'Montar orcamento' }}</h3>
                     <p>{{ ehFluxoVenda ? 'Pesquise no catalogo para montar a venda com mais clareza.' : 'Pesquise no catalogo para montar o orcamento no mesmo fluxo da venda.' }}</p>
                   </div>
+                  @if (!orcamentoBloqueado && !somenteLeitura) {
+                    <div class="d-flex gap-2 flex-wrap">
+                      <button type="button" class="btn btn-outline-primary" [disabled]="processando" (click)="cadastrarItem('PRODUTO')">+ Produto</button>
+                      <button type="button" class="btn btn-outline-primary" [disabled]="processando" (click)="cadastrarItem('SERVICO')">+ Serviço</button>
+                    </div>
+                  }
                 </div>
 
                 <div class="pdv-search-controls">
@@ -117,6 +123,7 @@
                   <summary>
                     <div>
                       <strong>Cliente</strong>
+                      @if (codigoCliente) { <span class="ms-2" [attr.data-codigo-cliente]="codigoCliente">Código {{ codigoCliente }}</span> }
                     </div>
                   </summary>
                   <div class="pdv-section__content form-grid">
@@ -346,6 +353,7 @@
           <table class="table align-middle">
             <thead>
               <tr>
+                <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">Código</th>
                 <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
                 <th ordenarPor="documento" [ordenacao]="ordenacaoTabela1">Documento</th>
                 <th ordenarPor="contato" [ordenacao]="ordenacaoTabela1">Contato</th>
@@ -354,6 +362,7 @@
             </thead>
             <tbody>
               <tr *ngFor="let cliente of ordenarTabela1(clientesEncontrados)">
+                <td>{{ codigoDoCliente(cliente) }}</td>
                 <td>{{ cliente.nome }}</td>
                 <td>{{ cliente.documento || '-' }}</td>
                 <td>{{ cliente.celular || cliente.telefone || cliente.email || '-' }}</td>

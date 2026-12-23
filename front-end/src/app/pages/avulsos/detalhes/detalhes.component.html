@@ -43,6 +43,10 @@
                         </div>
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
+                                <label>Código</label>
+                                <h6>{{ avulso?.codigo_cliente }}</h6>
+                            </div>
+                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label *ngIf="avulso?.tipo_pessoa == 'f'">Nome do Cliente</label>
                                 <label *ngIf="avulso?.tipo_pessoa == 'j'">Nome Fantasia</label>
                                 <h6>{{ avulso?.nome_cliente }}</h6>

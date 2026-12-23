@@ -25,11 +25,10 @@ export class CadastrarComponent implements OnInit {
   private readonly servicoService = inject(ServicoComercialService);
   private readonly toastService = inject(ToastService);
 
-  public id: number | null = null;
+  public codigo: number | null = null;
   public salvando = false;
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
   public form: ServicoPayload = {
-    codigo: '',
     nome: '',
     descricao: '',
     valor_padrao: 0,
@@ -37,11 +36,15 @@ export class CadastrarComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!Number.isNaN(id) && id > 0) {
-      this.id = id;
-      this.carregar();
+    const parametro = this.route.snapshot.paramMap.get('codigo');
+    if (parametro === null) return;
+    if (!/^[0-9]{1,10}$/.test(parametro) || Number(parametro) < 1 || Number(parametro) > 2147483647) {
+      this.toastService.error('Código de serviço inválido.');
+      this.voltar();
+      return;
     }
+    this.codigo = Number(parametro);
+    this.carregar();
   }
 
   public salvar(): void {
@@ -55,12 +58,13 @@ export class CadastrarComponent implements OnInit {
     }
 
     this.salvando = true;
-    const payload = { ...this.form, id: this.id ?? undefined };
-    const request$ = this.id ? this.servicoService.atualizar(payload) : this.servicoService.cadastrar(payload);
+    const request$ = this.codigo
+      ? this.servicoService.atualizar({ ...this.form, codigo: this.codigo })
+      : this.servicoService.cadastrar(this.form);
 
     request$.subscribe({
       next: () => {
-        this.toastService.success(`Serviço ${this.id ? 'atualizado' : 'cadastrado'} com sucesso.`);
+        this.toastService.success(`Serviço ${this.codigo ? 'atualizado' : 'cadastrado'} com sucesso.`);
         this.router.navigate(['/servicos/listar']);
       },
       error: () => {
@@ -75,13 +79,14 @@ export class CadastrarComponent implements OnInit {
   }
 
   private carregar(): void {
-    if (!this.id) {
+    if (!this.codigo) {
       return;
     }
 
-    this.servicoService.buscarPorId(this.id).subscribe({
+    this.servicoService.buscarPorCodigo(this.codigo).subscribe({
       next: (response) => {
-        this.form = { ...response };
+        const { nome, descricao, valor_padrao, ativo } = response;
+        this.form = { nome, descricao, valor_padrao, ativo };
       },
       error: () => this.toastService.error('Nao foi possivel carregar o serviço.')
     });

@@ -10,8 +10,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CadastrarServicoRequest {
-
-	private String codigo;
 	private String nome;
 	private String descricao;
 	private BigDecimal valor_padrao;

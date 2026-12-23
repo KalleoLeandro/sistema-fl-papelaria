@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { CadastroRapidoComponent, CadastroCriado, DadosCadastro } from './cadastro-rapido.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { AfterViewInit, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
@@ -13,7 +15,7 @@ import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { NgxMaskDirective } from 'ngx-mask';
 
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
-import { Cliente } from '@models/cliente';
+import { Cliente, codigoDoCliente } from '@models/cliente';
 import { Orcamento, OrcamentoItem } from '@models/orcamento';
 import { Produto, produtosPorCodigo } from '@models/produto';
 import { ServicoComercial } from '@models/servico-comercial';
@@ -37,8 +39,7 @@ interface ItemEdicao extends OrcamentoItem {
 
 interface CatalogoPesquisaItem {
   tipo_item: 'PRODUTO' | 'SERVICO';
-  id: number;
-  codigo?: string | null;
+  codigo: string;
   nome: string;
   descricao?: string | null;
   valor: number;
@@ -56,10 +57,12 @@ interface PagamentoEdicao {
   styleUrl: './orcamento.component.css'
 })
 export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly codigoDoCliente = codigoDoCliente;
   readonly ordenacaoTabela1 = new OrdenacaoTabela();
 
   ordenarTabela1(itens: typeof this.clientesEncontrados) {
     return this.ordenacaoTabela1.ordenar(itens, {
+      id: item => codigoDoCliente(item),
       contato: item => item.celular || item.telefone || item.email,
     });
   }
@@ -74,6 +77,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly comercialService = inject(ComercialService);
   private readonly pdfExportService = inject(PdfExportService);
   private readonly navigationHistoryService = inject(NavigationHistoryService);
+  private readonly dialog = inject(MatDialog);
   private readonly produtoService = inject(ProdutoService);
   private readonly servicoService = inject(ServicoComercialService);
   private readonly toastService = inject(ToastService);
@@ -97,6 +101,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public servicos: ServicoComercial[] = [];
   public itens: ItemEdicao[] = [];
   public itemComValoresEmEdicao: ItemEdicao | null = null;
+  public codigoCliente: number | null = null;
   public clienteNome = '';
   public clienteDocumento = '';
   public cep = '';
@@ -268,6 +273,30 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.itens = [];
   }
 
+  cadastrarItem(tipo: DadosCadastro['tipo']) {
+    if (this.orcamentoBloqueado || this.somenteLeitura || this.processando) return;
+    this.dialog.open<CadastroRapidoComponent, DadosCadastro, CadastroCriado>(CadastroRapidoComponent, {
+      width: '720px', maxWidth: '96vw', data: { tipo, pesquisa: this.catalogoPesquisa.trim() }
+    }).afterClosed().pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe(item => {
+      if (item) this.exibirCadastro(item);
+    });
+  }
+
+  private exibirCadastro(item: CadastroCriado) {
+    if (this.catalogoPesquisaTimeout) clearTimeout(this.catalogoPesquisaTimeout);
+    this.catalogoPesquisaTimeout = null;
+    const produto = 'valor_venda' in item;
+    if (produto) this.produtos.push(item);
+    else this.servicos.push(item);
+    this.catalogoPesquisa = item.nome;
+    this.indiceResultadoAtivo = 0;
+    this.resultadosCatalogo = [{
+      tipo_item: produto ? 'PRODUTO' : 'SERVICO',
+      codigo: item.codigo, nome: item.nome, descricao: item.descricao,
+      valor: produto ? item.valor_venda : item.valor_padrao
+    }];
+  }
+
   public aoAlterarPesquisa(): void {
     this.indiceResultadoAtivo = 0;
     if (this.catalogoPesquisaTimeout) {
@@ -335,7 +364,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const itemExistente = this.itens.find((entry) =>
       entry.tipo_item === item.tipo_item
-      && Number(item.tipo_item === 'PRODUTO' ? entry.id_produto : entry.id_servico) === item.id
+      && Number(item.tipo_item === 'PRODUTO' ? entry.id_produto : entry.codigo_servico) === Number(item.codigo)
     );
 
     if (itemExistente) {
@@ -345,8 +374,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       this.itens.push({
         chave: `${Date.now()}-${Math.random()}`,
         tipo_item: item.tipo_item,
-        id_produto: item.tipo_item === 'PRODUTO' ? item.id : null,
-        id_servico: item.tipo_item === 'SERVICO' ? item.id : null,
+        id_produto: item.tipo_item === 'PRODUTO' ? Number(item.codigo) : null,
+        codigo_servico: item.tipo_item === 'SERVICO' ? Number(item.codigo) : null,
         descricao: item.nome,
         quantidade: quantidadeAdicionar,
         valor_unitario: Number(item.valor || 0),
@@ -478,6 +507,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.contextoDadosCliente && this.contextoAtualCliente() !== this.contextoDadosCliente) {
       this.limparDadosComplementaresCliente();
       this.contextoDadosCliente = '';
+      this.codigoCliente = null;
       this.clienteEncontrado = false;
     }
   }
@@ -969,7 +999,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public servicoSelecionado(item: ItemEdicao): ServicoComercial | undefined {
-    return this.servicos.find((entry) => entry.id === Number(item.id_servico));
+    return this.servicos.find((entry) => Number(entry.codigo) === Number(item.codigo_servico));
   }
 
   private carregarCatalogo(): void {
@@ -990,7 +1020,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   private atualizarAtalhosCatalogo(): void {
     const atalhosProdutos = this.produtos.slice(0, 4).map((produto) => ({
       tipo_item: 'PRODUTO' as const,
-      id: Number(produto.codigo),
       codigo: produto.codigo,
       nome: produto.nome,
       descricao: produto.descricao,
@@ -999,7 +1028,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const atalhosServicos = this.servicos.slice(0, 2).map((servico) => ({
       tipo_item: 'SERVICO' as const,
-      id: servico.id,
       codigo: servico.codigo,
       nome: servico.nome,
       descricao: servico.descricao,
@@ -1050,7 +1078,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       itens: this.itens.map((item, index) => ({
         tipo_item: item.tipo_item,
         id_produto: item.tipo_item === 'PRODUTO' ? Number(item.id_produto || 0) || null : null,
-        id_servico: item.tipo_item === 'SERVICO' ? Number(item.id_servico || 0) || null : null,
+        codigo_servico: item.tipo_item === 'SERVICO' ? Number(item.codigo_servico || 0) || null : null,
         descricao: item.descricao,
         quantidade: Number(item.quantidade || 0),
         valor_unitario: Number(item.valor_unitario || 0),
@@ -1102,8 +1130,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   private restaurarVendaPendente(contexto: string): void {
     const usuario = sessionStorage.getItem('userName') || '';
     const contextoVenda = JSON.stringify([usuario, contexto]);
-    this.chaveSessaoVenda = 'venda:pendente:codigo:' + contextoVenda;
-    if (sessionStorage.getItem('venda:pendente:' + contextoVenda)) {
+    this.chaveSessaoVenda = 'venda:pendente:catalogo-v2:' + contextoVenda;
+    if (sessionStorage.getItem('venda:pendente:' + contextoVenda)
+        || sessionStorage.getItem('venda:pendente:codigo:' + contextoVenda)) {
       this.toastService.warning('Há uma venda pendente anterior à mudança dos códigos. Confira o histórico de vendas antes de registrar novamente.');
     }
     const registro = sessionStorage.getItem(this.chaveSessaoVenda);
@@ -1491,6 +1520,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private preencherClienteEncontrado(cliente: Cliente, exibirMensagem = true): void {
+    this.codigoCliente = codigoDoCliente(cliente);
     this.clienteEncontrado = true;
     this.clienteNome = cliente.nome || this.clienteNome;
     this.clienteDocumento = cliente.documento || this.clienteDocumento;
@@ -1534,7 +1564,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       itens: this.itens.map((item, index) => ({
         tipo_item: item.tipo_item,
         id_produto: item.tipo_item === 'PRODUTO' ? Number(item.id_produto || 0) || null : null,
-        id_servico: item.tipo_item === 'SERVICO' ? Number(item.id_servico || 0) || null : null,
+        codigo_servico: item.tipo_item === 'SERVICO' ? Number(item.codigo_servico || 0) || null : null,
         descricao: item.descricao,
         quantidade: Number(item.quantidade || 0),
         valor_unitario: Number(item.valor_unitario || 0),
@@ -1678,6 +1708,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private prepararPreenchimentoManualCliente(): void {
+    this.codigoCliente = null;
     this.clienteEncontrado = false;
     this.clientesEncontrados = [];
     this.contextoDadosCliente = this.contextoAtualCliente();
@@ -1715,6 +1746,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private limparDadosComplementaresCliente(): void {
+    this.codigoCliente = null;
     this.clienteEncontrado = false;
     this.clientesEncontrados = [];
     this.cep = '';
@@ -1794,13 +1826,15 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const exatos = produtosPorCodigo(this.produtos, termo);
-    if (exatos.length) {
-      const servicos = this.servicos.filter(s => s.codigo?.toLowerCase() === termo);
+    const servicosExatos = /^[0-9]{1,10}$/.test(termo)
+      ? this.servicos.filter(s => Number(s.codigo) === Number(termo)) : [];
+    if (exatos.length || servicosExatos.length) {
+      const servicos = servicosExatos;
       this.indiceResultadoAtivo = exatos.length + servicos.length > 1 ? -1 : 0;
       return [
-        ...exatos.map(p => ({ tipo_item: 'PRODUTO' as const, id: Number(p.codigo), codigo: p.codigo,
+        ...exatos.map(p => ({ tipo_item: 'PRODUTO' as const, codigo: p.codigo,
           nome: p.nome, descricao: p.descricao, valor: Number(p.valor_venda) })),
-        ...servicos.map(s => ({ tipo_item: 'SERVICO' as const, id: s.id, codigo: s.codigo,
+        ...servicos.map(s => ({ tipo_item: 'SERVICO' as const, codigo: s.codigo,
           nome: s.nome, descricao: s.descricao, valor: Number(s.valor_padrao) }))
       ];
     }
@@ -1813,7 +1847,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       ) {
         produtos.push({
           tipo_item: 'PRODUTO',
-          id: Number(produto.codigo),
           codigo: produto.codigo,
           nome: produto.nome,
           descricao: produto.descricao,
@@ -1839,7 +1872,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       ) {
         servicos.push({
           tipo_item: 'SERVICO',
-          id: servico.id,
           codigo: servico.codigo,
           nome: servico.nome,
           descricao: servico.descricao,

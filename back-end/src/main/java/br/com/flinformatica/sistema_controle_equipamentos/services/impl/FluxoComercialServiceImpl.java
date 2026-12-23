@@ -794,7 +794,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 			resultado.add(OrcamentoItemResponse.builder()
 					.tipo_item(tipoItem.toUpperCase())
 					.id_produto(item.getId_produto())
-					.id_servico(item.getId_servico())
+					.codigo_servico(item.getCodigo_servico())
 					.descricao(item.getDescricao().trim())
 					.quantidade(quantidade)
 					.valor_unitario(valorUnitario)

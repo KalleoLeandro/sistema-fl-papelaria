@@ -22,6 +22,7 @@ public class AvulsoResponse {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private String titulo_chamado;
     private Integer id_empresa;
+    private Integer codigo_cliente;
     private String prioridade;
 	private String nome_cliente;	
 	private LocalDateTime data_inicio;	

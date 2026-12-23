@@ -29,10 +29,10 @@ class OsVendaMySqlIntegrationTest {
   r.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("70"),null),new PagamentoVendaRequest(null,"DINHEIRO",new BigDecimal("50"),null)));return r;
  }
  @Test void vendaRecebeConcluiOsAtomicamenteSemDuplicarFinanceiro() throws Exception {
-  try(var conn=DriverManager.getConnection(System.getenv("OS_TEST_MYSQL_URL"),"root","root")){
+  try(var conn=DriverManager.getConnection(System.getenv("OS_TEST_MYSQL_URL"),"root",System.getenv().getOrDefault("OS_TEST_MYSQL_PASSWORD","root"))){
    var jdbc=new JdbcTemplate(new SingleConnectionDataSource(conn,true));String original=conn.getCatalog(),temp="os_venda_test_"+UUID.randomUUID().toString().replace("-","");jdbc.execute("CREATE DATABASE "+temp);
    try{
-    for(String table:List.of("ordens_servico","ordem_servico_pagamentos","clientes","empresas","vendas","pagamentos","orcamentos","orcamento_itens","venda_itens","produtos","servicos","outbox_eventos","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","compras","compra_itens","os_preparacoes"))jdbc.execute("CREATE TABLE "+temp+"."+table+" LIKE "+original+"."+table);
+    for(String table:List.of("chamados","ordens_servico","ordem_servico_pagamentos","clientes","empresas","vendas","pagamentos","orcamentos","orcamento_itens","venda_itens","produtos","servicos","outbox_eventos","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","compras","compra_itens","os_preparacoes"))jdbc.execute("CREATE TABLE "+temp+"."+table+" LIKE "+original+"."+table);
     conn.setCatalog(temp);
     jdbc.update("INSERT INTO clientes(id,nome) VALUES(1,'Cliente teste')");
     jdbc.update("INSERT INTO ordens_servico(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(1,1,3,0,'[]','Teste'),(2,1,2,0,'[]','Teste'),(3,1,3,0,'[]','Teste'),(4,1,6,55,'[]','Teste')");
@@ -194,7 +194,7 @@ class OsVendaMySqlIntegrationTest {
     mista.setItens(List.of(servico,mista.getItens().getFirst()));
     assertEquals(new BigDecimal("100.00"),tx.execute(s->service.criarVenda(mista)).getTotal_geral());
     var excecao = venda(25);
-    jdbc.update("INSERT INTO servicos(id,nome,valor_padrao) VALUES(80,'Mão de obra',150)");
+    jdbc.update("INSERT INTO servicos(codigo,nome,valor_padrao) VALUES(80,'Mão de obra',150)");
     var maoDeObra = new OrcamentoItemRequest("SERVICO",null,80,"Mão de obra",BigDecimal.ONE,
             new BigDecimal("100"),new BigDecimal("25"),BigDecimal.ZERO,1);
     maoDeObra.setDesconto_definido(true);
@@ -211,7 +211,7 @@ class OsVendaMySqlIntegrationTest {
     assertTrue(vendaExcecao.getId()>0);
     assertEquals(new BigDecimal("120.00"),vendaExcecao.getTotal_geral());
     assertEquals(new BigDecimal("0.00"),vendaExcecao.getItens().getFirst().getValor_desconto());
-    assertEquals(new BigDecimal("150.00"),jdbc.queryForObject("SELECT valor_padrao FROM servicos WHERE id=80",BigDecimal.class));
+    assertEquals(new BigDecimal("150.00"),jdbc.queryForObject("SELECT valor_padrao FROM servicos WHERE codigo=80",BigDecimal.class));
     int quantidadeVendas=jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class);
     jdbc.execute("CREATE TRIGGER falhar_conclusao BEFORE UPDATE ON ordens_servico FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='falha atomica'");
     assertThrows(Exception.class,()->tx.execute(s->service.criarVenda(venda(3))));assertEquals(quantidadeVendas,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=3",Integer.class));

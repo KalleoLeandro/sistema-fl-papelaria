@@ -1,6 +1,5 @@
 export interface ServicoComercial {
-  id: number;
-  codigo?: string | null;
+  codigo: string;
   nome: string;
   descricao?: string | null;
   valor_padrao: number;

@@ -78,12 +78,15 @@ class CommercialControllersCoverageTest {
 		AtualizarServicoRequest atualizarServico = new AtualizarServicoRequest();
 		when(servicoService.listarPorPagina(10, 1, "teste")).thenReturn(Map.of("total", 1));
 		when(servicoService.listarAtivos()).thenReturn(List.of(servico));
-		when(servicoService.buscarPorId(7)).thenReturn(servico);
+		when(servicoService.buscarPorCodigo(7)).thenReturn(servico);
 
-		assertEquals(HttpStatus.CREATED, servicoController.cadastrar(cadastrarServico).getStatusCode());
+		when(servicoService.cadastrar(cadastrarServico)).thenReturn(42);
+		var criado = servicoController.cadastrar(cadastrarServico);
+		assertEquals(HttpStatus.CREATED, criado.getStatusCode());
+		assertEquals(42, criado.getBody());
 		assertEquals(HttpStatus.OK, servicoController.listar(10, 1, "teste").getStatusCode());
 		assertEquals(List.of(servico), servicoController.listarAtivos().getBody());
-		assertEquals(servico, servicoController.buscarPorId(7).getBody());
+		assertEquals(servico, servicoController.buscarPorCodigo(7).getBody());
 		assertEquals(HttpStatus.NO_CONTENT, servicoController.atualizar(atualizarServico).getStatusCode());
 		assertEquals(HttpStatus.NO_CONTENT, servicoController.excluir(7).getStatusCode());
 

@@ -33,9 +33,8 @@ public class ServicoController {
 
 	@PostMapping("/cadastrar")
 	@Operation(summary = "Cadastra um servico")
-	public ResponseEntity<Void> cadastrar(@RequestBody CadastrarServicoRequest request) {
-		servicoService.cadastrar(request);
-		return ResponseEntity.status(HttpStatus.CREATED).build();
+	public ResponseEntity<Integer> cadastrar(@RequestBody CadastrarServicoRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(servicoService.cadastrar(request));
 	}
 
 	@GetMapping("/listar")
@@ -51,23 +50,23 @@ public class ServicoController {
 		return ResponseEntity.status(HttpStatus.OK).body(servicoService.listarAtivos());
 	}
 
-	@GetMapping("/buscar-por-id/{id}")
-	@Operation(summary = "Busca um servico por id")
-	public ResponseEntity<ServicoResponse> buscarPorId(@PathVariable int id) {
-		return ResponseEntity.status(HttpStatus.OK).body(servicoService.buscarPorId(id));
+	@GetMapping("/buscar-por-codigo/{codigo}")
+	@Operation(summary = "Busca um servico por codigo")
+	public ResponseEntity<ServicoResponse> buscarPorCodigo(@PathVariable int codigo) {
+		return ResponseEntity.status(HttpStatus.OK).body(servicoService.buscarPorCodigo(codigo));
 	}
 
 	@PutMapping("/atualizar")
 	@Operation(summary = "Atualiza um servico")
-	public ResponseEntity<Void> atualizar(@RequestBody AtualizarServicoRequest request) {
+	public ResponseEntity<Void> atualizar(@jakarta.validation.Valid @RequestBody AtualizarServicoRequest request) {
 		servicoService.atualizar(request);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 
-	@DeleteMapping("/excluir/{id}")
+	@DeleteMapping("/excluir/{codigo}")
 	@Operation(summary = "Exclui um servico")
-	public ResponseEntity<Void> excluir(@PathVariable int id) {
-		servicoService.excluir(id);
+	public ResponseEntity<Void> excluir(@PathVariable int codigo) {
+		servicoService.excluir(codigo);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 }

@@ -12,6 +12,7 @@ export interface Avulso {
     id_chamado?:number|null;
     titulo_chamado?: string;
     id: number;    
+    codigo_cliente?: number | null;
     nome_cliente: string;
     tipo_pessoa: string;
     cpf_cnpj: string;

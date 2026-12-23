@@ -115,6 +115,7 @@ public class AvulsoRepository {
             .prazo_previsto(rs.getObject("prazo_previsto", java.time.LocalDateTime.class))
             .tma_finalizado_em(rs.getObject("tma_finalizado_em", java.time.LocalDateTime.class))
             .tma_segundos(rs.getObject("tma_segundos", Long.class))
+			.codigo_cliente((Integer)rs.getObject("codigo_cliente"))
 			.id_empresa((Integer)rs.getObject("id_empresa")).tipo_pessoa(rs.getString("tipo_pessoa"))
 			.tipo_atendimento(rs.getString("tipo_atendimento"))
 			.executores(rs.getString("executores")).cep(rs.getString("cep")).endereco(rs.getString("endereco"))
@@ -368,7 +369,7 @@ public class AvulsoRepository {
 	}
 
 	public AvulsoResponse buscarPorId(int id) {
-		String sql = "SELECT ordens_servico.id as id, ordens_servico.prioridade,ordens_servico.id_chamado, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, ordens_servico.id_empresa, CASE WHEN ordens_servico.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
+		String sql = "SELECT ordens_servico.id as id, ordens_servico.prioridade,ordens_servico.id_chamado, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(ordens_servico.id_cliente, ordens_servico.id_empresa) AS codigo_cliente, ordens_servico.id_empresa, CASE WHEN ordens_servico.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
 				+ " COALESCE(ordens_servico.titulo, chamados.titulo) AS titulo_chamado, COALESCE(NULLIF(chamados.descricao, ''), ordens_servico.descricao) AS descricao_para_titulo,"
 				+ " empresas.ie as ie, empresas.razao_social as razao_social,ordens_servico.data_inicio as data_inicio, ordens_servico.data_fim as data_fim, ordens_servico.prazo_previsto, ordens_servico.tma_finalizado_em, ordens_servico.tma_segundos, ordens_servico.tipo_atendimento as tipo_atendimento, ordens_servico.executores as executores,"
 				+ " ordens_servico.descricao as descricao,ordens_servico.observacoes as observacoes, COALESCE(clientes.cep, empresas.cep) as cep, COALESCE(clientes.endereco, empresas.endereco) as endereco, COALESCE(clientes.numero, empresas.numero) as numero, COALESCE(clientes.complemento, empresas.complemento) as complemento,"

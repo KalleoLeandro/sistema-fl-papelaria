@@ -13,8 +13,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ServicoResponse {
-
-	private int id;
 	private String codigo;
 	private String nome;
 	private String descricao;

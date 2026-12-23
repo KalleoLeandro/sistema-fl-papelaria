@@ -29,8 +29,7 @@ public class ServicoRepository {
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
 	private final RowMapper<ServicoResponse> servicoMapper = (rs, rowNum) -> ServicoResponse.builder()
-			.id(rs.getInt("id"))
-			.codigo(rs.getString("codigo"))
+			.codigo("%06d".formatted(rs.getInt("codigo")))
 			.nome(rs.getString("nome"))
 			.descricao(rs.getString("descricao"))
 			.valor_padrao(rs.getBigDecimal("valor_padrao"))
@@ -41,13 +40,13 @@ public class ServicoRepository {
 
 	public int cadastrar(CadastrarServicoRequest request, Integer idUsuarioCriacao) {
 		String sql = """
-				INSERT INTO servicos (id_usuario_criacao, codigo, nome, descricao, valor_padrao, ativo)
-				VALUES (:idUsuarioCriacao, :codigo, :nome, :descricao, :valorPadrao, :ativo)
+				INSERT INTO servicos (id_usuario_criacao, nome, descricao, valor_padrao, ativo)
+				VALUES (:idUsuarioCriacao, :nome, :descricao, :valorPadrao, :ativo)
 				""";
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 
 		try {
-			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao), keyHolder, new String[] { "id" });
+			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao), keyHolder, new String[] { "codigo" });
 			return keyHolder.getKey().intValue();
 		} catch (DataAccessException exception) {
 			exception.printStackTrace();
@@ -57,11 +56,11 @@ public class ServicoRepository {
 
 	public Map<String, Object> listarPorPagina(int limit, int page, String pesquisa) {
         String filtro = pesquisa.isBlank() ? "" : """
-                WHERE LOCATE(:pesquisa, nome) > 0 OR LOCATE(:pesquisa, codigo) > 0
+                WHERE LOCATE(:pesquisa, nome) > 0 OR LOCATE(:pesquisa, LPAD(codigo,GREATEST(6,CHAR_LENGTH(codigo)),'0')) > 0
                    OR LOCATE(:pesquisa, descricao) > 0
                 """;
 		String sql = """
-				SELECT id, codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
+				SELECT codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
 				FROM servicos
 				%s
 				%s
@@ -75,7 +74,7 @@ public class ServicoRepository {
 		try {
 			List<ServicoResponse> lista = namedParameterJdbcTemplate.query(sql, params, servicoMapper);
 			Integer total = namedParameterJdbcTemplate.queryForObject(
-					"SELECT COUNT(id) FROM servicos " + filtro, params,
+					"SELECT COUNT(*) FROM servicos " + filtro, params,
 					Integer.class);
 
 			Map<String, Object> resultado = new HashMap<>();
@@ -90,10 +89,10 @@ public class ServicoRepository {
 
 	public List<ServicoResponse> listarAtivos() {
 		String sql = """
-				SELECT id, codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
+				SELECT codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
 				FROM servicos
 				WHERE ativo = TRUE
-				ORDER BY nome ASC, id ASC
+				ORDER BY nome ASC, codigo ASC
 				""";
 
 		try {
@@ -104,15 +103,15 @@ public class ServicoRepository {
 		}
 	}
 
-	public ServicoResponse buscarPorId(int id) {
+	public ServicoResponse buscarPorCodigo(int codigo) {
 		String sql = """
-				SELECT id, codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
+				SELECT codigo, nome, descricao, valor_padrao, ativo, criado_em, atualizado_em
 				FROM servicos
-				WHERE id = :id
+				WHERE codigo = :codigo
 				""";
 
 		try {
-			return namedParameterJdbcTemplate.queryForObject(sql, new MapSqlParameterSource("id", id), servicoMapper);
+			return namedParameterJdbcTemplate.queryForObject(sql, new MapSqlParameterSource("codigo", codigo), servicoMapper);
 		} catch (EmptyResultDataAccessException exception) {
 			throw new DefaultErrorException("Servico nao encontrado.", HttpStatus.NOT_FOUND);
 		} catch (DataAccessException exception) {
@@ -124,14 +123,13 @@ public class ServicoRepository {
 	public void atualizar(AtualizarServicoRequest request) {
 		String sql = """
 				UPDATE servicos
-				SET codigo = :codigo,
-				    nome = :nome,
+				SET nome = :nome,
 				    descricao = :descricao,
 				    valor_padrao = :valorPadrao,
 				    ativo = :ativo
-				WHERE id = :id
+				WHERE codigo = :codigo
 				""";
-		MapSqlParameterSource params = buildParams(request).addValue("id", request.getId());
+		MapSqlParameterSource params = buildParams(request).addValue("codigo", request.getCodigo());
 
 		try {
 			namedParameterJdbcTemplate.update(sql, params);
@@ -141,11 +139,11 @@ public class ServicoRepository {
 		}
 	}
 
-	public void excluir(int id) {
+	public void excluir(int codigo) {
 		try {
 			namedParameterJdbcTemplate.update(
-					"DELETE FROM servicos WHERE id = :id",
-					new MapSqlParameterSource("id", id));
+					"DELETE FROM servicos WHERE codigo = :codigo",
+					new MapSqlParameterSource("codigo", codigo));
 		} catch (DataAccessException exception) {
 			exception.printStackTrace();
 			throw new DefaultErrorException("Erro ao excluir o servico.", HttpStatus.INTERNAL_SERVER_ERROR);
@@ -153,23 +151,21 @@ public class ServicoRepository {
 	}
 
 	private MapSqlParameterSource buildParams(CadastrarServicoRequest request) {
-		return buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getValor_padrao(),
+		return buildParamsInterno(request.getNome(), request.getDescricao(), request.getValor_padrao(),
 				request.getAtivo());
 	}
 
 	private MapSqlParameterSource buildParams(AtualizarServicoRequest request) {
-		return buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getValor_padrao(),
+		return buildParamsInterno(request.getNome(), request.getDescricao(), request.getValor_padrao(),
 				request.getAtivo());
 	}
 
 	private MapSqlParameterSource buildParamsInterno(
-			String codigo,
-			String nome,
+            String nome,
 			String descricao,
 			BigDecimal valorPadrao,
 			Boolean ativo) {
 		return new MapSqlParameterSource()
-				.addValue("codigo", blankToNull(codigo))
 				.addValue("nome", requiredName(nome))
 				.addValue("descricao", blankToNull(descricao))
 				.addValue("valorPadrao", monetary(valorPadrao))

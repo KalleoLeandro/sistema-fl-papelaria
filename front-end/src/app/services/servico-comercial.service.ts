@@ -6,8 +6,6 @@ import { ServicoComercial } from '@models/servico-comercial';
 import { Observable, catchError, throwError } from 'rxjs';
 
 export interface ServicoPayload {
-  id?: number;
-  codigo?: string | null;
   nome: string;
   descricao?: string | null;
   valor_padrao?: number | null;
@@ -21,11 +19,11 @@ export class ServicoComercialService {
   private httpClient = inject(HttpClient);
   private url = `${environment.apiUrl}`;
 
-  public cadastrar(payload: ServicoPayload): Observable<any> {
-    return this.httpClient.post<any>(`${this.url}/servicos/cadastrar`, payload, this.httpOptions).pipe(catchError(this.handleError));
+  public cadastrar(payload: ServicoPayload): Observable<number> {
+    return this.httpClient.post<number>(`${this.url}/servicos/cadastrar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public atualizar(payload: ServicoPayload): Observable<any> {
+  public atualizar(payload: ServicoPayload & { codigo: number }): Observable<any> {
     return this.httpClient.put<any>(`${this.url}/servicos/atualizar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
@@ -37,12 +35,12 @@ export class ServicoComercialService {
     return this.httpClient.get<ServicoComercial[]>(`${this.url}/servicos/listar-ativos`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public buscarPorId(id: number): Observable<ServicoComercial> {
-    return this.httpClient.get<ServicoComercial>(`${this.url}/servicos/buscar-por-id/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  public buscarPorCodigo(codigo: number): Observable<ServicoComercial> {
+    return this.httpClient.get<ServicoComercial>(`${this.url}/servicos/buscar-por-codigo/${codigo}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  public excluir(id: number): Observable<any> {
-    return this.httpClient.delete<any>(`${this.url}/servicos/excluir/${id}`, this.httpOptions).pipe(catchError(this.handleError));
+  public excluir(codigo: number): Observable<any> {
+    return this.httpClient.delete<any>(`${this.url}/servicos/excluir/${codigo}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   private handleError(error: HttpErrorResponse) {

@@ -193,6 +193,7 @@ export class PdfExportService {
   }
 
   private setPeriodHeaderData(section: HTMLElement, empresa: Empresa, dataInicial: string, dataFinal: string): void {
+    if (empresa.id) section.dataset['periodClientCode'] = String(empresa.id);
     section.dataset['periodClientName'] = empresa.nome_fantasia || 'Cliente';
     section.dataset['periodDocumentLabel'] = empresa.tipo_pessoa === 'f' ? 'CPF' : 'CNPJ';
     section.dataset['periodDocument'] = empresa.cnpj || '—';
@@ -493,9 +494,10 @@ export class PdfExportService {
     section.className = 'pdf-render-shell pdf-page-section';
 
     const buyerFields = this.buildFieldGridFromLabels(clone, [
+      ['Código'],
       ['Nome do Cliente', 'Nome Fantasia'],
       ['CPF/CNPJ']
-    ], 'Dados do comprador', ['Cliente', 'Documento']);
+    ], 'Dados do comprador', ['Código', 'Cliente', 'Documento']);
     if (buyerFields) {
       section.appendChild(buyerFields);
     }
@@ -907,6 +909,7 @@ export class PdfExportService {
     }
 
     return [
+      { label: 'Código', value: buyerScope.querySelector('[data-codigo-cliente]')?.getAttribute('data-codigo-cliente') || '' },
       { label: 'Cliente', value: this.findControlValueByLabel(buyerScope, ['Cliente']) },
       { label: 'Documento', value: this.findControlValueByLabel(buyerScope, ['Documento']) }
     ].filter((entry) => !!entry.value && entry.value !== '-');
@@ -1842,7 +1845,8 @@ export class PdfExportService {
     heading.className = 'pdf-render-heading pdf-period-heading';
     const documentLine = document.createElement('p');
     documentLine.className = 'pdf-period-document';
-    documentLine.textContent = `${section.dataset['periodDocumentLabel']}: ${section.dataset['periodDocument']}`;
+    const codigo = section.dataset['periodClientCode'];
+    documentLine.textContent = (codigo ? `Código: ${codigo} · ` : '') + `${section.dataset['periodDocumentLabel']}: ${section.dataset['periodDocument']}`;
     const clientName = document.createElement('h1');
     clientName.className = 'pdf-render-title pdf-period-client-name';
     clientName.textContent = section.dataset['periodClientName'] || 'Cliente';

@@ -169,15 +169,36 @@ Em **Produtos → Conferir**, edite um código adicional por linha e salve os v�
 
 Em compras e cadastros, escolha uma categoria ou digite uma nova. A descrição reúne os campos preenchidos na ordem categoria, marca, fornecedor principal, código de referência e CEST, seguidos das observações. Em produtos novos, o fornecedor da compra é usado quando o principal estiver vazio. A entrada de estoque de um produto existente preserva a ficha. Para editar os dados, use **Produtos → Conferir → Salvar ficha**.
 
-Em bancos com o catálogo anterior, aplique `db/migracao.sql` para separar os dados das descrições já importadas. A migração mantém o texto original. O SQL autônomo de importação inclui a mesma preparação.
+Em bancos com o esquema anterior, aplique `db/migracao.sql` para atualizar a estrutura e separar os dados das descrições já importadas. A migração mantém o texto original. Uma instalação limpa já cria `produtos`, `produto_codigos` e `servicos` pelo `db/init.sql`.
+
+Produtos e serviços usam sequências independentes de códigos numéricos. A interface exibe pelo menos seis dígitos. Após importar os 26 serviços originais, o próximo código será `000453`. Vendas e orçamentos identificam o serviço por `codigo_servico` e mantêm o preço registrado na operação.
 
 ### Importação do catálogo anterior
 
-Para produção, use [db/importar-produtos.sql](db/importar-produtos.sql). O arquivo traz os dados e prepara a coluna NCM e a tabela de códigos adicionais. Faça backup e pause as gravações. Selecione o banco do FL já instalado no MySQL Workbench e execute o arquivo inteiro em uma conexão exclusiva com interrupção no primeiro erro. O usuário precisa de permissões para criar tabelas temporárias, alterar o esquema e criar, executar e remover a rotina fl_importar_catalogo_txt_v1. A preparação do esquema ocorre fora da transação de dados.
+O `db/init.sql` deixa o catálogo vazio. Para carregar o catálogo anterior, execute [db/insert-produtos.sql](db/insert-produtos.sql) inteiro uma única vez. O arquivo seleciona `sistema_fl_informatica`, insere 982 produtos e 864 vínculos de códigos de barras e mostra as contagens após o `COMMIT`. Os 34 códigos repetidos permanecem apenas nas descrições. Para incluir os 26 serviços, execute também [db/insert-servicos.sql](db/insert-servicos.sql).
 
-Em uma base vazia com o esquema instalado, o resultado esperado é 982 produtos, 26 serviços e 864 vínculos. Uma repetição ignora códigos internos existentes. Para regenerar o arquivo a partir do TXT, execute `node db/importar-produtos.cjs --sql`.
+No PowerShell, use UTF-8 também na saída para o Docker. O Windows PowerShell pode substituir acentos por `?` antes de o MySQL receber o SQL. Execute o bloco abaixo apenas ao importar em um catálogo vazio.
 
-Na raiz do projeto, execute `node db/importar-produtos.cjs` para conferir o relatório de largura fixa `PRODUTOS.txt` em UTF-16LE. Acrescente `--aplicar` para gravar no MySQL local do FL após aplicar a migração. O script ignora códigos internos já existentes, mantém o estoque atual informado e não gera contas a pagar. Valores numéricos vazios viram zero e a unidade padrão é UN.
+```powershell
+& {
+  $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+  foreach ($arquivo in 'db/insert-produtos.sql', 'db/insert-servicos.sql') {
+    Get-Content -Raw -Encoding UTF8 -LiteralPath $arquivo -ErrorAction Stop |
+      docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --default-character-set=utf8mb4'
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao executar $arquivo" }
+  }
+}
+```
+
+Para conferir o catálogo em outra conexão, execute
+
+```sql
+SELECT @@hostname AS servidor, @@port AS porta,
+       (SELECT COUNT(*) FROM sistema_fl_informatica.produtos) AS produtos,
+       (SELECT COUNT(*) FROM sistema_fl_informatica.produto_codigos) AS vinculos;
+```
+
+Os dois scripts contêm os dados e dispensam o TXT, o XLS e a migração. Execute cada script com interrupção no primeiro erro e use `ROLLBACK` em caso de falha. Para bases que já têm cadastros, avalie o importador anterior [db/importar-produtos.sql](db/importar-produtos.sql), que ignora códigos internos existentes.
 
 A categoria SERVIÇO vai para serviços. Os demais registros vão para produtos, com NCM opcional de oito dígitos. O código interno é o principal. EAN / GTIN e Código Extra são vínculos adicionais. Os 34 códigos repetidos da lista original ficam apenas nas descrições. Novos vínculos podem compartilhar um código entre produtos.
 
@@ -237,9 +258,10 @@ docker compose down
 
 ### Atualizar um banco existente
 
-Faça um backup, pare o backend e aplique [a migração](db/migracao.sql) ao volume MySQL existente antes de subir a versão que depende dela. Esta migração cria a tabela de códigos adicionais por produto.
+Faça um backup, pare o backend e aplique [a migração](db/migracao.sql) ao volume MySQL existente antes de subir a versão que depende dela. Confira se os códigos de serviço são numéricos, positivos e únicos antes de migrar. A migração converte os vínculos de serviços em orçamentos, vendas e registros de OS. Atualize o frontend e o backend juntos para usar os novos campos.
 
 ```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-Content -Raw -Encoding UTF8 db/migracao.sql |
   docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql --user=root --database=sistema_fl_informatica --default-character-set=utf8mb4'
 ```

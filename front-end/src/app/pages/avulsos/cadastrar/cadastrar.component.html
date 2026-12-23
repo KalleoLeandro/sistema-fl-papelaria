@@ -29,7 +29,7 @@
             <mat-autocomplete #razaoSocialAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
               (optionSelected)="selecionarClienteAutocomplete($event, 'razao_social')">
               <mat-option *ngFor="let cliente of clientesRazaoSocialEncontrados" [value]="cliente">
-                <strong>{{ cliente.nome }}</strong>
+                <strong>{{ cliente.nome }}</strong> <small>· Código {{ codigoDoCliente(cliente) }}</small>
                 <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
                 <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
               </mat-option>
@@ -45,7 +45,7 @@
             <mat-autocomplete #nomeClienteAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
               (optionSelected)="selecionarClienteAutocomplete($event, 'nome_cliente')">
               <mat-option *ngFor="let cliente of clientesNomeEncontrados" [value]="cliente">
-                <strong>{{ cliente.nome }}</strong>
+                <strong>{{ cliente.nome }}</strong> <small>· Código {{ codigoDoCliente(cliente) }}</small>
                 <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
                 <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
               </mat-option>

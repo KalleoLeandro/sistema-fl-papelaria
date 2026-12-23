@@ -5,7 +5,7 @@
     </div>
 
     <form [formGroup]="cadastroForm" class="empresa-form">
-      <input type="text" name="id" id="id" formControlName="id">
+      @if (id) { <p>Código: <strong>{{ id }}</strong></p> }
 
       <div class="card section-card">
         <div class="card-header py-3 mb-2 section-heading">

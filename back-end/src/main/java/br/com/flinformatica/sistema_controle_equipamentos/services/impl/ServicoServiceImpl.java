@@ -25,8 +25,8 @@ public class ServicoServiceImpl implements ServicoService {
 
 	@Override
 	@Transactional
-	public void cadastrar(CadastrarServicoRequest request) {
-		repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
+	public int cadastrar(CadastrarServicoRequest request) {
+		return repository.cadastrar(request, currentUserService.buscarIdUsuarioAtual());
 	}
 
 	@Override
@@ -43,23 +43,23 @@ public class ServicoServiceImpl implements ServicoService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public ServicoResponse buscarPorId(int id) {
-		return repository.buscarPorId(id);
+	public ServicoResponse buscarPorCodigo(int codigo) {
+		return repository.buscarPorCodigo(codigo);
 	}
 
 	@Override
 	@Transactional
 	public void atualizar(AtualizarServicoRequest request) {
-		repository.buscarPorId(request.getId());
+		repository.buscarPorCodigo(request.getCodigo());
 		repository.atualizar(request);
-		notificacaoService.notificarAlteracao("SERVICO", request.getId(), "atualizou");
+		notificacaoService.notificarAlteracao("SERVICO", request.getCodigo(), "atualizou");
 	}
 
 	@Override
 	@Transactional
-	public void excluir(int id) {
-		repository.buscarPorId(id);
-		repository.excluir(id);
+	public void excluir(int codigo) {
+		repository.buscarPorCodigo(codigo);
+		repository.excluir(codigo);
 	}
 }
 

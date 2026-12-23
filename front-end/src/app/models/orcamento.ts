@@ -2,7 +2,7 @@ export interface OrcamentoItem {
   id?: number;
   tipo_item: string;
   id_produto?: number | null;
-  id_servico?: number | null;
+  codigo_servico?: number | null;
   descricao: string;
   quantidade: number;
   valor_unitario: number;

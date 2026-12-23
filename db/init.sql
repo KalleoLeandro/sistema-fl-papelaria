@@ -1,4 +1,6 @@
-CREATE DATABASE IF NOT EXISTS sistema_fl_informatica;
+-- Instalação limpa do Sistema FL Papelaria. Execute o arquivo inteiro em uma base vazia.
+-- O esquema final já inclui as alterações de db/migracao.sql.
+CREATE DATABASE IF NOT EXISTS sistema_fl_informatica CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE sistema_fl_informatica;
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
@@ -250,13 +252,12 @@ CREATE TABLE IF NOT EXISTS produto_codigos (
     codigo VARCHAR(40) NOT NULL,
     id_produto INT NOT NULL,
     PRIMARY KEY (codigo, id_produto),
-    FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE ON DELETE CASCADE
+    CONSTRAINT fl_produto_codigos_codigo FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE TABLE servicos (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    codigo INT PRIMARY KEY AUTO_INCREMENT,
     id_usuario_criacao INT NULL,
-    codigo VARCHAR(40),
     nome VARCHAR(120) NOT NULL,
     descricao TEXT,
     valor_padrao DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -297,7 +298,7 @@ CREATE TABLE orcamento_itens (
     id_orcamento INT NULL,
     tipo_item VARCHAR(20) NOT NULL,
     id_produto INT NULL,
-    id_servico INT NULL,
+    codigo_servico INT NULL,
     descricao VARCHAR(255) NOT NULL,
     quantidade DECIMAL(12,3) NOT NULL DEFAULT 0.000,
     valor_unitario DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -308,8 +309,8 @@ CREATE TABLE orcamento_itens (
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_orcamento_itens_orcamento FOREIGN KEY (id_orcamento) REFERENCES orcamentos(id) ON DELETE CASCADE,
-    CONSTRAINT fk_orcamento_itens_produto FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE,
-    CONSTRAINT fk_orcamento_itens_servico FOREIGN KEY (id_servico) REFERENCES servicos(id)
+    CONSTRAINT fl_orcamento_itens_codigo FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE,
+    CONSTRAINT fk_orcamento_itens_servico FOREIGN KEY (codigo_servico) REFERENCES servicos(codigo) ON UPDATE CASCADE
 );
 
 CREATE TABLE vendas (
@@ -366,7 +367,7 @@ CREATE TABLE venda_itens (
     id_venda INT NOT NULL,
     tipo_item VARCHAR(20) NOT NULL,
     id_produto INT NULL,
-    id_servico INT NULL,
+    codigo_servico INT NULL,
     descricao VARCHAR(255) NOT NULL,
     quantidade DECIMAL(12,3) NOT NULL DEFAULT 0.000,
     valor_unitario DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -376,8 +377,8 @@ CREATE TABLE venda_itens (
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_venda_itens_venda FOREIGN KEY (id_venda) REFERENCES vendas(id) ON DELETE CASCADE,
-    CONSTRAINT fk_venda_itens_produto FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE,
-    CONSTRAINT fk_venda_itens_servico FOREIGN KEY (id_servico) REFERENCES servicos(id)
+    CONSTRAINT fl_venda_itens_codigo FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE,
+    CONSTRAINT fk_venda_itens_servico FOREIGN KEY (codigo_servico) REFERENCES servicos(codigo) ON UPDATE CASCADE
 );
 
 CREATE TABLE pagamentos (
@@ -645,7 +646,7 @@ CREATE TABLE IF NOT EXISTS compra_itens (
  codigo VARCHAR(40) NULL, nome VARCHAR(120) NOT NULL, unidade_medida VARCHAR(20) NOT NULL,
  quantidade DECIMAL(12,3) NOT NULL, valor_unitario DECIMAL(12,2) NOT NULL, valor_total DECIMAL(12,2) NOT NULL,
  CONSTRAINT fk_compra_item_compra FOREIGN KEY(id_compra) REFERENCES compras(id),
- CONSTRAINT fk_compra_item_produto FOREIGN KEY(id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE, INDEX idx_compra_item_produto(id_produto,id_compra)
+ CONSTRAINT fl_compra_itens_codigo FOREIGN KEY(id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE, INDEX idx_compra_item_produto(id_produto,id_compra)
 );
 -- Serializa a resolucao de codigo/nome, inclusive criacao concorrente de produtos.
 CREATE TABLE IF NOT EXISTS compras_catalogo_lock (id INT PRIMARY KEY);
@@ -714,7 +715,7 @@ CREATE TABLE xml_produtos_fornecedor (
     id_produto INT NOT NULL,
     PRIMARY KEY (id_fornecedor, codigo_fornecedor),
     KEY fk_xml_produto_catalogo (id_produto),
-    CONSTRAINT fk_xml_produto_catalogo FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fl_xml_produtos_fornecedor_codigo FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_xml_produto_fornecedor FOREIGN KEY (id_fornecedor) REFERENCES fornecedores (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -897,3 +898,14 @@ CREATE TABLE IF NOT EXISTS tipos_agendamento (
 INSERT IGNORE INTO tipos_agendamento (nome) VALUES
     ('Visita técnica'), ('Compra de material'), ('Entrega'), ('Coleta'),
     ('Reunião'), ('Instalação'), ('Retorno ao cliente');
+
+-- Resumo visível no cliente MySQL e nos logs da primeira inicialização do volume.
+SELECT DATABASE() AS banco_inicializado,
+       (SELECT COUNT(*) FROM information_schema.tables
+         WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE') AS tabelas,
+       (SELECT COUNT(*) FROM information_schema.key_column_usage
+         WHERE table_schema = DATABASE() AND referenced_table_name = 'produtos'
+           AND referenced_column_name = 'codigo') AS referencias_ao_codigo_produto,
+       (SELECT COUNT(*) FROM produtos) AS produtos,
+       (SELECT COUNT(*) FROM produto_codigos) AS codigos_de_barras,
+       (SELECT COUNT(*) FROM servicos) AS servicos;

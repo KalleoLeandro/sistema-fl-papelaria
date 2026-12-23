@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 public class CadastrarProdutoRequest {
 
 	private String codigo;
+    private java.util.List<String> codigosAdicionais;
 	private String ncm;
     @jakarta.validation.Valid private DetalhesProduto detalhes;
 	private String nome;

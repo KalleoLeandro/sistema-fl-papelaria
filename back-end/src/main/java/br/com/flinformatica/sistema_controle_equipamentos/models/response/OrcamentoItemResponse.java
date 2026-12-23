@@ -17,7 +17,7 @@ public class OrcamentoItemResponse {
 	private int id;
 	private String tipo_item;
 	private Integer id_produto;
-	private Integer id_servico;
+	private Integer codigo_servico;
 	private String descricao;
 	private BigDecimal quantidade;
 	private BigDecimal valor_unitario;
