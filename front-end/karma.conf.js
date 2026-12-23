@@ -14,7 +14,7 @@ module.exports = function (config) {
     },
     reporters: ['progress', 'kjhtml'],
     coverageReporter: {
-      dir: require('path').join(__dirname, './coverage/front-end'),
+      dir: require('path').join(__dirname, './coverage/sistema-fl-papelaria'),
       subdir: '.',
       reporters: [
         { type: 'html' },

@@ -9,10 +9,10 @@
 		<version>3.5.7</version>
 		<relativePath /> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>br.com.flinformatica</groupId>
-	<artifactId>sistema-fl-informatica</artifactId>
+	<groupId>br.com.flpapelaria</groupId>
+	<artifactId>sistema-fl-papelaria</artifactId>
 	<version>1.0.0</version>
-	<name>sistema-fl-informatica</name>
+	<name>Sistema FL Papelaria</name>
 	<description>Backend do Sistema FL Papelaria</description>
 	<url />
 	<licenses>

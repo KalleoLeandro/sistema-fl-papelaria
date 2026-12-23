@@ -7,6 +7,40 @@ services:
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-sistema_fl_informatica}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
+      FL_MYSQL_ADMIN_USERNAME: ${FL_MYSQL_ADMIN_USERNAME:-fl_admin}
+      FL_MYSQL_ADMIN_PASSWORD: ${FL_MYSQL_ADMIN_PASSWORD:-}
+    post_start:
+      - command:
+          - bash
+          - -ec
+          - |
+            usuario="$$FL_MYSQL_ADMIN_USERNAME"
+            senha="$$FL_MYSQL_ADMIN_PASSWORD"
+            [[ -n "$$senha" ]] || exit 0
+            if [[ ! "$$usuario" =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$$ || "$${usuario,,}" == root || ! "$$senha" =~ ^[a-fA-F0-9]{64}$$ ]]; then
+              echo "Confira FL_MYSQL_ADMIN_USERNAME e FL_MYSQL_ADMIN_PASSWORD" >&2
+              exit 1
+            fi
+            # Aguarda o servidor definitivo, não o processo temporário de inicialização.
+            export MYSQL_PWD="$$MYSQL_ROOT_PASSWORD"
+            for i in {1..120}; do
+              if [[ "$$(cat /proc/1/comm)" == mysqld ]] && mysql -uroot -e 'SELECT 1' >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            [[ "$$(cat /proc/1/comm)" == mysqld ]] || exit 1
+            existe=$$(mysql -uroot -Nse "SELECT COUNT(*) FROM mysql.user WHERE User='$$usuario' AND Host='localhost'")
+            if [[ "$$existe" == 0 ]]; then
+              mysql -uroot <<SQL
+            CREATE USER '$$usuario'@'localhost' IDENTIFIED BY '$$senha';
+            GRANT ALL PRIVILEGES ON *.* TO '$$usuario'@'localhost' WITH GRANT OPTION;
+            GRANT PROXY ON ''@'' TO '$$usuario'@'localhost' WITH GRANT OPTION;
+            SQL
+            fi
+            permissoes=$$(MYSQL_PWD="$$senha" mysql --protocol=socket -u"$$usuario" -Nse 'SHOW GRANTS')
+            if [[ "$$permissoes" != *"CREATE USER"* || "$$permissoes" != *"WITH GRANT OPTION"* ]]; then
+              echo "A conta MySQL existente não tem os privilégios administrativos esperados." >&2
+              exit 1
+            fi
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
@@ -26,7 +60,37 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?defina MONGO_INITDB_ROOT_USERNAME no .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?defina MONGO_INITDB_ROOT_PASSWORD no .env}
+      FL_MONGO_ADMIN_USERNAME: ${FL_MONGO_ADMIN_USERNAME:-fl_admin}
+      FL_MONGO_ADMIN_PASSWORD: ${FL_MONGO_ADMIN_PASSWORD:-}
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-sistema_fl_informatica_auditoria}
+    post_start:
+      - command:
+          - bash
+          - -ec
+          - |
+            [[ -n "$$FL_MONGO_ADMIN_PASSWORD" ]] || exit 0
+            for i in {1..120}; do
+              if [[ "$$(cat /proc/1/comm)" == mongod ]] && mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            [[ "$$(cat /proc/1/comm)" == mongod ]] || exit 1
+            mongosh --quiet --host 127.0.0.1 admin --eval '
+              const env = process.env;
+              const user = env.FL_MONGO_ADMIN_USERNAME;
+              const pwd = env.FL_MONGO_ADMIN_PASSWORD;
+              if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$$/.test(user) || user.toLowerCase() === "root" ||
+                  user === env.MONGO_INITDB_ROOT_USERNAME || !/^[a-fA-F0-9]{64}$$/.test(pwd))
+                throw new Error("Confira FL_MONGO_ADMIN_USERNAME e FL_MONGO_ADMIN_PASSWORD");
+              db.auth(env.MONGO_INITDB_ROOT_USERNAME, env.MONGO_INITDB_ROOT_PASSWORD);
+              if (!db.getUser(user)) {
+                db.createUser({user, pwd, roles: [{role: "root", db: "admin"}],
+                  authenticationRestrictions: [{clientSource: ["127.0.0.1", "::1"]}]});
+              }
+              db.logout();
+              db.auth(user, pwd);
+              if (!db.runCommand({connectionStatus:1}).authInfo.authenticatedUserRoles.some(r => r.role === "root"))
+                throw new Error("A conta existente não possui o papel root");
+            '
     volumes:
       - mongodb-data:/data/db
     networks:

@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "front-end": {
+    "sistema-fl-papelaria": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -13,7 +13,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/front-end",
+            "outputPath": "dist/sistema-fl-papelaria",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -75,10 +75,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "front-end:build:production"
+              "buildTarget": "sistema-fl-papelaria:build:production"
             },
             "development": {
-              "buildTarget": "front-end:build:development"
+              "buildTarget": "sistema-fl-papelaria:build:development"
             }
           },
           "defaultConfiguration": "development"
