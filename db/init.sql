@@ -482,7 +482,7 @@ WHERE NOT EXISTS (
 CREATE TABLE IF NOT EXISTS fornecedores (
     id INT PRIMARY KEY AUTO_INCREMENT,
     tipo_pessoa VARCHAR(1) NOT NULL,
-    documento VARCHAR(18) NOT NULL,
+    documento VARCHAR(18) NULL,
     nome_fantasia VARCHAR(120) NULL,
     razao_social VARCHAR(120) NOT NULL,
     inscricao_estadual VARCHAR(14) NULL,

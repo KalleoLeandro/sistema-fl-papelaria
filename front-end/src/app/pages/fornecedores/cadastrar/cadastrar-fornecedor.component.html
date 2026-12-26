@@ -4,12 +4,12 @@
 <form class="fornecedor-form" [formGroup]="form" (ngSubmit)="salvar()">
 <section class="card"><div class="card-header section-heading"><h3>Identifica&#231;&#227;o</h3></div><div class="form-grid">
 <mat-form-field appearance="fill"><mat-label>Tipo de pessoa</mat-label><mat-select formControlName="tipo_pessoa"><mat-option value="j">Pessoa jur&#237;dica</mat-option><mat-option value="f">Pessoa f&#237;sica</mat-option></mat-select></mat-form-field>
-<mat-form-field appearance="fill"><mat-label>{{form.controls.tipo_pessoa.value === 'j' ? 'CNPJ' : 'CPF'}}</mat-label><input matInput formControlName="documento" (blur)="buscarCnpj()" maxlength="18" aria-describedby="documento-erro"><mat-error>Informe o documento.</mat-error></mat-form-field>
+<mat-form-field appearance="fill"><mat-label>{{form.controls.tipo_pessoa.value === 'j' ? 'CNPJ (opcional)' : 'CPF (opcional)'}}</mat-label><input matInput formControlName="documento" (blur)="buscarCnpj()" maxlength="18" aria-describedby="documento-erro"><mat-error>Confira o documento informado.</mat-error></mat-form-field>
 <mat-form-field appearance="fill" class="wide-field"><mat-label>Nome / Raz&#227;o social</mat-label><input matInput type="text" formControlName="razao_social" maxlength="120"  ><mat-error>Confira o campo informado.</mat-error></mat-form-field>
 <mat-form-field appearance="fill" ><mat-label>Nome fantasia</mat-label><input matInput type="text" formControlName="nome_fantasia" maxlength="120"  ><mat-error>Confira o campo informado.</mat-error></mat-form-field>
 <mat-form-field appearance="fill" ><mat-label>Inscri&#231;&#227;o estadual</mat-label><input matInput type="text" formControlName="inscricao_estadual" maxlength="14"  ><mat-error>Confira o campo informado.</mat-error></mat-form-field>
 <mat-form-field appearance="fill" ><mat-label>Inscri&#231;&#227;o municipal</mat-label><input matInput type="text" formControlName="inscricao_municipal" maxlength="15"  ><mat-error>Confira o campo informado.</mat-error></mat-form-field>
-@if(form.hasError('documentoInvalido') && form.controls.documento.touched){<p id="documento-erro" class="text-danger wide-field" role="alert">Informe um CPF/CNPJ v&#225;lido para o tipo de pessoa.</p>}
+@if(form.hasError('documentoInvalido') && form.controls.documento.touched){<p id="documento-erro" class="text-danger wide-field" role="alert">Informe um CPF/CNPJ v&#225;lido para o tipo de pessoa ou deixe o campo em branco.</p>}
 </div></section>
 @if(consultandoCnpj){<p class="text-secondary" role="status">Consultando CNPJ...</p>}
 <section class="card"><div class="card-header section-heading"><h3>Endere&#231;o</h3></div><div class="form-grid">

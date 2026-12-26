@@ -8,7 +8,7 @@ public class Fornecedor {
     @Size(max = 1)
     @Pattern(regexp = "[fj]")
     private String tipo_pessoa;
-    @NotBlank
+    /** Opcional: nem todo fornecedor tem o CPF ou CNPJ informado. */
     @Size(max = 18)
     private String documento;
     @Size(max = 120)

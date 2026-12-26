@@ -39,7 +39,7 @@ export class CadastrarFornecedorComponent {
   atualizadoEm?: string;
   form = this.fb.group({
     tipo_pessoa: ['j', Validators.required],
-    documento: ['', [Validators.required, Validators.maxLength(18)]],
+    documento: ['', [Validators.maxLength(18)]],
     razao_social: ['', [Validators.required, Validators.maxLength(120)]],
     nome_fantasia: ['', [Validators.maxLength(120)]],
     inscricao_estadual: ['', [Validators.maxLength(14)]],
@@ -55,7 +55,7 @@ export class CadastrarFornecedorComponent {
     celular: ['', [Validators.maxLength(20)]],
     email: ['', [Validators.maxLength(254), Validators.email]],
     contato: ['', [Validators.maxLength(120)]],
-  }, { validators: group => documentoFornecedorValido(group.get('documento')?.value, group.get('tipo_pessoa')?.value) ? null : { documentoInvalido: true } });
+  }, { validators: group => !String(group.get('documento')?.value ?? '').trim() || documentoFornecedorValido(group.get('documento')?.value, group.get('tipo_pessoa')?.value) ? null : { documentoInvalido: true } });
   constructor() {
     if (this.readonly) this.form.disable();
     if (this.id) this.carregar();

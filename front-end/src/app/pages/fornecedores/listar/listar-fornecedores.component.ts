@@ -56,6 +56,7 @@ export class ListarFornecedoresComponent implements OnInit {
  }
  documento(f:Fornecedor):string {
   const d=f.documento;
+  if(!d)return 'Não informado';
   return f.tipo_pessoa==='j' ? d.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/,'$1.$2.$3/$4-$5') : d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4');
  }
 }

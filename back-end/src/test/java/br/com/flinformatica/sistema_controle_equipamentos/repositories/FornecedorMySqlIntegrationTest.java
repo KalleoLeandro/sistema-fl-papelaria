@@ -40,6 +40,12 @@ class FornecedorMySqlIntegrationTest {
                 assertEquals("100-A", service.buscarPorId(id).getNumero());
                 assertEquals("Novo nome", service.buscarPorId(id).getNome_fantasia());
                 assertEquals(salvo.getCriado_em(), service.buscarPorId(id).getCriado_em());
+                for (String nome : new String[] {"Freelancer A", "Freelancer B"}) {
+                    var semDocumento = new Fornecedor(); semDocumento.setTipo_pessoa("f"); semDocumento.setDocumento("");
+                    semDocumento.setRazao_social(nome);
+                    assertNull(service.buscarPorId(service.cadastrar(semDocumento)).getDocumento());
+                }
+                assertEquals(2L, service.listar(1, 25, "Freelancer").get("total"));
                 assertThrows(DuplicateKeyException.class, () -> repository.cadastrar(salvo));
             } finally { connection.setCatalog(original); jdbc.execute("DROP DATABASE " + temporario); }
         }

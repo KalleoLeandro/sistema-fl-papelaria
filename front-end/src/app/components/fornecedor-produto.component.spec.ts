@@ -21,7 +21,7 @@ describe('Fornecedor do produto', () => {
     tela.cadastrar();
     expect(tela.valor()).toBe('Antigo');
     tela.cadastrar();
-    expect(tela.valor()).toBe('Novo Ltda');
-    expect(tela.opcoes()).toEqual(['Loja', 'Novo Ltda']);
+    expect(tela.valor()).toBe('NOVO LTDA');
+    expect(tela.opcoes()).toEqual(['Loja', 'NOVO LTDA']);
   });
 });

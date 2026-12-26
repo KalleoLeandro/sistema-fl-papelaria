@@ -26,6 +26,11 @@ describe('Cadastro de fornecedor', () => {
   expect(service.salvar).toHaveBeenCalled();
   expect(service.salvar.calls.mostRecent().args[0].numero).toBe('S/N');
  });
+ it('permite cadastro sem documento', () => {
+  const c=TestBed.runInInjectionContext(()=>new CadastrarFornecedorComponent());
+  c.form.patchValue({tipo_pessoa:'f',razao_social:'Freelancer'}); c.salvar();
+  expect(service.salvar).toHaveBeenCalled();
+ });
  it('nao salva documento invalido', () => {
   const c=TestBed.runInInjectionContext(()=>new CadastrarFornecedorComponent());
   c.form.patchValue({documento:'123',razao_social:'Fornecedor'}); c.salvar();

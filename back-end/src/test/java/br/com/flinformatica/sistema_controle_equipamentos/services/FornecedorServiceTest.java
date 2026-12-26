@@ -34,6 +34,13 @@ class FornecedorServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(DefaultErrorException.class, () -> service.cadastrar(f)).getStatus());
         verifyNoInteractions(repository);
     }
+    @Test void aceitaFornecedorSemDocumento() {
+        for (String vazio : new String[] {null, "", "  ", "./-"}) {
+            var f = fornecedor(); f.setDocumento(vazio);
+            service.cadastrar(f);
+            assertNull(f.getDocumento());
+        }
+    }
     @Test void informaConflitoPorDocumentoDuplicado() {
         var f = fornecedor(); when(repository.cadastrar(f)).thenThrow(new DuplicateKeyException("Duplicado"));
         assertEquals(HttpStatus.CONFLICT, assertThrows(DefaultErrorException.class, () -> service.cadastrar(f)).getStatus());

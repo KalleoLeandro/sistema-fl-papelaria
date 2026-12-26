@@ -54,7 +54,8 @@ export class FornecedorProdutoComponent implements OnInit {
       width: '960px', maxWidth: '96vw', maxHeight: 'calc(100vh - 160px)', disableClose: true, ariaLabel: 'Cadastrar fornecedor'
     }).afterClosed().subscribe(fornecedor => {
       if (!fornecedor) return;
-      const nome = fornecedor.nome_fantasia?.trim() || fornecedor.razao_social.trim();
+      // O banco grava os nomes de fornecedor em maiúsculas.
+      const nome = (fornecedor.nome_fantasia?.trim() || fornecedor.razao_social.trim()).toUpperCase();
       this.lista.update(nomes => [...nomes, nome]);
       this.valor.set(nome);
     });

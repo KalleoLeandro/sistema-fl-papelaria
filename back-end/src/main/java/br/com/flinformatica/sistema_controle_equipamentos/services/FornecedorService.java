@@ -52,8 +52,10 @@ public class FornecedorService {
     }
     private DefaultErrorException duplicado() { return new DefaultErrorException("CPF/CNPJ ja cadastrado para outro fornecedor.", HttpStatus.CONFLICT); }
     private void normalizarValidar(Fornecedor f) {
-        f.setDocumento(normalizarDocumento(f.getDocumento()));
-        if (!documentoValido(f.getDocumento(), f.getTipo_pessoa())) erro("CPF/CNPJ invalido para o tipo de pessoa.");
+        String documento = normalizarDocumento(f.getDocumento());
+        // Nulo, e não vazio, para que a restrição de unicidade aceite vários sem documento.
+        f.setDocumento(documento.isEmpty() ? null : documento);
+        if (f.getDocumento() != null && !documentoValido(f.getDocumento(), f.getTipo_pessoa())) erro("CPF/CNPJ invalido para o tipo de pessoa.");
         f.setRazao_social(f.getRazao_social() == null ? "" : f.getRazao_social().trim());
         if (f.getRazao_social().isBlank()) erro("Informe o nome ou razao social.");
         f.setUf(f.getUf() == null ? null : f.getUf().trim().toUpperCase(Locale.ROOT));
