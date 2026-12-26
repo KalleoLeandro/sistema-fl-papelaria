@@ -48,6 +48,24 @@
                                 }
                             </div>
                         }
+                      } @else if (item.route === 'compras' && canAccess(item.roles)) {
+                        <button type="button" class="nav-item nav-section-toggle"
+                            [class.nav-item-active]="comprasAtivo"
+                            [attr.aria-expanded]="comprasExpanded" aria-controls="compras-submenu"
+                            (click)="comprasExpanded = !comprasExpanded">
+                            <i class="fa-solid {{ item.icon }} gold-icon" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="comprasExpanded" aria-hidden="true"></i>
+                        </button>
+                        @if (comprasExpanded) {
+                            <div id="compras-submenu" class="nav-submenu" role="group" aria-label="Compras">
+                                @for (opcao of compras; track opcao.route) {
+                                    <a [routerLink]="opcao.route" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                        <i class="fa-solid {{ opcao.icon }}" aria-hidden="true"></i><span>{{ opcao.label }}</span>
+                                    </a>
+                                }
+                            </div>
+                        }
                       } @else if (item.route === 'estoque' && canAccess(item.roles)) {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="estoqueAtivo"

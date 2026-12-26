@@ -46,6 +46,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public sidebarOpened = true;
   public cadastrosExpanded = this.cadastroAtivo;
   public readonly exibirContratosNoMenu = false;
+  public comprasExpanded = this.comprasAtivo;
   public estoqueExpanded = this.estoqueAtivo;
   public ordensExpanded = this.route.url.startsWith('/ordens-servico');
   public financeiroExpanded = this.route.url.startsWith('/financeiro') || this.route.url.startsWith('/caixa');
@@ -58,11 +59,10 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public readonly menuItems = [
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Cadastros', icon: 'fa-address-card', route: 'cadastros', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Estoque', icon: 'fa-boxes-stacked', route: 'estoque', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Importar XML', icon: 'fa-file-import', route: 'importar-xml', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'ordens-servico/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
   ];
@@ -72,6 +72,15 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     { label: 'Fornecedores', icon: 'fa-truck', route: '/fornecedores/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Usuários', icon: 'fa-user-gear', route: '/usuarios/listar', roles: ['ADMIN', 'DEV'] }
   ];
+
+  public readonly compras = [
+    { label: 'Lista de compras', icon: 'fa-list', route: '/compras/listar' },
+    { label: 'Importar XML', icon: 'fa-file-import', route: '/importar-xml' }
+  ];
+
+  public get comprasAtivo(): boolean {
+    return /^\/(compras|importar-xml)(?:[/?#]|$)/.test(this.route.url);
+  }
 
   public readonly estoque = [
     { label: 'Produtos', icon: 'fa-boxes-stacked', route: '/produtos/listar' },
