@@ -219,6 +219,13 @@ CREATE TABLE login (
     perfil VARCHAR(20) NOT NULL
 );
 
+-- Ordem do menu lateral escolhida por cada usuário.
+CREATE TABLE IF NOT EXISTS usuario_menu (
+    id_usuario INT NOT NULL PRIMARY KEY,
+    ordem VARCHAR(2000) NOT NULL,
+    CONSTRAINT fk_usuario_menu_login FOREIGN KEY (id_usuario) REFERENCES login(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE historico_alteracoes (
     id INT PRIMARY KEY AUTO_INCREMENT,
     tabela VARCHAR(50) NOT NULL,
@@ -257,6 +264,13 @@ CREATE TABLE IF NOT EXISTS produto_codigos (
     PRIMARY KEY (codigo, id_produto),
     CONSTRAINT fl_produto_codigos_codigo FOREIGN KEY (id_produto) REFERENCES produtos(codigo) ON UPDATE CASCADE ON DELETE CASCADE
 );
+
+-- Categorias e marcas incluídas pelo cadastro de produtos.
+CREATE TABLE IF NOT EXISTS produto_opcoes (
+    tipo ENUM('CATEGORIA','MARCA') NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    PRIMARY KEY (tipo, nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE servicos (
     codigo INT PRIMARY KEY AUTO_INCREMENT,

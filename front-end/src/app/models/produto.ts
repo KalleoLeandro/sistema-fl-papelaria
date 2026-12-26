@@ -9,6 +9,7 @@ export interface Produto {
   descricao?: string | null;
   unidade_medida: string;
   valor_venda: number;
+  valor_custo?: number | null;
   estoque_atual: number;
   estoque_minimo: number;
   ativo: boolean;

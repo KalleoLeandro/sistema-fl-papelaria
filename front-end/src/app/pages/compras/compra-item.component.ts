@@ -22,6 +22,7 @@ export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
  money={prefix:'R$ ',thousands:'.',decimal:',',align:'left' as const,allowNegative:false};
  mostrarCodigo=(p:Produto|string)=>typeof p==='string'?p:p?.codigoEncontrado||p?.codigo||'';
  mostrarNome=(p:Produto|string)=>typeof p==='string'?p:p?.nome||'';
+ @ViewChild(DetalhesProdutoComponent) detalhes?: DetalhesProdutoComponent;
  @ViewChild('nomeProduto') nomeProduto?: ElementRef<HTMLInputElement>;
  modo: 'livre' | 'consultando' | 'escolher' | 'vincular' | 'novo' | 'erro' | 'ambiguo' = 'livre';
 

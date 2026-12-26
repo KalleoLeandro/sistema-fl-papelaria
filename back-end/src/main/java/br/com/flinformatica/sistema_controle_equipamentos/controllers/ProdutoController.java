@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OpcaoProduto;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 
 import java.util.List;
@@ -79,7 +80,24 @@ public class ProdutoController {
 
     @GetMapping("/categorias")
     public List<String> categorias() {
-        return produtoService.categorias();
+        return produtoService.listarOpcoes(OpcaoProduto.CATEGORIA);
+    }
+
+    @GetMapping("/marcas")
+    public List<String> marcas() {
+        return produtoService.listarOpcoes(OpcaoProduto.MARCA);
+    }
+
+    public record NomeOpcao(String nome) {}
+
+    @PostMapping("/categorias")
+    public NomeOpcao criarCategoria(@RequestBody NomeOpcao opcao) {
+        return new NomeOpcao(produtoService.criarOpcao(OpcaoProduto.CATEGORIA, opcao.nome()));
+    }
+
+    @PostMapping("/marcas")
+    public NomeOpcao criarMarca(@RequestBody NomeOpcao opcao) {
+        return new NomeOpcao(produtoService.criarOpcao(OpcaoProduto.MARCA, opcao.nome()));
     }
 
     @PutMapping("/{id}/ficha")

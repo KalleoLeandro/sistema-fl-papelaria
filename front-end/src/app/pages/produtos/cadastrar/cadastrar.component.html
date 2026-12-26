@@ -1,55 +1,65 @@
-@if(!codigoProduto){<app-compra-form [cadastroProdutos]="true"></app-compra-form>}@else{
 <app-form-submit-loader [loading]="salvando" [message]="codigoProduto ? 'Atualizando produto...' : 'Cadastrando produto...'">
   <div class="container-fluid">
     <div class="card page-card">
       <div class="page-header">
         <div>
           <small class="eyebrow">Catálogo</small>
-          <h2>Editar produto</h2>
+          <h2>{{ codigoProduto ? 'Editar produto' : 'Cadastrar produto' }}</h2>
         </div>
       </div>
 
       <div class="form-grid">
-        <mat-form-field appearance="fill">
-          <mat-label>Código interno</mat-label>
-          <input matInput readonly [(ngModel)]="form.codigo" />
-        </mat-form-field>
+        @if (codigoProduto) {
+          <mat-form-field appearance="fill">
+            <mat-label>Código interno</mat-label>
+            <input matInput readonly [ngModel]="form.codigo" />
+          </mat-form-field>
+        }
         <mat-form-field appearance="fill">
           <mat-label>NCM</mat-label>
-          <input matInput [(ngModel)]="form.ncm" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" placeholder="8 dígitos" [disabled]="salvando || !form.codigo" />
+          <input matInput [(ngModel)]="form.ncm" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" placeholder="8 dígitos" [disabled]="bloqueado" />
         </mat-form-field>
-        <mat-form-field appearance="fill">
+        <mat-form-field appearance="fill" class="nome" [class.sem-codigo]="!codigoProduto">
           <mat-label>Nome do produto</mat-label>
-          <input matInput required maxlength="120" [disabled]="salvando || !form.codigo" [(ngModel)]="form.nome" />
+          <input matInput required maxlength="120" [disabled]="bloqueado" [(ngModel)]="form.nome" />
         </mat-form-field>
         <app-detalhes-produto [(dados)]="form.detalhes" [(complemento)]="complemento"
-          [bloqueado]="salvando || !form.codigo" />
+          [bloqueado]="bloqueado" />
         <mat-form-field appearance="fill">
           <mat-label>Unidade</mat-label>
-          <input matInput required maxlength="20" [disabled]="salvando || !form.codigo" [(ngModel)]="form.unidade_medida" />
+          <input matInput required maxlength="20" [disabled]="bloqueado" [(ngModel)]="form.unidade_medida" />
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <mat-label>Preço de custo</mat-label>
+          <input matInput required [disabled]="bloqueado" [(ngModel)]="form.valor_custo" type="text" currencyMask [options]="moneyMaskOptions" />
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Valor de venda</mat-label>
-          <input matInput required [disabled]="salvando || !form.codigo" [(ngModel)]="form.valor_venda" type="text" currencyMask [options]="moneyMaskOptions" />
+          <input matInput required [disabled]="bloqueado" [(ngModel)]="form.valor_venda" type="text" currencyMask [options]="moneyMaskOptions" />
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Estoque atual</mat-label>
-          <input matInput required [disabled]="salvando || !form.codigo" [(ngModel)]="form.estoque_atual" type="number" min="0" step="0.001" />
+          <input matInput required [disabled]="bloqueado" [(ngModel)]="form.estoque_atual" type="number" min="0" step="0.001" />
         </mat-form-field>
         <mat-form-field appearance="fill">
           <mat-label>Estoque mínimo</mat-label>
-          <input matInput required [disabled]="salvando || !form.codigo" [(ngModel)]="form.estoque_minimo" type="number" min="0" step="0.001" />
+          <input matInput required [disabled]="bloqueado" [(ngModel)]="form.estoque_minimo" type="number" min="0" step="0.001" />
         </mat-form-field>
         <div class="toggle-field">
-          <mat-checkbox [disabled]="salvando || !form.codigo" [(ngModel)]="form.ativo">Produto ativo</mat-checkbox>
+          <mat-checkbox [disabled]="bloqueado" [(ngModel)]="form.ativo">Produto ativo</mat-checkbox>
         </div>
       </div>
 
-      <p class="text-secondary">O preço de venda vale para novos itens. Compras e vendas já registradas mantêm os valores originais.</p>
-      @if (form.estoque_atual != null && form.estoque_atual !== estoqueOriginal) {
+      @if (codigoProduto) {
+        <p class="text-secondary">O preço de venda vale para novos itens. Compras e vendas já registradas mantêm os valores originais. No cálculo do lucro, o custo da última compra confirmada prevalece sobre o preço de custo do cadastro.</p>
+      } @else {
+        <p class="text-secondary">O estoque informado é o que você já possui. O preço de custo entra no cálculo do lucro das vendas. Este cadastro não gera conta a pagar. Para registrar uma compra, use Cadastrar compra. As imagens podem ser adicionadas depois de salvar.</p>
+      }
+      @if (codigoProduto && form.estoque_atual != null && form.estoque_atual !== estoqueOriginal) {
         <p role="status">O saldo será ajustado de {{ estoqueOriginal }} para {{ form.estoque_atual }} sem gerar compra, venda ou lançamento financeiro.</p>
       }
 
+      @if (codigoProduto) {
       <div class="image-sections">
         <app-imagem-manager
           [entityId]="codigoProduto"
@@ -72,14 +82,13 @@
           textoVazio="Nenhuma imagem de controle cadastrada.">
         </app-imagem-manager>
       </div>
+      }
 
-      <app-codigos-produto [(codigos)]="form.codigosAdicionais" [bloqueado]="salvando || !form.codigo" />
+      <app-codigos-produto [(codigos)]="form.codigosAdicionais" [bloqueado]="bloqueado" />
       <div class="actions">
-        <button mat-flat-button type="button" class="btn btn-primary" [disabled]="salvando || !form.codigo" (click)="salvar()">Salvar alterações</button>
+        <button mat-flat-button type="button" class="btn btn-primary" [disabled]="bloqueado" (click)="salvar()">{{ codigoProduto ? 'Salvar alterações' : 'Cadastrar produto' }}</button>
         <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
       </div>
     </div>
   </div>
 </app-form-submit-loader>
-
-}

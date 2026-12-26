@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
@@ -34,6 +34,7 @@ export interface DadosCadastro {
   `]
 })
 export class CadastroRapidoComponent {
+  @ViewChild(DetalhesProdutoComponent) private detalhesProduto?: DetalhesProdutoComponent;
   private readonly dialog = inject(MatDialogRef<CadastroRapidoComponent, CadastroCriado>);
   private readonly produtos = inject(ProdutoService);
   private readonly servicos = inject(ServicoComercialService);
@@ -45,6 +46,7 @@ export class CadastroRapidoComponent {
   detalhes: DetalhesProduto = {};
   descricao = '';
   valor = 0;
+  custo = 0;
   estoque = 0;
   unidade = 'UN';
   ncm = '';
@@ -53,9 +55,17 @@ export class CadastroRapidoComponent {
 
   salvar() {
     if (this.salvando) return;
+    if (this.detalhesProduto?.pendente) {
+      this.erro = 'Adicione ou cancele a nova categoria ou marca antes de salvar.';
+      return;
+    }
     const nome = this.nome.trim();
     if (!nome || !Number.isFinite(this.valor) || this.valor < 0 || this.valor >= 1e10) {
       this.erro = 'Informe o nome e um preço válido.';
+      return;
+    }
+    if (this.produto && (!Number.isFinite(this.custo) || this.custo < 0 || this.custo >= 1e10)) {
+      this.erro = 'Informe um preço de custo válido.';
       return;
     }
     if (this.produto && (!this.unidade.trim() || !Number.isInteger(this.estoque) ||
@@ -66,7 +76,7 @@ export class CadastroRapidoComponent {
 
     const base = { nome, descricao: this.descricao.trim(), ativo: true };
     const item = this.produto ? {
-      ...base, valor_venda: this.valor, unidade_medida: this.unidade.trim(),
+      ...base, valor_venda: this.valor, valor_custo: this.custo, unidade_medida: this.unidade.trim(),
       estoque_atual: this.estoque, estoque_minimo: 0, ncm: this.ncm || null,
       detalhes: this.detalhes, codigosAdicionais: normalizarCodigos(this.codigos)
     } : { ...base, valor_padrao: this.valor };

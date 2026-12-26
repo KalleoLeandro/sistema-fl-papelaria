@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OpcaoProduto;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 
 import java.util.List;
@@ -24,7 +25,9 @@ public interface ProdutoService {
 
 	void excluir(int id);
 
-    List<String> categorias();
+    List<String> listarOpcoes(OpcaoProduto tipo);
+
+    String criarOpcao(OpcaoProduto tipo, String nome);
 
     void salvarFicha(int id, FichaProdutoRequest ficha);
 

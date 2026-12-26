@@ -1,35 +1,28 @@
-import { Component, inject, input, model } from '@angular/core';
+import { Component, input, model, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
-import { ProdutoService } from '@services/produto.service';
+import { OpcaoProdutoComponent } from './opcao-produto.component';
 import { DetalhesProduto, descricaoProduto } from '@models/detalhes-produto';
 
 @Component({
   selector: 'app-detalhes-produto',
-  imports: [FormsModule, MatFormFieldModule, MatInputModule],
+  imports: [OpcaoProdutoComponent, FormsModule, MatFormFieldModule, MatInputModule],
   styles: [`
     :host { display: grid; grid-column: 1/-1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; }
     mat-form-field { min-width: 0; }
+    .opcoes { display: grid; grid-column: 1/-1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
     .descricao { grid-column: 1/-1; white-space: pre-line; overflow-wrap: anywhere; color: var(--fl-ink);
       background: var(--fl-soft); padding: 1rem; border-radius: var(--fl-radius); }
     .descricao strong { display: block; font-size: .8rem; color: var(--fl-link); margin-bottom: .4rem; }
   `],
   template: `
-    <mat-form-field appearance="fill">
-      <mat-label>Categoria</mat-label>
-      <input matInput list="categorias-produto" maxlength="100" placeholder="Selecione ou digite"
-        [disabled]="bloqueado()" [ngModel]="dados()?.categoria" (ngModelChange)="alterar('categoria', $event)">
-      <datalist id="categorias-produto">
-        @for (nome of categorias(); track nome) { <option [value]="nome"></option> }
-      </datalist>
-    </mat-form-field>
-    <mat-form-field appearance="fill">
-      <mat-label>Marca</mat-label>
-      <input matInput maxlength="100" [disabled]="bloqueado()" [ngModel]="dados()?.marca" (ngModelChange)="alterar('marca', $event)">
-    </mat-form-field>
+    <div class="opcoes">
+      <app-opcao-produto tipo="categorias" rotulo="Categoria" [bloqueado]="bloqueado()"
+        [valor]="dados()?.categoria" (valorChange)="alterar('categoria', $event)" />
+      <app-opcao-produto tipo="marcas" rotulo="Marca" [bloqueado]="bloqueado()"
+        [valor]="dados()?.marca" (valorChange)="alterar('marca', $event)" />
+    </div>
     <mat-form-field appearance="fill">
       <mat-label>Fornecedor principal</mat-label>
       <input matInput maxlength="200" [disabled]="bloqueado()" [ngModel]="dados()?.fornecedorPrincipal ?? fornecedor()"
@@ -58,9 +51,14 @@ export class DetalhesProdutoComponent {
   readonly fornecedor = input('');
   readonly bloqueado = input(false);
   readonly descricaoProduto = descricaoProduto;
-  readonly categorias = toSignal(inject(ProdutoService).categorias().pipe(catchError(() => of([]))), { initialValue: [] });
+  private readonly opcoes = viewChildren(OpcaoProdutoComponent);
 
-  alterar(campo: keyof DetalhesProduto, valor: string) {
+  /** Há uma categoria ou marca digitada que ainda não foi adicionada. */
+  get pendente() {
+    return this.opcoes().some(opcao => opcao.aberto());
+  }
+
+  alterar(campo: keyof DetalhesProduto, valor: string | null | undefined) {
     this.dados.update(atual => ({ ...atual, [campo]: valor }));
   }
 }

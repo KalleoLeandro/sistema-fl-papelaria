@@ -645,13 +645,13 @@ public class FluxoComercialRepository {
 				) VALUES (
 					:idVenda, :tipoItem, :idProduto, :codigoServico, :descricao, :quantidade,
 					:valorUnitario, :percentualDesconto, :valorDesconto, :valorTotal,
-                    CASE WHEN :tipoItem = 'PRODUTO' THEN (
+                    CASE WHEN :tipoItem = 'PRODUTO' THEN COALESCE((
                         SELECT i.valor_unitario
                         FROM compra_itens i JOIN compras c ON c.id=i.id_compra
                         WHERE i.id_produto=:idProduto AND c.status='CONFIRMADA'
                         ORDER BY c.data_compra DESC, c.id DESC, i.id DESC
                         LIMIT 1
-                    ) ELSE 0 END
+                    ), (SELECT NULLIF(p.valor_custo,0) FROM produtos p WHERE p.codigo=:idProduto)) ELSE 0 END
 				)
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()

@@ -3,6 +3,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import java.math.BigDecimal;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OpcaoProduto;
 import java.sql.*;
 import java.time.LocalDate;
 import java.nio.file.*;
@@ -29,7 +30,7 @@ class CompraMySqlIntegrationTest {
   var repo=new ProdutoRepository(new NamedParameterJdbcTemplate(jdbc));
   var id=jdbc.queryForObject("SELECT codigo FROM produtos",Integer.class);
   var produto=repo.buscarPorId(id);
-  assertEquals(List.of("INFORMÁTICA"),repo.categorias());
+  assertEquals(List.of("INFORMÁTICA"),repo.listarOpcoes(OpcaoProduto.CATEGORIA));
   assertEquals("Categoria: INFORMÁTICA\nMarca: KAPBOM\nFornecedor Principal: Loja teste\nCódigo Ref.: 00123\nCEST: 2111000\nBluetooth",produto.getDescricao());
   confirmar(compra("P01","Outro nome","2",false));
   assertEquals(produto.getDescricao(),repo.buscarPorId(id).getDescricao());
@@ -39,6 +40,48 @@ class CompraMySqlIntegrationTest {
   assertEquals("Categoria: PAPELARIA\nObservação",atualizado.getDescricao());
   assertEquals(List.of("ABC"),atualizado.getCodigosAdicionais());
   money("5",atualizado.getEstoque_atual());
+ }
+
+ @Test void cadastroDiretoNoCatalogoNaoGeraCompraNemFinanceiro() {
+  var repo=new ProdutoRepository(new NamedParameterJdbcTemplate(jdbc));
+  var produto=new CadastrarProdutoRequest();
+  produto.setNome("Caneta");
+  produto.setEstoque_atual(new BigDecimal("12"));
+  produto.setValor_custo(new BigDecimal("2.50"));
+  produto.setDetalhes(new DetalhesProduto("PAPELARIA","BIC",null,null,null));
+  int codigo=tx.execute(s -> repo.cadastrar(produto,1));
+  money("12",repo.buscarPorId(codigo).getEstoque_atual());
+  for(String tabela : List.of("compras","financeiro_titulos","financeiro_baixas"))
+   assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM "+tabela,Integer.class));
+  money("2.50",repo.buscarPorId(codigo).getValor_custo());
+  jdbc.update("INSERT INTO vendas(id,origem_tipo,cliente_nome,subtotal,total_geral) VALUES(1,'PDV','Cliente',5,5)");
+  var vendido=new br.com.flinformatica.sistema_controle_equipamentos.models.response.OrcamentoItemResponse();
+  vendido.setTipo_item("PRODUTO");
+  vendido.setId_produto(codigo);
+  vendido.setDescricao("Caneta");
+  vendido.setQuantidade(BigDecimal.ONE);
+  vendido.setValor_unitario(new BigDecimal("5"));
+  vendido.setPercentual_desconto(BigDecimal.ZERO);
+  vendido.setValor_desconto(BigDecimal.ZERO);
+  vendido.setValor_total(new BigDecimal("5"));
+  var vendas=new FluxoComercialRepository(new NamedParameterJdbcTemplate(jdbc),new com.fasterxml.jackson.databind.ObjectMapper());
+  String ultimo="SELECT valor_custo_unitario FROM venda_itens ORDER BY id DESC LIMIT 1";
+  vendas.inserirItemVenda(1,vendido);
+  money("2.50",jdbc.queryForObject(ultimo,BigDecimal.class));
+  jdbc.update("UPDATE produtos SET valor_custo=0");
+  vendas.inserirItemVenda(1,vendido);
+  assertNull(jdbc.queryForObject(ultimo,BigDecimal.class));
+  jdbc.update("UPDATE produtos SET valor_custo=2.5");
+  var reposicao=compra("X1","Caneta","1",false);
+  reposicao.getItens().getFirst().setId_produto(codigo);
+  confirmar(reposicao);
+  vendas.inserirItemVenda(1,vendido);
+  money("10",jdbc.queryForObject(ultimo,BigDecimal.class));
+  assertEquals("BIC",repo.criarOpcao(OpcaoProduto.MARCA,"bic"));
+  assertEquals("Pilot",repo.criarOpcao(OpcaoProduto.MARCA,"Pilot"));
+  assertEquals("Pilot",repo.criarOpcao(OpcaoProduto.MARCA,"PILOT"));
+  assertEquals(List.of("BIC","Pilot"),repo.listarOpcoes(OpcaoProduto.MARCA));
+  assertEquals(List.of("PAPELARIA"),repo.listarOpcoes(OpcaoProduto.CATEGORIA));
  }
 
  @Test void editarFichaPreservaCompraVendaCustoETitulos() {
@@ -52,7 +95,7 @@ class CompraMySqlIntegrationTest {
    """,codigo);
   jdbc.update("UPDATE produtos SET estoque_atual=1");
   var edicao = new FichaProdutoRequest.Edicao("Caderno A4","PC",new BigDecimal("24.90"),
-    new BigDecimal("15"),BigDecimal.ONE,new BigDecimal("3"),new BigDecimal("3"),false);
+    new BigDecimal("15"),BigDecimal.ONE,new BigDecimal("3"),new BigDecimal("3"),false,new BigDecimal("9"));
   var ficha = new FichaProdutoRequest(DetalhesProduto.VAZIO,"",List.of("B01"),"",edicao);
   tx.executeWithoutResult(s -> repo.salvarFicha(codigo,ficha));
   var atual=repo.buscarPorId(codigo);
@@ -75,7 +118,7 @@ class CompraMySqlIntegrationTest {
   var repo=new ProdutoRepository(new NamedParameterJdbcTemplate(jdbc));
   int codigo=jdbc.queryForObject("SELECT codigo FROM produtos",Integer.class);
   var edicao=new FichaProdutoRequest.Edicao("Caderno","UN",BigDecimal.TEN,BigDecimal.valueOf(15),
-    BigDecimal.ZERO,BigDecimal.ONE,BigDecimal.valueOf(3),true);
+    BigDecimal.ZERO,BigDecimal.ONE,BigDecimal.valueOf(3),true,null);
   var ficha=new FichaProdutoRequest(DetalhesProduto.VAZIO,"",List.of("B02"),"",edicao);
   confirmar(compra("B01","Caderno","2",false));
   assertThrows(DefaultErrorException.class,()->tx.executeWithoutResult(s -> repo.salvarFicha(codigo,ficha)));
@@ -178,7 +221,7 @@ class CompraMySqlIntegrationTest {
  private Connection conn;private String original,temp;private JdbcTemplate jdbc;private CompraService service;private FinanceiroRepository financeiro;private TransactionTemplate tx;private jakarta.validation.ValidatorFactory validadores;
  @BeforeEach void preparar() throws Exception {
   String url=System.getenv("COMPRAS_TEST_MYSQL_URL");conn=DriverManager.getConnection(url,"root",System.getenv().getOrDefault("COMPRAS_TEST_MYSQL_PASSWORD","root"));original=conn.getCatalog();temp="compras_test_"+UUID.randomUUID().toString().replace("-","");var setup=new JdbcTemplate(new SingleConnectionDataSource(conn,true));setup.execute("CREATE DATABASE "+temp);
-  for(String tabela:List.of("compras","compra_itens","compras_catalogo_lock","produtos","servicos","produto_codigos","fornecedores","financeiro_categorias","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","os_preparacoes","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","clientes","empresas"))setup.execute("CREATE TABLE "+temp+"."+tabela+" LIKE "+original+"."+tabela);
+  for(String tabela:List.of("compras","compra_itens","compras_catalogo_lock","produtos","servicos","produto_codigos","produto_opcoes","fornecedores","financeiro_categorias","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","os_preparacoes","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","clientes","empresas"))setup.execute("CREATE TABLE "+temp+"."+tabela+" LIKE "+original+"."+tabela);
   var ds=new DriverManagerDataSource(url.replace("/"+original,"/"+temp),"root",System.getenv().getOrDefault("COMPRAS_TEST_MYSQL_PASSWORD","root"));jdbc=new JdbcTemplate(ds);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));jdbc.update("INSERT INTO compras_catalogo_lock VALUES(1)");
   String init=Files.readString(Path.of("../db/init.sql"));String views=init.substring(init.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),init.indexOf("CREATE TABLE IF NOT EXISTS compras"));for(String sql:views.split(";"))if(!sql.isBlank())jdbc.execute(sql);
   jdbc.update("INSERT INTO fornecedores(id,tipo_pessoa,documento,razao_social,nome_fantasia) VALUES(1,'j','11222333000181','Fornecedor teste','Loja teste')");

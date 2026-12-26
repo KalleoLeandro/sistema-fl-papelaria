@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { LoginService } from '@services/login.service';
+import { MenuService } from '@services/menu.service';
 import { NotificacaoService } from '@services/notificacao.service';
 import { ToastService } from '@services/toast.service';
 
@@ -12,6 +13,7 @@ describe('MainLayoutComponent', () => {
   let fixture: ComponentFixture<MainLayoutComponent>;
   let loginServiceSpy: jasmine.SpyObj<LoginService>;
   let notificacaoServiceSpy: jasmine.SpyObj<NotificacaoService>;
+  let menuServiceSpy: jasmine.SpyObj<MenuService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
@@ -32,6 +34,9 @@ describe('MainLayoutComponent', () => {
       'marcarComoLida',
       'marcarTodasComoLidas'
     ]);
+    menuServiceSpy = jasmine.createSpyObj<MenuService>('MenuService', ['buscarOrdem', 'salvarOrdem']);
+    menuServiceSpy.buscarOrdem.and.returnValue(of(['financeiro', 'agenda']));
+    menuServiceSpy.salvarOrdem.and.returnValue(of(void 0));
     toastServiceSpy = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error', 'info', 'warning']);
     notificacaoServiceSpy.listar.and.returnValue(of([]));
     notificacaoServiceSpy.contarNaoLidas.and.returnValue(of({ quantidade: 0 }));
@@ -43,6 +48,7 @@ describe('MainLayoutComponent', () => {
       providers: [
         provideRouter([]),
         { provide: LoginService, useValue: loginServiceSpy },
+        { provide: MenuService, useValue: menuServiceSpy },
         { provide: NotificacaoService, useValue: notificacaoServiceSpy },
         { provide: ToastService, useValue: toastServiceSpy }
       ]
@@ -70,6 +76,24 @@ describe('MainLayoutComponent', () => {
       if (salvo === null) localStorage.removeItem('fl.tema');
       else localStorage.setItem('fl.tema', salvo);
     }
+  });
+
+  it('aplica a ordem gravada, salva a nova e desfaz quando a gravação falha', () => {
+    const rotas = () => component.menuItems.map(item => item.route);
+    expect(rotas().slice(0, 3)).toEqual(['financeiro', 'agenda', 'cadastros']);
+    const mover = (de: number, para: number) => component.reordenarMenu(
+      { previousIndex: de, currentIndex: para } as Parameters<typeof component.reordenarMenu>[0]);
+
+    component.perfil = 'USER';
+    mover(0, 1);
+    expect(rotas().slice(0, 3)).toEqual(['financeiro', 'cadastros', 'agenda']);
+    expect(menuServiceSpy.salvarOrdem).toHaveBeenCalledOnceWith(rotas());
+
+    const antes = rotas();
+    menuServiceSpy.salvarOrdem.and.returnValue(throwError(() => new Error('offline')));
+    mover(1, 0);
+    expect(rotas()).toEqual(antes);
+    expect(toastServiceSpy.error).toHaveBeenCalled();
   });
 
   it('should create', () => {

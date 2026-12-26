@@ -19,9 +19,11 @@
                     <span>Operação</span>
                 </div>
 
-                <mat-nav-list class="sidebar-nav !p-0">
-                    @for (item of menuItems; track item.route) {
-                      @if (item.route === 'cadastros' && canAccess(item.roles)) {
+                <mat-nav-list class="sidebar-nav !p-0" cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="reordenarMenu($event)">
+                    @for (item of menuVisivel; track item.route) {
+                      <div class="nav-arrastavel" cdkDrag cdkDragPreviewContainer="parent"
+                        [cdkDragStartDelay]="{ touch: 300, mouse: 0 }" title="Arraste para reordenar">
+                      @if (item.route === 'cadastros') {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="cadastroAtivo"
                             [attr.aria-expanded]="cadastrosExpanded" aria-controls="cadastros-submenu"
@@ -48,7 +50,7 @@
                                 }
                             </div>
                         }
-                      } @else if (item.route === 'compras' && canAccess(item.roles)) {
+                      } @else if (item.route === 'compras') {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="comprasAtivo"
                             [attr.aria-expanded]="comprasExpanded" aria-controls="compras-submenu"
@@ -66,7 +68,7 @@
                                 }
                             </div>
                         }
-                      } @else if (item.route === 'estoque' && canAccess(item.roles)) {
+                      } @else if (item.route === 'estoque') {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="estoqueAtivo"
                             [attr.aria-expanded]="estoqueExpanded" aria-controls="estoque-submenu"
@@ -84,7 +86,7 @@
                                 }
                             </div>
                         }
-                      } @else if (item.route === 'ordens-servico/listar' && canAccess(item.roles)) {
+                      } @else if (item.route === 'ordens-servico/listar') {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="route.url.startsWith('/ordens-servico')"
                             [attr.aria-expanded]="ordensExpanded" aria-controls="ordens-submenu"
@@ -103,12 +105,11 @@
                                 </a>
                             </div>
                         }
-                      } @else if(item.route === 'financeiro' && canAccess(item.roles)) {
+                      } @else if(item.route === 'financeiro') {
                         <button type="button" class="nav-item nav-section-toggle" [class.nav-item-active]="route.url.startsWith('/financeiro') || route.url.startsWith('/caixa')" [attr.aria-expanded]="financeiroExpanded" aria-controls="financeiro-submenu" (click)="financeiroExpanded=!financeiroExpanded"><i class="fa-solid fa-wallet gold-icon" aria-hidden="true"></i><span>Financeiro</span><i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="financeiroExpanded" aria-hidden="true"></i></button>
                         @if(financeiroExpanded){<div id="financeiro-submenu" class="nav-submenu" role="group" aria-label="Financeiro"><a routerLink="/caixa" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-cash-register" aria-hidden="true"></i><span>Caixa</span></a><a routerLink="/financeiro/pagar" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i><span>Contas a pagar</span></a><a routerLink="/financeiro/receber" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span>Contas a receber</span></a><a routerLink="/financeiro/fluxo-caixa" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Fluxo de caixa</span></a><a routerLink="/financeiro/dre" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>DRE gerencial</span></a></div>}
                       } @else {
                         <a
-                            *ngIf="canAccess(item.roles)"
                             mat-list-item
                             [routerLink]="item.route"
                             routerLinkActive="nav-item-active"
@@ -120,6 +121,7 @@
                             </span>
                         </a>
                       }
+                      </div>
                     }
                 </mat-nav-list>
             </div>

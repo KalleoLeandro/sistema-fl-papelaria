@@ -1,4 +1,5 @@
 import { TemaComponent } from '@components/tema.component';
+import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +10,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LoginService } from '@services/login.service';
+import { MenuService } from '@services/menu.service';
 import { Notificacao, NotificacaoService } from '@services/notificacao.service';
 import { ToastService } from '@services/toast.service';
 import { Subscription, forkJoin, timer } from 'rxjs';
@@ -17,6 +19,8 @@ import { atualizacaoDaTela } from '@services/atualizacoes.service';
 @Component({
   selector: 'app-main-layout',
   imports: [
+    CdkDrag,
+    CdkDropList,
     TemaComponent,
     CommonModule,
     RouterOutlet,
@@ -40,6 +44,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public userName: string = sessionStorage.getItem('userName') || '';
   public perfil: string = sessionStorage.getItem('perfil') || '';
   public loginService = inject(LoginService);
+  private readonly menuService = inject(MenuService);
   public notificacaoService = inject(NotificacaoService);
   public toastService = inject(ToastService);
   public isMobile = false;
@@ -56,7 +61,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private notificacoesSubscription?: Subscription;
   private notificacoesInicializadas = false;
 
-  public readonly menuItems = [
+  public menuItems = [
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Cadastros', icon: 'fa-address-card', route: 'cadastros', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
@@ -95,8 +100,40 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     return /^\/(clientes|empresas|fornecedores|usuarios)(?:[/?#]|$)/.test(this.route.url);
   }
 
+  public get menuVisivel() {
+    return this.menuItems.filter(item => this.canAccess(item.roles));
+  }
+
+  public reordenarMenu(evento: CdkDragDrop<unknown>): void {
+    if (evento.previousIndex === evento.currentIndex) return;
+    const anterior = this.menuItems;
+    const visiveis = this.menuVisivel;
+    moveItemInArray(visiveis, evento.previousIndex, evento.currentIndex);
+    // Itens sem permissão de acesso mantêm a posição.
+    this.menuItems = anterior.map(item => this.canAccess(item.roles) ? visiveis.shift()! : item);
+    this.menuService.salvarOrdem(this.menuItems.map(item => item.route)).subscribe({
+      error: () => {
+        this.menuItems = anterior;
+        this.toastService.error('Não foi possível salvar a ordem do menu. Tente novamente.');
+      }
+    });
+  }
+
+  private aplicarOrdemMenu(ordem: string[]): void {
+    // Itens novos, ainda ausentes da ordem gravada, ficam no fim.
+    const posicao = (rota: string) => {
+      const indice = ordem.indexOf(rota);
+      return indice < 0 ? ordem.length : indice;
+    };
+    this.menuItems = [...this.menuItems].sort((a, b) => posicao(a.route) - posicao(b.route));
+  }
+
   ngOnInit(): void {
     this.handleViewport();
+    this.menuService.buscarOrdem().subscribe({
+      next: ordem => this.aplicarOrdemMenu(ordem),
+      error: () => { /* Mantém a ordem padrão. */ }
+    });
     this.loginService.getPerfil().subscribe({
       next: (response) => {
         this.perfil = response.role;

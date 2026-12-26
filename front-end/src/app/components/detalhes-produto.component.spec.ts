@@ -7,7 +7,7 @@ import { DetalhesProdutoComponent } from './detalhes-produto.component';
 describe('Detalhes do produto', () => {
   it('gera uma prévia com o fornecedor da compra e permite substituí-lo', () => {
     TestBed.configureTestingModule({
-      providers: [{ provide: ProdutoService, useValue: { categorias: () => of(['INFORMÁTICA']) } }]
+      providers: [{ provide: ProdutoService, useValue: { opcoes: () => of(['INFORMÁTICA']) } }]
     });
     const fixture = TestBed.createComponent(DetalhesProdutoComponent);
     fixture.componentRef.setInput('fornecedor', 'INOVA ATACADISTA');

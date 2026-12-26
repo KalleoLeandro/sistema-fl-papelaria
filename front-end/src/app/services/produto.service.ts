@@ -11,11 +11,14 @@ export interface EdicaoProduto {
   unidade: string;
   valorVenda: number;
   valorVendaOriginal: number;
+  valorCusto: number;
   estoqueAtual: number;
   estoqueOriginal: number;
   estoqueMinimo: number;
   ativo: boolean;
 }
+
+export type TipoOpcaoProduto = 'categorias' | 'marcas';
 
 export interface ProdutoPayload {
   id?: number;
@@ -27,6 +30,7 @@ export interface ProdutoPayload {
   descricao?: string | null;
   unidade_medida?: string | null;
   valor_venda?: number | null;
+  valor_custo?: number | null;
   estoque_atual?: number | null;
   estoque_minimo?: number | null;
   ativo?: boolean | null;
@@ -43,8 +47,12 @@ export class ProdutoService {
     return this.httpClient.post<number>(`${this.url}/produtos/cadastrar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  categorias() {
-    return this.httpClient.get<string[]>(`${this.url}/produtos/categorias`, this.httpOptions);
+  opcoes(tipo: TipoOpcaoProduto) {
+    return this.httpClient.get<string[]>(`${this.url}/produtos/${tipo}`, this.httpOptions);
+  }
+
+  criarOpcao(tipo: TipoOpcaoProduto, nome: string) {
+    return this.httpClient.post<{ nome: string }>(`${this.url}/produtos/${tipo}`, { nome }, this.httpOptions);
   }
 
   salvarFicha(id: number, codigosAdicionais: string[], ncm: string, detalhes: DetalhesProduto, complemento: string, edicao: EdicaoProduto) {

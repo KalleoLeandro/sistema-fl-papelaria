@@ -67,7 +67,7 @@ Para uma futura emissão fiscal, o identificador da venda deve vincular uma úni
 
 ### 💳 Destaque: módulo financeiro
 
-As compras são a entrada principal de produtos: ao confirmar, o sistema reutiliza o cadastro selecionado ou cria o produto, soma a quantidade ao estoque e gera uma conta a pagar na categoria **Compra de estoque**. A opção **Compra já paga** registra a baixa integral com data e forma de pagamento. Compras aceitam fornecedor e documento opcionais. O cadastro de Produtos também permite registrar entradas sem nota, com quantidade, custo e vencimento: o sistema cria ou reutiliza o produto, atualiza o estoque e gera uma única conta a pagar pelo custo da entrada. A consulta dos produtos existentes continua disponível para conferência.
+As compras são a entrada principal de produtos: ao confirmar, o sistema reutiliza o cadastro selecionado ou cria o produto, soma a quantidade ao estoque e gera uma conta a pagar na categoria **Compra de estoque**. A opção **Compra já paga** registra a baixa integral com data e forma de pagamento. Compras aceitam fornecedor e documento opcionais. **Cadastrar produto** grava somente o catálogo e o estoque que a empresa já possui, sem gerar compra ou conta a pagar. O preço de custo informado entra no lucro das vendas enquanto o produto não tiver uma compra confirmada; depois, vale o custo da última compra. A consulta dos produtos existentes continua disponível para conferência.
 
 Compras confirmadas têm itens e valores preservados. O cancelamento estorna a entrada e cancela a conta vinculada; exige estoque suficiente e o estorno prévio de pagamentos existentes. Identificadores de operação evitam duplicidade em reenvios. A regra de entrada foi separada para reutilização na futura importação XML, com campo de chave de NF-e e proteção contra nota repetida.
 
@@ -167,7 +167,7 @@ Em **Produtos → Conferir**, edite um código adicional por linha e salve os v�
 
 ### Descrição de produtos
 
-Em compras e cadastros, escolha uma categoria ou digite uma nova. A descrição reúne os campos preenchidos na ordem categoria, marca, fornecedor principal, código de referência e CEST, seguidos das observações. Em produtos novos, o fornecedor da compra é usado quando o principal estiver vazio. A entrada de estoque de um produto existente preserva a ficha. Para editar os dados, use **Produtos → Conferir → Salvar ficha**.
+Em compras e cadastros, escolha a categoria e a marca nas listas ou use **Nova categoria** e **Nova marca** para incluir uma opção. A descrição reúne os campos preenchidos na ordem categoria, marca, fornecedor principal, código de referência e CEST, seguidos das observações. Em produtos novos, o fornecedor da compra é usado quando o principal estiver vazio. A entrada de estoque de um produto existente preserva a ficha. Para editar os dados, use **Produtos → Conferir → Salvar ficha**.
 
 Em bancos com o esquema anterior, aplique `db/migracao.sql` para atualizar a estrutura e separar os dados das descrições já importadas. A migração mantém o texto original. Uma instalação limpa já cria `produtos`, `produto_codigos` e `servicos` pelo `db/init.sql`.
 

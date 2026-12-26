@@ -1,13 +1,16 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OpcaoProduto;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 
 import java.util.List;
 import java.util.Map;
 import br.com.flinformatica.sistema_controle_equipamentos.repositories.OrdenacaoPagina;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarProdutoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.CadastrarProdutoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.ProdutoResponse;
@@ -92,8 +95,18 @@ public class ProdutoServiceImpl implements ProdutoService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<String> categorias() {
-        return repository.categorias();
+    public List<String> listarOpcoes(OpcaoProduto tipo) {
+        return repository.listarOpcoes(tipo);
+    }
+
+    @Override
+    @Transactional
+    public String criarOpcao(OpcaoProduto tipo, String nome) {
+        String texto = nome == null ? "" : nome.strip().replaceAll("\\s+", " ");
+        if (texto.isEmpty() || texto.length() > 100) {
+            throw new DefaultErrorException("Informe um nome de até 100 caracteres.", HttpStatus.BAD_REQUEST);
+        }
+        return repository.criarOpcao(tipo, texto);
     }
 
     @Override

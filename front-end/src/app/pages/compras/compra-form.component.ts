@@ -2,7 +2,7 @@ import { CategoriaFinanceiraComponent } from '@components/categoria-financeira.c
 import { cestValido } from '@models/detalhes-produto';
 import { normalizarCodigos } from '@components/codigos-produto.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
-import { Component,ViewChild,Input,OnInit,OnDestroy,inject } from '@angular/core';
+import { Component,ViewChild,OnInit,OnDestroy,inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router,RouterLink } from '@angular/router';
@@ -33,7 +33,6 @@ export class CompraFormComponent implements OnInit,OnDestroy {
   }
 
 
- @Input() cadastroProdutos=false;
  private service=inject(CompraService);private fornecedor=inject(FornecedorService);private router=inject(Router);private toast=inject(ToastService);
  hoje=periodoFinanceiro().hoje;salvando=false;fornecedorTexto='';fornecedores:Fornecedor[]=[];erroFornecedor=false;private busca=new Subject<string>();private sub?:Subscription;
  form:CompraPayload={id_fornecedor:null,data_compra:this.hoje,vencimento:this.hoje,numero_documento:'',chave_operacao:chaveCompra(),desconto:0,frete:0,outras_despesas:0,observacoes:'',ja_pago:false,data_pagamento:this.hoje,forma_pagamento:'PIX',itens:[]};
@@ -41,7 +40,7 @@ export class CompraFormComponent implements OnInit,OnDestroy {
  totalItem=totalItemCompra;
  formas=['PIX','BOLETO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO','TRANSFERENCIA'];money={prefix:'R$ ',thousands:'.',decimal:',',align:'left' as const,allowNegative:false};
  mostrarFornecedor=(f:Fornecedor|string)=>typeof f==='string'?f:(f?.nome_fantasia||f?.razao_social||'');
- ngOnInit(){if(this.cadastroProdutos){this.form.origem='PRODUTO';return;}this.form.origem='MANUAL';this.sub=this.busca.pipe(switchMap(termo=>timer(250).pipe(switchMap(()=>{this.erroFornecedor=false;return this.fornecedor.listar(1,15,termo).pipe(catchError(()=>{this.erroFornecedor=true;return of({lista:[],total:0});}));})))).subscribe(r=>this.fornecedores=r.lista);this.busca.next('');}
+ ngOnInit(){this.form.origem='MANUAL';this.sub=this.busca.pipe(switchMap(termo=>timer(250).pipe(switchMap(()=>{this.erroFornecedor=false;return this.fornecedor.listar(1,15,termo).pipe(catchError(()=>{this.erroFornecedor=true;return of({lista:[],total:0});}));})))).subscribe(r=>this.fornecedores=r.lista);this.busca.next('');}
  ngOnDestroy(){this.sub?.unsubscribe();}
  digitarFornecedor(valor:unknown){if(typeof valor!=='string')return;this.fornecedorTexto=valor;this.form.id_fornecedor=null;this.fornecedores=[];this.busca.next(valor);}
  selecionarFornecedor(f:Fornecedor){this.form.id_fornecedor=f.id!;this.fornecedorTexto=f.nome_fantasia||f.razao_social;}
@@ -49,6 +48,7 @@ export class CompraFormComponent implements OnInit,OnDestroy {
  @ViewChild(CompraItemComponent) editor?: CompraItemComponent;
  adicionar(){
   if(this.salvando || this.editor?.pendente)return;
+  if(this.editor?.detalhes?.pendente){this.toast.warning('Adicione ou cancele a nova categoria ou marca antes de continuar.');return;}
   const item={...this.novoItem,codigosAdicionais:normalizarCodigos(this.novoItem.codigosAdicionais)};
   if(!cestValido(item.detalhes)){this.toast.warning('Informe o CEST com 6 ou 7 dígitos ou deixe em branco.');return;}
   if(item.ncm && !/^[0-9]{8}$/.test(item.ncm)){this.toast.warning('Informe os oito dígitos do NCM ou deixe em branco.');return;}
@@ -70,8 +70,8 @@ export class CompraFormComponent implements OnInit,OnDestroy {
   if(!this.form.data_compra||!this.form.vencimento||this.form.itens.length===0){this.toast.warning('Informe as datas e pelo menos um item.');return;}
   if(this.form.itens.some(i=>!i.nome.trim()||!i.unidade_medida.trim()||!Number.isFinite(Number(i.quantidade))||Number(i.quantidade)<=0||!Number.isFinite(Number(i.valor_unitario))||Number(i.valor_unitario)<0)||this.total<=0||this.form.desconto>this.subtotal){this.toast.warning('Confira os produtos, quantidades, valores e desconto.');return;}
   if(this.form.ja_pago&&(!this.form.data_pagamento||!this.form.forma_pagamento||this.form.data_pagamento>this.hoje)){this.toast.warning('Informe a data e a forma do pagamento.');return;}
-  if(!this.cadastroProdutos&&this.fornecedorTexto.trim()&&!this.form.id_fornecedor){this.toast.warning('Selecione o fornecedor encontrado ou limpe o campo para registrar sem fornecedor.');return;}
+  if(this.fornecedorTexto.trim()&&!this.form.id_fornecedor){this.toast.warning('Selecione o fornecedor encontrado ou limpe o campo para registrar sem fornecedor.');return;}
   this.salvando=true;const payload=JSON.parse(JSON.stringify(this.form)) as CompraPayload;if(!payload.ja_pago){payload.data_pagamento=null;payload.forma_pagamento=null;}
-  this.service.registrar(payload).subscribe({next:id=>{this.toast.success(this.cadastroProdutos?'Produtos registrados. Estoque e conta a pagar atualizados.':'Compra confirmada. Estoque e financeiro atualizados.');this.router.navigate(['/compras/detalhes',id]);},error:e=>{this.salvando=false;this.toast.error(getHttpErrorMessage(e,'Nao foi possivel confirmar a compra.'));}});
+  this.service.registrar(payload).subscribe({next:id=>{this.toast.success('Compra confirmada. Estoque e financeiro atualizados.');this.router.navigate(['/compras/detalhes',id]);},error:e=>{this.salvando=false;this.toast.error(getHttpErrorMessage(e,'Nao foi possivel confirmar a compra.'));}});
  }
 }

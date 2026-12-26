@@ -575,3 +575,17 @@
   margin-right: 0;
   text-align: center;
 }
+
+.nav-arrastavel.cdk-drag-preview {
+  overflow: hidden !important;
+  border-radius: 1rem;
+  background: #212529;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+}
+.nav-arrastavel.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+.nav-arrastavel.cdk-drag-animating,
+.sidebar-nav.cdk-drop-list-dragging .nav-arrastavel:not(.cdk-drag-placeholder, .cdk-drag-preview) {
+  transition: transform 0.2s ease;
+}

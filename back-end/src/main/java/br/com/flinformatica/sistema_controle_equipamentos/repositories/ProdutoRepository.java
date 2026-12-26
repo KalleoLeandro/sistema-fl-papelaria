@@ -1,6 +1,7 @@
 package br.com.flinformatica.sistema_controle_equipamentos.repositories;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.FichaProdutoRequest;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.DetalhesProduto;
+import br.com.flinformatica.sistema_controle_equipamentos.models.dto.OpcaoProduto;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -85,9 +86,11 @@ public class ProdutoRepository {
             namedParameterJdbcTemplate.update("""
                     UPDATE produtos SET nome=:nome, unidade_medida=:unidade, estoque_minimo=:minimo,
                         ativo=:ativo, valor_venda=COALESCE(:preco,valor_venda),
+                        valor_custo=COALESCE(:custo,valor_custo),
                         estoque_atual=COALESCE(:saldo,estoque_atual)
                     WHERE codigo=:codigo
                     """, params.addValue("preco", precificar ? edicao.valorVenda() : null)
+                               .addValue("custo", edicao.valorCusto())
                                .addValue("saldo", ajustar ? edicao.estoqueAtual() : null));
         }
         namedParameterJdbcTemplate.update("""
@@ -96,10 +99,27 @@ public class ProdutoRepository {
                 """, preencherDetalhes(new MapSqlParameterSource("id", id), ficha.detalhes(), ficha.complemento()));
     }
 
-    public List<String> categorias() {
-        return namedParameterJdbcTemplate.queryForList(
-                "SELECT DISTINCT categoria FROM produtos WHERE categoria IS NOT NULL ORDER BY categoria",
-                Map.of(), String.class);
+    /** Reúne os nomes já usados nos produtos e os incluídos pela tela. */
+    private static String sqlOpcoes(OpcaoProduto tipo) {
+        String coluna = tipo.name().toLowerCase(java.util.Locale.ROOT);
+        return "(SELECT " + coluna + " AS nome FROM produtos WHERE " + coluna + " IS NOT NULL "
+                + "UNION SELECT nome FROM produto_opcoes WHERE tipo=:tipo) opcoes";
+    }
+
+    public List<String> listarOpcoes(OpcaoProduto tipo) {
+        return namedParameterJdbcTemplate.queryForList("SELECT nome FROM " + sqlOpcoes(tipo) + " ORDER BY nome",
+                Map.of("tipo", tipo.name()), String.class);
+    }
+
+    /** Devolve a grafia já cadastrada quando o nome difere apenas em maiúsculas ou acentos. */
+    public String criarOpcao(OpcaoProduto tipo, String nome) {
+        var params = Map.of("tipo", tipo.name(), "nome", nome);
+        var existentes = namedParameterJdbcTemplate.queryForList(
+                "SELECT nome FROM " + sqlOpcoes(tipo) + " WHERE nome=:nome", params, String.class);
+        if (!existentes.isEmpty()) return existentes.getFirst();
+        namedParameterJdbcTemplate.update(
+                "INSERT IGNORE INTO produto_opcoes(tipo,nome) VALUES(:tipo,:nome)", params);
+        return nome;
     }
 
     private String validarNcm(String ncm) {
@@ -116,17 +136,18 @@ public class ProdutoRepository {
         catalogo.verificarPrincipal(request.getCodigo(), null);
 		String sql = """
 				INSERT INTO produtos (
-				    id_usuario_criacao, ncm, nome, descricao, categoria, marca, fornecedor_principal, codigo_ref, cest, unidade_medida, valor_venda,
+				    id_usuario_criacao, ncm, nome, descricao, categoria, marca, fornecedor_principal, codigo_ref, cest, unidade_medida, valor_venda, valor_custo,
 				    estoque_atual, estoque_minimo, ativo
 				) VALUES (
-				    :idUsuarioCriacao, :ncm, :nome, :descricao, :categoria, :marca, :fornecedorPrincipal, :codigoRef, :cest, :unidadeMedida, :valorVenda,
+				    :idUsuarioCriacao, :ncm, :nome, :descricao, :categoria, :marca, :fornecedorPrincipal, :codigoRef, :cest, :unidadeMedida, :valorVenda, :valorCusto,
 				    :estoqueAtual, :estoqueMinimo, :ativo
 				)
 				""";
 		KeyHolder keyHolder = new GeneratedKeyHolder();
 
 		try {
-			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao), keyHolder, new String[] { "codigo" });
+			namedParameterJdbcTemplate.update(sql, buildParams(request).addValue("idUsuarioCriacao", idUsuarioCriacao)
+                    .addValue("valorCusto", monetary(request.getValor_custo())), keyHolder, new String[] { "codigo" });
 			int codigo = keyHolder.getKey().intValue();
             if (blankToNull(request.getCodigo()) != null) catalogo.vincular(codigo, List.of(request.getCodigo()), false);
             if (request.getCodigosAdicionais() != null) catalogo.vincular(codigo, request.getCodigosAdicionais(), false);
@@ -230,13 +251,17 @@ public class ProdutoRepository {
 	public ProdutoResponse buscarPorId(int id) {
 		String sql = """
 				SELECT codigo, ncm, nome, descricao, categoria, marca, fornecedor_principal, codigo_ref, cest, unidade_medida, valor_venda,
-				       estoque_atual, estoque_minimo, ativo, criado_em, atualizado_em
+				       valor_custo, estoque_atual, estoque_minimo, ativo, criado_em, atualizado_em
 				FROM produtos
 				WHERE codigo = :id
 				""";
 
 		try {
-			var produto = namedParameterJdbcTemplate.queryForObject(sql, new MapSqlParameterSource("id", id), produtoMapper);
+			var produto = namedParameterJdbcTemplate.queryForObject(sql, new MapSqlParameterSource("id", id), (rs, linha) -> {
+                var encontrado = produtoMapper.mapRow(rs, linha);
+                encontrado.setValor_custo(rs.getBigDecimal("valor_custo"));
+                return encontrado;
+            });
             produto.setCodigosAdicionais(namedParameterJdbcTemplate.queryForList(
                 "SELECT codigo FROM produto_codigos WHERE id_produto=:id ORDER BY codigo", Map.of("id",id), String.class));
             return produto;

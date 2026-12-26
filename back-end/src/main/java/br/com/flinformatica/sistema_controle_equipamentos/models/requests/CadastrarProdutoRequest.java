@@ -20,6 +20,9 @@ public class CadastrarProdutoRequest {
 	private String descricao;
 	private String unidade_medida;
 	private BigDecimal valor_venda;
+    @jakarta.validation.constraints.DecimalMin("0")
+    @jakarta.validation.constraints.Digits(integer=10,fraction=2)
+    private BigDecimal valor_custo;
 	private BigDecimal estoque_atual;
 	private BigDecimal estoque_minimo;
 	private Boolean ativo;

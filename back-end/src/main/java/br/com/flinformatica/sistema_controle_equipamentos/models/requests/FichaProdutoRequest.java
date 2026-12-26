@@ -25,5 +25,6 @@ public record FichaProdutoRequest(
             @NotNull @DecimalMin("0") @Digits(integer=9,fraction=3) BigDecimal estoqueMinimo,
             @NotNull @Digits(integer=9,fraction=3) BigDecimal estoqueAtual,
             @NotNull @Digits(integer=9,fraction=3) BigDecimal estoqueOriginal,
-            @NotNull Boolean ativo) {}
+            @NotNull Boolean ativo,
+            @DecimalMin("0") @Digits(integer=10,fraction=2) BigDecimal valorCusto) {}
 }

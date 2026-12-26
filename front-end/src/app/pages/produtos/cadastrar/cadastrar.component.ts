@@ -2,9 +2,8 @@ import { cestValido, complementoProduto } from '@models/detalhes-produto';
 import { DetalhesProdutoComponent } from '@components/detalhes-produto.component';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { CodigosProdutoComponent, normalizarCodigos } from '@components/codigos-produto.component';
-import { CompraFormComponent } from '../../compras/compra-form.component';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -12,7 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { finalize } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ImagemManagerComponent } from '@components/imagem-manager/imagem-manager.component';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { NavigationHistoryService } from '@services/navigation-history.service';
@@ -21,12 +20,14 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-cadastrar',
-  imports: [DetalhesProdutoComponent, CodigosProdutoComponent, CompraFormComponent,CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
+  imports: [DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  @ViewChild(DetalhesProdutoComponent) private detalhes?: DetalhesProdutoComponent;
 
   private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly produtoService = inject(ProdutoService);
@@ -43,11 +44,16 @@ export class CadastrarComponent implements OnInit {
     nome: '',
     descricao: '',
     unidade_medida: 'UN',
+    valor_custo: 0,
     valor_venda: 0,
     estoque_atual: 0,
     estoque_minimo: 0,
     ativo: true
   };
+
+  get bloqueado(): boolean {
+    return this.salvando || (this.codigoProduto !== null && !this.form.codigo);
+  }
 
   ngOnInit(): void {
     const parametro = this.route.snapshot.paramMap.get('codigo');
@@ -63,7 +69,11 @@ export class CadastrarComponent implements OnInit {
   }
 
   public salvar(): void {
-    if (this.salvando || !this.form.codigo) return;
+    if (this.bloqueado) return;
+    if (this.detalhes?.pendente) {
+      this.toastService.warning('Adicione ou cancele a nova categoria ou marca antes de salvar.');
+      return;
+    }
     const nome = this.form.nome.trim();
     const unidade = this.form.unidade_medida?.trim();
     const { valor_venda: valorVenda, estoque_atual: estoqueAtual, estoque_minimo: estoqueMinimo } = this.form;
@@ -75,6 +85,11 @@ export class CadastrarComponent implements OnInit {
       this.toastService.warning('Informe um preço de venda válido.');
       return;
     }
+    const valorCusto = this.form.valor_custo ?? 0;
+    if (!Number.isFinite(valorCusto) || valorCusto < 0 || (this.codigoProduto === null && valorCusto === 0)) {
+      this.toastService.warning('Informe o preço de custo do produto.');
+      return;
+    }
     if (estoqueAtual == null || estoqueMinimo == null || estoqueMinimo < 0 ||
         (estoqueAtual < 0 && estoqueAtual !== this.estoqueOriginal) ||
         ![estoqueAtual, estoqueMinimo].every(n => Number.isFinite(n) && Number(n.toFixed(3)) === n)) {
@@ -82,7 +97,7 @@ export class CadastrarComponent implements OnInit {
       return;
     }
     const edicao = {
-      nome, unidade, valorVenda, estoqueAtual, estoqueMinimo, ativo: this.form.ativo ?? true,
+      nome, unidade, valorVenda, valorCusto, estoqueAtual, estoqueMinimo, ativo: this.form.ativo ?? true,
       estoqueOriginal: this.estoqueOriginal, valorVendaOriginal: this.valorVendaOriginal
     };
     const ncm = this.form.ncm?.trim() || '';
@@ -96,6 +111,23 @@ export class CadastrarComponent implements OnInit {
     }
     this.salvando = true;
     const codigos = normalizarCodigos(this.form.codigosAdicionais);
+    if (this.codigoProduto === null) {
+      this.produtoService.cadastrar({
+        nome, unidade_medida: unidade, valor_venda: valorVenda, valor_custo: valorCusto, estoque_atual: estoqueAtual,
+        estoque_minimo: estoqueMinimo, ativo: edicao.ativo, ncm: ncm || null,
+        detalhes: this.form.detalhes ?? {}, descricao: this.complemento.trim(), codigosAdicionais: codigos
+      }).subscribe({
+        next: codigo => {
+          this.toastService.success('Produto cadastrado. Agora você já pode adicionar imagens.');
+          this.router.navigate(['/produtos/codigo', codigo], { replaceUrl: true });
+        },
+        error: erro => {
+          this.salvando = false;
+          this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível cadastrar o produto.'));
+        }
+      });
+      return;
+    }
     this.produtoService.salvarFicha(Number(this.form.codigo), codigos, ncm, this.form.detalhes ?? {}, this.complemento, edicao).subscribe({
       next: () => {
         this.carregar();

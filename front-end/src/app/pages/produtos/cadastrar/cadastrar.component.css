@@ -1,4 +1,5 @@
 .page-card {
+  container-type: inline-size;
   padding: 1.5rem;
   border-radius: 1rem;
   border: 1px solid var(--fl-line);
@@ -29,6 +30,23 @@
 
 .form-grid .full {
   grid-column: 1 / -1;
+}
+
+.form-grid .nome {
+  grid-column: 1 / -1;
+}
+
+/* O nome ocupa o restante da linha, depois do código (só na edição) e do NCM. */
+@container (min-width: 456px) {
+  .form-grid .nome.sem-codigo {
+    grid-column: 2 / -1;
+  }
+}
+
+@container (min-width: 692px) {
+  .form-grid .nome:not(.sem-codigo) {
+    grid-column: 3 / -1;
+  }
 }
 
 .toggle-field {
