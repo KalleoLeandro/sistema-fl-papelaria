@@ -3,7 +3,7 @@ import { DetalhesProdutoComponent } from '@components/detalhes-produto.component
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { CodigosProdutoComponent, normalizarCodigos } from '@components/codigos-produto.component';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,7 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CurrencyMaskModule } from 'ng2-currency-mask';
 import { finalize } from 'rxjs';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ImagemManagerComponent } from '@components/imagem-manager/imagem-manager.component';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { NavigationHistoryService } from '@services/navigation-history.service';
@@ -20,13 +20,14 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-cadastrar',
-  imports: [DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
+  imports: [RouterLink, DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  @ViewChild('campoNome') private campoNome?: ElementRef<HTMLInputElement>;
   @ViewChild(DetalhesProdutoComponent) private detalhes?: DetalhesProdutoComponent;
 
   private readonly navigationHistoryService = inject(NavigationHistoryService);
@@ -39,17 +40,24 @@ export class CadastrarComponent implements OnInit {
   private valorVendaOriginal = 0;
   public complemento = '';
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
-  public form: ProdutoPayload = {
-    codigo: '',
-    nome: '',
-    descricao: '',
-    unidade_medida: 'UN',
-    valor_custo: 0,
-    valor_venda: 0,
-    estoque_atual: 0,
-    estoque_minimo: 0,
-    ativo: true
-  };
+  /** Produto recém-cadastrado, cujos dados continuam no formulário como modelo. */
+  public ultimo: { codigo: number; nome: string } | null = null;
+  private modelo = '';
+  public form: ProdutoPayload = this.formVazio();
+
+  private formVazio(): ProdutoPayload {
+    return {
+      codigo: '',
+      nome: '',
+      descricao: '',
+      unidade_medida: 'UN',
+      valor_custo: 0,
+      valor_venda: 0,
+      estoque_atual: 0,
+      estoque_minimo: 0,
+      ativo: true
+    };
+  }
 
   get bloqueado(): boolean {
     return this.salvando || (this.codigoProduto !== null && !this.form.codigo);
@@ -68,7 +76,7 @@ export class CadastrarComponent implements OnInit {
     this.carregar();
   }
 
-  public salvar(): void {
+  public salvar(clonar = false): void {
     if (this.bloqueado) return;
     if (this.detalhes?.pendente) {
       this.toastService.warning('Adicione ou cancele a nova categoria ou marca antes de salvar.');
@@ -112,14 +120,30 @@ export class CadastrarComponent implements OnInit {
     this.salvando = true;
     const codigos = normalizarCodigos(this.form.codigosAdicionais);
     if (this.codigoProduto === null) {
-      this.produtoService.cadastrar({
+      const produto: ProdutoPayload = {
         nome, unidade_medida: unidade, valor_venda: valorVenda, valor_custo: valorCusto, estoque_atual: estoqueAtual,
         estoque_minimo: estoqueMinimo, ativo: edicao.ativo, ncm: ncm || null,
         detalhes: this.form.detalhes ?? {}, descricao: this.complemento.trim(), codigosAdicionais: codigos
-      }).subscribe({
+      };
+      if (this.ultimo && this.assinatura(produto) === this.modelo) {
+        this.salvando = false;
+        this.toastService.warning('Altere algum dado antes de cadastrar. Este produto é igual ao último.');
+        return;
+      }
+      this.produtoService.cadastrar(produto).subscribe({
         next: codigo => {
-          this.toastService.success('Produto cadastrado. Agora você já pode adicionar imagens.');
-          this.router.navigate(['/produtos/codigo', codigo], { replaceUrl: true });
+          if (!clonar) {
+            this.toastService.success('Produto cadastrado. Agora você já pode adicionar imagens.');
+            this.router.navigate(['/produtos/codigo', codigo], { replaceUrl: true });
+            return;
+          }
+          // Os códigos de barras identificam um único produto e não são copiados.
+          this.form = { ...this.form, detalhes: { ...this.form.detalhes }, codigosAdicionais: [] };
+          this.modelo = this.assinatura({ ...produto, codigosAdicionais: [] });
+          this.ultimo = { codigo, nome };
+          this.salvando = false;
+          this.toastService.success('Produto cadastrado. Os dados foram copiados para o próximo.');
+          this.focarNome();
         },
         error: erro => {
           this.salvando = false;
@@ -138,6 +162,24 @@ export class CadastrarComponent implements OnInit {
         this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível salvar a ficha do produto.'));
       }
     });
+  }
+
+  public limpar(): void {
+    this.form = this.formVazio();
+    this.complemento = '';
+    this.ultimo = null;
+    this.focarNome();
+  }
+
+  private assinatura(produto: ProdutoPayload): string {
+    const { categoria, marca, fornecedorPrincipal, codigoRef, cest } = produto.detalhes ?? {};
+    const detalhes = [categoria, marca, fornecedorPrincipal, codigoRef, cest].map(valor => valor?.trim() || null);
+    return JSON.stringify({ ...produto, detalhes });
+  }
+
+  private focarNome(): void {
+    // Aguarda o campo ser reabilitado após a gravação.
+    setTimeout(() => this.campoNome?.nativeElement.select());
   }
 
   public voltar(): void {

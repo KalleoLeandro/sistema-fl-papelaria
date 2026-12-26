@@ -65,3 +65,14 @@
 .image-sections {
   margin-top: 1rem;
 }
+
+.modelo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modelo span:first-child {
+  flex: 1 1 280px;
+}

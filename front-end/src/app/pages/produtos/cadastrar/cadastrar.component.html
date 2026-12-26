@@ -8,6 +8,15 @@
         </div>
       </div>
 
+      @if (ultimo) {
+        <div class="alert alert-info modelo" role="status">
+          <span>Produto <strong>{{ ultimo.nome }}</strong> cadastrado com o código {{ ('' + ultimo.codigo).padStart(6, '0') }}.
+            Os dados foram copiados para o próximo, exceto os códigos de barras. Altere o que for diferente para cadastrar.</span>
+          <a mat-button [routerLink]="['/produtos/codigo', ultimo.codigo]">Abrir ficha e adicionar imagens</a>
+          <button mat-button type="button" [disabled]="bloqueado" (click)="limpar()">Limpar campos</button>
+        </div>
+      }
+
       <div class="form-grid">
         @if (codigoProduto) {
           <mat-form-field appearance="fill">
@@ -21,7 +30,7 @@
         </mat-form-field>
         <mat-form-field appearance="fill" class="nome" [class.sem-codigo]="!codigoProduto">
           <mat-label>Nome do produto</mat-label>
-          <input matInput required maxlength="120" [disabled]="bloqueado" [(ngModel)]="form.nome" />
+          <input #campoNome matInput required maxlength="120" [disabled]="bloqueado" [(ngModel)]="form.nome" />
         </mat-form-field>
         <app-detalhes-produto [(dados)]="form.detalhes" [(complemento)]="complemento"
           [bloqueado]="bloqueado" />
@@ -53,7 +62,7 @@
       @if (codigoProduto) {
         <p class="text-secondary">O preço de venda vale para novos itens. Compras e vendas já registradas mantêm os valores originais. No cálculo do lucro, o custo da última compra confirmada prevalece sobre o preço de custo do cadastro.</p>
       } @else {
-        <p class="text-secondary">O estoque informado é o que você já possui. O preço de custo entra no cálculo do lucro das vendas. Este cadastro não gera conta a pagar. Para registrar uma compra, use Cadastrar compra. As imagens podem ser adicionadas depois de salvar.</p>
+        <p class="text-secondary">O estoque informado é o que você já possui. O preço de custo entra no cálculo do lucro das vendas. Este cadastro não gera conta a pagar. Para registrar uma compra, use Cadastrar compra. As imagens podem ser adicionadas na ficha, depois de salvar.</p>
       }
       @if (codigoProduto && form.estoque_atual != null && form.estoque_atual !== estoqueOriginal) {
         <p role="status">O saldo será ajustado de {{ estoqueOriginal }} para {{ form.estoque_atual }} sem gerar compra, venda ou lançamento financeiro.</p>
@@ -87,6 +96,9 @@
       <app-codigos-produto [(codigos)]="form.codigosAdicionais" [bloqueado]="bloqueado" />
       <div class="actions">
         <button mat-flat-button type="button" class="btn btn-primary" [disabled]="bloqueado" (click)="salvar()">{{ codigoProduto ? 'Salvar alterações' : 'Cadastrar produto' }}</button>
+        @if (!codigoProduto) {
+          <button mat-stroked-button type="button" [disabled]="bloqueado" (click)="salvar(true)">Cadastrar e clonar</button>
+        }
         <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
       </div>
     </div>
