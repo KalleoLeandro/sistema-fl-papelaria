@@ -222,18 +222,14 @@ Ao criar ou alterar uma migração, atualize e teste o `init.sql` sozinho em um 
 
 Use Docker Compose 2.30 ou superior. Configure `FL_MYSQL_ADMIN_USERNAME` e `FL_MONGO_ADMIN_USERNAME` no `.env`. O padrão é `fl_admin`. Use até 32 caracteres, começando por uma letra, seguidos de letras sem acento, números ou sublinhados. Reserve `root` e o nome da conta inicial do MongoDB para a administração original.
 
-Para preencher `FL_MYSQL_ADMIN_PASSWORD` e `FL_MONGO_ADMIN_PASSWORD`, rode o comando abaixo separadamente para cada banco. Guarde os valores em um gerenciador de senhas. Não publique o `.env`.
-
-```powershell
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
+Defina `FL_MYSQL_ADMIN_PASSWORD` e `FL_MONGO_ADMIN_PASSWORD` no arquivo privado `.env`. Cada senha pode ser uma frase curta em uma linha, com letras, números, espaços e símbolos. Use senhas diferentes e difíceis de adivinhar. Coloque o valor entre aspas simples para preservar caracteres como `$` e `#`. As senhas hexadecimais existentes continuam válidas. Não publique o `.env`.
 
 Ao iniciar os serviços com `docker compose up -d mysql mongodb`, o Compose executa os comandos `post_start` em volumes novos ou existentes. Eles criam a conta se estiver ausente e verificam o acesso. A senha vazia desativa o provisionamento naquele banco. As contas têm privilégios administrativos globais e acesso restrito ao próprio container. Alterar o nome cria uma nova conta sem remover a anterior. Trocar a senha no arquivo não altera a senha no banco e pode causar falha na verificação. Essas contas são independentes das credenciais do backend e do backup.
 
 Na raiz do projeto, execute o comando desejado e informe a senha correspondente no prompt.
 
 ```powershell
-docker compose exec mysql sh -c 'exec mysql --protocol=socket -u "$FL_MYSQL_ADMIN_USERNAME" -p "$MYSQL_DATABASE"'
+docker compose exec mysql sh -c 'exec mysql --default-character-set=utf8mb4 --protocol=socket -u "$FL_MYSQL_ADMIN_USERNAME" -p "$MYSQL_DATABASE"'
 docker compose exec mongodb sh -c 'exec mongosh --host 127.0.0.1 --username "$FL_MONGO_ADMIN_USERNAME" --authenticationDatabase admin --password'
 ```
 

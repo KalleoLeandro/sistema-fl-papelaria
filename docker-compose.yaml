@@ -17,7 +17,7 @@ services:
             usuario="$$FL_MYSQL_ADMIN_USERNAME"
             senha="$$FL_MYSQL_ADMIN_PASSWORD"
             [[ -n "$$senha" ]] || exit 0
-            if [[ ! "$$usuario" =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$$ || "$${usuario,,}" == root || ! "$$senha" =~ ^[a-fA-F0-9]{64}$$ ]]; then
+            if [[ ! "$$usuario" =~ ^[A-Za-z][A-Za-z0-9_]{0,31}$$ || "$${usuario,,}" == root || "$$senha" == *$$'\n'* || "$$senha" == *$$'\r'* ]]; then
               echo "Confira FL_MYSQL_ADMIN_USERNAME e FL_MYSQL_ADMIN_PASSWORD" >&2
               exit 1
             fi
@@ -30,8 +30,11 @@ services:
             [[ "$$(cat /proc/1/comm)" == mysqld ]] || exit 1
             existe=$$(mysql -uroot -Nse "SELECT COUNT(*) FROM mysql.user WHERE User='$$usuario' AND Host='localhost'")
             if [[ "$$existe" == 0 ]]; then
-              mysql -uroot <<SQL
-            CREATE USER '$$usuario'@'localhost' IDENTIFIED BY '$$senha';
+              aspas="'"
+              senha_sql="$${senha//$$aspas/$$aspas$$aspas}"
+              mysql --default-character-set=utf8mb4 -uroot <<SQL
+            SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
+            CREATE USER '$$usuario'@'localhost' IDENTIFIED BY '$$senha_sql';
             GRANT ALL PRIVILEGES ON *.* TO '$$usuario'@'localhost' WITH GRANT OPTION;
             GRANT PROXY ON ''@'' TO '$$usuario'@'localhost' WITH GRANT OPTION;
             SQL
@@ -79,7 +82,7 @@ services:
               const user = env.FL_MONGO_ADMIN_USERNAME;
               const pwd = env.FL_MONGO_ADMIN_PASSWORD;
               if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$$/.test(user) || user.toLowerCase() === "root" ||
-                  user === env.MONGO_INITDB_ROOT_USERNAME || !/^[a-fA-F0-9]{64}$$/.test(pwd))
+                  user === env.MONGO_INITDB_ROOT_USERNAME || /[\r\n]/.test(pwd))
                 throw new Error("Confira FL_MONGO_ADMIN_USERNAME e FL_MONGO_ADMIN_PASSWORD");
               db.auth(env.MONGO_INITDB_ROOT_USERNAME, env.MONGO_INITDB_ROOT_PASSWORD);
               if (!db.getUser(user)) {
