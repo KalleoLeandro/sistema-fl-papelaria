@@ -19,8 +19,8 @@ export interface Avulso {
     ie?: string;
     razao_social: string;
     contato?: string;
-    data_inicio: Date;
-    data_fim: Date;
+    data_inicio: Date | null;
+    data_fim: Date | null;
     prazo_previsto?: string | null;
     tma_finalizado_em?: string | null;
     tma_segundos?: number | null;

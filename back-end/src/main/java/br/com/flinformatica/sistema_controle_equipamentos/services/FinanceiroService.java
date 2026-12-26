@@ -17,8 +17,30 @@ public class FinanceiroService {
  private final CurrentUserService usuario;
  private static final Map<String,String> RECEITAS=Map.of("RECEITA_PRODUTOS","Venda de produtos","RECEITA_SERVICOS","Prestação de serviços","OUTRAS_RECEITAS","Outras receitas","RECEITAS_FINANCEIRAS","Receitas financeiras","APORTE","Aporte / saldo inicial");
  private static final Map<String,String> DESPESAS=Map.ofEntries(Map.entry("CUSTOS_SERVICOS","Custos de serviços / terceiros"),Map.entry("DESPESAS_ADMINISTRATIVAS","Despesas administrativas"),Map.entry("DESPESAS_OPERACIONAIS","Despesas operacionais"),Map.entry("DESPESAS_COMERCIAIS","Despesas comerciais"),Map.entry("DESPESAS_FINANCEIRAS","Despesas financeiras / taxas"),Map.entry("IMPOSTOS_VENDAS","Impostos sobre vendas"),Map.entry("COMISSOES","Comissões"),Map.entry("COMPRA_ESTOQUE","Compra de estoque"),Map.entry("RETIRADA","Retirada de sócios"));
- public Map<String,Object> categorias(){return Map.of("RECEBER",listaCategorias(RECEITAS),"PAGAR",listaCategorias(DESPESAS));}
- private List<Map<String,String>> listaCategorias(Map<String,String> categorias){return categorias.entrySet().stream().sorted(Map.Entry.comparingByValue()).map(e->Map.of("codigo",e.getKey(),"nome",e.getValue())).toList();}
+ public Map<String,Object> categorias(){
+  return Map.of("RECEBER",listaCategorias("RECEBER",RECEITAS),"PAGAR",listaCategorias("PAGAR",DESPESAS));
+ }
+ private List<FinanceiroRepository.Categoria> listaCategorias(String tipo,Map<String,String> padroes){
+  var lista=new ArrayList<FinanceiroRepository.Categoria>();
+  padroes.forEach((codigo,nome)->lista.add(new FinanceiroRepository.Categoria(codigo,nome,null)));
+  lista.addAll(repository.categorias(tipo));
+  lista.sort(Comparator.comparing(FinanceiroRepository.Categoria::nome,String.CASE_INSENSITIVE_ORDER));
+  return lista;
+ }
+ @Transactional
+ public FinanceiroRepository.Categoria criarCategoria(String tipo,String nome,String grupo){
+  var padroes="PAGAR".equals(tipo)?DESPESAS:RECEITAS;
+  if(!Set.of("PAGAR","RECEBER").contains(tipo)||!padroes.containsKey(grupo)) erro("Grupo incompatível com a conta.");
+  String texto=nome.strip().replaceAll("\\s+"," ");
+  if(texto.isBlank()||texto.length()>100) erro("Informe um nome de até 100 caracteres.");
+  var comparador=java.text.Collator.getInstance(Locale.forLanguageTag("pt-BR"));
+  comparador.setStrength(java.text.Collator.PRIMARY);
+  if(padroes.values().stream().anyMatch(p->comparador.equals(p,texto))) erro("Esta categoria já existe.");
+  try { return repository.criarCategoria(tipo,texto,grupo); }
+  catch(org.springframework.dao.DuplicateKeyException e){
+   throw new DefaultErrorException("Esta categoria já existe.",HttpStatus.CONFLICT);
+  }
+ }
  private LocalDate hoje(){return LocalDate.now(ZoneId.of("America/Sao_Paulo"));}
  private void intervalo(LocalDate inicio,LocalDate fim){if(inicio==null||fim==null||fim.isBefore(inicio)||ChronoUnit.DAYS.between(inicio,fim)>366)erro("Selecione um período valido de ate 366 dias.");}
  private void paginacao(int page,int limit){if(page<1||page>1000000||limit<1||limit>100)erro("Paginacao invalida.");}
@@ -36,7 +58,7 @@ public class FinanceiroService {
   if(r.getTipo()==null||!(r.getTipo().equals("PAGAR")||r.getTipo().equals("RECEBER")))erro("Tipo invalido.");
   if(r.getValor()==null||r.getValor().signum()<=0||r.getValor().scale()>2)erro("Informe um valor positivo com ate duas casas decimais.");
   if(r.getDescricao()==null||r.getDescricao().isBlank()||r.getCompetencia()==null||r.getVencimento()==null)erro("Informe descricao, competencia e vencimento.");
-  if(!(r.getTipo().equals("PAGAR")?DESPESAS:RECEITAS).containsKey(r.getCategoria()))erro("Categoria incompativel com a conta.");
+  if(!(r.getTipo().equals("PAGAR")?DESPESAS:RECEITAS).containsKey(r.getCategoria()) && !repository.categoriaValida(r.getTipo(),r.getCategoria()))erro("Categoria incompativel com a conta.");
   if(id!=null){bloquear("MANUAL",id);if(repository.compraVinculada(id))conflito("Conta vinculada a uma compra. Consulte ou cancele pela tela de compras.");var atual=buscar("MANUAL",id);if(atual.isCancelado()||atual.getValor_baixado().signum()>0)conflito("Somente contas abertas sem baixas podem ser editadas.");}
   r.setDescricao(r.getDescricao().trim());
   if(r.getId_fornecedor()!=null){if(!r.getTipo().equals("PAGAR"))erro("Fornecedor deve ser vinculado a conta a pagar.");try{r.setEntidade_nome(repository.fornecedor(r.getId_fornecedor()));}catch(EmptyResultDataAccessException e){erro("Fornecedor nao encontrado.");}}

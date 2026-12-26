@@ -19,12 +19,12 @@ import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErro
 @EnabledIfEnvironmentVariable(named="FINANCEIRO_TEST_MYSQL_URL",matches=".+")
 class FinanceiroMySqlIntegrationTest {
  @Test void integraReceitasBaixasEstornosProjecaoEDreSemModificarDadosReais() throws Exception {
-  try(var connection=DriverManager.getConnection(System.getenv("FINANCEIRO_TEST_MYSQL_URL"),"root","root")){
+  try(var connection=DriverManager.getConnection(System.getenv("FINANCEIRO_TEST_MYSQL_URL"),"root",System.getenv().getOrDefault("FINANCEIRO_TEST_MYSQL_PASSWORD","root"))){
    var source=new SingleConnectionDataSource(connection,true);var jdbc=new JdbcTemplate(source);
    String original=connection.getCatalog(),temporario="financeiro_test_"+UUID.randomUUID().toString().replace("-","");
    jdbc.execute("CREATE DATABASE "+temporario);
    try {
-    for(String tabela:List.of("compras","os_preparacoes","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
+    for(String tabela:List.of("financeiro_categorias","compras","os_preparacoes","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","fornecedores","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","produtos","clientes","empresas"))jdbc.execute("CREATE TABLE "+temporario+"."+tabela+" LIKE "+original+"."+tabela);
     connection.setCatalog(temporario);
     String sql=Files.readString(Path.of("../db/init.sql"));sql=sql.substring(sql.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),sql.indexOf("CREATE TABLE IF NOT EXISTS compras"));
     for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
@@ -39,7 +39,12 @@ class FinanceiroMySqlIntegrationTest {
     assertEquals("QUITADO",repository.buscar("VENDA",1).getSituacao());
     assertThrows(DefaultErrorException.class,()->service.baixar("VENDA",1,baixa));
     assertThrows(DefaultErrorException.class,()->service.baixar("OS",1,baixa));
-    var titulo=new FinanceiroTituloRequest();titulo.setTipo("PAGAR");titulo.setDescricao("Aluguel");titulo.setEntidade_nome("Fornecedor teste");titulo.setCategoria("DESPESAS_ADMINISTRATIVAS");titulo.setCompetencia(dia);titulo.setVencimento(dia);titulo.setValor(new BigDecimal("30.00"));
+    var titulo=new FinanceiroTituloRequest();titulo.setTipo("PAGAR");titulo.setDescricao("Aluguel");titulo.setEntidade_nome("Fornecedor teste");
+    var cat=service.criarCategoria("PAGAR","Aluguel da loja","DESPESAS_ADMINISTRATIVAS");
+    assertTrue(repository.categoriaValida("PAGAR",cat.codigo()));
+    assertFalse(repository.categoriaValida("RECEBER",cat.codigo()));
+    assertThrows(DefaultErrorException.class,()->service.criarCategoria("PAGAR","Aluguel da loja","RETIRADA"));
+    titulo.setCategoria(cat.codigo());titulo.setCompetencia(dia);titulo.setVencimento(dia);titulo.setValor(new BigDecimal("30.00"));
     int id=tx.execute(s->service.salvar(null,titulo));
     baixa.setValor(new BigDecimal("10.00"));tx.execute(s->{service.baixar("MANUAL",id,baixa);return null;});
     assertMoney("20",repository.buscar("MANUAL",id).getSaldo());assertEquals("PARCIAL",repository.buscar("MANUAL",id).getSituacao());

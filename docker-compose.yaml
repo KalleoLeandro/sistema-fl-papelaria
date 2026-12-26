@@ -5,6 +5,8 @@ services:
       context: ./db
     container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-mysql
     environment:
+      LANG: C.utf8
+      LC_ALL: C.utf8
       MYSQL_DATABASE: ${MYSQL_DATABASE:-sistema_fl_informatica}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
       FL_MYSQL_ADMIN_USERNAME: ${FL_MYSQL_ADMIN_USERNAME:-fl_admin}

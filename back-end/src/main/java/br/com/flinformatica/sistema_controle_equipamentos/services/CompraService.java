@@ -46,6 +46,8 @@ public class CompraService {
   if(r.getData_compra().isAfter(hoje))erro("A data da compra nao pode ser futura.");
   if(r.isJa_pago()&&(r.getData_pagamento()==null||r.getData_pagamento().isAfter(hoje)||r.getForma_pagamento()==null))erro("Informe a data e a forma de pagamento; a data nao pode ser futura.");
   for(var i:r.getItens()){i.setCodigo(texto(i.getCodigo()));i.setNome(i.getNome().trim());i.setUnidade_medida(i.getUnidade_medida().trim().toUpperCase(Locale.ROOT));}
+  if(r.getCategoria()!=null && !"COMPRA_ESTOQUE".equals(r.getCategoria()) && !financeiro.categoriaValida("PAGAR", r.getCategoria(),"COMPRA_ESTOQUE"))
+   conflito("Selecione uma categoria de compra válida.");
   String hash=resumo(r);
   repository.bloquearCatalogo();
   var anterior=repository.operacao(r.getChave_operacao());
@@ -72,7 +74,7 @@ public class CompraService {
    var produto=xml==null?entrada.receber(item,autor):entrada.receberXml(item,autor);
    repository.item(id,produto,item,totaisItens.get(indice));
   }
-  var titulo=new FinanceiroTituloRequest();titulo.setTipo("PAGAR");titulo.setDescricao(("PRODUTO".equals(r.getOrigem())?"Entrada sem nota #":"Compra #")+id+(texto(r.getNumero_documento())==null?"":" - "+r.getNumero_documento().trim()));titulo.setEntidade_nome(fornecedor);titulo.setId_fornecedor(r.getId_fornecedor());titulo.setCategoria("COMPRA_ESTOQUE");titulo.setCompetencia(r.getData_compra());titulo.setVencimento(r.getVencimento());titulo.setValor(total);titulo.setObservacoes(r.getObservacoes());
+  var titulo=new FinanceiroTituloRequest();titulo.setTipo("PAGAR");titulo.setDescricao(("PRODUTO".equals(r.getOrigem())?"Entrada sem nota #":"Compra #")+id+(texto(r.getNumero_documento())==null?"":" - "+r.getNumero_documento().trim()));titulo.setEntidade_nome(fornecedor);titulo.setId_fornecedor(r.getId_fornecedor());titulo.setCategoria(r.getCategoria()==null?"COMPRA_ESTOQUE":r.getCategoria());titulo.setCompetencia(r.getData_compra());titulo.setVencimento(r.getVencimento());titulo.setValor(total);titulo.setObservacoes(r.getObservacoes());
   int idTitulo=financeiro.salvar(null,titulo,autor);repository.vincularTitulo(id,idTitulo);
   if(r.isJa_pago()){var baixa=new FinanceiroBaixaRequest();baixa.setValor(total);baixa.setData_pagamento(r.getData_pagamento());baixa.setForma_pagamento(r.getForma_pagamento());baixa.setObservacoes("Pagamento informado na compra #"+id);financeiro.baixar("MANUAL",idTitulo,baixa,autor);}
   return id;

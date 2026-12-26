@@ -19,7 +19,7 @@
 <button mat-menu-item (click)="abrirBloqueio(ordem)">Bloquear OS</button>
 }
 </mat-menu>
-}</div><small>OS #{{ordem.id}} &middot; {{ordem.data_inicio | date:'dd/MM/yyyy'}}</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p>
+}</div><small>OS #{{ordem.id}} @if (ordem.data_inicio) { · {{ordem.data_inicio | date:'dd/MM/yyyy'}} }</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p>
 @if(ordem.prazo_previsto){<small class="d-block">Prazo previsto {{ordem.prazo_previsto | date:'dd/MM/yyyy HH:mm'}}</small>}
 @if(ordem.motivo_bloqueio){<p class="small mt-2 mb-0 text-break"><strong>Bloqueada</strong> &middot; {{ordem.motivo_bloqueio}}</p>}
 <span class="priority-plate" [attr.data-priority]="ordem.prioridade || 'MEDIA'" role="img"

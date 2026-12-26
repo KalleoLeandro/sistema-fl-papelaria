@@ -54,6 +54,11 @@ public class AvulsoServiceImpl implements AvulsoService {
         request.setValor_deslocamento(0);
         request.setPrioridade(prioridade(request.getPrioridade()));
         request.setExecutores(ExecutoresUtils.cadastrar(request.getExecutores()));
+        if (request.getStatus_atendimento() == 3) {
+            var fim = request.getData_fim() != null ? request.getData_fim() : LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"));
+            if (request.getData_inicio() != null && request.getData_inicio().isAfter(fim))
+                throw new DefaultErrorException("O fim não pode ser anterior ao início.", HttpStatus.BAD_REQUEST);
+        }
         validarPermissaoStatus(request.getStatus_atendimento());
         if (request.getStatus_atendimento() == 6) throw new DefaultErrorException("A OS precisa passar por Finalizado antes de Concluido.", HttpStatus.BAD_REQUEST);
         exigirRecebimentoParaConcluir(request.getStatus_atendimento());

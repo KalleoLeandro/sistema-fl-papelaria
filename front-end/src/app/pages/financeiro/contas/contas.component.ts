@@ -1,3 +1,5 @@
+import { ViewChild } from '@angular/core';
+import { CategoriaFinanceiraComponent } from '@components/categoria-financeira.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
@@ -15,8 +17,9 @@ import { FornecedorService } from '@services/fornecedor.service';
 import { Fornecedor } from '@models/fornecedor';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-@Component({selector:'app-financeiro-contas',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,CurrencyMaskModule],templateUrl:'./contas.component.html',styleUrl:'../financeiro.css'})
+@Component({selector:'app-financeiro-contas',standalone:true,imports:[CategoriaFinanceiraComponent,CabecalhoOrdenavelComponent, CommonModule,FormsModule,ReactiveFormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,CurrencyMaskModule],templateUrl:'./contas.component.html',styleUrl:'../financeiro.css'})
 export class ContasFinanceiroComponent implements OnInit {
+ @ViewChild(CategoriaFinanceiraComponent) editorCategoria?:CategoriaFinanceiraComponent;
   readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.filtrar(); });
 
   ordenarTabela1(itens: typeof this.dados.lista) {
@@ -77,7 +80,7 @@ export class ContasFinanceiroComponent implements OnInit {
  buscarFornecedores(){this.fornecedor.listar(1,100,this.fornecedorPesquisa).subscribe({next:r=>this.fornecedores=r.lista,error:e=>this.toast.error(getHttpErrorMessage(e,'Erro ao consultar fornecedores.'))});}
  mostrar(c:FinanceiroConta){this.processando=true;this.service.detalhe(c.origem_tipo,c.origem_id).subscribe({next:r=>{this.detalhe=r;this.selecionada=r.conta;this.processando=false;this.modal='detalhe';},error:e=>{this.processando=false;this.toast.error(getHttpErrorMessage(e,'Erro ao consultar a conta.'));}});}
  editar(c:FinanceiroConta){this.processando=true;this.service.detalhe(c.origem_tipo,c.origem_id).subscribe({next:r=>{this.processando=false;this.idEdicao=c.origem_id;this.selecionada=r.conta;this.form.reset({tipo:c.tipo,descricao:c.descricao,entidade_nome:c.entidade_nome,id_fornecedor:c.id_fornecedor,categoria:c.categoria,competencia:c.competencia,vencimento:c.vencimento,valor:c.valor,observacoes:r.observacoes});this.modal='titulo';if(this.tipo==='PAGAR')this.buscarFornecedores();},error:e=>{this.processando=false;this.toast.error(getHttpErrorMessage(e,'Erro ao carregar a conta.'));}});}
- salvar(){if(this.processando)return;this.form.markAllAsTouched();if(this.form.invalid){this.toast.warning('Confira os campos obrigatorios e o valor.');return;}this.processando=true;const op=this.service.salvar(this.form.getRawValue() as FinanceiroTitulo,this.idEdicao);op.subscribe({next:()=>this.sucesso('Conta salva.'),error:e=>this.falha(e)});}
+ salvar(){if(this.processando || this.editorCategoria?.aberto)return;this.form.markAllAsTouched();if(this.form.invalid){this.toast.warning('Confira os campos obrigatorios e o valor.');return;}this.processando=true;const op=this.service.salvar(this.form.getRawValue() as FinanceiroTitulo,this.idEdicao);op.subscribe({next:()=>this.sucesso('Conta salva.'),error:e=>this.falha(e)});}
  abrirBaixa(c:FinanceiroConta){this.selecionada=c;this.valorBaixa=Number(c.saldo);this.dataBaixa=this.periodo.hoje;this.formaBaixa='PIX';this.observacoesBaixa='';this.modal='baixa';}
  baixar(){if(this.processando||!this.selecionada)return;if(!Number.isFinite(this.valorBaixa)||this.valorBaixa<=0||this.valorBaixa>this.selecionada.saldo){this.toast.warning('Confira o valor da baixa e o saldo disponivel.');return;}this.processando=true;this.service.baixar(this.selecionada.origem_tipo,this.selecionada.origem_id,{valor:this.valorBaixa,data_pagamento:this.dataBaixa,forma_pagamento:this.formaBaixa,observacoes:this.observacoesBaixa}).subscribe({next:()=>this.sucesso('Baixa registrada.'),error:e=>this.falha(e)});}
  abrirVencimento(c:FinanceiroConta){this.selecionada=c;this.novoVencimento=c.vencimento;this.modal='vencimento';}

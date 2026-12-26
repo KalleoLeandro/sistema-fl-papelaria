@@ -1,3 +1,4 @@
+import { CategoriaFinanceiraComponent } from '@components/categoria-financeira.component';
 import { cestValido } from '@models/detalhes-produto';
 import { normalizarCodigos } from '@components/codigos-produto.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
@@ -21,7 +22,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 import { CompraItem,CompraPayload,chaveCompra,itemCompra,totalItemCompra } from '@models/compra';
 import { Fornecedor } from '@models/fornecedor';
 import { periodoFinanceiro } from '@models/financeiro';
-@Component({selector:'app-compra-form',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatAutocompleteModule,MatFormFieldModule,MatInputModule,MatButtonModule,MatCheckboxModule,MatSelectModule,CurrencyMaskModule,CompraItemComponent],templateUrl:'./compra-form.component.html',styleUrls:['./compras.css','./compra-form.component.css']})
+@Component({selector:'app-compra-form',standalone:true,imports:[CategoriaFinanceiraComponent,CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatAutocompleteModule,MatFormFieldModule,MatInputModule,MatButtonModule,MatCheckboxModule,MatSelectModule,CurrencyMaskModule,CompraItemComponent],templateUrl:'./compra-form.component.html',styleUrls:['./compras.css','./compra-form.component.css']})
 export class CompraFormComponent implements OnInit,OnDestroy {
   readonly ordenacaoTabela1 = new OrdenacaoTabela();
 
@@ -44,6 +45,7 @@ export class CompraFormComponent implements OnInit,OnDestroy {
  ngOnDestroy(){this.sub?.unsubscribe();}
  digitarFornecedor(valor:unknown){if(typeof valor!=='string')return;this.fornecedorTexto=valor;this.form.id_fornecedor=null;this.fornecedores=[];this.busca.next(valor);}
  selecionarFornecedor(f:Fornecedor){this.form.id_fornecedor=f.id!;this.fornecedorTexto=f.nome_fantasia||f.razao_social;}
+ @ViewChild(CategoriaFinanceiraComponent) editorCategoria?:CategoriaFinanceiraComponent;
  @ViewChild(CompraItemComponent) editor?: CompraItemComponent;
  adicionar(){
   if(this.salvando || this.editor?.pendente)return;
@@ -62,6 +64,7 @@ export class CompraFormComponent implements OnInit,OnDestroy {
  get subtotal(){return Math.round(this.form.itens.reduce((s,i)=>s+totalItemCompra(i),0)*100)/100;}
  get total(){return Math.round((this.subtotal-Number(this.form.desconto)+Number(this.form.frete)+Number(this.form.outras_despesas))*100)/100;}
  salvar(){
+  if(this.editorCategoria?.aberto)return;
   if(this.salvando)return;
   if(normalizarCodigos(this.novoItem.codigosAdicionais).length||this.novoItem.nome.trim()||this.novoItem.codigo.trim()){this.toast.warning('Adicione o produto em preenchimento a lista ou limpe os campos antes de confirmar.');return;}
   if(!this.form.data_compra||!this.form.vencimento||this.form.itens.length===0){this.toast.warning('Informe as datas e pelo menos um item.');return;}

@@ -91,8 +91,8 @@
           <tr>
             <td>{{item.id}}</td>
             <td><a [routerLink]="['/ordens-servico/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_cliente}}</a></td>
-            <td>{{item.data_inicio | date:'dd/MM/yyyy HH:mm'}}</td>
-            <td>{{item.data_fim | date:'dd/MM/yyyy HH:mm'}}</td>
+            <td>{{ (item.data_inicio | date:'dd/MM/yyyy HH:mm') || '—' }}</td>
+            <td>{{ (item.data_fim | date:'dd/MM/yyyy HH:mm') || '—' }}</td>
             <td>{{item.cpf_cnpj}}</td>
             <td>{{nomeExecutorPrincipal(item.executores)}}</td><td>{{item.prioridade==='ALTA'?'Alta':item.prioridade==='BAIXA'?'Baixa':'Média'}}</td>
             <td>{{item.status_atendimento | statusAtendimento}}</td>

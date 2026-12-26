@@ -220,6 +220,8 @@ Ao criar ou alterar uma migração, atualize e teste o `init.sql` sozinho em um 
 
 ### Acesso administrativo local aos bancos
 
+O serviço MySQL usa `C.utf8` para aceitar acentos no terminal interativo. Em um container antigo, abra uma sessão com `docker exec -it -e LANG=C.utf8 -e LC_ALL=C.utf8 sistema-fl-informatica-mysql mysql --default-character-set=utf8mb4 -u root -p`. Para aplicar o ajuste permanentemente, execute `docker compose up -d --no-deps mysql` com o Compose atualizado. O banco ficará indisponível por alguns instantes durante a recriação do container.
+
 Use Docker Compose 2.30 ou superior. Configure `FL_MYSQL_ADMIN_USERNAME` e `FL_MONGO_ADMIN_USERNAME` no `.env`. O padrão é `fl_admin`. Use até 32 caracteres, começando por uma letra, seguidos de letras sem acento, números ou sublinhados. Reserve `root` e o nome da conta inicial do MongoDB para a administração original.
 
 Defina `FL_MYSQL_ADMIN_PASSWORD` e `FL_MONGO_ADMIN_PASSWORD` no arquivo privado `.env`. Cada senha pode ser uma frase curta em uma linha, com letras, números, espaços e símbolos. Use senhas diferentes e difíceis de adivinhar. Coloque o valor entre aspas simples para preservar caracteres como `$` e `#`. As senhas hexadecimais existentes continuam válidas. Não publique o `.env`.

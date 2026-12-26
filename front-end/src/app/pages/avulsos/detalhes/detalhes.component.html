@@ -112,11 +112,11 @@
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Inicio do Serviço</label>
-                                <h6>{{ avulso?.data_inicio | date:'dd/MM/yyyy HH:mm' }}</h6>
+                                <h6>{{ (avulso?.data_inicio | date:'dd/MM/yyyy HH:mm') || '—' }}</h6>
                             </div>
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
                                 <label>Fim do Serviço</label>
-                                <h6>{{ avulso?.data_fim | date:'dd/MM/yyyy HH:mm' }}</h6>
+                                <h6>{{ (avulso?.data_fim | date:'dd/MM/yyyy HH:mm') || '—' }}</h6>
                                 @if(avulso?.prazo_previsto){
                                   <p class="mb-1">Prazo previsto {{ avulso?.prazo_previsto | date:'dd/MM/yyyy HH:mm' }}</p>
                                 }

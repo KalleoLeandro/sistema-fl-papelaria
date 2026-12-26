@@ -263,7 +263,7 @@ public class AvulsoRepository {
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit).addValue("offset",
 				(page - 1) * limit);
 
-		String datas = PeriodoListagem.filtro(periodo, "ordens_servico.data_inicio", params);
+		String datas = PeriodoListagem.filtro(periodo, "COALESCE(ordens_servico.data_inicio,ordens_servico.status_alterado_em)", params);
 		try {
 			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + OrdenacaoPagina.OS.sql() + " LIMIT :limit OFFSET :offset", params, historicoMapper);
 
@@ -300,7 +300,7 @@ public class AvulsoRepository {
 				.addValue("pesquisa", pesquisa)
 				.addValue("executorRegex", montarRegexExecutor(tipoConsulta, pesquisa));
 
-		String datas = PeriodoListagem.filtro(periodo, "ordens_servico.data_inicio", params);
+		String datas = PeriodoListagem.filtro(periodo, "COALESCE(ordens_servico.data_inicio,ordens_servico.status_alterado_em)", params);
 		try {
 			List<AvulsoResponse> lista = namedParameterJdbcTemplate.query(sqlList + datas + OrdenacaoPagina.OS.sql() + " LIMIT :limit OFFSET :offset", params, historicoMapper);
 

@@ -146,6 +146,15 @@ class CompraMySqlIntegrationTest {
   assertEquals(2,servicos.listarPorPagina(10,1,"").get("total"));
  }
 
+ @Test void compraAceitaSomenteCategoriasDeEstoque(){
+  var r=compra("CAT","Material", "3",false);
+  r.setCategoria(financeiro.criarCategoria("PAGAR","Aluguel","DESPESAS_ADMINISTRATIVAS").codigo());
+  assertThrows(DefaultErrorException.class,()->confirmar(r));
+  r.setCategoria(financeiro.criarCategoria("PAGAR","Papel","COMPRA_ESTOQUE").codigo());
+  int id=confirmar(r);
+  assertEquals(r.getCategoria(),jdbc.queryForObject("SELECT categoria FROM financeiro_titulos t JOIN compras c ON c.id_titulo_financeiro=t.id WHERE c.id=?",String.class,id));
+ }
+
  @Test void entradaSemFornecedorENotaGeraContaPeloCustoESemDuplicar(){
   var r=compra("SEM-NOTA","Produto sem nota","3",false);r.setId_fornecedor(null);r.setNumero_documento("");r.setChave_nfe("");r.getItens().get(0).setValor_venda(new BigDecimal("999.00"));
   int id=confirmar(r);assertEquals(id,confirmar(r));
@@ -169,7 +178,7 @@ class CompraMySqlIntegrationTest {
  private Connection conn;private String original,temp;private JdbcTemplate jdbc;private CompraService service;private FinanceiroRepository financeiro;private TransactionTemplate tx;private jakarta.validation.ValidatorFactory validadores;
  @BeforeEach void preparar() throws Exception {
   String url=System.getenv("COMPRAS_TEST_MYSQL_URL");conn=DriverManager.getConnection(url,"root",System.getenv().getOrDefault("COMPRAS_TEST_MYSQL_PASSWORD","root"));original=conn.getCatalog();temp="compras_test_"+UUID.randomUUID().toString().replace("-","");var setup=new JdbcTemplate(new SingleConnectionDataSource(conn,true));setup.execute("CREATE DATABASE "+temp);
-  for(String tabela:List.of("compras","compra_itens","compras_catalogo_lock","produtos","servicos","produto_codigos","fornecedores","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","os_preparacoes","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","clientes","empresas"))setup.execute("CREATE TABLE "+temp+"."+tabela+" LIKE "+original+"."+tabela);
+  for(String tabela:List.of("compras","compra_itens","compras_catalogo_lock","produtos","servicos","produto_codigos","fornecedores","financeiro_categorias","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","os_preparacoes","vendas","pagamentos","ordens_servico","ordem_servico_pagamentos","orcamentos","venda_itens","clientes","empresas"))setup.execute("CREATE TABLE "+temp+"."+tabela+" LIKE "+original+"."+tabela);
   var ds=new DriverManagerDataSource(url.replace("/"+original,"/"+temp),"root",System.getenv().getOrDefault("COMPRAS_TEST_MYSQL_PASSWORD","root"));jdbc=new JdbcTemplate(ds);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));jdbc.update("INSERT INTO compras_catalogo_lock VALUES(1)");
   String init=Files.readString(Path.of("../db/init.sql"));String views=init.substring(init.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),init.indexOf("CREATE TABLE IF NOT EXISTS compras"));for(String sql:views.split(";"))if(!sql.isBlank())jdbc.execute(sql);
   jdbc.update("INSERT INTO fornecedores(id,tipo_pessoa,documento,razao_social,nome_fantasia) VALUES(1,'j','11222333000181','Fornecedor teste','Loja teste')");

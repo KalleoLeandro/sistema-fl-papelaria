@@ -890,6 +890,14 @@ BEGIN
 END$$
 DELIMITER ;
 
+CREATE TABLE IF NOT EXISTS financeiro_categorias (
+    codigo VARCHAR(40) PRIMARY KEY,
+    tipo ENUM('PAGAR','RECEBER') NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    grupo VARCHAR(40) NOT NULL,
+    UNIQUE KEY uk_categoria_tipo_nome (tipo, nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE IF NOT EXISTS tipos_agendamento (
     nome VARCHAR(100) NOT NULL PRIMARY KEY,
     ativo BOOLEAN NOT NULL DEFAULT TRUE
@@ -898,6 +906,53 @@ CREATE TABLE IF NOT EXISTS tipos_agendamento (
 INSERT IGNORE INTO tipos_agendamento (nome) VALUES
     ('Visita técnica'), ('Compra de material'), ('Entrega'), ('Coleta'),
     ('Reunião'), ('Instalação'), ('Retorno ao cliente');
+
+-- Datas de atendimento das OS sem chamado
+DROP TRIGGER IF EXISTS os_datas_abertura;
+DROP TRIGGER IF EXISTS os_datas_movimento;
+DELIMITER $
+CREATE TRIGGER os_datas_abertura BEFORE INSERT ON ordens_servico
+FOR EACH ROW PRECEDES os_google_identificar
+BEGIN
+    DECLARE momento DATETIME;
+    IF NEW.id_chamado IS NULL THEN
+        SET momento = os_horario_local();
+        SET NEW.status_alterado_em = momento;
+        IF NEW.status_atendimento IN (1,4) THEN
+            SET NEW.data_inicio = NULL, NEW.data_fim = NULL, NEW.tma_ciclo_inicio = NULL;
+        ELSEIF NEW.status_atendimento = 5 THEN
+            SET NEW.data_fim = NULL, NEW.tma_ciclo_inicio = NULL;
+        ELSEIF NEW.status_atendimento = 2 THEN
+            SET NEW.data_inicio = COALESCE(NEW.data_inicio,momento), NEW.data_fim = NULL;
+            SET NEW.tma_ciclo_inicio = NEW.data_inicio;
+        ELSEIF NEW.status_atendimento = 3 THEN
+            SET NEW.data_fim = COALESCE(NEW.data_fim,momento);
+            SET NEW.data_inicio = COALESCE(NEW.data_inicio,NEW.data_fim);
+            SET NEW.tma_finalizado_em = NEW.data_fim;
+            SET NEW.tma_segundos = TIMESTAMPDIFF(SECOND,NEW.data_inicio,NEW.data_fim);
+        END IF;
+    END IF;
+END$
+
+CREATE TRIGGER os_datas_movimento BEFORE UPDATE ON ordens_servico
+FOR EACH ROW PRECEDES os_google_reabrir
+BEGIN
+    DECLARE momento DATETIME;
+    IF NEW.id_chamado IS NULL AND OLD.status_atendimento <> NEW.status_atendimento THEN
+        SET momento = os_horario_local();
+        IF NEW.status_atendimento = 2 THEN
+            SET NEW.data_inicio = momento, NEW.data_fim = NULL, NEW.tma_ciclo_inicio = momento;
+        ELSEIF NEW.status_atendimento = 3 THEN
+            IF OLD.status_atendimento <> 2 THEN
+                SET NEW.data_inicio = NULL, NEW.tma_segundos = COALESCE(OLD.tma_segundos,0);
+            END IF;
+            SET NEW.data_fim = momento;
+        ELSEIF NEW.status_atendimento IN (1,5) THEN
+            SET NEW.data_inicio = NULL, NEW.data_fim = NULL, NEW.tma_ciclo_inicio = NULL;
+        END IF;
+    END IF;
+END$
+DELIMITER ;
 
 -- Resumo visível no cliente MySQL e nos logs da primeira inicialização do volume.
 SELECT DATABASE() AS banco_inicializado,

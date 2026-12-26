@@ -128,6 +128,24 @@
         </div>
 
         <div class="app-form-grid">
+          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="id == null">
+            <mat-label>Status do atendimento</mat-label>
+            <mat-select formControlName="status_atendimento">
+              <mat-option *ngFor="let status of statusAtendimento" [value]="status.id">
+                {{ status.descricao }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          @if (!vinculadaChamado && !id) {
+            <p class="span-12 text-secondary">
+              @if (exibirFim) {
+                Informe os horários do atendimento já realizado. Se deixar ambos em branco, será usado o horário atual.
+              } @else {
+                O início é registrado ao entrar em atendimento e o fim ao finalizar a OS.
+              }
+            </p>
+          }
+          @if (exibirInicio) {
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Data Inicio</mat-label>
             <input matInput [matDatepicker]="inicioDatePicker" [ngModel]="inicioData" (ngModelChange)="onInicioDataChange($event)" [ngModelOptions]="{standalone: true}">
@@ -142,6 +160,8 @@
             <mat-timepicker #inicioTimePicker></mat-timepicker>
           </mat-form-field>
 
+          }
+          @if (exibirFim) {
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Data Fim</mat-label>
             <input matInput [matDatepicker]="fimDatePicker" [ngModel]="fimData" (ngModelChange)="onFimDataChange($event)" [ngModelOptions]="{standalone: true}" [min]="getMinFimData()">
@@ -157,6 +177,7 @@
             <mat-error *ngIf="cadastroForm.hasError('intervaloInvalido')">A data/hora final nao pode ser menor que a inicial</mat-error>
           </mat-form-field>
 
+          }
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Tipo de Atendimento</mat-label>
             <mat-select formControlName="tipo_atendimento">
@@ -165,14 +186,7 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="id == null">
-            <mat-label>Status do atendimento</mat-label>
-            <mat-select formControlName="status_atendimento">
-              <mat-option *ngFor="let status of statusAtendimento" [value]="status.id">
-                {{ status.descricao }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
+
 
           <mat-form-field appearance="fill" class="app-field span-3">
             <mat-label>Deslocamento (km)</mat-label>

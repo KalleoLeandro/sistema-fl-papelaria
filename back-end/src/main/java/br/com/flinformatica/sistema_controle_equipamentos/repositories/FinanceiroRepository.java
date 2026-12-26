@@ -11,6 +11,30 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.*;
 @Repository @lombok.RequiredArgsConstructor
 public class FinanceiroRepository {
  private final NamedParameterJdbcTemplate jdbc;
+ public record Categoria(String codigo,String nome,String grupo) {}
+
+ public List<Categoria> categorias(String tipo) {
+  return jdbc.query("SELECT codigo,nome,grupo FROM financeiro_categorias WHERE tipo=:tipo ORDER BY nome",
+    Map.of("tipo",tipo),(rs,i)->new Categoria(rs.getString(1),rs.getString(2),rs.getString(3)));
+ }
+
+ public Categoria criarCategoria(String tipo,String nome,String grupo) {
+  var categoria=new Categoria("CAT_"+UUID.randomUUID(),nome,grupo);
+  jdbc.update("INSERT INTO financeiro_categorias(codigo,tipo,nome,grupo) VALUES (:codigo,:tipo,:nome,:grupo)",
+    Map.of("codigo",categoria.codigo(),"tipo",tipo,"nome",nome,"grupo",grupo));
+  return categoria;
+ }
+
+ public boolean categoriaValida(String tipo,String codigo) {
+  return categoriaValida(tipo,codigo,null);
+ }
+
+ public boolean categoriaValida(String tipo,String codigo,String grupo) {
+  return codigo!=null && jdbc.queryForObject(
+    "SELECT COUNT(*) FROM financeiro_categorias WHERE tipo=:tipo AND BINARY codigo=:codigo AND (:grupo IS NULL OR grupo=:grupo)",
+    new MapSqlParameterSource("tipo",tipo).addValue("codigo",codigo).addValue("grupo",grupo),Integer.class)>0;
+ }
+
  private static final BeanPropertyRowMapper<FinanceiroConta> CONTA=BeanPropertyRowMapper.newInstance(FinanceiroConta.class);
  private static final BeanPropertyRowMapper<FinanceiroMovimento> MOVIMENTO=BeanPropertyRowMapper.newInstance(FinanceiroMovimento.class);
  private static final String COLUNA_RECEBIMENTO_OS = """
@@ -75,7 +99,7 @@ public class FinanceiroRepository {
   Long total=jdbc.queryForObject("SELECT COUNT(*) FROM financeiro_movimentos WHERE data_movimento BETWEEN :inicio AND :fim",p,Long.class);
   return Map.of("saldo_anterior",anterior==null?BigDecimal.ZERO:anterior,"realizado",realizado,"previstos",previstos,"movimentos",movimentos,"total",total==null?0:total);
  }
- public List<Map<String,Object>> dreReceitas(LocalDate inicio,LocalDate fim){return jdbc.queryForList("SELECT DATE_FORMAT(competencia,'%Y-%m') mes,origem_tipo,categoria,SUM(valor_bruto) bruto,SUM(desconto) desconto,SUM(valor) liquido FROM financeiro_documentos WHERE NOT cancelado AND competencia BETWEEN :inicio AND :fim GROUP BY DATE_FORMAT(competencia,'%Y-%m'),origem_tipo,categoria",new MapSqlParameterSource("inicio",inicio).addValue("fim",fim));}
+ public List<Map<String,Object>> dreReceitas(LocalDate inicio,LocalDate fim){return jdbc.queryForList("SELECT DATE_FORMAT(competencia,'%Y-%m') mes,origem_tipo,COALESCE(c.grupo,d.categoria) categoria,SUM(valor_bruto) bruto,SUM(desconto) desconto,SUM(valor) liquido FROM financeiro_documentos d LEFT JOIN financeiro_categorias c ON c.codigo=d.categoria WHERE NOT cancelado AND competencia BETWEEN :inicio AND :fim GROUP BY DATE_FORMAT(competencia,'%Y-%m'),origem_tipo,COALESCE(c.grupo,d.categoria)",new MapSqlParameterSource("inicio",inicio).addValue("fim",fim));}
  public List<Map<String,Object>> dreCustos(LocalDate inicio,LocalDate fim) {return jdbc.queryForList("SELECT DATE_FORMAT(v.data_venda,'%Y-%m') mes,SUM(i.quantidade*COALESCE(i.valor_custo_unitario,0)) custo,0 estimados,SUM(IF(i.valor_custo_unitario IS NULL,1,0)) sem_custo FROM venda_itens i JOIN vendas v ON v.id=i.id_venda WHERE v.status='FINALIZADA' AND i.tipo_item='PRODUTO' AND DATE(v.data_venda) BETWEEN :inicio AND :fim GROUP BY DATE_FORMAT(v.data_venda,'%Y-%m')",new MapSqlParameterSource("inicio",inicio).addValue("fim",fim));}
  public boolean compraVinculada(int titulo){return jdbc.queryForObject("SELECT COUNT(*) FROM compras WHERE id_titulo_financeiro=:titulo AND status='CONFIRMADA'",new MapSqlParameterSource("titulo",titulo),Integer.class)>0;}
 }

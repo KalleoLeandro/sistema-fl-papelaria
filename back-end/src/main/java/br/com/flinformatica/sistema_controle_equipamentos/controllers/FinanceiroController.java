@@ -15,6 +15,12 @@ public class FinanceiroController {
  private final FinanceiroService service;
  public record Vencimento(@NotNull LocalDate vencimento){}
  public record Estorno(@NotBlank @Size(max=500) String motivo){}
+ public record NovaCategoria(@NotBlank @Pattern(regexp="PAGAR|RECEBER") String tipo,
+   @NotBlank @Size(max=100) String nome,@NotBlank @Size(max=40) String grupo){}
+ @PostMapping("/categorias")
+ public br.com.flinformatica.sistema_controle_equipamentos.repositories.FinanceiroRepository.Categoria criarCategoria(@Valid @RequestBody NovaCategoria categoria){
+  return service.criarCategoria(categoria.tipo(),categoria.nome(),categoria.grupo());
+ }
  @GetMapping("/categorias") public Map<String,Object> categorias(){return service.categorias();}
  @GetMapping("/contas") public Map<String,Object> contas(@RequestParam String tipo,@RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate inicio,@RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate fim,@RequestParam(defaultValue="") String pesquisa,@RequestParam(defaultValue="") String situacao,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="25") int limit){return service.contas(tipo,inicio,fim,pesquisa,situacao,page,limit);}
  @GetMapping("/contas/{origem}/{id}") public Map<String,Object> detalhe(@PathVariable String origem,@PathVariable int id){return service.detalhe(origem,id);}

@@ -50,6 +50,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
     { id: 5, descricao: 'AGENDADO' },
     { id: 2, descricao: 'EM ATENDIMENTO' },
+    { id: 3, descricao: 'FINALIZADO' },
     { id: 4, descricao: 'CANCELADO' }
   ];
   public executores = signal<any[]>([]);
@@ -92,8 +93,8 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     tipo_atendimento: [''],
     prioridade:['MEDIA'],
     status_atendimento: [1, Validators.required],
-    data_inicio: ['', Validators.required],
-    data_fim: ['', Validators.required],
+    data_inicio: [null as string | null],
+    data_fim: [null as string | null],
     executores: ['[]'],
     titulo: ['', Validators.maxLength(120)],
     descricao: ['', Validators.required],
@@ -379,6 +380,8 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);
         this.cadastroForm.controls['cpf_cnpj'].patchValue(response.cpf_cnpj);
         this.cadastroForm.controls['ie'].patchValue(response.ie);
+        this.vinculadaChamado = !!response.id_chamado;
+        this.cadastroForm.controls['status_atendimento'].patchValue(response.status_atendimento);
         this.definirDataHora('inicio', response.data_inicio);
         this.definirDataHora('fim', response.data_fim);
         this.cadastroForm.controls['descricao'].patchValue(response.descricao);
@@ -442,6 +445,18 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.atualizar();
   }
 
+  vinculadaChamado = false;
+
+  get exibirInicio(): boolean {
+    return this.vinculadaChamado || !!this.originalDataInicio ||
+      [2, 3, 5, 6].includes(Number(this.cadastroForm.controls['status_atendimento'].value));
+  }
+
+  get exibirFim(): boolean {
+    return this.vinculadaChamado || !!this.originalDataFim ||
+      [3, 6].includes(Number(this.cadastroForm.controls['status_atendimento'].value));
+  }
+
   verificarFormularioValido() {
     this.sincronizarDatas();
     const form = this.cadastroForm;
@@ -451,12 +466,17 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
       control?.updateValueAndValidity();
     });
 
-    if (!this.inicioData || !this.inicioHora || !this.fimData || !this.fimHora) {
+    if (this.vinculadaChamado && (!this.inicioData || !this.inicioHora || !this.fimData || !this.fimHora)) {
       this.toastService.warning('Preencha data e hora de inicio e fim antes de salvar.');
       return false;
     }
 
 
+    if ((this.exibirInicio && !!this.inicioData !== !!this.inicioHora) ||
+        (this.exibirFim && !!this.fimData !== !!this.fimHora)) {
+      this.toastService.warning('Informe a data e a hora juntas ou deixe ambas em branco.');
+      return false;
+    }
     if (form.invalid) {
       this.toastService.warning(this.obterMensagemFormularioInvalido());
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -578,8 +598,8 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private possuiAlteracaoDataHorario(): boolean {
     this.sincronizarDatas();
-    return this.cadastroForm.controls['data_inicio'].value !== this.originalDataInicio
-      || this.cadastroForm.controls['data_fim'].value !== this.originalDataFim;
+    return (this.cadastroForm.controls['data_inicio'].value ?? '') !== this.originalDataInicio
+      || (this.cadastroForm.controls['data_fim'].value ?? '') !== this.originalDataFim;
   }
 
   private atualizarDatasOriginais(): void {
@@ -605,8 +625,8 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private sincronizarDatas(): void {
-    this.cadastroForm.controls['data_inicio'].patchValue(this.buildPayloadDate(this.inicioData, this.inicioHora), { emitEvent: false });
-    this.cadastroForm.controls['data_fim'].patchValue(this.buildPayloadDate(this.fimData, this.fimHora), { emitEvent: false });
+    this.cadastroForm.controls['data_inicio'].patchValue(this.exibirInicio ? this.buildPayloadDate(this.inicioData, this.inicioHora) : null, { emitEvent: false });
+    this.cadastroForm.controls['data_fim'].patchValue(this.exibirFim ? this.buildPayloadDate(this.fimData, this.fimHora) : null, { emitEvent: false });
     this.cadastroForm.updateValueAndValidity({ emitEvent: false });
   }
 
@@ -632,9 +652,9 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.fimHoraTexto = formatDateToTimeText(hora);
   }
 
-  private buildPayloadDate(data: Date | null, hora: Date | null): string {
+  private buildPayloadDate(data: Date | null, hora: Date | null): string | null {
     if (!data || !hora) {
-      return '';
+      return null;
     }
     const merged = new Date(data);
     merged.setHours(hora.getHours(), hora.getMinutes(), 0, 0);

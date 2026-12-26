@@ -8,6 +8,8 @@ import jakarta.validation.constraints.*;
 import lombok.Data;
 @Data
 public class CompraRequest {
+ @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+ @Size(max=40) private String categoria;
  @Positive private Integer id_fornecedor;
  @NotNull @Pattern(regexp="MANUAL|PRODUTO|XML") private String origem="MANUAL";
  @NotNull private LocalDate data_compra;

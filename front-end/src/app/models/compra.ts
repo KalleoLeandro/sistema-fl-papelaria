@@ -6,6 +6,7 @@ export interface CompraItem {
  id_produto?:number;codigo:string;nome:string;descricao?:string;unidade_medida:string;quantidade:number;valor_unitario:number;valor_venda:number|null;estoque_minimo:number|null;
 }
 export interface CompraPayload {
+ categoria?:string;
  origem?:'MANUAL'|'PRODUTO';
  id_fornecedor:number|null;data_compra:string;vencimento:string;numero_documento:string;chave_operacao:string;desconto:number;frete:number;outras_despesas:number;observacoes:string;ja_pago:boolean;data_pagamento:string|null;forma_pagamento:string|null;itens:CompraItem[];
 }
