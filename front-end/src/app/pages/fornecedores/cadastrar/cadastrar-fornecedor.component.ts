@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -21,6 +22,8 @@ export class CadastrarFornecedorComponent {
   private toast = inject(ToastService);
   private utils = inject(UtilsService);
   private router = inject(Router);
+  /** Presente quando o cadastro é aberto em janela por outro formulário. */
+  readonly janela = inject<MatDialogRef<CadastrarFornecedorComponent, Fornecedor>>(MatDialogRef, { optional: true });
   private route = inject(ActivatedRoute);
   id = Number(this.route.snapshot.paramMap.get('id')) || undefined;
   readonly = this.route.snapshot.data['readonly'] === true;
@@ -121,7 +124,7 @@ export class CadastrarFornecedorComponent {
     this.salvando = true;
     const fornecedor = this.form.getRawValue() as Fornecedor;
     this.service.salvar(fornecedor,this.id).subscribe({
-      next: () => { this.salvando = false; this.toast.success('Fornecedor salvo com sucesso.'); this.router.navigate(['/fornecedores/listar']); },
+      next: () => { this.salvando = false; this.toast.success('Fornecedor salvo com sucesso.'); if (this.janela) { this.janela.close(fornecedor); return; } this.router.navigate(['/fornecedores/listar']); },
       error: erro => { this.salvando = false; this.toast.error(getHttpErrorMessage(erro,'Erro ao salvar fornecedor.')); }
     });
   }

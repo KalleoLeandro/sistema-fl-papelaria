@@ -111,6 +111,16 @@ public class ProdutoRepository {
                 Map.of("tipo", tipo.name()), String.class);
     }
 
+    /** Fornecedores cadastrados e os nomes já usados nos produtos. */
+    public List<String> listarFornecedores() {
+        return namedParameterJdbcTemplate.queryForList("""
+                SELECT nome FROM (
+                    SELECT COALESCE(NULLIF(TRIM(nome_fantasia),''),razao_social) AS nome FROM fornecedores
+                    UNION SELECT fornecedor_principal FROM produtos WHERE fornecedor_principal IS NOT NULL
+                ) nomes ORDER BY nome
+                """, Map.of(), String.class);
+    }
+
     /** Devolve a grafia já cadastrada quando o nome difere apenas em maiúsculas ou acentos. */
     public String criarOpcao(OpcaoProduto tipo, String nome) {
         var params = Map.of("tipo", tipo.name(), "nome", nome);

@@ -12,35 +12,40 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
   imports: [FormsModule, MatButtonModule, MatInputModule, MatSelectModule],
   styles: [`
     :host { display: block; min-width: 0; }
-    .linha { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-    mat-form-field { flex: 1 1 180px; min-width: 0; }
+    .linha { display: flex; align-items: center; gap: .35rem; }
+    mat-form-field { flex: 1 1 0; min-width: 0; }
+    .linha button { flex: 0 0 2.5rem; min-width: 0; padding: 0; }
   `],
   template: `
     <div class="linha">
-      <mat-form-field appearance="fill">
-        <mat-label>{{ rotulo() }}</mat-label>
-        <mat-select [value]="valor() || null" (selectionChange)="valor.set($event.value)"
-          [disabled]="bloqueado() || aberto()">
-          <mat-option [value]="null">Sem {{ rotulo().toLowerCase() }}</mat-option>
-          @for (nome of opcoes(); track nome) { <mat-option [value]="nome">{{ nome }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
       @if (!aberto()) {
-        <button mat-stroked-button type="button" [disabled]="bloqueado()" (click)="abrir()">Nova {{ rotulo().toLowerCase() }}</button>
+        <mat-form-field appearance="fill">
+          <mat-label>{{ rotulo() }}</mat-label>
+          <mat-select [value]="valor() || null" (selectionChange)="valor.set($event.value)" [disabled]="bloqueado()">
+            <mat-option [value]="null">Sem {{ rotulo().toLowerCase() }}</mat-option>
+            @for (nome of opcoes(); track nome) { <mat-option [value]="nome">{{ nome }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <button mat-stroked-button type="button" [disabled]="bloqueado()" (click)="abrir()"
+          [attr.aria-label]="'Nova ' + rotulo().toLowerCase()" [title]="'Nova ' + rotulo().toLowerCase()">
+          <i class="fa-solid fa-plus m-0" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <mat-form-field appearance="fill">
+          <mat-label>Nova {{ rotulo().toLowerCase() }}</mat-label>
+          <input matInput maxlength="100" [(ngModel)]="nome" [ngModelOptions]="{standalone:true}"
+            [disabled]="salvando()" (keydown.enter)="$event.preventDefault(); salvar()"
+            (keydown.escape)="$event.stopPropagation(); cancelar()">
+        </mat-form-field>
+        <button mat-flat-button type="button" [disabled]="!nome.trim() || salvando() || bloqueado()" (click)="salvar()"
+          [attr.aria-label]="'Adicionar ' + rotulo().toLowerCase()" [title]="'Adicionar ' + rotulo().toLowerCase()">
+          <i class="fa-solid fa-check m-0" aria-hidden="true"></i>
+        </button>
+        <button mat-stroked-button type="button" [disabled]="salvando()" (click)="cancelar()" aria-label="Cancelar" title="Cancelar">
+          <i class="fa-solid fa-xmark m-0" aria-hidden="true"></i>
+        </button>
       }
     </div>
-    @if (aberto()) {
-      <div class="linha">
-        <mat-form-field appearance="fill">
-          <mat-label>Nome da {{ rotulo().toLowerCase() }}</mat-label>
-          <input matInput maxlength="100" [(ngModel)]="nome" [ngModelOptions]="{standalone:true}"
-            [disabled]="salvando()" (keydown.enter)="$event.preventDefault(); salvar()">
-        </mat-form-field>
-        <button mat-flat-button type="button" [disabled]="!nome.trim() || salvando() || bloqueado()"
-          (click)="salvar()">Adicionar {{ rotulo().toLowerCase() }}</button>
-        <button mat-button type="button" [disabled]="salvando()" (click)="cancelar()">Cancelar</button>
-      </div>
-    }
     @if (erro()) { <div role="alert" class="alert alert-danger">{{ erro() }}</div> }
   `
 })
@@ -76,6 +81,7 @@ export class OpcaoProdutoComponent implements OnInit {
   }
 
   cancelar() {
+    if (this.salvando()) return;
     this.aberto.set(false);
     this.erro.set('');
   }

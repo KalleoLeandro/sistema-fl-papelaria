@@ -77,6 +77,8 @@ class CompraMySqlIntegrationTest {
   confirmar(reposicao);
   vendas.inserirItemVenda(1,vendido);
   money("10",jdbc.queryForObject(ultimo,BigDecimal.class));
+  jdbc.update("UPDATE produtos SET fornecedor_principal='Antigo'");
+  assertEquals(List.of("Antigo","Loja teste"),repo.listarFornecedores());
   assertEquals("BIC",repo.criarOpcao(OpcaoProduto.MARCA,"bic"));
   assertEquals("Pilot",repo.criarOpcao(OpcaoProduto.MARCA,"Pilot"));
   assertEquals("Pilot",repo.criarOpcao(OpcaoProduto.MARCA,"PILOT"));

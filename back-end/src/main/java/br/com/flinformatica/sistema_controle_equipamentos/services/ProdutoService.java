@@ -27,6 +27,8 @@ public interface ProdutoService {
 
     List<String> listarOpcoes(OpcaoProduto tipo);
 
+    List<String> listarFornecedores();
+
     String criarOpcao(OpcaoProduto tipo, String nome);
 
     void salvarFicha(int id, FichaProdutoRequest ficha);

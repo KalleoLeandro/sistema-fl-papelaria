@@ -47,7 +47,7 @@ export class ProdutoService {
     return this.httpClient.post<number>(`${this.url}/produtos/cadastrar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
-  opcoes(tipo: TipoOpcaoProduto) {
+  opcoes(tipo: TipoOpcaoProduto | 'fornecedores') {
     return this.httpClient.get<string[]>(`${this.url}/produtos/${tipo}`, this.httpOptions);
   }
 

@@ -100,6 +100,12 @@ public class ProdutoServiceImpl implements ProdutoService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<String> listarFornecedores() {
+        return repository.listarFornecedores();
+    }
+
+    @Override
     @Transactional
     public String criarOpcao(OpcaoProduto tipo, String nome) {
         String texto = nome == null ? "" : nome.strip().replaceAll("\\s+", " ");

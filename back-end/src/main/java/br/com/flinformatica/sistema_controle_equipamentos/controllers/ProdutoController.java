@@ -88,6 +88,11 @@ public class ProdutoController {
         return produtoService.listarOpcoes(OpcaoProduto.MARCA);
     }
 
+    @GetMapping("/fornecedores")
+    public List<String> fornecedores() {
+        return produtoService.listarFornecedores();
+    }
+
     public record NomeOpcao(String nome) {}
 
     @PostMapping("/categorias")
