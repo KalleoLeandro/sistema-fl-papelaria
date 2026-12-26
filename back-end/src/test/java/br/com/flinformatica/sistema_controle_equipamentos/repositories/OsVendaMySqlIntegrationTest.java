@@ -32,7 +32,7 @@ class OsVendaMySqlIntegrationTest {
   try(var conn=DriverManager.getConnection(System.getenv("OS_TEST_MYSQL_URL"),"root",System.getenv().getOrDefault("OS_TEST_MYSQL_PASSWORD","root"))){
    var jdbc=new JdbcTemplate(new SingleConnectionDataSource(conn,true));String original=conn.getCatalog(),temp="os_venda_test_"+UUID.randomUUID().toString().replace("-","");jdbc.execute("CREATE DATABASE "+temp);
    try{
-    for(String table:List.of("chamados","ordens_servico","ordem_servico_pagamentos","clientes","empresas","vendas","pagamentos","orcamentos","orcamento_itens","venda_itens","produtos","servicos","outbox_eventos","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","compras","compra_itens","os_preparacoes"))jdbc.execute("CREATE TABLE "+temp+"."+table+" LIKE "+original+"."+table);
+    for(String table:List.of("caixa_fechamentos","caixa_fechamento_itens","chamados","ordens_servico","ordem_servico_pagamentos","clientes","empresas","vendas","pagamentos","orcamentos","orcamento_itens","venda_itens","produtos","servicos","outbox_eventos","financeiro_titulos","financeiro_baixas","financeiro_vencimentos","compras","compra_itens","os_preparacoes"))jdbc.execute("CREATE TABLE "+temp+"."+table+" LIKE "+original+"."+table);
     conn.setCatalog(temp);
     jdbc.update("INSERT INTO clientes(id,nome) VALUES(1,'Cliente teste')");
     jdbc.update("INSERT INTO ordens_servico(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(1,1,3,0,'[]','Teste'),(2,1,2,0,'[]','Teste'),(3,1,3,0,'[]','Teste'),(4,1,6,55,'[]','Teste')");
@@ -41,11 +41,31 @@ class OsVendaMySqlIntegrationTest {
     var named=new NamedParameterJdbcTemplate(jdbc);var repository=new FluxoComercialRepository(named,new ObjectMapper().findAndRegisterModules());var usuario=mock(CurrentUserService.class);when(usuario.buscarIdUsuarioAtual()).thenReturn(1);var service=new FluxoComercialServiceImpl(repository,mock(ClienteService.class),usuario,mock(NotificacaoService.class),mock(AtualizacoesService.class));var tx=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     perfil("ADMIN");
     jdbc.update("INSERT INTO produtos(codigo,nome,estoque_atual,valor_venda) VALUES(11,'Item de teste',100,150)");
+    var hoje=java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+    var ontem=hoje.minusDays(1);
+    tx.execute(s->repository.bloquearCaixa(ontem,1,ontem.atStartOfDay()));
+    assertTrue(service.buscarResumoCaixaDia().getPendentes().contains(ontem));
+    tx.execute(s->service.fecharCaixa(new br.com.flinformatica.sistema_controle_equipamentos.models.requests.FecharCaixaRequest(hoje,null,null)));
+    assertTrue(service.buscarResumoCaixaDia().isFechado());
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(1))));
+    assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));
+    assertThrows(DefaultErrorException.class,()->service.reabrirCaixa(ontem));
+    tx.executeWithoutResult(s->service.reabrirCaixa(hoje));
+    assertFalse(service.buscarResumoCaixaDia().isFechado());
+    assertTrue(service.buscarResumoCaixaDia().getPendentes().contains(ontem));
+    tx.execute(s->service.fecharCaixa(new br.com.flinformatica.sistema_controle_equipamentos.models.requests.FecharCaixaRequest(ontem,null,null)));
+    assertFalse(service.buscarResumoCaixaDia().getPendentes().contains(ontem));
+    assertFalse(service.buscarResumoCaixaDia().isFechado());
     var insuficiente=venda(1);insuficiente.setPagamentos(List.of(new PagamentoVendaRequest(null,"PIX",new BigDecimal("90"),null)));
     assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(insuficiente)));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=1",Integer.class));
     assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(2))));
     perfil("USER");assertThrows(DefaultErrorException.class,()->tx.execute(s->service.criarVenda(venda(1))));perfil("ADMIN");
     var criada=tx.execute(s->service.criarVenda(venda(1)));assertEquals(1,criada.getId_ordem_servico());assertEquals(6,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=1",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT total FROM ordens_servico WHERE id=1",Integer.class));
+    var historico=service.historicoCaixa(hoje);
+    assertEquals(1,historico.vendas().size());
+    assertEquals(criada.getId(),historico.vendas().getFirst().id());
+    assertEquals(0,new BigDecimal("100").compareTo(historico.total()));
+    assertTrue(service.historicoCaixa(ontem).vendas().isEmpty());
     assertEquals(new BigDecimal("100.00"),criada.getItens().getFirst().getValor_unitario());
     assertEquals(new BigDecimal("150.00"),jdbc.queryForObject("SELECT valor_venda FROM produtos WHERE codigo=11",BigDecimal.class));
     assertEquals(0,new BigDecimal("100").compareTo(jdbc.queryForObject("SELECT SUM(valor_pago) FROM pagamentos WHERE id_venda=?",BigDecimal.class,criada.getId())));assertEquals(0,new BigDecimal("20").compareTo(jdbc.queryForObject("SELECT SUM(troco) FROM pagamentos WHERE id_venda=?",BigDecimal.class,criada.getId())));

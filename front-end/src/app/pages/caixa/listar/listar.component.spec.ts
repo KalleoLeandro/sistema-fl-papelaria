@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ComercialService } from '@services/comercial.service';
@@ -8,13 +9,13 @@ describe('Conferencia do caixa', () => {
   let service: jasmine.SpyObj<ComercialService>;
   let toast: jasmine.SpyObj<ToastService>;
   beforeEach(async () => {
-    service = jasmine.createSpyObj('ComercialService', ['buscarResumoCaixaDia', 'fecharCaixa']);
+    service = jasmine.createSpyObj('ComercialService', ['buscarResumoCaixaDia', 'fecharCaixa', 'conferirPendente', 'reabrirCaixa']);
     toast = jasmine.createSpyObj('ToastService', ['error', 'success']);
     service.buscarResumoCaixaDia.and.returnValue(of({ data_referencia: '2026-10-26', fechamentos: [], resumo: [
       { forma_pagamento: 'DINHEIRO', valor_total: 80, valor_recebido: 80, valor_entregue: 100, valor_troco: 20 },
       { forma_pagamento: 'PIX', valor_total: 20, valor_recebido: 20, valor_entregue: 20, valor_troco: 0 }
     ] }));
-    await TestBed.configureTestingModule({ imports: [ListarComponent], providers: [
+    await TestBed.configureTestingModule({ imports: [ListarComponent], providers: [provideRouter([]),
       { provide: ComercialService, useValue: service }, { provide: ToastService, useValue: toast }
     ] }).compileComponents();
   });
@@ -35,6 +36,17 @@ describe('Conferencia do caixa', () => {
     expect(component.quebraCaixa()).toBe(0);
     component.valorConferido = 120;
     expect(component.quebraCaixa()).toBe(20);
+  });
+
+  it('confere o pendente sem alterar o caixa atual', () => {
+    const fixture = TestBed.createComponent(ListarComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    service.conferirPendente.and.returnValue(of([{ forma_pagamento: 'PIX', valor_total: 32, valor_recebido: 32 }]));
+    component.abrirModalFechamento('2026-10-25');
+    expect(component.valorEsperadoFechamento).toBe(32);
+    expect(component.dataReferenciaFechamento).toBe('2026-10-25');
+    expect(component.totalRecebidoCaixaDia()).toBe(100);
   });
 
   it('mostra o detalhamento do fechamento historico sem usar os valores do dia', () => {

@@ -205,7 +205,7 @@ class FluxoComercialServiceImplTest {
 		request.setId_orcamento(90);
 		request.setForma_pagamento("CARTAO");
 		request.setObservacoes("finalizar");
-		request.setPagamentos(List.of(new PagamentoVendaRequest(LocalDateTime.of(2026, 4, 6, 12, 0), "PIX",
+		request.setPagamentos(List.of(new PagamentoVendaRequest(LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).atTime(12, 0), "PIX",
 				new BigDecimal("95.00"), "ok")));
 		OrcamentoResponse orcamento = orcamentoComItem(90, "ABERTO");
 		VendaResponse venda = VendaResponse.builder().id(190).build();
@@ -213,7 +213,7 @@ class FluxoComercialServiceImplTest {
 		when(repository.buscarVendaPorOrcamento(90)).thenReturn(null);
 		when(currentUserService.buscarIdUsuarioAtual()).thenReturn(10);
 		when(repository.inserirVenda("VEN-90", orcamento, "CARTAO_CREDITO", "finalizar", 10)).thenReturn(190);
-		when(repository.inserirPagamento(eq(190), eq("PAG-190"), eq(LocalDateTime.of(2026, 4, 6, 12, 0)),
+		when(repository.inserirPagamento(eq(190), eq("PAG-190"), eq(LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).atTime(12, 0)),
 				eq("PIX"), eq(new BigDecimal("95.00")), eq("ok"))).thenReturn(300);
 		when(repository.buscarVendaPorId(190)).thenReturn(venda);
 
@@ -360,7 +360,7 @@ class FluxoComercialServiceImplTest {
 
 	@Test
 	void deveBuscarResumoEFecharCaixaComQuebra() {
-		LocalDate data = LocalDate.of(2026, 4, 6);
+		LocalDate data = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
 		List<CaixaResumoPagamentoResponse> resumo = List.of(
 				CaixaResumoPagamentoResponse.builder().forma_pagamento("PIX").valor_recebido(new BigDecimal("50.00")).build(),
 				CaixaResumoPagamentoResponse.builder().forma_pagamento("DINHEIRO").valor_recebido(new BigDecimal("25.50")).build());
@@ -382,7 +382,7 @@ class FluxoComercialServiceImplTest {
 		assertEquals(resumo, response.getItens());
 		verify(repository).substituirItensFechamentoCaixa(3, resumo);
 
-		when(repository.listarResumoCaixaDia(LocalDate.now())).thenReturn(resumo);
+		when(repository.listarResumoCaixaDia(data)).thenReturn(resumo);
 		when(repository.listarFechamentosCaixa()).thenReturn(List.of(fechamento));
 		assertEquals(resumo, service.buscarResumoCaixaDia().getResumo());
 
@@ -392,7 +392,7 @@ class FluxoComercialServiceImplTest {
 
 	@Test
 	void fechaSemQuebraAoConferirLiquidoMesmoComTroco() {
-		LocalDate data = LocalDate.of(2026, 10, 26);
+		LocalDate data = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
 		var resumo = List.of(CaixaResumoPagamentoResponse.builder().forma_pagamento("DINHEIRO")
 				.valor_recebido(new BigDecimal("80.00")).valor_entregue(new BigDecimal("100.00"))
 				.valor_troco(new BigDecimal("20.00")).build());

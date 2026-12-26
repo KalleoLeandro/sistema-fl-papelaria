@@ -176,7 +176,15 @@ export interface CaixaFechado {
   itens: CaixaResumoPagamento[];
 }
 
+export interface HistoricoCaixa {
+  dia: string;
+  total: number;
+  vendas: { id: number; codigo: string; horario: string; cliente: string; pagamento: string; valor: number }[];
+}
+
 export interface CaixaResumoDia {
+  fechado?: boolean;
+  pendentes?: string[];
   data_referencia: string;
   resumo: CaixaResumoPagamento[];
   fechamentos: CaixaFechado[];
@@ -281,8 +289,20 @@ export class ComercialService {
     return this.httpClient.get<ListaPaginada<Venda>>(`${this.url}/vendas/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&pesquisa=${encodeURIComponent(pesquisa)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public historicoCaixa(dia: string): Observable<HistoricoCaixa> {
+    return this.httpClient.get<HistoricoCaixa>(this.url + '/caixa/historico/' + dia, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
   public buscarResumoCaixaDia(): Observable<CaixaResumoDia> {
     return this.httpClient.get<CaixaResumoDia>(`${this.url}/caixa/resumo-dia`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public conferirPendente(dia: string): Observable<CaixaResumoPagamento[]> {
+    return this.httpClient.get<CaixaResumoPagamento[]>(this.url + '/caixa/pendentes/' + dia, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public reabrirCaixa(dia: string): Observable<void> {
+    return this.httpClient.post<void>(this.url + '/caixa/reabrir', { data_referencia: dia }, this.httpOptions).pipe(catchError(this.handleError));
   }
 
   public fecharCaixa(payload: FecharCaixaPayload): Observable<CaixaFechado> {

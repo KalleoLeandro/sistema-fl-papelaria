@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.io.IOException;
@@ -771,7 +772,22 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo) {
+	public HistoricoCaixaResponse historicoCaixa(LocalDate dia) {
+        var parametros = new MapSqlParameterSource("inicio", dia.atStartOfDay())
+                .addValue("fim", dia.plusDays(1).atStartOfDay());
+        var vendas = namedParameterJdbcTemplate.query("""
+                SELECT id, codigo, data_venda, cliente_nome, forma_pagamento, total_geral
+                FROM vendas
+                WHERE status='FINALIZADA' AND data_venda >= :inicio AND data_venda < :fim
+                ORDER BY data_venda DESC, id DESC
+                """, parametros, (rs, linha) -> new HistoricoCaixaResponse.Venda(
+                    rs.getInt("id"), rs.getString("codigo"), rs.getObject("data_venda", LocalDateTime.class),
+                    rs.getString("cliente_nome"), rs.getString("forma_pagamento"), rs.getBigDecimal("total_geral")));
+        var total = vendas.stream().map(HistoricoCaixaResponse.Venda::valor).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new HistoricoCaixaResponse(dia, total, vendas);
+    }
+
+    public Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo) {
 		String filtro = buildLikeFilter(pesquisa);
         String origem = """
                 CASE WHEN vendas.id_ordem_servico IS NOT NULL OR EXISTS (
@@ -903,6 +919,71 @@ public class FluxoComercialRepository {
 		return total != null && total > 0;
 	}
 
+    // O fechamento e as vendas disputam a mesma chave única até o fim da transação.
+    public boolean bloquearCaixa(LocalDate dia, int usuario, LocalDateTime agora) {
+        var params = new MapSqlParameterSource("dia",dia).addValue("usuario",usuario).addValue("agora",agora);
+        namedParameterJdbcTemplate.update("""
+            INSERT INTO caixa_fechamentos(data_referencia,status,id_usuario_abertura,aberto_em)
+            VALUES (:dia,'ABERTO',:usuario,:agora) ON DUPLICATE KEY UPDATE id=id
+            """, params);
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+            "SELECT status='FECHADO' FROM caixa_fechamentos WHERE data_referencia=:dia FOR UPDATE",params,Boolean.class));
+    }
+
+    public boolean caixaFechado(LocalDate dia) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM caixa_fechamentos WHERE data_referencia=:dia AND status='FECHADO')",
+            Map.of("dia",dia),Boolean.class));
+    }
+
+    public boolean reabrirCaixa(LocalDate dia, int usuario, LocalDateTime agora) {
+        return namedParameterJdbcTemplate.update("""
+            UPDATE caixa_fechamentos SET status='ABERTO', aberto_em=:agora, id_usuario_abertura=:usuario
+            WHERE data_referencia=:dia AND status='FECHADO'
+            """,Map.of("dia",dia,"agora",agora,"usuario",usuario)) == 1;
+    }
+
+    public void definirDataVenda(int id, LocalDateTime momento) {
+        namedParameterJdbcTemplate.update("UPDATE vendas SET data_venda=:momento WHERE id=:id",
+            Map.of("id",id,"momento",momento));
+    }
+
+    private static final String MOVIMENTOS_CAIXA = """
+                    SELECT DATE(p.data_pagamento) AS dia, UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento, p.valor_pago, p.troco
+                    FROM pagamentos p JOIN vendas v ON v.id=p.id_venda
+                    WHERE v.status='FINALIZADA'
+                    UNION ALL
+                    SELECT DATE(v.data_venda) AS dia, UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO')), v.total_geral, 0
+                    FROM vendas v
+                    WHERE v.status='FINALIZADA'
+                      AND v.origem_tipo='PDV' AND COALESCE(v.forma_pagamento, '')<>'MULTIPLO'
+                      AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.id_venda=v.id)
+                    UNION ALL
+                    SELECT DATE(p.data_pagamento) AS dia, UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')), p.valor_pago, p.troco
+                    FROM ordem_servico_pagamentos p JOIN ordens_servico a ON a.id=p.id_ordem_servico
+                    WHERE a.recebimento_estornado_em IS NULL
+                    UNION ALL
+                    SELECT DATE(a.data_fim) AS dia, UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')), a.total, 0
+                    FROM ordens_servico a
+                    WHERE a.status_atendimento IN (3,6)
+                      AND UPPER(TRIM(a.forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO')
+                      AND NOT EXISTS (SELECT 1 FROM ordem_servico_pagamentos p WHERE p.id_ordem_servico=a.id)
+                """;
+
+    public List<LocalDate> caixasPendentes(LocalDate hoje) {
+        String sql = """
+            SELECT dias.dia FROM (
+                SELECT data_referencia dia FROM caixa_fechamentos WHERE status='ABERTO'
+                UNION
+                SELECT dia FROM (%s) movimentos
+            ) dias
+            WHERE dias.dia < :hoje AND NOT EXISTS (
+                SELECT 1 FROM caixa_fechamentos f WHERE f.data_referencia=dias.dia AND f.status='FECHADO')
+            ORDER BY dias.dia DESC
+            """.formatted(MOVIMENTOS_CAIXA);
+        return namedParameterJdbcTemplate.query(sql,Map.of("hoje",hoje),(rs,n)->rs.getObject(1,LocalDate.class));
+    }
+
     public List<CaixaResumoPagamentoResponse> listarResumoCaixaDia(LocalDate dataReferencia) {
         String sql = """
                 SELECT base.forma_pagamento,
@@ -910,30 +991,11 @@ public class FluxoComercialRepository {
                        SUM(base.valor_pago) AS valor_recebido,
                        SUM(base.valor_pago + base.troco) AS valor_entregue,
                        SUM(base.troco) AS valor_troco
-                FROM (
-                    SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')) AS forma_pagamento, p.valor_pago, p.troco
-                    FROM pagamentos p JOIN vendas v ON v.id=p.id_venda
-                    WHERE DATE(p.data_pagamento)=:dataReferencia AND v.status='FINALIZADA'
-                    UNION ALL
-                    SELECT UPPER(COALESCE(NULLIF(TRIM(v.forma_pagamento), ''), 'NAO INFORMADO')), v.total_geral, 0
-                    FROM vendas v
-                    WHERE DATE(v.data_venda)=:dataReferencia AND v.status='FINALIZADA'
-                      AND v.origem_tipo='PDV' AND COALESCE(v.forma_pagamento, '')<>'MULTIPLO'
-                      AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.id_venda=v.id)
-                    UNION ALL
-                    SELECT UPPER(COALESCE(NULLIF(TRIM(p.forma_pagamento), ''), 'NAO INFORMADO')), p.valor_pago, p.troco
-                    FROM ordem_servico_pagamentos p JOIN ordens_servico a ON a.id=p.id_ordem_servico
-                    WHERE DATE(p.data_pagamento)=:dataReferencia AND a.recebimento_estornado_em IS NULL
-                    UNION ALL
-                    SELECT UPPER(COALESCE(NULLIF(TRIM(a.forma_pagamento), ''), 'NAO INFORMADO')), a.total, 0
-                    FROM ordens_servico a
-                    WHERE DATE(a.data_fim)=:dataReferencia AND a.status_atendimento IN (3,6)
-                      AND UPPER(TRIM(a.forma_pagamento)) IN ('PIX','BOLETO','CARTAO','CARTAO_CREDITO','CARTAO_DEBITO','DINHEIRO')
-                      AND NOT EXISTS (SELECT 1 FROM ordem_servico_pagamentos p WHERE p.id_ordem_servico=a.id)
-                ) base
+                FROM (%s) base
+                WHERE base.dia=:dataReferencia
                 GROUP BY base.forma_pagamento
                 ORDER BY base.forma_pagamento
-                """;
+                """.formatted(MOVIMENTOS_CAIXA);
         try {
             return namedParameterJdbcTemplate.query(sql, new MapSqlParameterSource("dataReferencia", dataReferencia), caixaResumoPagamentoMapper);
         } catch (DataAccessException exception) {
@@ -992,13 +1054,13 @@ public class FluxoComercialRepository {
 					data_referencia, status, fechado_em, valor_total, valor_informado, valor_quebra,
 					observacoes, id_usuario_fechamento
 				) VALUES (
-					:dataReferencia, 'FECHADO', NOW(), :valorTotal, :valorInformado, :valorQuebra,
+					:dataReferencia, 'FECHADO', :fechadoEm, :valorTotal, :valorInformado, :valorQuebra,
 					:observacoes, :idUsuarioFechamento
 				)
 				ON DUPLICATE KEY UPDATE
 					id = LAST_INSERT_ID(id),
 					status = 'FECHADO',
-					fechado_em = NOW(),
+					fechado_em = :fechadoEm,
 					valor_total = VALUES(valor_total),
 					valor_informado = VALUES(valor_informado),
 					valor_quebra = VALUES(valor_quebra),
@@ -1007,7 +1069,8 @@ public class FluxoComercialRepository {
 				""";
 		MapSqlParameterSource params = new MapSqlParameterSource()
 				.addValue("dataReferencia", dataReferencia)
-				.addValue("valorTotal", valorTotal)
+                .addValue("fechadoEm",LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")))
+                .addValue("valorTotal", valorTotal)
 				.addValue("valorInformado", valorInformado)
 				.addValue("valorQuebra", valorQuebra)
 				.addValue("observacoes", observacoes)

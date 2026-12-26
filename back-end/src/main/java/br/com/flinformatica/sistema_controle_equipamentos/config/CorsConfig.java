@@ -54,6 +54,7 @@ public class CorsConfig {
                 		).permitAll()
                 .requestMatchers("/login/retorna-perfil","/login/buscar-por-token").authenticated()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/dashboard/tma-os").hasAnyRole("ADMIN","DEV","COMERCIAL","USER","CLIENTE")
+                .requestMatchers("/caixa/**").hasAnyRole("ADMIN","DEV","COMERCIAL")
                 .requestMatchers("/portal/**").hasRole("CLIENTE")
                 .anyRequest().hasAnyRole("ADMIN","DEV","COMERCIAL","USER")
             )

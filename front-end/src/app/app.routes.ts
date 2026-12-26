@@ -121,6 +121,7 @@ export const routes: Routes = [
                 data: { roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
                 children: [
                     { path: '', redirectTo: 'listar', pathMatch: 'full' },
+                    { path: 'historico', loadComponent: () => import("@pages/caixa/historico.component").then(c => c.HistoricoComponent) },
                     { path: 'listar', loadComponent: () => import("@pages/caixa/listar/listar.component").then(c => c.ListarComponent) }
                 ]
             },

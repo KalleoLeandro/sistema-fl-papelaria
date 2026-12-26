@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import java.math.BigDecimal;
@@ -290,10 +291,12 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
             throw new DefaultErrorException("O orçamento precisa ter valor positivo para gerar venda.",HttpStatus.BAD_REQUEST);
         }
 
+        var momento = iniciarVendaNoCaixa();
         String codigoVenda = gerarCodigo("VEN", orcamento.getId());
 		int idVenda = repository.inserirVenda(codigoVenda, orcamento, normalizarFormaPagamento(request.getForma_pagamento()),
 				blankToNull(request.getObservacoes()), currentUserService.buscarIdUsuarioAtual());
-		clienteService.salvarOuAtualizar(montarCliente(orcamento.getCliente_nome(), orcamento.getCliente_documento(),
+		repository.definirDataVenda(idVenda,momento);
+        clienteService.salvarOuAtualizar(montarCliente(orcamento.getCliente_nome(), orcamento.getCliente_documento(),
 				null, null, null, null, null, null, null, null, null, null, null));
 		for (OrcamentoItemResponse item : orcamento.getItens()) {
 			repository.inserirItemVenda(idVenda, item);
@@ -321,7 +324,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 
 		if (request.getPagamentos() != null) {
 			for (var pagamento : PagamentosUtils.descontarTroco(request.getPagamentos(), orcamento.getTotal_geral())) {
-				registrarPagamento(idVenda, pagamento.pagamento(), pagamento.troco());
+				registrarPagamento(idVenda, pagamento.pagamento(), pagamento.troco(), momento);
 			}
 		}
 
@@ -391,7 +394,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		String clienteNome = os == null ? nomeClienteAvulso(request.getCliente_nome(), request.getCliente_documento())
                 : java.util.Objects.requireNonNullElse(blankToNull(request.getCliente_nome()), "Cliente nao informado");
 
-		int idVenda = repository.inserirVendaDireta(
+		var momento = iniciarVendaNoCaixa();
+        int idVenda = repository.inserirVendaDireta(
 				origemTipo,
 				clienteNome,
 				blankToNull(request.getCliente_documento()),
@@ -404,6 +408,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 				"FINALIZADA",
 				currentUserService.buscarIdUsuarioAtual());
 		if(os!=null)repository.vincularVendaOs(idVenda,os);
+        repository.definirDataVenda(idVenda,momento);
         if(os==null)clienteService.salvarOuAtualizar(montarCliente(clienteNome, blankToNull(request.getCliente_documento()),
 				request.getCep(), request.getEndereco(), request.getNumero(), request.getComplemento(), request.getBairro(),
 				request.getCidade(), request.getUf(), request.getTelefone(), request.getCelular(), request.getEmail(),
@@ -415,7 +420,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 
 		if (request.getPagamentos() != null) {
 			for (var pagamento : PagamentosUtils.descontarTroco(request.getPagamentos(), totalGeral)) {
-				registrarPagamento(idVenda, pagamento.pagamento(), pagamento.troco());
+				registrarPagamento(idVenda, pagamento.pagamento(), pagamento.troco(), momento);
 			}
 		}
 
@@ -568,6 +573,10 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
         if ("RASCUNHO".equals(venda.getStatus()) && !finalizarRascunho) {
             throw new DefaultErrorException("Finalize o rascunho pela venda vinculada na OS.", HttpStatus.CONFLICT);
         }
+        var momento = iniciarVendaNoCaixa();
+        if (!finalizarRascunho && venda.getData_venda()!=null && !momento.toLocalDate().equals(venda.getData_venda().toLocalDate())) {
+            throw new DefaultErrorException("A venda pertence ao caixa de outro dia.", HttpStatus.CONFLICT);
+        }
         boolean possuiPagamentosRegistrados = repository.existePagamentoVenda(venda.getId());
 
 		List<OrcamentoItemResponse> itensNormalizados = venda.getId_ordem_servico() == null
@@ -633,7 +642,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		repository.removerPagamentosVenda(venda.getId());
 		if (request.getPagamentos() != null) {
 			for (var pagamento : PagamentosUtils.descontarTroco(request.getPagamentos(), totalGeral)) {
-				registrarPagamento(venda.getId(), pagamento.pagamento(), pagamento.troco());
+				registrarPagamento(venda.getId(), pagamento.pagamento(), pagamento.troco(), momento);
 			}
 		}
 
@@ -644,7 +653,10 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		payload.put("totalGeral", totalGeral);
 		payload.put("quantidadeItens", itensNormalizados.size());
 		adicionarUsuarioAoPayload(payload);
-		if("RASCUNHO".equals(venda.getStatus()))repository.finalizarRascunho(venda.getId());
+		if ("RASCUNHO".equals(venda.getStatus())) {
+            repository.finalizarRascunho(venda.getId());
+            repository.definirDataVenda(venda.getId(),momento);
+        }
         repository.registrarEventoOutbox("VENDA", venda.getId(), "RASCUNHO".equals(venda.getStatus())?"VENDA_GERADA":"VENDA_ATUALIZADA", payload);
 		notificacaoService.notificarAlteracao("VENDA", venda.getId(), "atualizou");
 
@@ -664,21 +676,61 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 	@Override
 	@Transactional(readOnly = true)
 	public CaixaResumoDiaResponse buscarResumoCaixaDia() {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = agoraCaixa().toLocalDate();
 		return CaixaResumoDiaResponse.builder()
 				.data_referencia(hoje)
+                .fechado(repository.caixaFechado(hoje))
+                .pendentes(repository.caixasPendentes(hoje))
 				.resumo(repository.listarResumoCaixaDia(hoje))
 				.fechamentos(repository.listarFechamentosCaixa())
 				.build();
 	}
 
 	@Override
-	@Transactional
-	public CaixaFechamentoResponse fecharCaixa(FecharCaixaRequest request) {
+	@Transactional(readOnly=true)
+    public List<CaixaResumoPagamentoResponse> conferirPendente(LocalDate dia) {
+        if (!dia.isBefore(agoraCaixa().toLocalDate()) || repository.caixaFechado(dia))
+            throw new DefaultErrorException("Este caixa não está pendente.",HttpStatus.CONFLICT);
+        return repository.listarResumoCaixaDia(dia);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public HistoricoCaixaResponse historicoCaixa(LocalDate dia) {
+        return repository.historicoCaixa(dia);
+    }
+
+    private LocalDateTime agoraCaixa() {
+        return LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"));
+    }
+
+    private LocalDateTime iniciarVendaNoCaixa() {
+        var agora = agoraCaixa();
+        if (repository.bloquearCaixa(agora.toLocalDate(),currentUserService.buscarIdUsuarioAtual(),agora))
+            throw new DefaultErrorException("Caixa fechado. Reabra o caixa de hoje para realizar vendas.",HttpStatus.CONFLICT);
+        return agora;
+    }
+
+    @Override
+    @Transactional
+    public void reabrirCaixa(LocalDate dia) {
+        var agora = agoraCaixa();
+        if (!agora.toLocalDate().equals(dia))
+            throw new DefaultErrorException("Somente o caixa de hoje pode ser reaberto.",HttpStatus.CONFLICT);
+        if (!repository.reabrirCaixa(dia,currentUserService.buscarIdUsuarioAtual(),agora))
+            throw new DefaultErrorException("O caixa já está aberto.",HttpStatus.CONFLICT);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public CaixaFechamentoResponse fecharCaixa(FecharCaixaRequest request) {
 		FecharCaixaRequest requestNormalizado = request == null ? new FecharCaixaRequest() : request;
-		LocalDate dataReferencia = requestNormalizado.getData_referencia() == null
-				? LocalDate.now()
-				: requestNormalizado.getData_referencia();
+		var agora = agoraCaixa();
+        LocalDate dataReferencia = requestNormalizado.getData_referencia() == null
+                ? agora.toLocalDate() : requestNormalizado.getData_referencia();
+        if (dataReferencia.isAfter(agora.toLocalDate()))
+            throw new DefaultErrorException("Não é possível fechar um caixa futuro.",HttpStatus.BAD_REQUEST);
+        repository.bloquearCaixa(dataReferencia,currentUserService.buscarIdUsuarioAtual(),agora);
 		List<CaixaResumoPagamentoResponse> resumo = repository.listarResumoCaixaDia(dataReferencia);
 		BigDecimal valorEsperado = resumo.stream()
 				.map(item -> monetary(item.getValor_recebido()))
@@ -700,14 +752,15 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		return fechamento;
 	}
 
-	private void registrarPagamento(int idVenda, PagamentoVendaRequest pagamentoRequest, BigDecimal troco) {
+	private void registrarPagamento(int idVenda, PagamentoVendaRequest pagamentoRequest, BigDecimal troco, LocalDateTime momento) {
 		BigDecimal valorPago = monetary(pagamentoRequest.getValor_pago());
 		if (valorPago.signum() < 0 || (valorPago.signum() == 0 && troco.signum() == 0)) {
 			throw new DefaultErrorException("Pagamento deve ser maior que zero.", HttpStatus.BAD_REQUEST);
 		}
-		LocalDateTime dataPagamento = pagamentoRequest.getData_pagamento() != null
-				? pagamentoRequest.getData_pagamento()
-				: LocalDateTime.now();
+		LocalDateTime dataPagamento = pagamentoRequest.getData_pagamento() != null ? pagamentoRequest.getData_pagamento() : momento;
+        if (!dataPagamento.toLocalDate().equals(momento.toLocalDate())) {
+            throw new DefaultErrorException("O pagamento deve pertencer ao caixa de hoje.", HttpStatus.CONFLICT);
+        }
 
 		String codigoPagamento = gerarCodigo("PAG", idVenda);
 		int idPagamento = repository.inserirPagamento(idVenda, codigoPagamento, dataPagamento,

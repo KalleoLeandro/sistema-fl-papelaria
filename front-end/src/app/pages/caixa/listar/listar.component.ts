@@ -1,16 +1,20 @@
+import { RouterLink } from '@angular/router';
+import { interval, map } from 'rxjs';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { CaixaFechado, CaixaResumoPagamento, ComercialService } from '@services/comercial.service';
+import { CaixaResumoDia, CaixaFechado, CaixaResumoPagamento, ComercialService } from '@services/comercial.service';
 import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-caixa-listar',
   standalone: true,
-  imports: [CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, DatePipe, FormsModule, MatButtonModule],
+  imports: [RouterLink, CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, DatePipe, FormsModule, MatButtonModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -62,7 +66,27 @@ export class ListarComponent implements OnInit {
     return Number((Number(this.valorConferido || 0) - Number(this.valorEsperadoFechamento || 0)).toFixed(2));
   }
 
-  public readonly hoje = new Date();
+  private readonly destroyRef = inject(DestroyRef);
+  public hoje: string | null = null;
+  public fechado = false;
+  public pendentes: string[] = [];
+
+  public reabrir(): void {
+    if (!this.hoje || !this.fechado || this.fechandoCaixa() || !window.confirm('Reabrir o caixa de hoje e liberar vendas?')) return;
+    this.fechandoCaixa.set(true);
+    this.comercialService.reabrirCaixa(this.hoje).subscribe({
+      next: () => {
+        this.fechandoCaixa.set(false);
+        this.toastService.success('Caixa reaberto.');
+        this.carregarResumoCaixaDia();
+      },
+      error: () => {
+        this.fechandoCaixa.set(false);
+        this.toastService.error('Não foi possível reabrir o caixa.');
+        this.carregarResumoCaixaDia();
+      }
+    });
+  }
 
   public formaPagamentoLabel(forma: string | null | undefined): string {
     const labels: Record<string, string> = {
@@ -79,19 +103,31 @@ export class ListarComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const calendario = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    interval(30000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.hoje !== calendario.format(new Date())) this.carregarResumoCaixaDia();
+    });
     this.acompanhar(['caixa', 'vendas', 'avulso', 'financeiro'], () => this.carregarResumoCaixaDia(), () => !this.modalFechamentoAberto() && !this.fechandoCaixa());
 
     this.carregarResumoCaixaDia();
   }
 
-  public abrirModalFechamento(): void {
+  public abrirModalFechamento(dia?: string): void {
     if (this.carregandoConferencia() || this.fechandoCaixa()) return;
     this.carregandoConferencia.set(true);
-    this.comercialService.buscarResumoCaixaDia().subscribe({
+    const consulta: import("rxjs").Observable<Pick<CaixaResumoDia, "data_referencia" | "resumo" | "fechado">> = dia
+      ? this.comercialService.conferirPendente(dia).pipe(map(resumo => ({ data_referencia: dia, resumo, fechado: false })))
+      : this.comercialService.buscarResumoCaixaDia();
+    consulta.subscribe({
       next: (response) => {
-        this.resumoCaixaDia.set(this.normalizarResumo(response.resumo || []));
+        if (response.fechado) {
+          this.carregandoConferencia.set(false);
+          this.carregarResumoCaixaDia();
+          return;
+        }
+        if (!dia) this.resumoCaixaDia.set(this.normalizarResumo(response.resumo || []));
         this.resumoFechamento.set(this.normalizarResumo(response.resumo || []));
-        this.valorEsperadoFechamento = Number(this.totalRecebidoCaixaDia().toFixed(2));
+        this.valorEsperadoFechamento = Number(this.resumoFechamento().reduce((s, i) => s + Number(i.valor_recebido || 0), 0).toFixed(2));
         this.valorConferido = this.valorEsperadoFechamento;
         this.dataReferenciaFechamento = response.data_referencia;
         this.editandoFechamento = false;
@@ -153,6 +189,9 @@ export class ListarComponent implements OnInit {
     this.comercialService.buscarResumoCaixaDia().subscribe({
       next: (response) => {
         this.resumoCaixaDia.set(this.normalizarResumo(response.resumo || []));
+        this.hoje = response.data_referencia;
+        this.fechado = !!response.fechado;
+        this.pendentes = response.pendentes || [];
         this.caixasFechados.set(response.fechamentos || []);
       },
       error: () => {

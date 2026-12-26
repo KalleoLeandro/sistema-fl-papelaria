@@ -15,6 +15,8 @@ import lombok.NoArgsConstructor;
 public class CaixaResumoDiaResponse {
 
 	private LocalDate data_referencia;
+    private boolean fechado;
+    private List<LocalDate> pendentes;
 	private List<CaixaResumoPagamentoResponse> resumo;
 	private List<CaixaFechamentoResponse> fechamentos;
 }

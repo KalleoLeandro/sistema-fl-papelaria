@@ -4,7 +4,9 @@ services:
     build:
       context: ./db
     container_name: ${COMPOSE_PROJECT_NAME:-sistema-fl-informatica}-mysql
+    command: ["--default-time-zone=-03:00"]
     environment:
+      TZ: America/Sao_Paulo
       LANG: C.utf8
       LC_ALL: C.utf8
       MYSQL_DATABASE: ${MYSQL_DATABASE:-sistema_fl_informatica}

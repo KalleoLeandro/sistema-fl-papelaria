@@ -1,0 +1,40 @@
+<div class="container-fluid caixa-page" *ngIf="consulta | async as estado">
+  <header class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+      <small class="eyebrow">Financeiro</small>
+      <h2>Histórico do caixa</h2>
+      <p>Vendas finalizadas no dia, sem rascunhos ou cancelamentos.</p>
+    </div>
+    <a class="btn btn-outline-primary" routerLink="/caixa/listar">Voltar ao caixa</a>
+  </header>
+  <section class="caixa-card">
+    <div class="d-flex flex-wrap align-items-end gap-4 mb-4">
+      <label class="form-label mb-0">Data da venda
+        <input #data class="form-control mt-1" type="date" [value]="estado.dia" [max]="hoje" (change)="selecionar(data.value)">
+      </label>
+      <ng-container *ngIf="estado.dados as dados">
+        <div><small>Vendas</small><strong class="d-block fs-4">{{ dados.vendas.length }}</strong></div>
+        <div class="ms-auto text-end"><small>Total vendido</small>
+          <strong class="d-block fs-4">{{ dados.total | currency:'BRL' }}</strong>
+        </div>
+      </ng-container>
+    </div>
+    <p role="status" *ngIf="!estado.dados">{{ estado.erro ? 'Não foi possível consultar as vendas.' : 'Consultando vendas…' }}</p>
+    <div class="table-responsive" *ngIf="estado.dados as dados">
+      <p class="empty-state" *ngIf="!dados.vendas.length">Nenhuma venda finalizada nesta data.</p>
+      <table class="table align-middle text-nowrap" *ngIf="dados.vendas.length">
+        <thead><tr><th>Hora</th><th>Venda</th><th>Cliente</th><th>Pagamento</th><th class="text-end">Valor</th><th>Detalhes</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let venda of dados.vendas">
+            <td>{{ venda.horario | date:'HH:mm:ss' }}</td>
+            <td>{{ venda.codigo }}</td>
+            <td>{{ venda.cliente || 'Consumidor final' }}</td>
+            <td>{{ (venda.pagamento || 'Não informado').replaceAll('_', ' ') | titlecase }}</td>
+            <td class="text-end">{{ venda.valor | currency:'BRL' }}</td>
+            <td><a class="btn btn-outline-primary btn-sm" [routerLink]="['/comercial/vendas/detalhes', venda.id]">Conferir</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

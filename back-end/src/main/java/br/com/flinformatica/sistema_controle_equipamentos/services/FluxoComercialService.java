@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.AtualizarItensOrcamentoRequest;
@@ -15,6 +16,9 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.CaixaR
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.OrcamentoResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.VendaResponse;
 import java.util.Map;
+import java.util.List;
+import java.time.LocalDate;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.CaixaResumoPagamentoResponse;
 
 public interface FluxoComercialService {
  VendaResponse salvarRascunhoOs(int id,CriarVendaRequest request);
@@ -47,7 +51,11 @@ public interface FluxoComercialService {
 
 	Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo);
 
-	CaixaResumoDiaResponse buscarResumoCaixaDia();
+	HistoricoCaixaResponse historicoCaixa(LocalDate dia);
+
+    CaixaResumoDiaResponse buscarResumoCaixaDia();
+    List<CaixaResumoPagamentoResponse> conferirPendente(LocalDate dia);
+    void reabrirCaixa(LocalDate dia);
 
 	CaixaFechamentoResponse fecharCaixa(FecharCaixaRequest request);
 }

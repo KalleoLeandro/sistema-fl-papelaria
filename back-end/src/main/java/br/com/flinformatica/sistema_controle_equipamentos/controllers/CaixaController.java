@@ -1,5 +1,10 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
 
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.web.bind.annotation.PathVariable;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.CaixaResumoPagamentoResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,13 +29,29 @@ public class CaixaController {
 
 	private final FluxoComercialService fluxoComercialService;
 
-	@GetMapping("/resumo-dia")
+	@GetMapping("/historico/{dia}")
+    public HistoricoCaixaResponse historico(@PathVariable LocalDate dia) {
+        return fluxoComercialService.historicoCaixa(dia);
+    }
+
+    @GetMapping("/resumo-dia")
 	@Operation(summary = "Retorna o resumo do caixa do dia")
 	public ResponseEntity<CaixaResumoDiaResponse> resumoDia() {
 		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.buscarResumoCaixaDia());
 	}
 
-	@PostMapping("/fechar")
+	@GetMapping("/pendentes/{dia}")
+    public List<CaixaResumoPagamentoResponse> pendente(@PathVariable LocalDate dia) {
+        return fluxoComercialService.conferirPendente(dia);
+    }
+
+    @PostMapping("/reabrir")
+    public ResponseEntity<Void> reabrir(@RequestBody FecharCaixaRequest request) {
+        fluxoComercialService.reabrirCaixa(request.getData_referencia());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/fechar")
 	@Operation(summary = "Fecha o caixa do dia e registra eventual quebra")
 	public ResponseEntity<CaixaFechamentoResponse> fechar(@RequestBody FecharCaixaRequest request) {
 		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.fecharCaixa(request));

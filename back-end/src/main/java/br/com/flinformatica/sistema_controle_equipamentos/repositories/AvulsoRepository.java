@@ -69,6 +69,18 @@ public class AvulsoRepository {
 
     public void estornarVendasDaOs(int id, String motivo) {
         var params = new MapSqlParameterSource("id", id).addValue("motivo", motivo);
+        params.addValue("hoje", java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")));
+        var fechados = namedParameterJdbcTemplate.queryForList("""
+                SELECT f.id FROM caixa_fechamentos f
+                WHERE f.status='FECHADO' AND (f.data_referencia=:hoje OR f.data_referencia IN (
+                    SELECT DATE(v.data_venda) FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
+                    WHERE (v.id_ordem_servico=:id OR o.id_ordem_servico=:id) AND v.status='FINALIZADA'
+                    UNION SELECT DATE(data_pagamento) FROM ordem_servico_pagamentos WHERE id_ordem_servico=:id
+                    UNION SELECT DATE(data_fim) FROM ordens_servico WHERE id=:id AND total>0
+                )) FOR UPDATE
+                """, params, Long.class);
+        if (!fechados.isEmpty())
+            throw new DefaultErrorException("Caixa fechado. Estorno da OS bloqueado.", HttpStatus.CONFLICT);
         var vendas = namedParameterJdbcTemplate.queryForList("""
                 SELECT v.id FROM vendas v LEFT JOIN orcamentos o ON o.id=v.id_orcamento
                 WHERE (v.id_ordem_servico=:id OR o.id_ordem_servico=:id) AND v.status='FINALIZADA'

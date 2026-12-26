@@ -3,7 +3,7 @@
     <div>
       <small class="eyebrow">Financeiro</small>
       <h2>Caixa</h2>
-      <p>Caixa do dia para fechamento e historico de caixas fechados.</p>
+      <a routerLink="/caixa/historico" class="btn btn-outline-primary">Histórico do caixa</a>
     </div>
   </div>
 
@@ -11,10 +11,11 @@
     <article class="caixa-card destaque">
       <div class="card-top">
         <div>
-          <span class="card-label">Caixa do dia</span>
+          <span class="card-label">Caixa do dia {{ hoje ? (fechado ? '· Fechado' : '· Aberto') : '' }}</span>
           <h3>{{ hoje | date:'dd/MM/yyyy' }}</h3>
         </div>
-        <button mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento()">{{ carregandoConferencia() ? 'Atualizando...' : 'Fechar caixa' }}</button>
+        <button *ngIf="fechado" mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa()" (click)="reabrir()">Reabrir caixa</button>
+        <button *ngIf="hoje && !fechado" mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento()">{{ carregandoConferencia() ? 'Atualizando...' : 'Fechar caixa' }}</button>
       </div>
 
       <div class="caixa-total">
@@ -46,6 +47,13 @@
     </article>
 
     <article class="caixa-card">
+      <section class="historico-list mb-4" *ngIf="pendentes.length">
+        <h3>Caixas pendentes em aberto</h3>
+        <div class="historico-item" *ngFor="let dia of pendentes">
+          <a routerLink="/caixa/historico" [queryParams]="{dia: dia}">{{ dia | date:'dd/MM/yyyy' }}</a>
+          <button type="button" class="btn btn-outline-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento(dia)">Conferir e fechar</button>
+        </div>
+      </section>
       <div class="card-top">
         <div>
           <span class="card-label">Caixas fechados</span>
@@ -60,7 +68,7 @@
       <div class="historico-list" *ngIf="caixasFechados().length">
         <div class="historico-item" *ngFor="let caixa of caixasFechados()">
           <div>
-            <strong>{{ caixa.data_referencia | date:'dd/MM/yyyy' }}</strong>
+            <a routerLink="/caixa/historico" [queryParams]="{dia: caixa.data_referencia}">{{ caixa.data_referencia | date:'dd/MM/yyyy' }}</a>
             <span>Fechado em {{ caixa.fechado_em | date:'HH:mm' }}</span>
           </div>
           <div class="historico-values">
@@ -87,7 +95,7 @@
         <div>
           <span class="card-label">Fechamento</span>
           <h3 id="titulo-fechamento">{{ editandoFechamento ? 'Editar fechamento' : 'Conferir caixa' }}</h3>
-          <small *ngIf="editandoFechamento && dataReferenciaFechamento">
+          <small *ngIf="dataReferenciaFechamento">
             {{ dataReferenciaFechamento | date:'dd/MM/yyyy' }}
           </small>
         </div>
