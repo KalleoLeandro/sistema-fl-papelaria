@@ -22,16 +22,27 @@
     <p role="status" *ngIf="!estado.dados">{{ estado.erro ? 'Não foi possível consultar as vendas.' : 'Consultando vendas…' }}</p>
     <div class="table-responsive" *ngIf="estado.dados as dados">
       <p class="empty-state" *ngIf="!dados.vendas.length">Nenhuma venda finalizada nesta data.</p>
-      <table class="table align-middle text-nowrap" *ngIf="dados.vendas.length">
-        <thead><tr><th>Hora</th><th>Venda</th><th>Cliente</th><th>Pagamento</th><th class="text-end">Valor</th><th>Detalhes</th></tr></thead>
+      <table class="table align-middle historico-vendas" *ngIf="dados.vendas.length">
+        <thead><tr><th>Hora</th><th>Cliente</th><th>Itens</th><th class="text-end">Pagamento</th><th class="text-end">Valor</th></tr></thead>
         <tbody>
           <tr *ngFor="let venda of dados.vendas">
             <td>{{ venda.horario | date:'HH:mm:ss' }}</td>
-            <td>{{ venda.codigo }}</td>
-            <td>{{ venda.cliente || 'Consumidor final' }}</td>
-            <td>{{ (venda.pagamento || 'Não informado').replaceAll('_', ' ') | titlecase }}</td>
+            <td>
+              <a [routerLink]="['/comercial/vendas/detalhes', venda.id]" [title]="'Abrir venda ' + venda.codigo">
+                {{ venda.cliente || 'Consumidor final' }}
+              </a>
+            </td>
+            <td>
+              <div class="itens-venda" role="list">
+                <div *ngFor="let item of venda.itens" role="listitem">
+                  <strong>{{ item.quantidade | number:'1.0-3' }} ×</strong>
+                  <span>{{ item.descricao }}</span>
+                </div>
+                <span *ngIf="!venda.itens.length">Sem itens registrados</span>
+              </div>
+            </td>
+            <td class="text-end"><small>{{ pagamentos[venda.pagamento] || venda.pagamento || '—' }}</small></td>
             <td class="text-end">{{ venda.valor | currency:'BRL' }}</td>
-            <td><a class="btn btn-outline-primary btn-sm" [routerLink]="['/comercial/vendas/detalhes', venda.id]">Conferir</a></td>
           </tr>
         </tbody>
       </table>

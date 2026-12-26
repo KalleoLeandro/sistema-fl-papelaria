@@ -782,7 +782,14 @@ public class FluxoComercialRepository {
                 ORDER BY data_venda DESC, id DESC
                 """, parametros, (rs, linha) -> new HistoricoCaixaResponse.Venda(
                     rs.getInt("id"), rs.getString("codigo"), rs.getObject("data_venda", LocalDateTime.class),
-                    rs.getString("cliente_nome"), rs.getString("forma_pagamento"), rs.getBigDecimal("total_geral")));
+                    rs.getString("cliente_nome"), rs.getString("forma_pagamento"), rs.getBigDecimal("total_geral"),
+                    new java.util.ArrayList<>()));
+        var itens = listarItensVendas(vendas.stream().map(HistoricoCaixaResponse.Venda::id).toList());
+        for (var venda : vendas) {
+            for (var item : itens.getOrDefault(venda.id(), List.of())) {
+                venda.itens().add(new HistoricoCaixaResponse.Item(item.getDescricao(), item.getQuantidade()));
+            }
+        }
         var total = vendas.stream().map(HistoricoCaixaResponse.Venda::valor).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new HistoricoCaixaResponse(dia, total, vendas);
     }

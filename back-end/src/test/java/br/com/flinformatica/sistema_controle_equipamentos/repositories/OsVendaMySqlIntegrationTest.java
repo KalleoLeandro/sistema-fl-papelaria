@@ -64,6 +64,9 @@ class OsVendaMySqlIntegrationTest {
     var historico=service.historicoCaixa(hoje);
     assertEquals(1,historico.vendas().size());
     assertEquals(criada.getId(),historico.vendas().getFirst().id());
+    var itemHistorico=historico.vendas().getFirst().itens().getFirst();
+    assertEquals(criada.getItens().getFirst().getDescricao(),itemHistorico.descricao());
+    assertEquals(criada.getItens().getFirst().getQuantidade(),itemHistorico.quantidade());
     assertEquals(0,new BigDecimal("100").compareTo(historico.total()));
     assertTrue(service.historicoCaixa(ontem).vendas().isEmpty());
     assertEquals(new BigDecimal("100.00"),criada.getItens().getFirst().getValor_unitario());

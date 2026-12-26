@@ -9,7 +9,7 @@ import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './historico.component.html',
-  styleUrl: './listar/listar.component.css'
+  styleUrls: ['./listar/listar.component.css', './historico.component.css']
 })
 export class HistoricoComponent {
   private readonly router = inject(Router);
@@ -17,6 +17,11 @@ export class HistoricoComponent {
   private readonly atualizar = new Subject<void>();
   private readonly calendario = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
   get hoje() { return this.calendario.format(new Date()); }
+
+  readonly pagamentos: Record<string, string> = {
+    CARTAO: 'Crédito', CARTAO_CREDITO: 'Crédito', CARTAO_DEBITO: 'Débito',
+    DINHEIRO: 'Dinheiro', MULTIPLO: 'Múltiplo', PIX: 'Pix', BOLETO: 'Boleto'
+  };
 
   readonly consulta = inject(ActivatedRoute).queryParamMap.pipe(
     switchMap(params => this.atualizar.pipe(

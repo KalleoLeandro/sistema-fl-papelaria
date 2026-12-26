@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { OrcamentoComponent } from './orcamento.component';
 
 describe('Consumidor Final', () => {
@@ -15,6 +15,17 @@ describe('Consumidor Final', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+
+  it('volta à lista de vendas somente após confirmar a edição', () => {
+    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    spyOn(tela['toastService'], 'success');
+    tela.vendaPendente = { tipo: 'editar', chave: 'teste', dados: { id_venda: 12, itens: [] } };
+    tela.repetirVendaPendente();
+    const salvar = http.expectOne(req => req.method === 'PUT' && req.url.endsWith('/vendas/atualizar'));
+    expect(navegar).not.toHaveBeenCalled();
+    salvar.flush({ id: 12, id_ordem_servico: 5, status: 'FINALIZADA' });
+    expect(navegar).toHaveBeenCalledOnceWith(['/comercial/vendas/listar'], { replaceUrl: true });
+  });
 
   it('busca pelo código no PDV e limpa o código ao trocar o cliente', () => {
     tela.modoPdv = true;

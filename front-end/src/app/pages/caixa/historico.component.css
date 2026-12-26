@@ -1,0 +1,31 @@
+.historico-vendas.table {
+  table-layout: auto;
+  min-width: 42rem;
+}
+
+.historico-vendas :is(th, td):is(:first-child, :nth-last-child(-n+2)) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.historico-vendas td:nth-child(2) {
+  width: 25%;
+}
+
+.historico-vendas td:is(:nth-child(2), :nth-child(3)) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.itens-venda, .itens-venda > div {
+  display: grid;
+  gap: .3rem;
+}
+
+.itens-venda > div {
+  grid-template-columns: max-content 1fr;
+}
+
+.itens-venda strong {
+  color: var(--fl-link);
+}

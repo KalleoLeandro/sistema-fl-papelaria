@@ -1182,6 +1182,11 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         this.somenteLeitura = true;
         this.venda = venda;
         this.fecharModalPagamentoVenda();
+        if (operacao.tipo === 'editar') {
+          this.toastService.success('Venda atualizada.');
+          this.router.navigate(['/comercial/vendas/listar'], { replaceUrl: true });
+          return;
+        }
         this.toastService.success(venda.id ? 'Venda confirmada.' : 'OS concluída sem cobrança.');
         this.router.navigate(venda.id_ordem_servico
           ? ['/ordens-servico/detalhes', venda.id_ordem_servico]

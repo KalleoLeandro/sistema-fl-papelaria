@@ -179,7 +179,9 @@ export interface CaixaFechado {
 export interface HistoricoCaixa {
   dia: string;
   total: number;
-  vendas: { id: number; codigo: string; horario: string; cliente: string; pagamento: string; valor: number }[];
+  vendas: { id: number; codigo: string; horario: string; cliente: string; pagamento: string; valor: number;
+    itens: { descricao: string; quantidade: number }[];
+  }[];
 }
 
 export interface CaixaResumoDia {
