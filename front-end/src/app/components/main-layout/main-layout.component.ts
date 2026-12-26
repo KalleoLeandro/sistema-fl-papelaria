@@ -56,15 +56,15 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private notificacoesInicializadas = false;
 
   public readonly menuItems = [
-    { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Cadastros', icon: 'fa-address-card', route: 'cadastros', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'ordens-servico/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
-    { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Estoque', icon: 'fa-boxes-stacked', route: 'estoque', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Importar XML', icon: 'fa-file-import', route: 'importar-xml', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
-    { label: 'Estoque', icon: 'fa-boxes-stacked', route: 'estoque', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Ordens de Serviço', icon: 'fa-clipboard-check', route: 'ordens-servico/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
+    { label: 'Vendas', icon: 'fa-cart-shopping', route: 'comercial/vendas/listar', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
   ];
 
   public readonly cadastros = [

@@ -1,3 +1,5 @@
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { OverlayModule } from '@angular/cdk/overlay';
 import { PesquisaCatalogoComponent } from '@components/pesquisa-catalogo.component';
 import { Subscription } from 'rxjs';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
@@ -17,18 +19,21 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-listar',
-  imports: [PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
+  imports: [CdkScrollable, OverlayModule, PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
 export class ListarComponent implements OnInit {
   readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.atualizarQueryParams(); this.carregar(); });
 
-  ordenarTabela1(itens: ReturnType<typeof this.produtos>['lista']) {
-    return this.ordenacaoTabela1.ordenar(itens, {
-      categoria: item => item.detalhes?.categoria || '',
-      imagem: item => this.urlImagemExibicao(item) ? 'Com imagem' : 'Sem imagem',
-    });
+  readonly previa = signal<string | null>(null);
+  readonly imagemIndisponivel = signal(false);
+
+  mostrarImagem(codigo: string) {
+    if (this.previa() !== codigo) {
+      this.imagemIndisponivel.set(false);
+      this.previa.set(codigo);
+    }
   }
 
 
@@ -79,6 +84,7 @@ export class ListarComponent implements OnInit {
   }
 
   public carregar(): void {
+    this.previa.set(null);
     this.consulta?.unsubscribe();
     this.consulta = this.produtoService.listar(this.page, this.limit, this.pesquisa, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response) => {

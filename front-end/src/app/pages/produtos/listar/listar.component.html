@@ -31,38 +31,46 @@
         </nav>
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive" cdkScrollable tabindex="0" role="region" aria-label="Lista de produtos">
         <table class="table align-middle">
           <thead>
             <tr>
               <th ordenarPor="codigo" [ordenacao]="ordenacaoTabela1">Código</th>
-              <th ordenarPor="imagem" [ordenacao]="ordenacaoTabela1">Imagem</th>
               <th ordenarPor="nome" [ordenacao]="ordenacaoTabela1">Nome</th>
-              <th ordenarPor="categoria" [ordenacao]="ordenacaoTabela1">Categoria</th>
-              <th ordenarPor="ncm" [ordenacao]="ordenacaoTabela1">NCM</th>
-              <th ordenarPor="unidade_medida" [ordenacao]="ordenacaoTabela1">Unidade</th>
               <th ordenarPor="valor_venda" [ordenacao]="ordenacaoTabela1">Venda</th>
               <th ordenarPor="estoque_atual" [ordenacao]="ordenacaoTabela1">Estoque</th>
               <th ordenarPor="ativo" [ordenacao]="ordenacaoTabela1">Status</th>
-              <th class="actions-col">Acoes</th>
+              <th class="actions-col">Ações</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of ordenarTabela1(produtos().lista); track item.codigo) {
+            @for (item of ordenacaoTabela1.ordenar(produtos().lista); track item.codigo) {
               <tr>
                 <td>{{ item.codigo }}</td>
                 <td>
-                  <ng-container *ngIf="urlImagemExibicao(item) as imagemUrl; else semImagemProduto">
-                    <img class="product-thumb" [src]="imagemUrl" [alt]="item.nome" loading="lazy" />
-                  </ng-container>
-                  <ng-template #semImagemProduto>
-                    <div class="product-thumb product-thumb--empty">Sem imagem</div>
+                  @let imagemUrl = urlImagemExibicao(item);
+                  <button type="button" class="product-name" cdkOverlayOrigin #origem="cdkOverlayOrigin"
+                    [attr.aria-label]="item.nome + (imagemUrl ? ', ver imagem' : ', sem imagem')"
+                    (mouseenter)="mostrarImagem(item.codigo)" (mouseleave)="previa.set(null)"
+                    (focus)="mostrarImagem(item.codigo)" (blur)="previa.set(null)"
+                    (click)="mostrarImagem(item.codigo)" (keydown.escape)="previa.set(null)">
+                    {{ item.nome }} @if (imagemUrl) { <i class="fa-regular fa-image" aria-hidden="true"></i> }
+                  </button>
+                  <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origem"
+                    [cdkConnectedOverlayOpen]="previa() === item.codigo" [cdkConnectedOverlayViewportMargin]="12"
+                    [cdkConnectedOverlayPush]="true" (overlayOutsideClick)="previa.set(null)"
+                    (overlayKeydown)="$event.key === 'Escape' && previa.set(null)">
+                    <div role="tooltip" class="product-preview">
+                      @if (!imagemUrl) {
+                        <span class="product-empty">Sem imagem</span>
+                      } @else if (imagemIndisponivel()) {
+                        Imagem indisponível
+                      } @else {
+                        <img [src]="imagemUrl" [alt]="item.nome" (error)="imagemIndisponivel.set(true)" />
+                      }
+                    </div>
                   </ng-template>
                 </td>
-                <td>{{ item.nome }}</td>
-                <td>{{ item.detalhes?.categoria || '-' }}</td>
-                <td>{{ item.ncm || '-' }}</td>
-                <td>{{ item.unidade_medida }}</td>
                 <td>{{ item.valor_venda | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td>{{ item.estoque_atual }}</td>
                 <td>
@@ -74,7 +82,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="10" class="empty-state">{{ pesquisa ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.' }}</td>
+                <td colspan="6" class="empty-state">{{ pesquisa ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.' }}</td>
               </tr>
             }
           </tbody>

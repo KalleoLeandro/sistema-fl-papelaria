@@ -1,25 +1,72 @@
-.actions-col {
-  width: 180px;
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-responsive .table {
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
+}
+
+.table :is(th, td, .product-name) {
   white-space: nowrap;
 }
 
-.product-thumb {
-  width: 64px;
-  height: 64px;
-  border-radius: 0.85rem;
-  object-fit: cover;
-  border: 1px solid var(--fl-line);
-  background: var(--fl-soft);
+.actions-col {
+  width: 1%;
 }
 
-.product-thumb--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
+.product-name {
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.product-name i {
+  color: var(--fl-link);
+  margin-left: .3rem;
+}
+
+.product-name:is(:hover, :focus-visible) {
+  color: var(--fl-link);
+  text-decoration: underline;
+}
+
+.product-preview {
+  margin-block: .5rem;
+  padding: .6rem;
+  border-radius: var(--fl-radius);
+  border: 1px solid var(--fl-line);
+  background: var(--fl-panel);
+  color: var(--fl-ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+.product-empty {
+  display: grid;
+  place-items: center;
+  min-width: 10rem;
+  min-height: 6rem;
+  background: var(--fl-soft);
   color: var(--fl-muted);
-  font-size: 0.78rem;
-  text-align: center;
+  border-radius: .5rem;
+}
+
+.product-preview img {
+  display: block;
+  width: min(240px, 75vw);
+  height: min(220px, 40vh);
+  object-fit: contain;
+  border-radius: .5rem;
 }
 
 .actions-col .btn + .btn {
