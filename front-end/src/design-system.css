@@ -55,7 +55,106 @@ body .btn.btn-outline-primary {
 body .btn.btn-outline-primary:hover { background: var(--fl-soft); }
 body .sidebar-panel, body .login-brand-panel { --fl-blue: #56caff; --fl-blue-rgb: 86, 202, 255; }
 body .login-form-panel .login-form-kicker { color: var(--fl-link); }
-body .mat-mdc-form-field .mat-mdc-text-field-wrapper { border-radius: var(--fl-radius); }
+/* Campos de edição e consulta compartilham a mesma superfície. */
+:root {
+  --fl-field-border: rgba(var(--fl-blue-rgb), .18);
+  --fl-field-radius: 1rem;
+  --fl-field-shadow: 0 12px 30px rgba(15, 23, 42, .05);
+  --fl-field-error: #b42318;
+}
+:root[data-tema="escuro"] {
+  --fl-field-border: rgba(var(--fl-blue-rgb), .38);
+  --fl-field-error: #ffaaa3;
+}
+
+body .mat-mdc-form-field {
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --fl-label-space: 1.8rem;
+  min-width: 0;
+}
+
+body .mat-mdc-form-field .mat-mdc-text-field-wrapper,
+body :is(.form-control, .form-select):not(.mat-mdc-input-element) {
+  background-color: var(--fl-soft) !important;
+  border: 1px solid var(--fl-field-border);
+  border-radius: var(--fl-field-radius) !important;
+  box-shadow: var(--fl-field-shadow);
+  color: var(--fl-ink);
+  transition: border-color .15s, box-shadow .15s;
+}
+
+body .mat-mdc-form-field .mat-mdc-text-field-wrapper {
+  position: relative;
+  overflow: visible;
+  padding-inline: .85rem;
+}
+
+body .mat-mdc-form-field .mat-mdc-text-field-wrapper:has(.mat-mdc-floating-label) {
+  margin-top: var(--fl-label-space);
+}
+
+/* O rótulo usa a largura da caixa inteira, inclusive quando há ícones. */
+body .mat-mdc-form-field .mat-mdc-form-field-flex,
+body .mat-mdc-form-field .mat-mdc-form-field-infix {
+  position: static;
+  min-width: 0;
+}
+body .mat-mdc-form-field .mat-mdc-form-field-infix {
+  min-height: 43px;
+  padding-block: 10px;
+}
+body .mat-mdc-form-field .mat-mdc-text-field-wrapper .mat-mdc-floating-label {
+  position: absolute;
+  inset: calc(-1 * var(--fl-label-space) - 1px) auto auto -1px;
+  max-width: 100%;
+  transform: none !important;
+  transition: none;
+  color: var(--fl-link) !important;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: .875rem;
+  line-height: 1.35rem;
+  letter-spacing: normal;
+}
+
+body .mat-mdc-form-field :is(.mdc-line-ripple, .mat-mdc-form-field-focus-overlay) {
+  display: none;
+}
+body .mat-mdc-form-field :is(.mat-mdc-input-element, .mat-mdc-select) {
+  color: var(--fl-ink);
+  font-family: inherit;
+  font-size: .96rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+body .mat-mdc-form-field .mat-mdc-input-element::placeholder {
+  color: var(--fl-muted);
+}
+body .mat-mdc-form-field :is(.mat-mdc-select-arrow, .mat-datepicker-toggle, .mat-timepicker-toggle) {
+  color: var(--fl-link);
+}
+body .mat-mdc-form-field.mat-focused .mat-mdc-text-field-wrapper,
+body :is(.form-control, .form-select):focus {
+  border-color: var(--fl-blue);
+  box-shadow: 0 0 0 4px rgba(var(--fl-blue-rgb), .12);
+}
+body .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-text-field-wrapper {
+  border-color: var(--fl-field-error);
+}
+body .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-text-field-wrapper .mat-mdc-floating-label,
+body .mat-mdc-form-field.mat-form-field-invalid .mat-mdc-form-field-error {
+  color: var(--fl-field-error) !important;
+}
+body .mat-mdc-form-field.mat-form-field-disabled .mat-mdc-text-field-wrapper {
+  box-shadow: none;
+  border-color: var(--fl-line);
+}
+body .mat-mdc-form-field.mat-form-field-disabled :is(.mat-mdc-input-element, .mat-mdc-select-value) {
+  color: var(--fl-muted) !important;
+  -webkit-text-fill-color: var(--fl-muted);
+}
+
 body :focus-visible { outline: 2px solid var(--fl-blue); outline-offset: 3px; }
 
 [data-tema="escuro"] body {
@@ -73,7 +172,7 @@ body :focus-visible { outline: 2px solid var(--fl-blue); outline-offset: 3px; }
   .mat-mdc-menu-item, .flatpickr-day, .ql-picker, .text-dark, .page-header h2) {
   color: var(--fl-ink) !important;
 }
-[data-tema="escuro"] :is(.mat-mdc-floating-label, .text-secondary, .text-muted), [data-tema="escuro"] input::placeholder {
+[data-tema="escuro"] :is(.text-secondary, .text-muted), [data-tema="escuro"] input::placeholder {
   color: var(--fl-muted) !important;
 }
 [data-tema="escuro"] .ql-snow .ql-stroke { stroke: var(--fl-muted); }

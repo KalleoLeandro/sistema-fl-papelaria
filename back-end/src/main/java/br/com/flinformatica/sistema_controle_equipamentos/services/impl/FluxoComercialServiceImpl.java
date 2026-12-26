@@ -162,7 +162,7 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
             String clienteNome = blankToNull(request.getCliente_nome());
             origem = OrigemComercialDTO.builder()
                     .origemTipo("LIVRE")
-                    .clienteNome(clienteNome != null ? clienteNome : "Consumidor final")
+                    .clienteNome(nomeClienteAvulso(clienteNome, request.getCliente_documento()))
                     .clienteDocumento(blankToNull(request.getCliente_documento()))
                     .build();
             observacoesPadrao = "Orcamento criado manualmente.";
@@ -388,7 +388,8 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
         if (totalGeral.signum()==0) throw new DefaultErrorException("Uma venda no PDV precisa ter valor positivo.",HttpStatus.BAD_REQUEST);
 		validarRecebimentoOs(os,request.getPagamentos(),totalGeral);
         String origemTipo = os != null ? "OS" : "PDV";
-		String clienteNome = blankToNull(request.getCliente_nome()) != null ? request.getCliente_nome().trim() : "Cliente nao informado";
+		String clienteNome = os == null ? nomeClienteAvulso(request.getCliente_nome(), request.getCliente_documento())
+                : java.util.Objects.requireNonNullElse(blankToNull(request.getCliente_nome()), "Cliente nao informado");
 
 		int idVenda = repository.inserirVendaDireta(
 				origemTipo,
@@ -848,10 +849,20 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 		return origemId;
 	}
 
-	private String resolverClienteNome(OrcamentoResponse orcamento, AtualizarItensOrcamentoRequest request) {
+	private String nomeClienteAvulso(String nome, String documento) {
+        String informado = blankToNull(nome);
+        if (blankToNull(documento) != null) return informado != null ? informado : "Cliente nao informado";
+        if (informado != null && !"Consumidor final".equalsIgnoreCase(informado)) return informado;
+        var padrao = clienteService.buscarPorId(6);
+        if (padrao != null && "Consumidor final".equalsIgnoreCase(padrao.getNome()) && blankToNull(padrao.getDocumento()) == null)
+            return padrao.getNome();
+        return "Consumidor final";
+    }
+
+    private String resolverClienteNome(OrcamentoResponse orcamento, AtualizarItensOrcamentoRequest request) {
 		if ("LIVRE".equalsIgnoreCase(orcamento.getOrigem_tipo()) || "PDV".equalsIgnoreCase(orcamento.getOrigem_tipo())) {
 			String clienteNome = blankToNull(request.getCliente_nome());
-			return clienteNome != null ? clienteNome : "Cliente nao informado";
+			return nomeClienteAvulso(clienteNome, request.getCliente_documento());
 		}
 		return orcamento.getCliente_nome();
 	}

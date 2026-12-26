@@ -48,7 +48,7 @@ label {
 .book-columns,
 .book-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 3.25rem;
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.35fr) 3.25rem;
   align-items: center;
   gap: 1rem;
 }
@@ -86,6 +86,10 @@ label {
   white-space: nowrap;
 }
 
+.client-code {
+  font-variant-numeric: tabular-nums;
+}
+
 .client-name {
   font-weight: 700;
 }
@@ -116,10 +120,10 @@ label {
 @media screen and (max-width: 919.98px) {
   .book-columns,
   .book-line {
-    grid-template-columns: minmax(0, 1fr) 3.25rem;
+    grid-template-columns: 6rem minmax(0, 1fr) 3.25rem;
   }
 
-  .book-columns > span:nth-child(2),
+  .book-columns > .company-heading,
   .company-name {
     display: none;
   }

@@ -20,6 +20,7 @@ import { Orcamento, OrcamentoItem } from '@models/orcamento';
 import { Produto, produtosPorCodigo } from '@models/produto';
 import { ServicoComercial } from '@models/servico-comercial';
 import { PagamentoVenda, Venda } from '@models/venda';
+import { EmpresasService } from '@services/empresas.service';
 import { ComercialService, ComandoVenda, VendaPendente, vendaPodeTerSidoGravada } from '@services/comercial.service';
 import { PdfExportService } from '@services/pdf-export.service';
 import { NavigationHistoryService } from '@services/navigation-history.service';
@@ -74,6 +75,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public vendaPendente: VendaPendente | null = null;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly empresasService = inject(EmpresasService);
   private readonly comercialService = inject(ComercialService);
   private readonly pdfExportService = inject(PdfExportService);
   private readonly navigationHistoryService = inject(NavigationHistoryService);
@@ -1369,6 +1371,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clienteNome = this.venda.cliente_nome;
     this.clienteDocumento = '';
     this.limparDadosComplementaresCliente();
+    this.carregarDadosComplementaresCliente();
     this.formaPagamento = 'PIX';
     this.inicializarPagamentosEdicao();
     this.observacoes = '';
@@ -1596,13 +1599,24 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private carregarDadosComplementaresCliente(): void {
     const documento = this.clienteDocumento?.trim();
+    const contexto = this.contextoAtualCliente();
     if (!documento) {
+      if (this.origemTipo === 'AVULSO' || contexto !== 'CONSUMIDOR FINAL|') return;
+      this.empresasService.buscarClientePorId(6).pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
+        next: cliente => {
+          if (this.contextoAtualCliente() !== contexto || cliente?.id !== 6 ||
+              cliente.nome.trim().toUpperCase() !== 'CONSUMIDOR FINAL' || cliente.documento?.trim()) return;
+          this.codigoCliente = cliente.id;
+          this.contextoDadosCliente = contexto;
+        },
+        error: () => this.toastService.warning('Não foi possível localizar o Consumidor Final de código 6.')
+      });
       return;
     }
 
     this.comercialService.buscarClientePorDocumento(documento).subscribe({
       next: (response) => {
-        if (response) {
+        if (response && this.contextoAtualCliente() === contexto) {
           this.preencherClienteEncontrado(response, false);
         }
       },

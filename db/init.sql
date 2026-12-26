@@ -181,6 +181,9 @@ CREATE TABLE clientes (
     CONSTRAINT uq_clientes_documento_normalizado UNIQUE (documento_normalizado)
 );
 
+-- Cliente padrão para vendas sem identificação.
+INSERT INTO clientes (id, nome) VALUES (6, 'CONSUMIDOR FINAL');
+
 ALTER TABLE ordens_servico
     ADD CONSTRAINT fk_avulsos_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id),
     ADD CONSTRAINT fk_avulsos_empresa FOREIGN KEY (id_empresa) REFERENCES empresas(id),

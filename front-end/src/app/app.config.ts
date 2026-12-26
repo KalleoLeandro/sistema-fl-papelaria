@@ -1,3 +1,4 @@
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { ApplicationConfig, LOCALE_ID, provideEnvironmentInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
@@ -33,7 +34,9 @@ const APP_DATE_FORMATS: MatDateFormats = {
 };
 
 export const appConfig: ApplicationConfig = {  
-  providers: [provideZoneChangeDetection({ eventCoalescing: true }),
+  providers: [
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { floatLabel: 'always', subscriptSizing: 'dynamic' } },
+    provideZoneChangeDetection({ eventCoalescing: true }),
   provideAnimationsAsync(),
   provideHttpClient(withInterceptors([authInterceptor])),
   provideEnvironmentNgxMask({

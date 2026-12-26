@@ -9,9 +9,7 @@
 .product-code,.product-cost,.product-price,.product-minimum{grid-column:span 2}
 .product-name{grid-column:span 4}.product-description{grid-column:span 10}
 .purchase-grid mat-form-field{min-width:0;width:100%}
-:host ::ng-deep .mat-mdc-form-field{--mat-form-field-container-height:38px;--mat-form-field-container-vertical-padding:7px;font-size:13px}
-:host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-infix{min-height:38px!important;padding-top:7px!important;padding-bottom:7px!important;width:auto}
-:host ::ng-deep .mat-mdc-form-field .mat-mdc-text-field-wrapper{padding-left:12px;padding-right:12px;border-radius:10px!important}
+:host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-infix{width:auto}
 :host ::ng-deep .mat-mdc-form-field .mat-mdc-form-field-subscript-wrapper:not(:has(mat-hint,mat-error)){display:none}
 :host ::ng-deep .mat-mdc-form-field textarea{min-height:38px}
 @media(max-width:1100px){.purchase-identification{grid-template-columns:repeat(4,minmax(0,1fr))}.purchase-product-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.product-name{grid-column:span 4}.product-unit,.product-quantity{grid-column:span 1}.product-description{grid-column:span 4}}

@@ -484,26 +484,6 @@
     width: 100%;
   }
 
-  .app-form .mat-mdc-text-field-wrapper {
-    background: var(--fl-soft) !important;
-  }
-
-  .app-form .mdc-line-ripple::before,
-  .app-form .mdc-line-ripple::after {
-    border-bottom-color: var(--fl-blue) !important;
-  }
-
-  .app-form .mat-mdc-form-field.mat-focused .mat-mdc-floating-label,
-  .app-form .mat-mdc-form-field .mdc-floating-label--float-above {
-    color: var(--fl-link) !important;
-  }
-
-  .app-form .mat-mdc-select-arrow,
-  .app-form .mat-datepicker-toggle,
-  .app-form .mat-timepicker-toggle {
-    color: var(--fl-link) !important;
-  }
-
   .app-form .mat-mdc-form-field-subscript-wrapper {
     min-height: 1rem;
     line-height: 1rem;
@@ -705,26 +685,6 @@ body.modal-open .cdk-overlay-container {
   box-shadow: none !important;
 }
 
-.mat-mdc-form-field .mat-mdc-text-field-wrapper {
-  border-radius: 18px !important;
-}
-
-.mat-mdc-form-field.mat-focused .mat-mdc-text-field-wrapper {
-  box-shadow: 0 0 0 4px rgba(var(--fl-blue-rgb), 0.12) !important;
-}
-
-/* Densidade compacta para reduzir a rolagem nos formulários. */
-.mat-mdc-form-field {
-  --mat-form-field-container-height: 44px;
-  --mat-form-field-container-vertical-padding: 10px;
-}
-
-.mat-mdc-form-field .mat-mdc-form-field-infix {
-  min-height: 44px !important;
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
-}
-
 .mat-mdc-form-field .mat-mdc-form-field-subscript-wrapper {
   min-height: 1rem;
   line-height: 1rem;
@@ -750,14 +710,7 @@ textarea.form-control {
   padding-bottom: 0.5rem;
 }
 
-.mdc-text-field--filled:not(.mdc-text-field--disabled) {
-  background-color: rgba(var(--fl-panel-rgb), 0.95) !important;
-}
 
-.mdc-line-ripple::before,
-.mdc-line-ripple::after {
-  border-bottom-color: var(--fl-blue) !important;
-}
 
 .thead-dark {
   background: transparent !important;

@@ -57,6 +57,16 @@ describe('ListarClientesComponent', () => {
     fixture.detectChanges();
   });
 
+  it('ordena pelo código antes da paginação, inclusive na pesquisa', () => {
+    const botao = fixture.nativeElement.querySelector('[ordenarPor="id"] button');
+    expect(fixture.nativeElement.querySelector('.client-code').textContent.trim()).toBe('1');
+    botao.click();
+    expect(empresaService.buscarEmpresasPorPagina).toHaveBeenCalledWith(1, 10, 'id');
+    component.dadosPesquisa = 'Acme';
+    botao.click();
+    expect(empresaService.buscarEmpresasPorPaginaENome).toHaveBeenCalledWith(1, 10, 'Acme', '-id');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

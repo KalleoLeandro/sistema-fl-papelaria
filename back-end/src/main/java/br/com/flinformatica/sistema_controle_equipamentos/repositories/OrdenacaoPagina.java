@@ -10,7 +10,7 @@ public enum OrdenacaoPagina {
     PRODUTOS("nome, codigo", "nome categoria codigo ncm unidade_medida valor_venda estoque_atual ativo",
             Map.of("imagem", "IF(codigo IN (:comImagem), 0, 1)")),
     SERVICOS("nome, codigo", "nome codigo valor_padrao ativo"),
-    CLIENTES("nome_fantasia, tipo_pessoa, id", "nome_fantasia razao_social tipo_pessoa data_inicio data_fim"),
+    CLIENTES("nome_fantasia, tipo_pessoa, id", "id nome_fantasia razao_social tipo_pessoa data_inicio data_fim"),
     CONTRATOS("nome_fantasia, id", "nome_fantasia razao_social data_inicio data_fim"),
     FORNECEDORES("razao_social, id", "documento tipo_pessoa",
             Map.of("nome_fantasia", "COALESCE(NULLIF(nome_fantasia,''),razao_social)")),

@@ -11,6 +11,8 @@
 # Arquivos locais do catálogo e relatórios de conferência
 /PRODUTOS.txt
 /PRODUTOS.xls
+/Clientes.txt
+/db/insert-clientes.sql
 /produtos-codigos-compartilhados.xlsx
 /db/codigos-repetidos.md
 

@@ -97,7 +97,11 @@ public class ClienteServiceImpl implements ClienteService {
 		String nomeNormalizado = cliente == null ? null : blankToNull(cliente.getNome());
 		String documentoOriginal = cliente == null ? null : blankToNull(cliente.getDocumento());
 		String documentoNormalizado = normalizarDocumento(documentoOriginal);
-		if (nomeNormalizado == null) {
+		// Sem CPF, o UPSERT não encontra o cadastro padrão e inseriria uma cópia a cada operação.
+        if (!impedirDocumentoDuplicado && documentoNormalizado == null && "CONSUMIDOR FINAL".equalsIgnoreCase(nomeNormalizado)) {
+            return;
+        }
+        if (nomeNormalizado == null) {
 			return;
 		}
 		if (impedirDocumentoDuplicado && clienteRepository.existeDocumentoCadastrado(documentoNormalizado)) {

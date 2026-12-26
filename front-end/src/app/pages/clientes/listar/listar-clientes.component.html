@@ -58,8 +58,11 @@
             <span>Página {{ paginaAtual }}</span>
           </div>
           <div class="book-columns">
+            @if (!listarContratos) {
+              <span ordenarPor="id" [ordenacao]="ordenacao">Código</span>
+            }
             <span ordenarPor="nome_fantasia" [ordenacao]="ordenacao">{{ listarContratos ? 'Empresa' : 'Cliente' }}</span>
-            <span ordenarPor="razao_social" [ordenacao]="ordenacao">Razão social</span>
+            <span class="company-heading" ordenarPor="razao_social" [ordenacao]="ordenacao">Razão social</span>
             @if (listarContratos) {
               <span ordenarPor="data_inicio" [ordenacao]="ordenacao">Início do contrato</span>
               <span ordenarPor="data_fim" [ordenacao]="ordenacao">Fim do contrato</span>
@@ -74,7 +77,13 @@
             } @else {
               @for (item of ordenacao.ordenar(pagina().lista); track trackCliente($index, item)) {
                 <a class="book-line" [routerLink]="linkCliente(item)" [queryParams]="queryParamsCliente(item)" [routerLinkActive]="['active']">
-                  <span class="client-name">{{ item.nome_fantasia }}<small class="d-block fw-normal">Código {{ item.id }}</small></span>
+                  @if (!listarContratos) {
+                    <span class="client-code">{{ item.id }}</span>
+                  }
+                  <span class="client-name">
+                    {{ item.nome_fantasia }}
+                    @if (listarContratos) { <small class="d-block fw-normal">Código {{ item.id }}</small> }
+                  </span>
                   <span class="company-name">{{ item.razao_social || '—' }}</span>
                   @if (listarContratos) {
                     <small class="person-type">{{ (item.data_inicio | date:'dd/MM/yyyy') || '—' }}</small>

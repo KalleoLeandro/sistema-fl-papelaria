@@ -127,4 +127,10 @@ class ClienteServiceImplTest {
 
 		verify(repository, never()).salvarOuAtualizar(any(), any());
 	}
+    @Test
+    void naoDuplicaConsumidorFinalSemCpf() {
+        service.salvarOuAtualizar(ClienteResponse.builder().nome("Consumidor final").build());
+        service.salvarOuAtualizar(ClienteResponse.builder().nome("CONSUMIDOR FINAL").documento(" ").build());
+        verify(repository, never()).salvarOuAtualizar(any(), any());
+    }
 }
