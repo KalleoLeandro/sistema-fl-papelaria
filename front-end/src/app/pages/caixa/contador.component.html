@@ -1,0 +1,34 @@
+<button type="button" class="btn btn-outline-primary" [disabled]="ocupado" (click)="abrir(janela)">
+  <i class="fa-solid fa-coins me-1" aria-hidden="true"></i> Contar dinheiro
+</button>
+@if (erro && !janela.open) { <span role="alert">{{ erro }}</span> }
+<dialog #janela aria-labelledby="titulo-contador" (cancel)="$event.preventDefault(); salvar(janela)">
+  <form autocomplete="off" (submit)="$event.preventDefault(); salvar(janela)">
+    <header>
+      <h3 id="titulo-contador">Contar dinheiro</h3>
+      <p>Informe as quantidades. Fechar salva a contagem. Limpar salva todos os valores zerados.</p>
+    </header>
+    <div class="grupos">
+      @for (grupo of grupos; track grupo.nome) {
+        <fieldset>
+          <legend>{{ grupo.nome }}</legend>
+          @for (item of grupo.itens; track item.centavos) {
+            <label>
+              <span>{{ item.centavos / 100 | currency:'BRL' }}</span>
+              <input #campo class="form-control" type="text" inputmode="numeric" placeholder="0"
+                maxlength="9" [disabled]="ocupado" [value]="item.quantidade || ''" [attr.aria-label]="grupo.nome + ' de ' + (item.centavos / 100 | currency:'BRL')"
+                (input)="item.quantidade = quantidade(campo)">
+              <span>{{ item.centavos * item.quantidade / 100 | currency:'BRL' }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+    </div>
+    @if (erro) { <p class="px-3" role="alert">{{ erro }}</p> }
+    <footer>
+      <output>Total <strong>{{ totalCentavos / 100 | currency:'BRL' }}</strong></output>
+      <button class="btn btn-outline-primary" type="button" [disabled]="ocupado" (click)="salvar(janela, true)">Limpar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="ocupado">Fechar</button>
+    </footer>
+  </form>
+</dialog>

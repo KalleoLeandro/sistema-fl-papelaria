@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ContagemDinheiro;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import java.math.BigDecimal;
@@ -39,6 +40,17 @@ class OsVendaMySqlIntegrationTest {
     jdbc.update("INSERT INTO ordem_servico_pagamentos(id_ordem_servico,forma_pagamento,valor_pago,data_pagamento) VALUES(4,'PIX',55,?)",java.time.LocalDateTime.now());
     String init=Files.readString(Path.of("../db/init.sql"));String views=init.substring(init.indexOf("CREATE OR REPLACE VIEW financeiro_documentos"),init.indexOf("CREATE TABLE IF NOT EXISTS compras"));for(String sql:views.split(";"))if(!sql.isBlank())jdbc.execute(sql);
     var named=new NamedParameterJdbcTemplate(jdbc);var repository=new FluxoComercialRepository(named,new ObjectMapper().findAndRegisterModules());var usuario=mock(CurrentUserService.class);when(usuario.buscarIdUsuarioAtual()).thenReturn(1);var service=new FluxoComercialServiceImpl(repository,mock(ClienteService.class),usuario,mock(NotificacaoService.class),mock(AtualizacoesService.class));var tx=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+    for (String sql : init.substring(init.indexOf("CREATE TABLE IF NOT EXISTS caixa_contagem"), init.indexOf("CREATE TABLE caixa_fechamentos")).split(";"))
+        if (sql.contains("caixa_contagem")) jdbc.execute(sql);
+    var inicial = service.contagem();
+    assertEquals(14, inicial.size());
+    var valores = inicial.stream().map(i -> new ContagemDinheiro(i.tipo(), i.centavos(),
+        i.centavos() == 100 ? (i.tipo().equals("MOEDA") ? 3 : 8) : 0)).toList();
+    tx.executeWithoutResult(s -> service.salvarContagem(valores));
+    assertEquals(valores, service.contagem());
+    assertThrows(DefaultErrorException.class, () -> service.salvarContagem(List.of()));
+    tx.executeWithoutResult(s -> service.salvarContagem(inicial));
+    assertEquals(inicial, service.contagem());
     perfil("ADMIN");
     jdbc.update("INSERT INTO produtos(codigo,nome,estoque_atual,valor_venda) VALUES(11,'Item de teste',100,150)");
     var hoje=java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));

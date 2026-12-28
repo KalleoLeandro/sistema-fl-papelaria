@@ -1,5 +1,6 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
 
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ContagemDinheiro;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,7 +30,18 @@ public class CaixaController {
 
 	private final FluxoComercialService fluxoComercialService;
 
-	@GetMapping("/historico/{dia}")
+	@GetMapping("/contagem")
+    public List<ContagemDinheiro> contagem() {
+        return fluxoComercialService.contagem();
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/contagem")
+    public ResponseEntity<Void> salvarContagem(@RequestBody List<ContagemDinheiro> itens) {
+        fluxoComercialService.salvarContagem(itens);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/historico/{dia}")
     public HistoricoCaixaResponse historico(@PathVariable LocalDate dia) {
         return fluxoComercialService.historicoCaixa(dia);
     }

@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ContagemDinheiro;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
@@ -698,6 +699,24 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
     @Transactional(readOnly = true)
     public HistoricoCaixaResponse historicoCaixa(LocalDate dia) {
         return repository.historicoCaixa(dia);
+    }
+
+    @Override
+    public List<ContagemDinheiro> contagem() {
+        return repository.contagem();
+    }
+
+    @Override
+    @Transactional
+    public void salvarContagem(List<ContagemDinheiro> itens) {
+        var atuais = repository.contagem();
+        if (itens == null || itens.size() != atuais.size() || itens.stream().anyMatch(i ->
+                i == null || i.quantidade() == null || i.quantidade() < 0 || i.quantidade() > 999999999)
+                || atuais.stream().anyMatch(a -> itens.stream().noneMatch(i ->
+                    a.tipo().equals(i.tipo()) && a.centavos() == i.centavos()))) {
+            throw new DefaultErrorException("Contagem inválida ou incompleta.", HttpStatus.BAD_REQUEST);
+        }
+        repository.salvarContagem(itens);
     }
 
     private LocalDateTime agoraCaixa() {

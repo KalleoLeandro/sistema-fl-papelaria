@@ -1,3 +1,4 @@
+import { ContadorComponent } from '../contador.component';
 import { RouterLink } from '@angular/router';
 import { interval, map } from 'rxjs';
 import { DestroyRef } from '@angular/core';
@@ -14,7 +15,7 @@ import { ToastService } from '@services/toast.service';
 @Component({
   selector: 'app-caixa-listar',
   standalone: true,
-  imports: [RouterLink, CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, DatePipe, FormsModule, MatButtonModule],
+  imports: [ContadorComponent, RouterLink, CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, DatePipe, FormsModule, MatButtonModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })

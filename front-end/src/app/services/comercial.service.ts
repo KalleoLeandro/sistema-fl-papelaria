@@ -176,6 +176,12 @@ export interface CaixaFechado {
   itens: CaixaResumoPagamento[];
 }
 
+export interface ContagemDinheiro {
+  tipo: 'MOEDA' | 'CEDULA';
+  centavos: number;
+  quantidade: number;
+}
+
 export interface HistoricoCaixa {
   dia: string;
   total: number;
@@ -289,6 +295,14 @@ export class ComercialService {
   public contextoOs(id:number){return this.httpClient.get<Avulso>(`${this.url}/ordens-servico/buscar-por-id/${id}`,{withCredentials:true});}
   public listarVendas(page: number, limit: number, pesquisa = '', inicio = '', fim = '', ordem = ''): Observable<ListaPaginada<Venda>> {
     return this.httpClient.get<ListaPaginada<Venda>>(`${this.url}/vendas/listar?page=${page}&limit=${limit}${ordem ? `&ordem=${encodeURIComponent(ordem)}` : ''}&pesquisa=${encodeURIComponent(pesquisa)}${inicio ? `&inicio=${encodeURIComponent(inicio)}` : ''}${fim ? `&fim=${encodeURIComponent(fim)}` : ''}`, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public contagem() {
+    return this.httpClient.get<ContagemDinheiro[]>(this.url + '/caixa/contagem', this.httpOptions);
+  }
+
+  public salvarContagem(itens: ContagemDinheiro[]) {
+    return this.httpClient.put<void>(this.url + '/caixa/contagem', itens, this.httpOptions);
   }
 
   public historicoCaixa(dia: string): Observable<HistoricoCaixa> {

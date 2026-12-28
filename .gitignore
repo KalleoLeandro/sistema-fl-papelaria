@@ -12,6 +12,7 @@
 /PRODUTOS.txt
 /PRODUTOS.xls
 /Clientes.txt
+*.bat
 /db/insert-clientes.sql
 /produtos-codigos-compartilhados.xlsx
 /db/codigos-repetidos.md

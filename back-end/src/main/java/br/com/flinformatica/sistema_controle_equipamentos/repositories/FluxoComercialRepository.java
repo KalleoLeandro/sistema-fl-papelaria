@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.repositories;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ContagemDinheiro;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
@@ -772,7 +773,21 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public HistoricoCaixaResponse historicoCaixa(LocalDate dia) {
+	public List<ContagemDinheiro> contagem() {
+        return namedParameterJdbcTemplate.query(
+                "SELECT tipo, centavos, quantidade FROM caixa_contagem ORDER BY tipo, centavos",
+                (rs, n) -> new ContagemDinheiro(rs.getString("tipo"), rs.getInt("centavos"), rs.getInt("quantidade")));
+    }
+
+    public void salvarContagem(List<ContagemDinheiro> itens) {
+        var params = itens.stream().map(i -> new MapSqlParameterSource("tipo", i.tipo())
+                .addValue("centavos", i.centavos()).addValue("quantidade", i.quantidade()))
+                .toArray(MapSqlParameterSource[]::new);
+        namedParameterJdbcTemplate.batchUpdate(
+                "UPDATE caixa_contagem SET quantidade=:quantidade WHERE tipo=:tipo AND centavos=:centavos", params);
+    }
+
+    public HistoricoCaixaResponse historicoCaixa(LocalDate dia) {
         var parametros = new MapSqlParameterSource("inicio", dia.atStartOfDay())
                 .addValue("fim", dia.plusDays(1).atStartOfDay());
         var vendas = namedParameterJdbcTemplate.query("""

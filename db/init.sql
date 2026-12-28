@@ -411,6 +411,22 @@ CREATE TABLE pagamentos (
     CONSTRAINT fk_pagamentos_venda FOREIGN KEY (id_venda) REFERENCES vendas(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS caixa_contagem (
+    tipo ENUM('MOEDA','CEDULA') NOT NULL,
+    centavos INT UNSIGNED NOT NULL,
+    quantidade INT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (tipo, centavos),
+    CHECK (quantidade <= 999999999),
+    CHECK ((tipo='MOEDA' AND centavos IN (1,5,10,25,50,100))
+        OR (tipo='CEDULA' AND centavos IN (100,200,500,1000,2000,5000,10000,20000)))
+);
+
+INSERT INTO caixa_contagem (tipo, centavos) VALUES
+    ('MOEDA',1),('MOEDA',5),('MOEDA',10),('MOEDA',25),('MOEDA',50),('MOEDA',100),
+    ('CEDULA',100),('CEDULA',200),('CEDULA',500),('CEDULA',1000),
+    ('CEDULA',2000),('CEDULA',5000),('CEDULA',10000),('CEDULA',20000)
+ON DUPLICATE KEY UPDATE quantidade=quantidade;
+
 CREATE TABLE caixa_fechamentos (
     id INT PRIMARY KEY AUTO_INCREMENT,
     data_referencia DATE NOT NULL,

@@ -1,4 +1,5 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services;
+import br.com.flinformatica.sistema_controle_equipamentos.models.response.ContagemDinheiro;
 import br.com.flinformatica.sistema_controle_equipamentos.models.response.HistoricoCaixaResponse;
 import br.com.flinformatica.sistema_controle_equipamentos.models.requests.PeriodoListagem;
 
@@ -51,7 +52,10 @@ public interface FluxoComercialService {
 
 	Map<String, Object> listarVendasPorPagina(int limit, int page, String pesquisa, PeriodoListagem periodo);
 
-	HistoricoCaixaResponse historicoCaixa(LocalDate dia);
+	List<ContagemDinheiro> contagem();
+    void salvarContagem(List<ContagemDinheiro> itens);
+
+    HistoricoCaixaResponse historicoCaixa(LocalDate dia);
 
     CaixaResumoDiaResponse buscarResumoCaixaDia();
     List<CaixaResumoPagamentoResponse> conferirPendente(LocalDate dia);
