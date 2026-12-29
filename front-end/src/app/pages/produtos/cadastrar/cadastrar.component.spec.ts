@@ -7,6 +7,43 @@ import { ToastService } from '@services/toast.service';
 import { CadastrarComponent } from './cadastrar.component';
 
 describe('Cadastro e edição do produto', () => {
+  it('abre uma cópia independente e só cadastra após alterar um dado', () => {
+    const produto = { codigo: '001013', nome: 'Caneta', unidade_medida: 'UN', valor_venda: 5,
+      valor_custo: 2, estoque_atual: 12, estoque_minimo: 2, ativo: true, codigosAdicionais: ['ABC'],
+      detalhes: {marca: 'BIC'}, imagem_exibicao_id: 'foto' };
+    const api = { buscarPorCodigo: () => of(produto), cadastrar: jasmine.createSpy().and.returnValue(of(1014)),
+      salvarFicha: jasmine.createSpy() };
+    const route = { snapshot: { paramMap: convertToParamMap({codigo: '1013'}) } };
+    const router = { navigate: jasmine.createSpy() };
+    TestBed.configureTestingModule({ providers: [
+      { provide: ActivatedRoute, useValue: route },
+      { provide: Router, useValue: router },
+      { provide: NavigationHistoryService, useValue: {} },
+      { provide: ProdutoService, useValue: api },
+      { provide: ToastService, useValue: { success: jasmine.createSpy(), warning: jasmine.createSpy() } }
+    ] });
+    const original = TestBed.runInInjectionContext(() => new CadastrarComponent());
+    original.ngOnInit();
+    original.clonarProduto();
+    expect(router.navigate).toHaveBeenCalledWith(['/produtos/clonar', 1013]);
+    route.snapshot.paramMap = convertToParamMap({origem: '1013'});
+    const copia = TestBed.runInInjectionContext(() => new CadastrarComponent());
+    copia.ngOnInit();
+    expect(copia.form.codigo).toBeUndefined();
+    expect(copia.form.codigosAdicionais).toEqual([]);
+    expect(copia.form.estoque_atual).toBe(12);
+    copia.salvar();
+    copia.form.nome = ' Caneta ';
+    copia.salvar(true);
+    expect(api.cadastrar).not.toHaveBeenCalled();
+    copia.form.detalhes!.marca = 'Outra';
+    copia.salvar();
+    expect(api.cadastrar).toHaveBeenCalledTimes(1);
+    expect(api.salvarFicha).not.toHaveBeenCalled();
+    expect(produto.detalhes.marca).toBe('BIC');
+    expect(router.navigate).toHaveBeenCalledWith(['/produtos/codigo', 1014], {replaceUrl: true});
+  });
+
   it('cadastra direto no catálogo com o estoque prévio e copia os dados para o próximo', () => {
     const api = { cadastrar: jasmine.createSpy().and.returnValues(of(1014), of(1015), of(1016)), salvarFicha: jasmine.createSpy() };
     const router = { navigate: jasmine.createSpy() };

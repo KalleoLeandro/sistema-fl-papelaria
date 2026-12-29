@@ -50,15 +50,6 @@
   --mat-sys-on-secondary-container: var(--fl-ink);
 }
 
-body .btn.btn-primary, body .login-shell .login-button {
-  background: var(--fl-action) !important;
-  color: white !important;
-}
-body .btn.btn-outline-primary {
-  color: var(--fl-link);
-  border: 1px solid var(--fl-blue);
-}
-body .btn.btn-outline-primary:hover { background: var(--fl-soft); }
 body .sidebar-panel, body .login-brand-panel { --fl-blue: #56caff; --fl-blue-rgb: 86, 202, 255; }
 body .login-form-panel .login-form-kicker { color: var(--fl-link); }
 /* Campos de edição e consulta compartilham a mesma superfície. */
@@ -222,15 +213,70 @@ body :focus-visible { outline: 2px solid var(--fl-blue); outline-offset: 3px; }
 }
 [data-tema="escuro"] .pagination .disabled .page-link { opacity: .75; }
 
-[data-tema="escuro"] .btn:is(.btn-light, .btn-outline-primary, .btn-outline-secondary, .btn-outline-danger) {
+/* Paleta compartilhada pelos botões Bootstrap e Angular Material. */
+:root {
+  --fl-action-hover: linear-gradient(120deg, #002d6b, #00569f);
+  --fl-action-secondary: var(--fl-soft);
+  --fl-action-secondary-text: #004c96;
+  --fl-action-secondary-border: #86abd0;
+  --fl-action-danger: #b42338;
+  --fl-action-danger-text: #aa1831;
+  --fl-remove-icon: #cc1717;
+  --fl-action-disabled: #e2e8f0;
+  --fl-action-disabled-text: #526378;
+}
+:root[data-tema="escuro"] {
+  --fl-action-secondary: #233750;
+  --fl-action-secondary-text: #fff;
+  --fl-action-secondary-border: #599ace;
+  --fl-action-danger-text: #ffb4bf;
+  --fl-remove-icon: #ff6060;
+  --fl-action-disabled: #32445a;
+  --fl-action-disabled-text: #c5d2df;
+}
+
+body :is(.btn:where(:not(.btn-link)), .mat-mdc-unelevated-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .login-button) {
+  --fl-btn-bg: var(--fl-action);
+  --fl-btn-fg: #fff;
+  --fl-btn-border: transparent;
+  --fl-btn-hover: var(--fl-action-hover);
+  background: var(--fl-btn-bg) !important;
+  color: var(--fl-btn-fg) !important;
+  border-color: var(--fl-btn-border) !important;
+  --mdc-filled-button-label-text-color: var(--fl-btn-fg);
+  --mdc-protected-button-label-text-color: var(--fl-btn-fg);
+  --mdc-outlined-button-label-text-color: var(--fl-btn-fg);
+}
+
+body :is(.mat-mdc-outlined-button, .btn-secondary, .btn-light, .btn-dark,
+         .btn-outline-secondary, .btn-outline-primary, .btn-warning, .btn-outline-danger) {
+  --fl-btn-bg: var(--fl-action-secondary);
+  --fl-btn-fg: var(--fl-action-secondary-text);
+  --fl-btn-border: var(--fl-action-secondary-border);
+}
+body :is(.btn-danger, .btn-action-delete, .btn-outline-danger, .mat-warn) {
+  --fl-btn-bg: var(--fl-action-danger);
+  --fl-btn-fg: #fff;
+  --fl-btn-hover: #91162a;
+}
+body .btn.btn-outline-danger {
+  --fl-btn-bg: var(--fl-action-secondary);
+  --fl-btn-fg: var(--fl-action-danger-text);
+  --fl-btn-border: var(--fl-action-danger-text);
+}
+
+body :is(.btn:where(:not(.btn-link)), .mat-mdc-unelevated-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .login-button):is(:hover, :active, :focus-visible) {
+  background: var(--fl-btn-hover) !important;
   color: #fff !important;
-  background: #233750 !important;
-  border-color: var(--fl-blue);
 }
-[data-tema="escuro"] .btn.btn-outline-danger { border-color: #ff8895; }
-[data-tema="escuro"] .btn:is(.btn-light, .btn-outline-primary, .btn-outline-secondary):is(:hover, :focus-visible) {
-  background: #005da9 !important;
+body :is(.btn, .mat-mdc-button-base):focus-visible {
+  outline: 3px solid var(--fl-link);
+  outline-offset: 3px;
 }
-[data-tema="escuro"] .btn.btn-outline-danger:is(:hover, :focus-visible) {
-  background: #913544 !important;
+body :is(.btn:where(:not(.btn-link)), .mat-mdc-unelevated-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .login-button):is(:disabled, .disabled, [aria-disabled="true"]) {
+  background: var(--fl-action-disabled) !important;
+  color: var(--fl-action-disabled-text) !important;
+  border-color: var(--fl-line) !important;
+  box-shadow: none !important;
+  opacity: 1;
 }

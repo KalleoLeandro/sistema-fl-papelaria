@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
@@ -13,7 +14,7 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 
 @Component({
   selector: 'app-importar-xml',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, MatButtonModule, RouterLink, CurrencyMaskModule],
+  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, MatButtonModule, RouterLink, CurrencyMaskModule],
   templateUrl: './importar-xml.component.html',
   styleUrl: './importar-xml.component.css'
 })

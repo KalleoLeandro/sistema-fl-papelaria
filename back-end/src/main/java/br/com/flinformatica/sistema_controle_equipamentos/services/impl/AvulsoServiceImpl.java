@@ -144,6 +144,14 @@ public class AvulsoServiceImpl implements AvulsoService {
 	}
 
 	private ReferenciasCliente salvarCliente(CadastrarAvulsoRequest request) {
+        Integer codigo = request.getCodigo_cliente();
+        if (codigo != null) {
+            if ("j".equalsIgnoreCase(request.getTipo_pessoa()) && empresaRepository.existePorCodigo(codigo))
+                return new ReferenciasCliente(null, codigo);
+            if ("f".equalsIgnoreCase(request.getTipo_pessoa()) && clienteService.buscarPorId(codigo) != null)
+                return new ReferenciasCliente(codigo, null);
+            throw new DefaultErrorException("Cliente não encontrado. Selecione novamente.", HttpStatus.BAD_REQUEST);
+        }
 		if ("j".equalsIgnoreCase(request.getTipo_pessoa())) {
 			int idEmpresa = empresaRepository.salvarOuAtualizarClienteAvulso(
 					request, currentUserService.buscarIdUsuarioAtual());

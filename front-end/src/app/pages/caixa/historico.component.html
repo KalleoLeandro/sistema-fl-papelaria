@@ -28,7 +28,7 @@
           <tr *ngFor="let venda of dados.vendas">
             <td>{{ venda.horario | date:'HH:mm:ss' }}</td>
             <td>
-              <a [routerLink]="['/comercial/vendas/detalhes', venda.id]" [title]="'Abrir venda ' + venda.codigo">
+              <a [routerLink]="['/comercial/vendas/detalhes', venda.id]" [title]="'Abrir venda ' + (venda.id | codigoInterno)">
                 {{ venda.cliente || 'Consumidor final' }}
               </a>
             </td>

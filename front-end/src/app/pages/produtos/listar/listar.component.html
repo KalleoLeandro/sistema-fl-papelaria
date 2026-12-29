@@ -40,20 +40,19 @@
               <th ordenarPor="valor_venda" [ordenacao]="ordenacaoTabela1">Venda</th>
               <th ordenarPor="estoque_atual" [ordenacao]="ordenacaoTabela1">Estoque</th>
               <th ordenarPor="ativo" [ordenacao]="ordenacaoTabela1">Status</th>
-              <th class="actions-col">Ações</th>
             </tr>
           </thead>
           <tbody>
             @for (item of ordenacaoTabela1.ordenar(produtos().lista); track item.codigo) {
               <tr>
-                <td>{{ item.codigo }}</td>
+                <td>{{ item.codigo | codigoInterno }}</td>
                 <td>
                   @let imagemUrl = urlImagemExibicao(item);
                   <button type="button" class="product-name" cdkOverlayOrigin #origem="cdkOverlayOrigin"
-                    [attr.aria-label]="item.nome + (imagemUrl ? ', ver imagem' : ', sem imagem')"
+                    [attr.aria-label]="'Editar ' + item.nome + (imagemUrl ? ', com imagem' : ', sem imagem')"
                     (mouseenter)="mostrarImagem(item.codigo)" (mouseleave)="previa.set(null)"
                     (focus)="mostrarImagem(item.codigo)" (blur)="previa.set(null)"
-                    (click)="mostrarImagem(item.codigo)" (keydown.escape)="previa.set(null)">
+                    (click)="editar(item.codigo)" (keydown.escape)="previa.set(null)">
                     {{ item.nome }} @if (imagemUrl) { <i class="fa-regular fa-image" aria-hidden="true"></i> }
                   </button>
                   <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origem"
@@ -76,13 +75,10 @@
                 <td>
                   <span class="status-chip" [class.inactive]="!item.ativo">{{ item.ativo ? 'Ativo' : 'Inativo' }}</span>
                 </td>
-                <td class="actions-col">
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(item.codigo)">Editar</button>
-                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty-state">{{ pesquisa ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.' }}</td>
+                <td colspan="5" class="empty-state">{{ pesquisa ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.' }}</td>
               </tr>
             }
           </tbody>

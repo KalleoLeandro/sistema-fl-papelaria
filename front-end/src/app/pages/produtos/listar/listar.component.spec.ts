@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { of } from 'rxjs';
@@ -8,7 +8,7 @@ import { ImagemService } from '@services/imagem.service';
 import { ListarComponent } from './listar.component';
 
 describe('Lista de produtos', () => {
-  it('exibe seis colunas e carrega a imagem apenas ao abrir a prévia', () => {
+  it('exibe cinco colunas, abre a prévia ao focar e edita ao clicar no nome', () => {
     const lista = [
       { codigo: '000001', nome: 'Papel', imagem_exibicao_id: 'foto' },
       { codigo: '000002', nome: 'Caneta azul ponta fina '.repeat(5) }
@@ -30,7 +30,7 @@ describe('Lista de produtos', () => {
     expect(area.scrollWidth).toBeGreaterThan(area.clientWidth);
     area.scrollLeft = 40;
     expect(area.scrollLeft).toBe(40);
-    expect(tabela.querySelectorAll('th').length).toBe(6);
+    expect(tabela.querySelectorAll('th').length).toBe(5);
     expect(tabela.querySelectorAll('.product-name').length).toBe(2);
     expect(tabela.querySelector('img')).toBeNull();
     const nome = tabela.querySelector('.product-name');
@@ -40,7 +40,10 @@ describe('Lista de produtos', () => {
     nome.dispatchEvent(new MouseEvent('mouseleave'));
     fixture.detectChanges();
     expect(overlay.querySelector('img')).toBeNull();
+    const navegar = spyOn(TestBed.inject(Router), 'navigate');
     nome.click();
+    expect(navegar).toHaveBeenCalledWith(['/produtos/codigo', '000001']);
+    nome.dispatchEvent(new FocusEvent('focus'));
     fixture.detectChanges();
     expect(overlay.querySelector('img')?.alt).toBe('Papel');
     nome.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));

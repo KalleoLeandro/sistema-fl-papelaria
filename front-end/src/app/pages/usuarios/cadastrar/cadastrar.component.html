@@ -46,7 +46,7 @@
               Campo obrigatorio
             </mat-error>
           </mat-form-field>
-          @if(cadastroForm.controls['perfil'].value==='CLIENTE'){<mat-form-field appearance="fill" class="span-6"><mat-label>Empresa com contrato vigente</mat-label><mat-select formControlName="id_empresa">@for(empresa of empresasContrato;track empresa.id){<mat-option [value]="empresa.id">Código {{empresa.id}} · {{empresa.nome_fantasia}} &middot; {{empresa.cnpj}}</mat-option>}</mat-select><mat-error>Selecione a empresa vinculada ao cliente.</mat-error></mat-form-field>}
+          @if(cadastroForm.controls['perfil'].value==='CLIENTE'){<mat-form-field appearance="fill" class="span-6"><mat-label>Empresa com contrato vigente</mat-label><mat-select formControlName="id_empresa">@for(empresa of empresasContrato;track empresa.id){<mat-option [value]="empresa.id">Código {{ empresa.id | codigoInterno }} · {{empresa.nome_fantasia}} &middot; {{empresa.cnpj}}</mat-option>}</mat-select><mat-error>Selecione a empresa vinculada ao cliente.</mat-error></mat-form-field>}
         </div>
         </div>
 

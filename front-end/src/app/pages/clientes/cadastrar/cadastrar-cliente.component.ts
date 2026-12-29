@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
@@ -22,7 +23,7 @@ export interface ClienteCadastrado { documento: string; tipo: 'f' | 'j' }
 
 @Component({
   selector: 'app-cadastrar-cliente',
-  imports: [
+  imports: [CodigoInternoPipe,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

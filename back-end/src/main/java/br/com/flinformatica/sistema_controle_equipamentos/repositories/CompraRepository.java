@@ -96,7 +96,7 @@ public class CompraRepository {
           estoque_atual,estoque_minimo,ativo,categoria,marca,fornecedor_principal,codigo_ref,cest)
       VALUES(:usuario,NULLIF(:ncm,''),:nome,:descricao,:unidade,:venda,0,:minimo,TRUE,
           :categoria,:marca,:fornecedorPrincipal,:codigoRef,:cest)
-      """, ProdutoRepository.preencherDetalhes(params,r.getDetalhes(),r.getDescricao()),key,new String[]{"codigo"});
+      """, ProdutoRepository.preencherDetalhes(jdbc,params,r.getDetalhes(),r.getDescricao()),key,new String[]{"codigo"});
   int codigo = Objects.requireNonNull(key.getKey()).intValue();
   if (r.getCodigo()!=null && !r.getCodigo().isBlank()) vincularCodigos(codigo,List.of(r.getCodigo()));
   return codigo;

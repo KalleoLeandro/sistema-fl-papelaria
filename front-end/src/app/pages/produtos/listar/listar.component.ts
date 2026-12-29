@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { PesquisaCatalogoComponent } from '@components/pesquisa-catalogo.component';
@@ -19,7 +20,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-listar',
-  imports: [CdkScrollable, OverlayModule, PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
+  imports: [CodigoInternoPipe, CdkScrollable, OverlayModule, PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })

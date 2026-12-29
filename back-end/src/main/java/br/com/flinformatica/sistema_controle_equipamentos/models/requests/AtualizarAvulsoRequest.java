@@ -55,4 +55,5 @@ public class AtualizarAvulsoRequest {
     private String laudo_tecnico;
     private String solucao_problema;
     private String observacoes_cliente;
+    private Integer codigo_cliente;
 }

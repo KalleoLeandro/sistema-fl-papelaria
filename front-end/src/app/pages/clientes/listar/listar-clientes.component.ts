@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
@@ -19,7 +20,7 @@ import { getHttpErrorMessage } from 'app/utils/http-error.util';
 @Component({
   selector: 'app-listar-clientes',
   standalone: true,
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, RouterLinkActive, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, RouterLinkActive, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './listar-clientes.component.html',
   styleUrl: './listar-clientes.component.css'
 })

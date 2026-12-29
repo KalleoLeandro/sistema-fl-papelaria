@@ -21,6 +21,62 @@ describe('Consumidor Final', () => {
   });
   afterEach(() => http.verify());
 
+  it('bloqueia rascunhos e gera o PDF confirmado antes de liberar o PDV', async () => {
+    tela.modoPdv = true;
+    tela['inicializarNovaVendaPdv']();
+    http.expectOne(req => req.url.endsWith('/clientes/6')).flush(padrao);
+    const exportar = spyOn(tela['pdfExportService'], 'exportarComercial').and.resolveTo();
+    await tela.exportarPdf();
+    expect(exportar).not.toHaveBeenCalled();
+    const novo = spyOn(tela, 'novoPdv');
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({beforeClosed: () => of(true)} as MatDialogRef<unknown>);
+    spyOn(tela['comercialService'], 'executarVenda').and.returnValue(of({
+      ...tela.venda!, id: 73, status: 'FINALIZADA', total_geral: 35
+    }));
+    tela['enviarVendaPendente']({tipo: 'criar', chave: 'teste', dados: {itens: []}});
+    expect(exportar.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({codigo: 73, total: 35}));
+    expect(novo).not.toHaveBeenCalled();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(novo).toHaveBeenCalled();
+  });
+
+  it('abre um PDV limpo após confirmar e volta diretamente à lista', async () => {
+    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    tela.modoPdv = true;
+    tela['inicializarNovaVendaPdv']();
+    http.expectOne(req => req.url.endsWith('/clientes/6')).flush(padrao);
+    tela.descontoFinanceiro = 5;
+    tela.modalPagamentoVendaAberto = true;
+    const modal = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({beforeClosed: () => of(false)} as MatDialogRef<unknown>);
+    spyOn(tela['comercialService'], 'executarVenda').and.returnValue(of({
+      ...tela.venda!, id: 42, status: 'FINALIZADA'
+    }));
+    tela['enviarVendaPendente']({tipo: 'aprovar', chave: 'teste', dados: {id_orcamento: 23}});
+    await Promise.resolve();
+    http.expectOne(req => req.url.endsWith('/clientes/6')).flush(padrao);
+    expect(modal).toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith(['/comercial/pdv'], {replaceUrl: true});
+    expect(tela.venda?.id).toBe(0);
+    expect(tela.somenteLeitura).toBeFalse();
+    expect(tela.modalPagamentoVendaAberto).toBeFalse();
+    expect(tela.descontoFinanceiro).toBe(0);
+    tela.voltar();
+    expect(navegar).toHaveBeenCalledWith(['/comercial/vendas/listar'], {replaceUrl: true});
+  });
+
+  it('busca pelo início do nome de produtos e serviços e preserva o código de barras', () => {
+    tela.modoPdv = true;
+    tela.produtos = [{codigo: '000001', nome: 'Papel branco', descricao: 'Branco', ativo: true,
+      unidade_medida: 'UN', valor_venda: 5, estoque_atual: 4, estoque_minimo: 0, codigosAdicionais: ['78912345']}];
+    tela.servicos = [{codigo: '000002', nome: 'Papel personalizado', valor_padrao: 3, ativo: true}];
+    const buscar = (termo: string) => tela['buscarResultadosCatalogo'](termo).map(item => item.nome);
+    expect(buscar(' PAP ')).toEqual(['Papel branco', 'Papel personalizado']);
+    expect(buscar('apel')).toEqual([]);
+    expect(buscar('branco')).toEqual([]);
+    expect(buscar('78912345')).toEqual(['Papel branco']);
+  });
+
   it('atualiza o cartão e recolhe a edição ao encontrar o cliente', () => {
     tela.modoPdv = true;
     tela.editarCliente();
@@ -91,6 +147,7 @@ describe('Consumidor Final', () => {
   it('retorna ao quadro somente após a confirmação da venda da OS', () => {
     const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     spyOn(tela['toastService'], 'success');
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({beforeClosed: () => of(false)} as MatDialogRef<unknown>);
     tela.vendaPendente = { tipo: 'criar', chave: 'teste', dados: { id_ordem_servico: 5, itens: [] } };
     tela.repetirVendaPendente();
     const salvar = http.expectOne(req => req.method === 'POST' && req.url.endsWith('/vendas/criar'));
@@ -156,5 +213,70 @@ it('posiciona o lápis no canto superior direito do cartão do cliente', () => {
     const lapis = cartao.querySelector('.fa-pen').getBoundingClientRect();
     expect(caixa.right - lapis.right).toBeCloseTo(17, 0);
     expect(lapis.top - caixa.top).toBeCloseTo(17, 0);
+  }
+});
+
+it('confirma quantidade, agrupa, edita e remove pelo ×', async () => {
+  TestBed.configureTestingModule({providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideEnvironmentNgxMask(), provideNativeDateAdapter(), provideNoopAnimations()]});
+  spyOn(OrcamentoComponent.prototype, 'ngOnInit');
+  const fixture = TestBed.createComponent(OrcamentoComponent);
+  const tela = fixture.componentInstance;
+  tela.modoPdv = true;
+  tela['inicializarNovaVendaPdv']();
+  TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/clientes/6')).flush({id: 6, nome: 'CONSUMIDOR FINAL'});
+  fixture.detectChanges();
+  const produto = {tipo_item: 'PRODUTO' as const, nome: 'Caneta', codigo: '009', valor: 5};
+  const estabilizar = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  for (const qtd of [2, 3]) {
+    tela.selecionarResultadoCatalogo(produto);
+    await estabilizar();
+    const campo = document.querySelector<HTMLInputElement>('#quantidadeItem')!;
+    campo.value = String(qtd);
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+    expect(tela.itens.length).toBe(qtd === 2 ? 0 : 1);
+    document.querySelector<HTMLButtonElement>('.modal-item [type=submit]')!.click();
+    await estabilizar();
+  }
+  expect(tela.itens.length).toBe(1);
+  expect(tela.itens[0].quantidade).toBe(5);
+  for (const salvar of [false, true]) {
+    fixture.nativeElement.querySelector('.nome-item').click();
+    await estabilizar();
+    const campo = document.querySelector<HTMLInputElement>('#quantidadeItem')!;
+    campo.value = '3';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+    TestBed.inject(MatDialog).openDialogs[0].close(salvar);
+    await estabilizar();
+    expect(tela.itens[0].valor_total).toBe(salvar ? 15 : 25);
+  }
+  expect(getComputedStyle(fixture.nativeElement.querySelector('.excluir-item')).color).toBe('rgb(204, 23, 23)');
+  fixture.nativeElement.querySelector('.excluir-item').click();
+  expect(tela.itens.length).toBe(0);
+});
+
+it('só limpa o carrinho ao confirmar no modal', async () => {
+  TestBed.configureTestingModule({providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideEnvironmentNgxMask(), provideNativeDateAdapter(), provideNoopAnimations()]});
+  spyOn(OrcamentoComponent.prototype, 'ngOnInit');
+  const fixture = TestBed.createComponent(OrcamentoComponent);
+  const tela = fixture.componentInstance;
+  tela.modoPdv = true;
+  tela.itens = [{chave: '1', tipo_item: 'PRODUTO', descricao: 'Papel', quantidade: 2,
+    valor_unitario: 5, percentual_desconto: 0, valor_desconto: 0, valor_total: 10, ordem: 1}];
+  fixture.detectChanges();
+  for (const confirmar of [false, true]) {
+    tela.limparCarrinho();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.querySelector('#avisoLimpar')?.textContent).toContain('irreversível');
+    expect(tela.subtotalItens).toBe(10);
+    document.querySelector<HTMLButtonElement>(confirmar ? '.modal-item .btn-danger' : '#cancelarLimpeza')!.click();
+    await fixture.whenStable();
+    expect(tela.subtotalItens).toBe(confirmar ? 0 : 10);
   }
 });

@@ -1,7 +1,7 @@
 <article class="purchase-item"><header><strong>Dados do produto</strong><span class="purchase-badge">{{item.id_produto?'Código '+(''+item.id_produto).padStart(6,'0'):'Localizar ou cadastrar produto'}}</span></header>
 <div class="purchase-grid purchase-product-grid">
-<mat-form-field appearance="fill" class="product-code"><mat-label>Código interno ou de barras</mat-label><input matInput [readonly]="identidadeBloqueada" (keydown.enter)="$event.preventDefault()" [ngModel]="item.codigo" (ngModelChange)="digitar('codigo',$event)" [matAutocomplete]="codigos" maxlength="40" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #codigos="matAutocomplete" [displayWith]="mostrarCodigo" (optionSelected)="selecionar($event.option.value)">@if(campo==='codigo'){@for(p of resultados;track p.codigo){<mat-option [value]="p">Código {{p.codigo}} · {{p.valor_venda | currency:'BRL'}} · @if(p.codigoEncontrado && p.codigoEncontrado !== p.codigo){Barras {{p.codigoEncontrado}} · }{{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
-<mat-form-field appearance="fill" class="product-name"><mat-label>Nome do produto</mat-label><input #nomeProduto matInput [readonly]="(pendente && modo !== 'vincular') || identidadeBloqueada" [ngModel]="item.nome" (ngModelChange)="digitar('nome',$event)" [matAutocomplete]="nomes" maxlength="120" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #nomes="matAutocomplete" [displayWith]="mostrarNome" (optionSelected)="selecionar($event.option.value)">@if(campo==='nome' && modo!=='novo'){@for(p of resultados;track p.codigo){<mat-option [value]="p">Código {{p.codigo}} · {{p.valor_venda | currency:'BRL'}} · {{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
+<mat-form-field appearance="fill" class="product-code"><mat-label>Código interno ou de barras</mat-label><input matInput [readonly]="identidadeBloqueada" (keydown.enter)="$event.preventDefault()" [ngModel]="item.codigo" (ngModelChange)="digitar('codigo',$event)" [matAutocomplete]="codigos" maxlength="40" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #codigos="matAutocomplete" [displayWith]="mostrarCodigo" (optionSelected)="selecionar($event.option.value)">@if(campo==='codigo'){@for(p of resultados;track p.codigo){<mat-option [value]="p">Código {{ p.codigo | codigoInterno }} · {{p.valor_venda | currency:'BRL'}} · @if(p.codigoEncontrado && p.codigoEncontrado !== p.codigo){Barras {{p.codigoEncontrado}} · }{{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
+<mat-form-field appearance="fill" class="product-name"><mat-label>Nome do produto</mat-label><input #nomeProduto matInput [readonly]="(pendente && modo !== 'vincular') || identidadeBloqueada" [ngModel]="item.nome" (ngModelChange)="digitar('nome',$event)" [matAutocomplete]="nomes" maxlength="120" [disabled]="bloqueado" autocomplete="off"><mat-autocomplete #nomes="matAutocomplete" [displayWith]="mostrarNome" (optionSelected)="selecionar($event.option.value)">@if(campo==='nome' && modo!=='novo'){@for(p of resultados;track p.codigo){<mat-option [value]="p">Código {{ p.codigo | codigoInterno }} · {{p.valor_venda | currency:'BRL'}} · {{p.nome}} &middot; Estoque {{p.estoque_atual}} {{p.unidade_medida}} @if(!p.ativo){(Inativo)}</mat-option>}}</mat-autocomplete></mat-form-field>
 @if (modo === 'escolher' || modo === 'vincular' || modo === 'ambiguo' || modo === 'erro') {
   <section class="barcode-choice" aria-live="polite">
     @if (modo === 'escolher') {
@@ -38,7 +38,9 @@
 </mat-form-field>
 @if(!item.id_produto){<mat-form-field appearance="fill" class="product-minimum"><mat-label>Estoque m&#237;nimo</mat-label><input matInput type="number" [(ngModel)]="item.estoque_minimo" min="0" step="0.001" [disabled]="bloqueado"></mat-form-field>
   <app-detalhes-produto [(dados)]="item.detalhes" [(complemento)]="item.descricao"
-    [fornecedor]="fornecedorPrincipal" [bloqueado]="bloqueado" />
+    [fornecedor]="fornecedorPrincipal" [bloqueado]="bloqueado">
+    <app-codigos-produto [(codigos)]="item.codigosAdicionais" [bloqueado]="bloqueado" />
+  </app-detalhes-produto>
 } @else if (item.descricao) {
   <mat-form-field appearance="fill" style="grid-column: 1/-1">
     <mat-label>Descrição do produto cadastrado</mat-label>
@@ -46,7 +48,14 @@
   </mat-form-field>
 }
 </div>
-<app-codigos-produto [(codigos)]="item.codigosAdicionais" [bloqueado]="bloqueado" />
+@if (!item.id_produto) {
+  <mat-form-field appearance="fill" class="w-100 mt-3">
+    <mat-label>Observações</mat-label>
+    <textarea matInput rows="3" maxlength="2000" [disabled]="bloqueado" [(ngModel)]="item.descricao"></textarea>
+  </mat-form-field>
+} @else {
+  <app-codigos-produto [(codigos)]="item.codigosAdicionais" [bloqueado]="bloqueado" />
+}
 @if (identidadeBloqueada) {
   <p class="barcode-choice" role="status">Ao confirmar, os códigos adicionais serão vinculados a <strong>{{ item.nome }}</strong> e a quantidade será somada ao estoque desse produto. Para trocar de produto, remova os códigos adicionais.</p>
 }

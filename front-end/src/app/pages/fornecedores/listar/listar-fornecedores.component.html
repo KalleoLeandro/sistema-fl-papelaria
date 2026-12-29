@@ -1,7 +1,7 @@
 <div class="container-fluid"><div class="card mb-4">
 <div class="card-header py-3 mb-2"><h6 class="m-0 font-weight-bold text-secondary">Lista de Fornecedores</h6></div>
 <form class="d-flex align-items-center gap-2 p-3 flex-wrap" (ngSubmit)="pesquisar()">
-<mat-form-field appearance="fill" class="search-field"><mat-label>Pesquisa</mat-label><input matInput name="pesquisa" type="search" [(ngModel)]="pesquisa" placeholder="Nome, raz&#227;o social ou CPF/CNPJ"></mat-form-field><button mat-flat-button type="submit" [disabled]="carregando">Pesquisar</button>
+<mat-form-field appearance="fill" class="search-field"><mat-label>Pesquisa</mat-label><input matInput name="pesquisa" type="search" [(ngModel)]="pesquisa" placeholder="Nome, raz&#227;o social ou CPF/CNPJ"></mat-form-field><button mat-flat-button class="btn btn-primary" type="submit" [disabled]="carregando">Pesquisar</button>
 @if(podeCadastrar){<a mat-flat-button class="btn btn-primary" routerLink="/fornecedores/cadastrar">Cadastrar fornecedor</a>}
 </form>
 @if(carregando){<p class="p-3" role="status">Carregando fornecedores...</p>}

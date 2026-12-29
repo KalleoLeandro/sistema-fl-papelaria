@@ -21,7 +21,7 @@
 
 <main class="container-fluid">
   <section class="card xml-card">
-    <header class="xml-header">
+    <header class="card-header xml-header">
       <h1>Importar XML</h1>
       <p>Selecione o tipo, confira e edite os dados antes de importar. Cadastros existentes são reutilizados pelo CPF/CNPJ.</p>
     </header>
@@ -52,7 +52,7 @@
             <h2>{{ tipo === 'CLIENTE' ? 'Cliente · Destinatário' : 'Fornecedor · Emitente' }}</h2>
             <ng-container [ngTemplateOutlet]="camposPessoa" [ngTemplateOutletContext]="{ $implicit: dadosCadastro.pessoa, fornecedor: tipo === 'FORNECEDOR' }"></ng-container>
             @if (dadosCadastro.id) {
-              @if (tipo !== 'FORNECEDOR') { <p>Código: {{ dadosCadastro.id }}</p> }
+              @if (tipo !== 'FORNECEDOR') { <p>Código: {{ dadosCadastro.id | codigoInterno }}</p> }
               <p role="status">{{ dadosCadastro.existente ? 'Cadastro já encontrado pelo CPF/CNPJ.' : 'Cadastro importado.' }}</p>
               <a mat-button [routerLink]="[tipo === 'FORNECEDOR' ? '/fornecedores/detalhes'
                   : dadosCadastro.empresa ? '/empresas/detalhes' : '/clientes/detalhes', dadosCadastro.id]">Ver cadastro</a>
@@ -148,19 +148,19 @@
                             <option [ngValue]="null">Selecione o produto</option>
                             @for (opcao of associacao.opcoes; track opcao.codigo) {
                               <option [ngValue]="opcao" [disabled]="!opcao.ativo || opcao.unidade.toUpperCase() !== item.unidade.toUpperCase()">
-                                Código {{ opcao.codigo }} · {{ opcao.nome }} · {{ opcao.valorVenda | currency:'BRL' }} · Estoque {{ opcao.estoque }} {{ opcao.unidade }}
+                                Código {{ opcao.codigo | codigoInterno }} · {{ opcao.nome }} · {{ opcao.valorVenda | currency:'BRL' }} · Estoque {{ opcao.estoque }} {{ opcao.unidade }}
                               </option>
                             }
                           </select>
                         } @else if (produtoCatalogo) {
                           @let produto = produtoCatalogo;
                           <a [routerLink]="['/produtos/codigo', produto.codigo]">{{ produto.nome }}</a>
-                          <div><small>Código {{ produto.codigo || '—' }} · {{ produto.unidade }}</small></div>
+                          <div><small>Código {{ (produto.codigo | codigoInterno) || '—' }} · {{ produto.unidade }}</small></div>
                           <div><small>Estoque atual {{ produto.estoque | number:'1.0-3' }}</small></div>
                         } @else if (item.codigoBarras && !associacao.conflito) {
                           <span>Novo produto</span>
                         } @else if (selecionados[item.linha]) {
-                          Código {{ selecionados[item.linha].codigo }} · {{ selecionados[item.linha].nome }}
+                          Código {{ selecionados[item.linha].codigo | codigoInterno }} · {{ selecionados[item.linha].nome }}
                           <div><small>Entrada no estoque: {{ item.quantidade | number:'1.0-3' }} {{ selecionados[item.linha].unidade_medida }}</small></div>
                           <button mat-button type="button" (click)="removerAssociacao(item.codigo)" [disabled]="processando">Remover vínculo</button>
                         } @else if (!item.codigoBarras) {
@@ -196,7 +196,7 @@
                   @for (produto of resultados; track produto.codigo) {
                     <li class="list-group-item d-flex align-items-center justify-content-between">
                       <div>
-                        {{ produto.nome }} · {{ produto.codigo || 'Sem código' }} · {{ produto.unidade_medida }}
+                        {{ produto.nome }} · {{ (produto.codigo | codigoInterno) || 'Sem código' }} · {{ produto.unidade_medida }}
                         @if (!produto.ativo) { <div><small>Produto inativo</small></div> }
                       </div>
                       <button mat-button type="button" (click)="associar(produto)"

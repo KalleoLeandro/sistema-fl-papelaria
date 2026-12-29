@@ -8,6 +8,12 @@
         </div>
       </div>
 
+      @if (origem && modelo) {
+        <div class="alert alert-info" role="status">
+          Cópia do produto {{ ('' + origem).padStart(6, '0') }}. Confira o estoque e altere pelo menos um dado antes de cadastrar.
+          Os códigos de barras e as imagens não foram copiados.
+        </div>
+      }
       @if (ultimo) {
         <div class="alert alert-info modelo" role="status">
           <span>Produto <strong>{{ ultimo.nome }}</strong> cadastrado com o código {{ ('' + ultimo.codigo).padStart(6, '0') }}.
@@ -21,7 +27,7 @@
         @if (codigoProduto) {
           <mat-form-field appearance="fill">
             <mat-label>Código interno</mat-label>
-            <input matInput readonly [ngModel]="form.codigo" />
+            <input matInput readonly [ngModel]="form.codigo | codigoInterno" />
           </mat-form-field>
         }
         <mat-form-field appearance="fill">
@@ -33,7 +39,9 @@
           <input #campoNome matInput required maxlength="120" [disabled]="bloqueado" [(ngModel)]="form.nome" />
         </mat-form-field>
         <app-detalhes-produto [(dados)]="form.detalhes" [(complemento)]="complemento"
-          [bloqueado]="bloqueado" />
+          [bloqueado]="bloqueado">
+          <app-codigos-produto [(codigos)]="form.codigosAdicionais" [bloqueado]="bloqueado" />
+        </app-detalhes-produto>
         <mat-form-field appearance="fill">
           <mat-label>Unidade</mat-label>
           <input matInput required maxlength="20" [disabled]="bloqueado" [(ngModel)]="form.unidade_medida" />
@@ -93,10 +101,15 @@
       </div>
       }
 
-      <app-codigos-produto [(codigos)]="form.codigosAdicionais" [bloqueado]="bloqueado" />
+      <mat-form-field appearance="fill" class="w-100 mt-3">
+        <mat-label>Observações</mat-label>
+        <textarea matInput rows="3" maxlength="2000" [disabled]="bloqueado" [(ngModel)]="complemento"></textarea>
+      </mat-form-field>
       <div class="actions">
         <button mat-flat-button type="button" class="btn btn-primary" [disabled]="bloqueado" (click)="salvar()">{{ codigoProduto ? 'Salvar alterações' : 'Cadastrar produto' }}</button>
-        @if (!codigoProduto) {
+        @if (codigoProduto) {
+          <button mat-stroked-button type="button" [disabled]="bloqueado" (click)="clonarProduto()">Clonar produto</button>
+        } @else {
           <button mat-stroked-button type="button" [disabled]="bloqueado" (click)="salvar(true)">Cadastrar e clonar</button>
         }
         <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>

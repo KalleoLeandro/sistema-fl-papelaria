@@ -47,7 +47,7 @@
           <input matInput type="date" [(ngModel)]="fim" [min]="inicio">
         </mat-form-field>
         <div>
-          <button mat-flat-button type="button" class="btn btn-success" (click)="pesquisar()" [disabled]="!!inicio && !!fim && inicio > fim">
+          <button mat-flat-button type="button" class="btn btn-primary" (click)="pesquisar()" [disabled]="!!inicio && !!fim && inicio > fim">
             Pesquisar
           </button>
         </div>
@@ -89,7 +89,7 @@
         <tbody>
           @for(item of ordenarTabela1(listaAvulsos().lista); track item){
           <tr>
-            <td>{{item.id}}</td>
+            <td>{{ item.id | codigoInterno }}</td>
             <td><a [routerLink]="['/ordens-servico/detalhes', item.id]" [routerLinkActive]="['active']">{{item.nome_cliente}}</a></td>
             <td>{{ (item.data_inicio | date:'dd/MM/yyyy HH:mm') || '—' }}</td>
             <td>{{ (item.data_fim | date:'dd/MM/yyyy HH:mm') || '—' }}</td>

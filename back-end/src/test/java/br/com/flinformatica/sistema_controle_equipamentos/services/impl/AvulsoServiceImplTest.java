@@ -85,7 +85,31 @@ class AvulsoServiceImplTest {
 	}
 
 	@Test
-	void deveAtualizarComJustificativaENotificar() {
+	void vinculaEmpresaExistenteSemAlterarCadastro() {
+        AtualizarAvulsoRequest request = requestAtualizacao();
+        request.setTipo_pessoa("j");
+        request.setCodigo_cliente(54);
+        when(repository.buscarPorId(77)).thenReturn(AvulsoResponse.builder().id(77).build());
+        when(empresaRepository.existePorCodigo(54)).thenReturn(true);
+        service.atualizar(request);
+        verify(repository).atualizar(request, null, 54);
+    }
+
+    @Test
+    void vinculaClientePorCodigoSemDocumento() {
+        AtualizarAvulsoRequest request = requestAtualizacao();
+        request.setTipo_pessoa("f");
+        request.setCodigo_cliente(54);
+        request.setCpf_cnpj(null);
+        when(repository.buscarPorId(77)).thenReturn(AvulsoResponse.builder().id(77).build());
+        when(clienteService.buscarPorId(54)).thenReturn(ClienteResponse.builder().id(54).build());
+        service.atualizar(request);
+        verify(repository).atualizar(request, 54, null);
+        verify(clienteService, never()).salvarOuAtualizar(any(ClienteResponse.class));
+    }
+
+    @Test
+    void deveAtualizarComJustificativaENotificar() {
 		LocalDateTime inicio = LocalDateTime.of(2026, 4, 6, 8, 0);
 		AtualizarAvulsoRequest request = requestAtualizacao();
 		request.setData_inicio(inicio.plusHours(1));

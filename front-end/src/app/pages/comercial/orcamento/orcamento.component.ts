@@ -1,9 +1,10 @@
+import { CodigoInternoPipe, formatarCodigo } from '@utils/codigo';
 import { CadastrarClienteComponent, ClienteCadastrado, DadosNovoCliente } from '../../clientes/cadastrar/cadastrar-cliente.component';
 import { MatDialog } from '@angular/material/dialog';
 import { CadastroRapidoComponent, CadastroCriado, DadosCadastro } from './cadastro-rapido.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, OnDestroy, OnInit, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, TemplateRef, ViewChild, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -31,7 +32,7 @@ import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
-import { catchError, forkJoin, of, throwError } from 'rxjs';
+import { catchError, forkJoin, from, of, throwError } from 'rxjs';
 
 declare const bootstrap: any;
 
@@ -54,7 +55,7 @@ interface PagamentoEdicao {
 
 @Component({
   selector: 'app-comercial-orcamento',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
+  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
   templateUrl: './orcamento.component.html',
   styleUrl: './orcamento.component.css'
 })
@@ -103,7 +104,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public produtos: Produto[] = [];
   public servicos: ServicoComercial[] = [];
   public itens: ItemEdicao[] = [];
-  public itemComValoresEmEdicao: ItemEdicao | null = null;
+  @ViewChild('modalPdfVenda') modalPdfVenda!: TemplateRef<unknown>;
+  @ViewChild('modalLimpar') modalLimpar!: TemplateRef<unknown>;
+  @ViewChild('modalItem') modalItem!: TemplateRef<unknown>;
   public codigoCliente: number | null = null;
   private nomeClienteAtual = '';
   get clienteNome(): string { return this.nomeClienteAtual; }
@@ -131,7 +134,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public mensagemProcessamento = 'Salvando orcamento...';
   public motivoRejeicao = '';
   public catalogoPesquisa = '';
-  public quantidadePesquisa = 1;
   public resultadosCatalogo: CatalogoPesquisaItem[] = [];
   public atalhosCatalogo: CatalogoPesquisaItem[] = [];
   public indiceResultadoAtivo = 0;
@@ -347,16 +349,24 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public removerItem(index: number): void {
+    if (this.orcamentoBloqueado || this.somenteLeitura || this.processando) return;
     this.itens.splice(index, 1);
     this.reordenarItens();
   }
 
   public limparCarrinho(): void {
-    if (this.orcamentoBloqueado || this.somenteLeitura) {
-      return;
-    }
+    if (!this.itens.length || this.orcamentoBloqueado || this.somenteLeitura || this.processando) return;
 
-    this.itens = [];
+    this.dialog.open(this.modalLimpar, {
+      width: '420px',
+      ariaLabelledBy: 'tituloLimpar',
+      ariaDescribedBy: 'avisoLimpar',
+      autoFocus: '#cancelarLimpeza'
+    }).afterClosed().subscribe(confirmado => {
+      if (confirmado === true && !this.orcamentoBloqueado && !this.somenteLeitura && !this.processando) {
+        this.itens = [];
+      }
+    });
   }
 
   cadastrarItem(tipo: DadosCadastro['tipo']) {
@@ -446,34 +456,62 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    const quantidadeAdicionar = this.quantidadePesquisaNormalizada;
-
-    const itemExistente = this.itens.find((entry) =>
-      entry.tipo_item === item.tipo_item
-      && Number(item.tipo_item === 'PRODUTO' ? entry.id_produto : entry.codigo_servico) === Number(item.codigo)
+    const existente = this.itens.find(entry =>
+      entry.tipo_item === item.tipo_item &&
+      Number(item.tipo_item === 'PRODUTO' ? entry.id_produto : entry.codigo_servico) === Number(item.codigo)
     );
+    const novo: ItemEdicao = {
+      chave: Date.now() + '-' + Math.random(),
+      tipo_item: item.tipo_item,
+      id_produto: item.tipo_item === 'PRODUTO' ? Number(item.codigo) : null,
+      codigo_servico: item.tipo_item === 'SERVICO' ? Number(item.codigo) : null,
+      descricao: item.nome,
+      quantidade: 1,
+      valor_unitario: existente?.valor_unitario ?? Number(item.valor || 0),
+      percentual_desconto: 0,
+      valor_desconto: 0,
+      valor_total: 0,
+      ordem: this.itens.length + 1
+    };
+    this.abrirItem(novo, false, confirmado => {
+      if (existente) {
+        existente.quantidade = Number(existente.quantidade) + confirmado.quantidade;
+        this.recalcularItem(existente);
+      } else {
+        this.itens.push(confirmado);
+      }
+      this.limparPesquisaItem();
+    });
+  }
 
-    if (itemExistente) {
-      itemExistente.quantidade = Number(itemExistente.quantidade || 0) + quantidadeAdicionar;
-      this.recalcularItem(itemExistente);
-    } else {
-      this.itens.push({
-        chave: `${Date.now()}-${Math.random()}`,
-        tipo_item: item.tipo_item,
-        id_produto: item.tipo_item === 'PRODUTO' ? Number(item.codigo) : null,
-        codigo_servico: item.tipo_item === 'SERVICO' ? Number(item.codigo) : null,
-        descricao: item.nome,
-        quantidade: quantidadeAdicionar,
-        valor_unitario: Number(item.valor || 0),
-        percentual_desconto: 0,
-        valor_desconto: 0,
-        valor_total: Number((Number(item.valor || 0) * quantidadeAdicionar).toFixed(2)),
-        ordem: this.itens.length + 1
-      });
-    }
+  public editarItem(item: ItemEdicao): void {
+    this.abrirItem({...item}, true, confirmado => Object.assign(item, confirmado));
+  }
 
+  public atualizarDescontoPercentual(item: ItemEdicao): void {
+    if (item.percentual_desconto > 0) this.recalcularItem(item);
+  }
+
+  public itemValido(item: ItemEdicao): boolean {
+    return Number.isSafeInteger(item.quantidade) && item.quantidade > 0 &&
+      Number.isFinite(item.valor_unitario) && item.valor_unitario >= 0 &&
+      Number(item.valor_desconto ?? 0) >= 0 &&
+      Number(item.valor_desconto ?? 0) <= Number((item.quantidade * item.valor_unitario).toFixed(2));
+  }
+
+  private abrirItem(item: ItemEdicao, edicao: boolean, aplicar: (item: ItemEdicao) => void): void {
+    if (this.orcamentoBloqueado || this.somenteLeitura || this.processando) return;
+    this.dialog.open(this.modalItem, {
+      width: '420px', data: {item, edicao}, ariaLabelledBy: 'tituloItem', autoFocus: '#quantidadeItem'
+    }).afterClosed().subscribe(confirmado => {
+      if (!confirmado || !this.itemValido(item) || this.orcamentoBloqueado || this.somenteLeitura || this.processando) return;
+      this.recalcularItem(item);
+      aplicar(item);
+    });
+  }
+
+  private limparPesquisaItem(): void {
     this.catalogoPesquisa = '';
-    this.quantidadePesquisa = 1;
     this.indiceResultadoAtivo = 0;
     this.resultadosCatalogo = [];
     this.reordenarItens();
@@ -488,7 +526,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public formatarCodigoCatalogo(codigo?: string | null): string {
-    return codigo?.trim() || '-';
+    return formatarCodigo(codigo) || '-';
   }
 
   public recalcularItem(item: ItemEdicao): void {
@@ -500,23 +538,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       ? Number(((bruto * percentual) / 100).toFixed(2))
       : Number(Math.max(0, Math.min(bruto, Number(item.valor_desconto || 0))).toFixed(2));
     item.valor_total = Number(Math.max(bruto - Number(item.valor_desconto || 0), 0).toFixed(2));
-  }
-
-  public aoAlterarQuantidade(item: ItemEdicao): void {
-    item.quantidade = this.normalizarQuantidadeInteira(item.quantidade);
-
-    this.recalcularItem(item);
-  }
-
-  public alterarQuantidadeCarrinho(item: ItemEdicao, delta: number): void {
-    const quantidadeAtual = this.normalizarQuantidadeInteira(item.quantidade);
-    item.quantidade = this.normalizarQuantidadeInteira(quantidadeAtual + delta);
-    this.aoAlterarQuantidade(item);
-  }
-
-  public aoAlterarValorUnitario(item: ItemEdicao): void {
-    item.valor_unitario = Number(item.valor_unitario || 0);
-    this.recalcularItem(item);
   }
 
   public aoAlterarValorDesconto(item: ItemEdicao): void {
@@ -841,7 +862,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (this.modoPdv) {
-      this.navigationHistoryService.navigateBack('/comercial/vendas/listar');
+      this.router.navigate(['/comercial/vendas/listar'], { replaceUrl: true });
       return;
     }
 
@@ -886,29 +907,32 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         codigo: this.codigoCliente, nome: this.clienteNomeExibicao, documento: this.clienteDocumento, endereco,
         contato: this.contato, telefone: this.telefone, celular: this.celular, email: this.email
       },
-      venda: this.ehFluxoVenda, codigo: registro?.id, itens: this.itens, desconto, total,
+      venda: this.ehFluxoVenda, codigo: registro?.id, itens: gravado ? registro.itens : this.itens, desconto, total,
       acrescimo: gravado ? Number(registro.total_acrescimo || 0) : this.acrescimoFinanceiro,
       pagamentos: Array.from(porForma, ([forma, valor]) => ({ forma, valor: valor / 100 }))
     };
   }
 
-  public exportarPdf(): void {
-    if (this.processando) {
-      return;
-    }
+  public get podeExportarPdf(): boolean {
+    if (!this.ehFluxoVenda) return !!this.orcamento;
+    return !!this.venda?.id && this.venda.status === 'FINALIZADA' && this.somenteLeitura;
+  }
+
+  public async exportarPdf(): Promise<void> {
+    if (!this.podeExportarPdf || this.processando || this.carregandoDadosCliente || this.consultandoCliente) return;
 
     const elemento = document.getElementById('comercial-detalhes-pdf');
     this.processando = true;
     this.mensagemProcessamento = 'Exportando PDF...';
-
-    this.pdfExportService.exportarComercial(elemento, this.dadosPdf()).catch((error) => {
+    try {
+      await this.pdfExportService.exportarComercial(elemento, this.dadosPdf());
+    } catch (error) {
       console.error('Erro ao exportar PDF comercial:', error);
-      const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';
-      this.toastService.error(message);
-    }).finally(() => {
+      this.toastService.error(error instanceof Error ? error.message : 'Não foi possível exportar o PDF.');
+    } finally {
       this.processando = false;
-      this.mensagemProcessamento = 'Salvando orcamento...';
-    });
+      this.mensagemProcessamento = 'Salvando orçamento...';
+    }
   }
 
   public novoPdv(): void {
@@ -927,38 +951,14 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.observacoes = '';
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { vendaId: null, orcamentoId: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true
-    }).then(() => {
-      this.restaurarVendaPendente('pdv');
-      this.inicializarNovaVendaPdv();
-    });
-  }
-
-  public alterarQuantidadePesquisa(delta: number): void {
-    this.quantidadePesquisa = this.normalizarQuantidadeInteira(this.quantidadePesquisaNormalizada + delta);
-  }
-
-  public bloquearEntradaQuantidade(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-
-    const teclasPermitidas = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
-    if (teclasPermitidas.includes(event.key)) {
-      return;
-    }
-
-    if (!/^\d$/.test(event.key)) {
-      event.preventDefault();
-    }
-  }
-
-  public aoAlterarQuantidadePesquisa(): void {
-    this.quantidadePesquisa = this.quantidadePesquisaNormalizada;
+    this.origemTipo = '';
+    this.origemId = 0;
+    from(this.router.navigate(['/comercial/pdv'], { replaceUrl: true }))
+      .pipe(takeUntilDestroyed(this.cicloDeVida))
+      .subscribe(() => {
+        this.restaurarVendaPendente('pdv');
+        this.inicializarNovaVendaPdv();
+      });
   }
 
   public get subtotalItens(): number {
@@ -1024,42 +1024,42 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public get descricaoTela(): string {
     if (this.somenteLeitura && this.detalheTipo === 'venda') {
       return this.venda
-        ? `Venda #${this.venda.id} para ${this.clienteNomeExibicao}`
+        ? `Venda #${formatarCodigo(this.venda.id)} para ${this.clienteNomeExibicao}`
         : 'Consulta detalhada da venda';
     }
 
     if (this.modoEdicao && this.detalheTipo === 'venda') {
       return this.venda
-        ? `Venda #${this.venda.id} para ${this.clienteNomeExibicao}`
+        ? `Venda #${formatarCodigo(this.venda.id)} para ${this.clienteNomeExibicao}`
         : 'Edicao da venda';
     }
 
     if (this.modoPdv) {
       return this.venda?.id
-        ? `Venda #${this.venda.id} para ${this.clienteNomeExibicao}`
+        ? `Venda #${formatarCodigo(this.venda.id)} para ${this.clienteNomeExibicao}`
         : 'Venda direta no caixa';
     }
 
     if (this.modoEdicao) {
       return this.orcamento
-        ? `Orcamento #${this.orcamento.id} para ${this.clienteNomeExibicao}`
+        ? `Orcamento #${formatarCodigo(this.orcamento.id)} para ${this.clienteNomeExibicao}`
         : 'Edicao do orçamento';
     }
 
     if (this.somenteLeitura) {
       return this.orcamento
-        ? `Orcamento #${this.orcamento.id} para ${this.clienteNomeExibicao}`
+        ? `Orcamento #${formatarCodigo(this.orcamento.id)} para ${this.clienteNomeExibicao}`
         : 'Consulta detalhada do orçamento';
     }
 
     if (this.orcamento?.origem_tipo === 'LIVRE') {
       return this.orcamento
-        ? `Orcamento #${this.orcamento.id} para ${this.clienteNomeExibicao}`
+        ? `Orcamento #${formatarCodigo(this.orcamento.id)} para ${this.clienteNomeExibicao}`
         : 'Orçamento livre';
     }
 
     return this.orcamento
-      ? `Orçamento da origem ${this.orcamento.origem_tipo} #${this.origemReferenciaId} para ${this.clienteNomeExibicao}`
+      ? `Orçamento da origem ${this.orcamento.origem_tipo} #${formatarCodigo(this.origemReferenciaId)} para ${this.clienteNomeExibicao}`
       : '';
   }
 
@@ -1081,9 +1081,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       && (this.orcamento?.origem_tipo === 'LIVRE' || this.orcamento?.origem_tipo === 'PDV');
   }
 
-  public get quantidadePesquisaNormalizada(): number {
-    return this.normalizarQuantidadeInteira(this.quantidadePesquisa);
-  }
+
 
   public get pagamentoMultiploAtivo(): boolean {
     return this.pagamentosPreenchidos.length > 1;
@@ -1148,10 +1146,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.atalhosCatalogo = [...atalhosProdutos, ...atalhosServicos].slice(0, 6);
   }
 
-  private normalizarQuantidadeInteira(valor: unknown): number {
-    const quantidade = Math.trunc(Number(valor));
-    return Number.isFinite(quantidade) && quantidade > 0 ? quantidade : 1;
-  }
+
 
   private validarValidadeOrcamento(): boolean {
     if (this.ehFluxoVenda) {
@@ -1297,11 +1292,16 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.toastService.success(venda.id ? 'Venda confirmada.' : 'OS concluída sem cobrança.');
-        if (venda.id_ordem_servico || this.origemTipo === 'AVULSO') {
-          this.router.navigate(['/ordens-servico/quadro'], { replaceUrl: true });
-          return;
+        if (venda.id && venda.status === 'FINALIZADA') {
+          this.dialog.open(this.modalPdfVenda, {
+            width: '420px', ariaLabelledBy: 'tituloPdfVenda', autoFocus: '#dispensarPdf'
+          }).beforeClosed().pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe(async gerar => {
+            if (gerar === true) await this.exportarPdf();
+            this.continuarAposVenda(venda);
+          });
+        } else {
+          this.continuarAposVenda(venda);
         }
-        this.router.navigate(['/comercial/vendas/detalhes', venda.id]);
       },
       error: erro => {
         this.processando = false;
@@ -1314,6 +1314,17 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível concluir a operação da venda.'));
       }
     });
+  }
+
+  private continuarAposVenda(venda: Venda): void {
+    if (venda.id_ordem_servico || this.origemTipo === 'AVULSO') {
+      this.router.navigate(['/ordens-servico/quadro'], { replaceUrl: true });
+    } else if (this.modoPdv) {
+      this.somenteLeitura = false;
+      this.novoPdv();
+    } else {
+      this.router.navigate(['/comercial/vendas/detalhes', venda.id]);
+    }
   }
 
   private limparVendaPendente(): void {
@@ -1493,7 +1504,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.observacoes = '';
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
-    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = [];
@@ -1537,7 +1547,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.inicializarPagamentosEdicao();
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
-    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = (response.itens || []).map((item, index) => ({
@@ -1572,7 +1581,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.observacoes = response.observacoes || '';
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
-    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = (response.itens || []).map((item, index) => ({
@@ -1623,7 +1631,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.inicializarPagamentosEdicao();
     this.motivoRejeicao = '';
     this.catalogoPesquisa = '';
-    this.quantidadePesquisa = 1;
     this.resultadosCatalogo = [];
     this.indiceResultadoAtivo = 0;
     this.itens = (response.itens || []).map((item, index) => ({
@@ -1975,9 +1982,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     const produtos: CatalogoPesquisaItem[] = [];
     for (const produto of this.produtos) {
       if (
-        (produto.nome || '').toLowerCase().includes(termo)
-        || (produto.codigo || '').toLowerCase().includes(termo)
-        || (produto.descricao || '').toLowerCase().includes(termo)
+        produto.nome.trimStart().toLowerCase().startsWith(termo)
+        || produto.codigo.toLowerCase().startsWith(termo)
       ) {
         produtos.push({
           tipo_item: 'PRODUTO',
@@ -2000,9 +2006,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     const servicos: CatalogoPesquisaItem[] = [];
     for (const servico of this.servicos) {
       if (
-        (servico.nome || '').toLowerCase().includes(termo)
-        || (servico.codigo || '').toLowerCase().includes(termo)
-        || (servico.descricao || '').toLowerCase().includes(termo)
+        servico.nome.trimStart().toLowerCase().startsWith(termo)
+        || servico.codigo.toLowerCase().startsWith(termo)
       ) {
         servicos.push({
           tipo_item: 'SERVICO',

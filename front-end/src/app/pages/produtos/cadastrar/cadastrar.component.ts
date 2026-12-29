@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { cestValido, complementoProduto } from '@models/detalhes-produto';
 import { DetalhesProdutoComponent } from '@components/detalhes-produto.component';
 import { getHttpErrorMessage } from '@utils/http-error.util';
@@ -20,7 +21,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-cadastrar',
-  imports: [RouterLink, DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
+  imports: [CodigoInternoPipe, RouterLink, DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule, FormsModule, CurrencyMaskModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent, ImagemManagerComponent],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
@@ -29,6 +30,7 @@ export class CadastrarComponent implements OnInit {
   private readonly router = inject(Router);
   @ViewChild('campoNome') private campoNome?: ElementRef<HTMLInputElement>;
   @ViewChild(DetalhesProdutoComponent) private detalhes?: DetalhesProdutoComponent;
+  @ViewChild(CodigosProdutoComponent) private barras?: CodigosProdutoComponent;
 
   private readonly navigationHistoryService = inject(NavigationHistoryService);
   private readonly produtoService = inject(ProdutoService);
@@ -42,7 +44,8 @@ export class CadastrarComponent implements OnInit {
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
   /** Produto recém-cadastrado, cujos dados continuam no formulário como modelo. */
   public ultimo: { codigo: number; nome: string } | null = null;
-  private modelo = '';
+  public origem: number | null = null;
+  protected modelo = '';
   public form: ProdutoPayload = this.formVazio();
 
   private formVazio(): ProdutoPayload {
@@ -60,26 +63,37 @@ export class CadastrarComponent implements OnInit {
   }
 
   get bloqueado(): boolean {
-    return this.salvando || (this.codigoProduto !== null && !this.form.codigo);
+    return this.salvando || (this.codigoProduto !== null && !this.form.codigo) || (!!this.origem && !this.modelo);
   }
 
   ngOnInit(): void {
-    const parametro = this.route.snapshot.paramMap.get('codigo');
+    const origem = this.route.snapshot.paramMap.get('origem');
+    const parametro = origem ?? this.route.snapshot.paramMap.get('codigo');
     if (parametro === null) return;
     if (!/^[0-9]{1,10}$/.test(parametro) || Number(parametro) < 1 || Number(parametro) > 2147483647) {
       this.toastService.error('Código de produto inválido.');
       this.voltar();
       return;
     }
-    const codigoProduto = Number(parametro);
-    this.codigoProduto = codigoProduto;
+    if (origem) this.origem = Number(origem);
+    else this.codigoProduto = Number(parametro);
     this.carregar();
+  }
+
+  public clonarProduto(): void {
+    if (!this.bloqueado && this.codigoProduto) {
+      this.router.navigate(['/produtos/clonar', this.codigoProduto]);
+    }
   }
 
   public salvar(clonar = false): void {
     if (this.bloqueado) return;
+    if (this.barras?.pendente) {
+      this.toastService.warning('Adicione ou apague o código de barras digitado antes de salvar.');
+      return;
+    }
     if (this.detalhes?.pendente) {
-      this.toastService.warning('Adicione ou cancele a nova categoria ou marca antes de salvar.');
+      this.toastService.warning('Selecione uma opção cadastrada ou cancele a edição de categoria, marca ou fornecedor.');
       return;
     }
     const nome = this.form.nome.trim();
@@ -125,9 +139,9 @@ export class CadastrarComponent implements OnInit {
         estoque_minimo: estoqueMinimo, ativo: edicao.ativo, ncm: ncm || null,
         detalhes: this.form.detalhes ?? {}, descricao: this.complemento.trim(), codigosAdicionais: codigos
       };
-      if (this.ultimo && this.assinatura(produto) === this.modelo) {
+      if (this.modelo && this.assinatura(produto) === this.modelo) {
         this.salvando = false;
-        this.toastService.warning('Altere algum dado antes de cadastrar. Este produto é igual ao último.');
+        this.toastService.warning('Altere pelo menos um dado do produto antes de cadastrar a cópia.');
         return;
       }
       this.produtoService.cadastrar(produto).subscribe({
@@ -137,7 +151,7 @@ export class CadastrarComponent implements OnInit {
             this.router.navigate(['/produtos/codigo', codigo], { replaceUrl: true });
             return;
           }
-          // Os códigos de barras identificam um único produto e não são copiados.
+          this.origem = null;
           this.form = { ...this.form, detalhes: { ...this.form.detalhes }, codigosAdicionais: [] };
           this.modelo = this.assinatura({ ...produto, codigosAdicionais: [] });
           this.ultimo = { codigo, nome };
@@ -165,16 +179,23 @@ export class CadastrarComponent implements OnInit {
   }
 
   public limpar(): void {
+    this.barras?.limpar();
     this.form = this.formVazio();
     this.complemento = '';
     this.ultimo = null;
+    this.origem = null;
+    this.modelo = '';
     this.focarNome();
   }
 
   private assinatura(produto: ProdutoPayload): string {
     const { categoria, marca, fornecedorPrincipal, codigoRef, cest } = produto.detalhes ?? {};
     const detalhes = [categoria, marca, fornecedorPrincipal, codigoRef, cest].map(valor => valor?.trim() || null);
-    return JSON.stringify({ ...produto, detalhes });
+    return JSON.stringify([
+      produto.nome.trim(), produto.unidade_medida?.trim(), produto.valor_venda, produto.valor_custo ?? 0,
+      produto.estoque_atual, produto.estoque_minimo, produto.ativo ?? true, produto.ncm?.trim() || null,
+      detalhes, produto.descricao?.trim() || '', normalizarCodigos(produto.codigosAdicionais)
+    ]);
   }
 
   private focarNome(): void {
@@ -187,22 +208,35 @@ export class CadastrarComponent implements OnInit {
   }
 
   private carregar(): void {
-    if (!this.codigoProduto) {
+    const codigo = this.origem ?? this.codigoProduto;
+    if (!codigo) {
       return;
     }
 
-    this.produtoService.buscarPorCodigo(this.codigoProduto).pipe(
+    this.produtoService.buscarPorCodigo(codigo).pipe(
       finalize(() => this.salvando = false)
     ).subscribe({
       next: (response) => {
-        if (Number(response.codigo) !== this.codigoProduto) {
+        if (Number(response.codigo) !== codigo) {
           this.toastService.error('O código retornado não corresponde ao produto solicitado.');
+          return;
+        }
+        this.complemento = complementoProduto(response.detalhes ?? {}, response.descricao ?? '');
+        if (this.origem) {
+          this.form = {
+            nome: response.nome, unidade_medida: response.unidade_medida, ncm: response.ncm,
+            valor_custo: response.valor_custo, valor_venda: response.valor_venda,
+            estoque_atual: response.estoque_atual, estoque_minimo: response.estoque_minimo,
+            ativo: response.ativo, detalhes: { ...response.detalhes }, descricao: this.complemento,
+            codigosAdicionais: []
+          };
+          this.modelo = this.assinatura(this.form);
+          this.focarNome();
           return;
         }
         this.form = { ...response };
         this.estoqueOriginal = response.estoque_atual;
         this.valorVendaOriginal = response.valor_venda;
-        this.complemento = complementoProduto(response.detalhes ?? {}, response.descricao ?? '');
       },
       error: () => this.toastService.error('Nao foi possivel carregar o produto.')
     });

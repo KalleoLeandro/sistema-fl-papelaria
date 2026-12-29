@@ -1,31 +1,25 @@
-import { Component, computed, inject, input, model, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, model, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { SelecaoProdutoComponent } from './selecao-produto.component';
 import { ProdutoService, TipoOpcaoProduto } from '@services/produto.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 
 /** Seleção de categoria ou marca do produto, com inclusão na própria tela. */
 @Component({
   selector: 'app-opcao-produto',
-  imports: [FormsModule, MatButtonModule, MatInputModule, MatSelectModule],
+  imports: [FormsModule, MatButtonModule, MatInputModule, SelecaoProdutoComponent],
   styles: [`
     :host { display: block; min-width: 0; }
     .linha { display: flex; align-items: center; gap: .35rem; }
-    mat-form-field { flex: 1 1 0; min-width: 0; }
+    mat-form-field, app-selecao-produto { flex: 1 1 0; min-width: 0; }
     .linha button { flex: 0 0 2.5rem; min-width: 0; padding: 0; }
   `],
   template: `
     <div class="linha">
       @if (!aberto()) {
-        <mat-form-field appearance="fill">
-          <mat-label>{{ rotulo() }}</mat-label>
-          <mat-select [value]="valor() || null" (selectionChange)="valor.set($event.value)" [disabled]="bloqueado()">
-            <mat-option [value]="null">Sem {{ rotulo().toLowerCase() }}</mat-option>
-            @for (nome of opcoes(); track nome) { <mat-option [value]="nome">{{ nome }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
+        <app-selecao-produto [rotulo]="rotulo()" [opcoes]="opcoes()" [bloqueado]="bloqueado()" [(valor)]="valor" />
         <button mat-stroked-button type="button" [disabled]="bloqueado()" (click)="abrir()"
           [attr.aria-label]="'Nova ' + rotulo().toLowerCase()" [title]="'Nova ' + rotulo().toLowerCase()">
           <i class="fa-solid fa-plus m-0" aria-hidden="true"></i>
@@ -53,6 +47,7 @@ export class OpcaoProdutoComponent implements OnInit {
   private readonly produtos = inject(ProdutoService);
   readonly tipo = input.required<TipoOpcaoProduto>();
   readonly rotulo = input.required<string>();
+  readonly selecao = viewChild(SelecaoProdutoComponent);
   readonly valor = model<string | null>();
   readonly bloqueado = input(false);
   readonly aberto = signal(false);
@@ -75,7 +70,7 @@ export class OpcaoProdutoComponent implements OnInit {
   }
 
   abrir() {
-    this.nome = '';
+    this.nome = this.selecao()?.busca()?.trim() ?? '';
     this.erro.set('');
     this.aberto.set(true);
   }

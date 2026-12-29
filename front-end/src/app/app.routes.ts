@@ -151,6 +151,7 @@ export const routes: Routes = [
                     { path: 'cadastrar', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
                     { path: 'cadastrar/:id', redirectTo: 'listar', pathMatch: 'full' },
                     { path: 'codigo/:codigo', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
+                    { path: 'clonar/:origem', loadComponent: () => import("@pages/produtos/cadastrar/cadastrar.component").then(c => c.CadastrarComponent) },
                 ]
             },
             {

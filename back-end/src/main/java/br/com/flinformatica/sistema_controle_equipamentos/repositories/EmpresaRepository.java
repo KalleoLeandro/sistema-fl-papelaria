@@ -31,6 +31,12 @@ public class EmpresaRepository {
 
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
+    public boolean existePorCodigo(int codigo) {
+        return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM empresas WHERE id = :id)",
+                new MapSqlParameterSource("id", codigo), Boolean.class));
+    }
+
 	public int salvarOuAtualizarClienteAvulso(CadastrarAvulsoRequest request, Integer idUsuarioCriacao) {
 		String documento = request.getCpf_cnpj() == null ? "" : request.getCpf_cnpj().replaceAll("\\D", "");
 		MapSqlParameterSource params = new MapSqlParameterSource()

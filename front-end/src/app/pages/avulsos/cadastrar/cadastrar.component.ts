@@ -1,45 +1,56 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { ExecutoresComponent,normalizarExecutores } from '@components/executores/executores.component';
 ﻿import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { RouterLink } from '@angular/router';
+import { SelecionarClienteComponent } from './selecionar-cliente.component';
 import { Cliente, codigoDoCliente } from '@models/cliente';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ImagemManagerComponent } from '@components/imagem-manager/imagem-manager.component';
 import { AvulsoService } from '@services/avulso.service';
-import { ComercialService } from '@services/comercial.service';
 import { LoginService } from '@services/login.service';
 import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { formatDateToTimeText, formatTimeOnBlur, formatTimeOnTyping } from 'app/utils/time-input.util';
-import { cpfCnpjValidator } from '@utils/cpf-cnpj-validator.util';
-import { NgxMaskDirective } from 'ngx-mask';
 import { QuillModule } from 'ngx-quill';
-import { Subscription } from 'rxjs';
 
 declare const bootstrap: any;
 
 @Component({
   selector: 'app-cadastrar',
-  imports: [ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, NgxMaskDirective, QuillModule, ImagemManagerComponent, MatAutocompleteModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatRadioModule, MatTimepickerModule],
+  imports: [CodigoInternoPipe, ExecutoresComponent,CommonModule, FormsModule, ReactiveFormsModule, QuillModule, ImagemManagerComponent, RouterLink, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTimepickerModule],
   templateUrl: './cadastrar.component.html',
   styleUrl: './cadastrar.component.css'
 })
 export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
-  readonly codigoDoCliente = codigoDoCliente;
+  private readonly dialog = inject(MatDialog);
+
+  selecionarCliente() {
+    if (this.vinculadaChamado) return;
+    this.dialog.open<SelecionarClienteComponent, void, Cliente>(SelecionarClienteComponent, {
+      width: '660px', maxWidth: '96vw', maxHeight: '90dvh', ariaLabel: 'Selecionar cliente'
+    }).afterClosed().subscribe(cliente => {
+      if (cliente) this.cadastroForm.patchValue({
+        codigo_cliente: codigoDoCliente(cliente),
+        tipo_pessoa: cliente.id < 0 ? 'j' : 'f',
+        nome_cliente: (cliente.nome || cliente.razao_social || '').toUpperCase()
+      });
+    });
+  }
+
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
   private utilsService = inject(UtilsService);
   private avulsoService = inject(AvulsoService);
-  private comercialService = inject(ComercialService);
   private loginService = inject(LoginService);
   private toastService = inject(ToastService);
 
@@ -65,31 +76,14 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   public fimHora: Date | null = null;
   public fimHoraTexto = '';
   public historicoObservacoes = '';
-  public clientesNomeEncontrados: Cliente[] = [];
-  public clientesRazaoSocialEncontrados: Cliente[] = [];
   private originalDataInicio = '';
   private originalDataFim = '';
-  private ultimoCnpjConsultado = '';
-  private ultimoDocumentoClienteConsultado = '';
   private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
-  private autocompleteSubscriptions: Subscription[] = [];
-  private timerBuscaNome: ReturnType<typeof setTimeout> | null = null;
-  private timerBuscaRazaoSocial: ReturnType<typeof setTimeout> | null = null;
-
-  @ViewChild('nomeClienteTrigger', { read: MatAutocompleteTrigger })
-  private nomeClienteTrigger?: MatAutocompleteTrigger;
-
-  @ViewChild('razaoSocialTrigger', { read: MatAutocompleteTrigger })
-  private razaoSocialTrigger?: MatAutocompleteTrigger;
-
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
-    nome_cliente: ['', Validators.required],
+    codigo_cliente: [null, [Validators.required, Validators.min(1)]],
+    nome_cliente: [''],
     tipo_pessoa: ['f', Validators.required],
-    cpf_cnpj: ['', [Validators.required, cpfCnpjValidator()]],
-    ie: [''],
-    razao_social: [''],
-    contato: [''],
     tipo_atendimento: [''],
     prioridade:['MEDIA'],
     status_atendimento: [1, Validators.required],
@@ -101,16 +95,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     laudo_tecnico: [''],
     solucao_problema: [''],
     observacoes_cliente: [''],
-    cep: [''],
-    endereco: [''],
-    numero: [null, Validators.min(0)],
-    complemento: [''],
-    bairro: [''],
-    cidade: [''],
-    uf: [''],
-    telefone: [''],
-    celular: ['', this.apenasNumerosMinLength(11)],
-    email: [''],
     deslocamento: [null],
     valor_deslocamento: [null],
     total: [null],
@@ -151,56 +135,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.autocompleteSubscriptions.forEach(subscription => subscription.unsubscribe());
-    if (this.timerBuscaNome) {
-      clearTimeout(this.timerBuscaNome);
-    }
-    if (this.timerBuscaRazaoSocial) {
-      clearTimeout(this.timerBuscaRazaoSocial);
-    }
     this.restaurarModais();
-  }
-
-  public pesquisarClienteAoDigitar(campo: 'nome_cliente' | 'razao_social'): void {
-    const timerAtual = campo === 'nome_cliente' ? this.timerBuscaNome : this.timerBuscaRazaoSocial;
-    if (timerAtual) {
-      clearTimeout(timerAtual);
-    }
-
-    const timer = setTimeout(() => this.buscarClientesAutocomplete(campo), 300);
-    if (campo === 'nome_cliente') {
-      this.timerBuscaNome = timer;
-    } else {
-      this.timerBuscaRazaoSocial = timer;
-    }
-  }
-
-  public selecionarClienteAutocomplete(event: MatAutocompleteSelectedEvent, campo: 'nome_cliente' | 'razao_social'): void {
-    const cliente = event.option.value as Cliente;
-    if (!cliente) {
-      return;
-    }
-
-    this.preencherClientePorDocumento(cliente);
-    if (campo === 'razao_social') {
-      this.cadastroForm.controls['razao_social'].patchValue(cliente.razao_social ?? cliente.nome, { emitEvent: false });
-    }
-
-    this.clientesNomeEncontrados = [];
-    this.clientesRazaoSocialEncontrados = [];
-  }
-
-  public exibirNomeCliente(cliente: Cliente | string | null): string {
-    return typeof cliente === 'string' ? cliente : cliente?.nome ?? '';
-  }
-
-  apenasNumerosMinLength(min: number) {
-    return (control: any) => {
-      const valor = control.value || '';
-      const numeros = valor.replace(/\D/g, '');
-      if (numeros.length === 0) return null;
-      return numeros.length < min ? { minDigits: true } : null;
-    };
   }
 
   onChangePreco(event: any) {
@@ -222,112 +157,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     const km = Number(this.cadastroForm.get('deslocamento')?.value) || 0;
     const valorKm = Number(this.cadastroForm.get('valor_deslocamento')?.value) || 0;
     this.cadastroForm.get('total')?.setValue(km * valorKm, { emitEvent: false });
-  }
-
-  onTipoPessoaChange(tipo: 'f' | 'j'): void {
-    const cpfCnpj = this.cadastroForm.get('cpf_cnpj');
-    const razao = this.cadastroForm.get('razao_social');
-    const ie = this.cadastroForm.get('ie');
-
-    cpfCnpj?.setValidators([Validators.required, cpfCnpjValidator()]);
-    cpfCnpj?.setValue('');
-    razao?.clearValidators();
-    this.ultimoDocumentoClienteConsultado = '';
-
-    if (tipo === 'j') {
-      razao?.setValidators([Validators.required]);
-    } else {
-      razao?.setValue(null);
-      this.ultimoCnpjConsultado = '';
-      this.clientesRazaoSocialEncontrados = [];
-    }
-
-    ie?.clearValidators();
-    ie?.updateValueAndValidity();
-    cpfCnpj?.updateValueAndValidity();
-    razao?.updateValueAndValidity();
-  }
-
-  public buscarCep() {
-    const cep = this.cadastroForm.controls['cep'].value.replace(/\D/g, '');
-    if (cep.length === 8) {
-      this.utilsService.buscarEnderecoPorCep(cep).subscribe({
-        next: response => {
-          this.cadastroForm.controls['endereco'].patchValue(response.logradouro);
-          this.cadastroForm.controls['bairro'].patchValue(response.bairro);
-          this.cadastroForm.controls['cidade'].patchValue(response.localidade);
-          this.cadastroForm.controls['uf'].patchValue(response.uf);
-        },
-        error: error => console.log(error)
-      });
-    }
-  }
-
-  public buscarCnpj() {
-    if (this.cadastroForm.get('tipo_pessoa')?.value !== 'j') {
-      return;
-    }
-
-    const cnpj = (this.cadastroForm.controls['cpf_cnpj'].value || '').replace(/\D/g, '');
-    if (cnpj.length !== 14 || cnpj === this.ultimoCnpjConsultado) {
-      return;
-    }
-
-    this.ultimoCnpjConsultado = cnpj;
-    this.utilsService.buscarDadosPorCnpj(cnpj).subscribe({
-      next: (response) => {
-        const estabelecimento = response?.estabelecimento ?? {};
-        const estado = estabelecimento?.estado ?? {};
-        const cidade = estabelecimento?.cidade ?? {};
-
-        this.cadastroForm.controls['razao_social'].patchValue(response?.razao_social ?? '');
-        this.cadastroForm.controls['nome_cliente'].patchValue(estabelecimento?.nome_fantasia ?? response?.razao_social ?? '');
-        this.cadastroForm.controls['cep'].patchValue(this.formatarCep(estabelecimento?.cep));
-        this.cadastroForm.controls['endereco'].patchValue(this.montarLogradouro(estabelecimento));
-        this.cadastroForm.controls['numero'].patchValue(this.converterNumero(estabelecimento?.numero));
-        this.cadastroForm.controls['complemento'].patchValue(estabelecimento?.complemento ?? '');
-        this.cadastroForm.controls['bairro'].patchValue(estabelecimento?.bairro ?? '');
-        this.cadastroForm.controls['cidade'].patchValue(cidade?.nome ?? '');
-        this.cadastroForm.controls['uf'].patchValue(estado?.sigla ?? '');
-        this.cadastroForm.controls['telefone'].patchValue(this.montarTelefone(estabelecimento?.ddd1, estabelecimento?.telefone1));
-        this.cadastroForm.controls['email'].patchValue(estabelecimento?.email ?? '');
-      },
-      error: () => {
-        this.ultimoCnpjConsultado = '';
-      }
-    });
-  }
-
-  public aoAlterarDocumento() {
-    const documento = this.normalizarDocumento(this.cadastroForm.controls['cpf_cnpj'].value);
-    const tamanhoEsperado = this.cadastroForm.get('tipo_pessoa')?.value === 'j' ? 14 : 11;
-
-    if (documento.length !== tamanhoEsperado) {
-      this.ultimoDocumentoClienteConsultado = '';
-      return;
-    }
-
-    if (documento === this.ultimoDocumentoClienteConsultado) {
-      return;
-    }
-
-    this.ultimoDocumentoClienteConsultado = documento;
-    this.comercialService.buscarClientePorDocumento(
-      documento, this.cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'j' : 'f'
-    ).subscribe({
-      next: cliente => {
-        if (cliente) {
-          this.preencherClientePorDocumento(cliente);
-          return;
-        }
-
-        this.preencherDadosPorCnpjSeNecessario(documento);
-      },
-      error: () => {
-        this.ultimoDocumentoClienteConsultado = '';
-        this.preencherDadosPorCnpjSeNecessario(documento);
-      }
-    });
   }
 
   public receberExecutores(lista: any[]): void {
@@ -355,13 +184,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.atualizarExecutoresForm();
   }
 
-  public validarDocumentoAoSair(): void {
-    const control = this.cadastroForm.controls['cpf_cnpj'];
-    control.markAsTouched();
-    control.updateValueAndValidity();
-    if (control.valid) this.aoAlterarDocumento();
-  }
-
   public atualizarOutroExecutor(nome: string): void {
     this.outroNome.set(nome);
     this.aoSelecionarExecutores(this.executoresSelecionados);
@@ -378,11 +200,8 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.avulsoService.buscarPorId(this.id).subscribe({
       next: response => {
         this.cadastroForm.controls['id'].patchValue(response.id);
-        this.cadastroForm.controls['nome_cliente'].patchValue(response.nome_cliente);
-        this.cadastroForm.controls['razao_social'].patchValue(response.razao_social);
-        this.cadastroForm.controls['tipo_pessoa'].patchValue(response.tipo_pessoa);
-        this.cadastroForm.controls['cpf_cnpj'].patchValue(response.cpf_cnpj);
-        this.cadastroForm.controls['ie'].patchValue(response.ie);
+        this.cadastroForm.patchValue({ codigo_cliente: response.codigo_cliente,
+          nome_cliente: response.nome_cliente || response.razao_social, tipo_pessoa: response.tipo_pessoa });
         this.vinculadaChamado = !!response.id_chamado;
         this.cadastroForm.controls['status_atendimento'].patchValue(response.status_atendimento);
         this.definirDataHora('inicio', response.data_inicio);
@@ -394,16 +213,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['prioridade'].patchValue(response.prioridade||'MEDIA');
         this.cadastroForm.controls['executores'].patchValue(response.executores);
-        this.cadastroForm.controls['cep'].patchValue(response.cep);
-        this.cadastroForm.controls['endereco'].patchValue(response.endereco);
-        this.cadastroForm.controls['numero'].patchValue(response.numero || null);
-        this.cadastroForm.controls['complemento'].patchValue(response.complemento);
-        this.cadastroForm.controls['bairro'].patchValue(response.bairro);
-        this.cadastroForm.controls['cidade'].patchValue(response.cidade);
-        this.cadastroForm.controls['uf'].patchValue(response.uf);
-        this.cadastroForm.controls['telefone'].patchValue(response.telefone);
-        this.cadastroForm.controls['celular'].patchValue(response.celular);
-        this.cadastroForm.controls['contato'].patchValue(response.contato);
         this.cadastroForm.controls['email'].patchValue(response.email);
 
         this.cadastroForm.controls['deslocamento'].patchValue(response.deslocamento, { emitEvent: false });
@@ -569,8 +378,6 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
       this.historicoObservacoes = '';
       this.originalDataInicio = '';
       this.originalDataFim = '';
-      this.ultimoDocumentoClienteConsultado = '';
-      this.ultimoCnpjConsultado = '';
       this.listaExecutores.set([]);
       this.executoresSelecionados = [];
       this.outroNome.set('');
@@ -764,143 +571,8 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sincronizarDatas();
   }
 
-  private montarLogradouro(estabelecimento: any): string {
-    const tipo = estabelecimento?.tipo_logradouro ?? '';
-    const logradouro = estabelecimento?.logradouro ?? '';
-    return [tipo, logradouro].filter(Boolean).join(' ').trim();
-  }
-
-  private converterNumero(numero: string | null | undefined): number | null {
-    if (!numero) {
-      return null;
-    }
-
-    const apenasDigitos = String(numero).replace(/\D/g, '');
-    return apenasDigitos ? Number(apenasDigitos) : null;
-  }
-
-  private formatarCep(cep: string | null | undefined): string {
-    const apenasDigitos = (cep ?? '').replace(/\D/g, '');
-    if (apenasDigitos.length !== 8) {
-      return '';
-    }
-
-    return `${apenasDigitos.slice(0, 2)}.${apenasDigitos.slice(2, 5)}-${apenasDigitos.slice(5)}`;
-  }
-
-  private montarTelefone(ddd: string | null | undefined, telefone: string | null | undefined): string {
-    const dddNumerico = (ddd ?? '').replace(/\D/g, '');
-    const telefoneNumerico = (telefone ?? '').replace(/\D/g, '');
-
-    if (!dddNumerico || !telefoneNumerico) {
-      return '';
-    }
-
-    if (telefoneNumerico.length === 8) {
-      return `(${dddNumerico}) ${telefoneNumerico.slice(0, 4)}-${telefoneNumerico.slice(4)}`;
-    }
-
-    if (telefoneNumerico.length === 9) {
-      return `(${dddNumerico}) ${telefoneNumerico.slice(0, 5)}-${telefoneNumerico.slice(5)}`;
-    }
-
-    return `(${dddNumerico}) ${telefoneNumerico}`;
-  }
-
-  private normalizarDocumento(value: string | null | undefined): string {
-    return (value ?? '').replace(/\D/g, '');
-  }
-
-  private preencherClientePorDocumento(cliente: Cliente): void {
-    this.cadastroForm.controls['nome_cliente'].patchValue(cliente.nome ?? '');
-    this.cadastroForm.controls['cpf_cnpj'].patchValue(cliente.documento ?? '');
-    if (this.cadastroForm.get('tipo_pessoa')?.value === 'j') {
-      this.cadastroForm.controls['razao_social'].patchValue(cliente.razao_social ?? '');
-      this.cadastroForm.controls['ie'].patchValue(cliente.ie ?? '');
-    }
-    this.cadastroForm.controls['cep'].patchValue(cliente.cep ?? '');
-    this.cadastroForm.controls['endereco'].patchValue(cliente.endereco ?? '');
-    this.cadastroForm.controls['numero'].patchValue(cliente.numero ?? null);
-    this.cadastroForm.controls['complemento'].patchValue(cliente.complemento ?? '');
-    this.cadastroForm.controls['bairro'].patchValue(cliente.bairro ?? '');
-    this.cadastroForm.controls['cidade'].patchValue(cliente.cidade ?? '');
-    this.cadastroForm.controls['uf'].patchValue(cliente.uf ?? '');
-    this.cadastroForm.controls['telefone'].patchValue(cliente.telefone ?? '');
-    this.cadastroForm.controls['celular'].patchValue(cliente.celular ?? '');
-    this.cadastroForm.controls['email'].patchValue(cliente.email ?? '');
-    this.cadastroForm.controls['contato'].patchValue(cliente.contato ?? '');
-  }
-
-  private buscarClientesAutocomplete(campo: 'nome_cliente' | 'razao_social'): void {
-    const valor = this.cadastroForm.controls[campo].value;
-    const termo = typeof valor === 'string' ? valor.trim() : '';
-    if (termo.length < 2) {
-      if (campo === 'nome_cliente') {
-        this.clientesNomeEncontrados = [];
-      } else {
-        this.clientesRazaoSocialEncontrados = [];
-      }
-      return;
-    }
-
-    const tipoPessoa = this.cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'j' : 'f';
-    const subscription = this.comercialService.buscarCliente(termo, tipoPessoa).subscribe({
-      next: clientes => {
-        const resultados = Array.isArray(clientes) ? clientes : [];
-        if (campo === 'nome_cliente') {
-          this.clientesNomeEncontrados = resultados;
-        } else {
-          this.clientesRazaoSocialEncontrados = resultados;
-        }
-
-        if (resultados.length) {
-          setTimeout(() => {
-            const trigger = campo === 'nome_cliente' ? this.nomeClienteTrigger : this.razaoSocialTrigger;
-            trigger?.openPanel();
-          });
-        }
-      },
-      error: () => {
-        if (campo === 'nome_cliente') {
-          this.clientesNomeEncontrados = [];
-        } else {
-          this.clientesRazaoSocialEncontrados = [];
-        }
-      }
-    });
-
-    this.autocompleteSubscriptions.push(subscription);
-  }
-
-  private preencherDadosPorCnpjSeNecessario(documento: string): void {
-    if (this.cadastroForm.get('tipo_pessoa')?.value !== 'j' || documento.length !== 14) {
-      return;
-    }
-
-    this.ultimoCnpjConsultado = '';
-    this.buscarCnpj();
-  }
-
   private obterMensagemFormularioInvalido(): string {
-    if (this.cadastroForm.controls['nome_cliente'].invalid) {
-      return 'Informe o nome do cliente.';
-    }
-
-    if (this.cadastroForm.controls['cpf_cnpj'].invalid) {
-      if (this.cadastroForm.controls['cpf_cnpj'].hasError('documentoInvalido')) {
-        return this.cadastroForm.get('tipo_pessoa')?.value === 'j'
-          ? 'Informe um CNPJ válido.'
-          : 'Informe um CPF válido.';
-      }
-      return this.cadastroForm.get('tipo_pessoa')?.value === 'j'
-        ? 'Informe o CNPJ do cliente.'
-        : 'Informe o CPF do cliente.';
-    }
-
-    if (this.cadastroForm.controls['razao_social'].invalid) {
-      return 'Informe a razao social.';
-    }
-
+    if (this.cadastroForm.controls['codigo_cliente'].invalid) return 'Selecione um cliente para a ordem de serviço.';
     if (this.cadastroForm.controls['executores'].invalid) {
       return 'Selecione ao menos um executor.';
     }

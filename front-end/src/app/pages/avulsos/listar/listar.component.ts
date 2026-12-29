@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
@@ -17,7 +18,7 @@ import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
   selector: 'app-listar',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, RouterLinkActive, NgxMaskDirective, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, RouterLinkActive, NgxMaskDirective, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })

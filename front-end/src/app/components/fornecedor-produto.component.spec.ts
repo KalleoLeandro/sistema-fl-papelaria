@@ -17,7 +17,7 @@ describe('Fornecedor do produto', () => {
     fixture.componentRef.setInput('valor', 'Antigo');
     fixture.detectChanges();
     const tela = fixture.componentInstance;
-    expect(tela.opcoes()).toEqual(['Antigo', 'Loja']);
+    expect(tela.opcoes()).toEqual(['Loja']);
     tela.cadastrar();
     expect(tela.valor()).toBe('Antigo');
     tela.cadastrar();

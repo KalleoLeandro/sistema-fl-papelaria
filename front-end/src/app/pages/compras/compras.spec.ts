@@ -10,6 +10,41 @@ import { itemCompra,totalItemCompra } from '@models/compra';
 describe('Compras',()=>{
  let service:any,toast:any;
  beforeEach(()=>{service=jasmine.createSpyObj('CompraService',['produtos','registrar']);toast=jasmine.createSpyObj('ToastService',['warning','success','error']);TestBed.configureTestingModule({providers:[{provide:CompraService,useValue:service},{provide:FornecedorService,useValue:{}},{provide:Router,useValue:{navigate:jasmine.createSpy()}},{provide:ToastService,useValue:toast}]});});
+ it('desvincula o produto selecionado e preserva os detalhes na cópia',()=>{
+   const form=TestBed.runInInjectionContext(()=>new CompraFormComponent());
+   const editor=TestBed.runInInjectionContext(()=>new CompraItemComponent());
+   form.editor=editor;
+   editor.item=form.novoItem;
+   editor.selecionar({codigo:'000007',nome:'Mouse',unidade_medida:'UN',valor_venda:20,estoque_atual:50,
+     estoque_minimo:2,ativo:true,detalhes:{marca:'ABC'},descricao:'Marca: ABC'});
+   form.novoItem.valor_unitario=10;
+   form.adicionar(true);
+   expect(form.form.itens[0].id_produto).toBe(7);
+   expect(form.novoItem.id_produto).toBeUndefined();
+   expect(form.novoItem.detalhes?.marca).toBe('ABC');
+   expect(form.novoItem.descricao).toBe('');
+   form.limparItem();
+   expect(form.modeloClone).toBeNull();
+ });
+ it('adiciona e clona sem códigos, bloqueia a cópia intacta e preserva o original',()=>{
+   const form=TestBed.runInInjectionContext(()=>new CompraFormComponent());
+   form.novoItem={...itemCompra(),nome:'Papel',codigo:'123',codigosAdicionais:['456'],detalhes:{marca:'ABC'},valor_unitario:2};
+   form.adicionar(true);
+   expect(form.form.itens.length).toBe(1);
+   expect(form.novoItem.codigo).toBe('');
+   expect(form.novoItem.codigosAdicionais).toEqual([]);
+   form.novoItem.nome=' Papel ';
+   form.adicionar();
+   form.adicionar(true);
+   expect(form.form.itens.length).toBe(1);
+   expect(toast.warning).toHaveBeenCalled();
+   form.novoItem.detalhes!.marca='XYZ';
+   form.adicionar();
+   expect(form.form.itens.length).toBe(2);
+   expect(form.form.itens[0].detalhes?.marca).toBe('ABC');
+   expect(form.form.itens[0].codigosAdicionais).toEqual(['456']);
+   expect(service.registrar).not.toHaveBeenCalled();
+ });
  it('mantém o código lido e só envia o vínculo ao confirmar',fakeAsync(()=>{
    const produto={codigo:'000007',nome:'Mouse',unidade_medida:'UN',valor_venda:20,estoque_atual:50,estoque_minimo:2,ativo:true};
    service.produtos.and.returnValues(of([{...produto,codigo:'0001234'}]),of([produto]));

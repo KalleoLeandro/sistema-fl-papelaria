@@ -59,8 +59,11 @@ public class ProdutoRepository {
         }
     }
 
-    static MapSqlParameterSource preencherDetalhes(MapSqlParameterSource params, DetalhesProduto dados, String texto) {
+    static MapSqlParameterSource preencherDetalhes(NamedParameterJdbcTemplate jdbc, MapSqlParameterSource params, DetalhesProduto dados, String texto) {
         var d = dados == null ? DetalhesProduto.VAZIO : dados;
+        validarSelecao(jdbc, OpcaoProduto.CATEGORIA, d.categoria(), "categoria");
+        validarSelecao(jdbc, OpcaoProduto.MARCA, d.marca(), "marca");
+        validarSelecao(jdbc, null, d.fornecedorPrincipal(), "fornecedor principal");
         return params.addValue("categoria", d.categoria()).addValue("marca", d.marca())
                 .addValue("fornecedorPrincipal", d.fornecedorPrincipal()).addValue("codigoRef", d.codigoRef())
                 .addValue("cest", d.cest()).addValue("descricao", d.descricao(texto));
@@ -96,7 +99,7 @@ public class ProdutoRepository {
         namedParameterJdbcTemplate.update("""
                 UPDATE produtos SET categoria=:categoria, marca=:marca, fornecedor_principal=:fornecedorPrincipal,
                     codigo_ref=:codigoRef, cest=:cest, descricao=:descricao WHERE codigo=:id
-                """, preencherDetalhes(new MapSqlParameterSource("id", id), ficha.detalhes(), ficha.complemento()));
+                """, preencherDetalhes(namedParameterJdbcTemplate, new MapSqlParameterSource("id", id), ficha.detalhes(), ficha.complemento()));
     }
 
     /** Reúne os nomes já usados nos produtos e os incluídos pela tela. */
@@ -111,14 +114,27 @@ public class ProdutoRepository {
                 Map.of("tipo", tipo.name()), String.class);
     }
 
-    /** Fornecedores cadastrados e os nomes já usados nos produtos. */
+    private static final String FORNECEDORES = """
+                (
+                    SELECT COALESCE(NULLIF(TRIM(nome_fantasia),''),NULLIF(TRIM(razao_social),'')) AS nome
+                    FROM fornecedores
+                ) nomes
+                """;
+
     public List<String> listarFornecedores() {
-        return namedParameterJdbcTemplate.queryForList("""
-                SELECT nome FROM (
-                    SELECT COALESCE(NULLIF(TRIM(nome_fantasia),''),razao_social) AS nome FROM fornecedores
-                    UNION SELECT fornecedor_principal FROM produtos WHERE fornecedor_principal IS NOT NULL
-                ) nomes ORDER BY nome
-                """, Map.of(), String.class);
+        return namedParameterJdbcTemplate.queryForList("SELECT DISTINCT nome FROM " + FORNECEDORES
+                + " WHERE nome IS NOT NULL ORDER BY nome", Map.of(), String.class);
+    }
+
+    private static void validarSelecao(NamedParameterJdbcTemplate jdbc, OpcaoProduto tipo, String nome, String campo) {
+        if (nome == null) return;
+        var parametros = new MapSqlParameterSource("nome", nome);
+        if (tipo != null) parametros.addValue("tipo", tipo.name());
+        String origem = tipo == null ? FORNECEDORES : sqlOpcoes(tipo);
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM " + origem
+                + " WHERE nome = :nome)", parametros, Boolean.class))) {
+            throw new DefaultErrorException("Selecione uma opção cadastrada para " + campo + ".", HttpStatus.BAD_REQUEST);
+        }
     }
 
     /** Devolve a grafia já cadastrada quando o nome difere apenas em maiúsculas ou acentos. */
@@ -327,14 +343,14 @@ public class ProdutoRepository {
 	}
 
 	private MapSqlParameterSource buildParams(CadastrarProdutoRequest request) {
-		return preencherDetalhes(buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getUnidade_medida(),
+		return preencherDetalhes(namedParameterJdbcTemplate, buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getUnidade_medida(),
 				request.getValor_venda(), request.getEstoque_atual(), request.getEstoque_minimo(),
 				request.getAtivo()), request.getDetalhes(), request.getDescricao())
                 .addValue("alterarDetalhes", request.getDetalhes() != null).addValue("ncm", validarNcm(request.getNcm()));
 	}
 
 	private MapSqlParameterSource buildParams(AtualizarProdutoRequest request) {
-		return preencherDetalhes(buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getUnidade_medida(),
+		return preencherDetalhes(namedParameterJdbcTemplate, buildParamsInterno(request.getCodigo(), request.getNome(), request.getDescricao(), request.getUnidade_medida(),
 				request.getValor_venda(), request.getEstoque_atual(), request.getEstoque_minimo(),
 				request.getAtivo()), request.getDetalhes(), request.getDescricao())
                 .addValue("alterarDetalhes", request.getDetalhes() != null).addValue("ncm", validarNcm(request.getNcm()));

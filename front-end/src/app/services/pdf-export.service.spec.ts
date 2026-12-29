@@ -24,6 +24,7 @@ describe('Impressao da OS com venda vinculada', () => {
       desconto: 0, acrescimo: 0, total: 150, pagamentos: []
     });
     expect(documento.textContent).toContain('Código');
+    expect(documento.textContent).toContain('000451');
     expect(documento.textContent).toContain('451');
     expect(documento.textContent).toContain('Cliente teste');
     expect(documento.textContent).toContain('Reparo da placa');
@@ -142,7 +143,7 @@ describe('PDF comercial', () => {
     expect(totais[1].textContent).toContain('6,00');
   });
 
-  it('entrega ao navegador o nome curto da venda sem incluir o cliente', async () => {
+  it('abre o PDF em nova aba sem disparar download', async () => {
     const service = TestBed.inject(PdfExportService);
     const source = document.createElement('div');
     source.innerHTML = '<article class="summary-card"><span>Cliente</span><strong>JOÃO SILVA</strong></article>';
@@ -151,16 +152,34 @@ describe('PDF comercial', () => {
     host.appendChild(source);
     document.body.appendChild(host);
     spyOn<any>(service, 'buildRenderHost').and.resolveTo(host);
-    const download = spyOn(HTMLAnchorElement.prototype, 'dispatchEvent').and.returnValue(true);
-    await service.exportarComercial(source, dados);
-    await new Promise(resolve => setTimeout(resolve, 50));
-    expect((download.calls.mostRecent().object as HTMLAnchorElement).download).toBe('Venda 24.pdf');
+    const aba = document.createElement('iframe');
+    document.body.appendChild(aba);
+    try {
+      const abrir = spyOn(window, 'open').and.returnValue(aba.contentWindow);
+      const url = spyOn(aba.contentDocument!.defaultView!.URL, 'createObjectURL').and.returnValue('about:blank');
+      const gerar = service.exportarComercial(source, dados);
+      expect(abrir).toHaveBeenCalledWith('', '_blank');
+      await gerar;
+      const arquivo = url.calls.mostRecent().args[0] as File;
+      expect(arquivo.name).toBe('Venda 000024.pdf');
+      expect(arquivo.type).toBe('application/pdf');
+      expect(aba.contentDocument!.querySelector('iframe')?.title).toBe('Venda 000024');
+    } finally {
+      aba.remove();
+    }
+  });
+
+  it('avisa quando o navegador bloqueia a aba', async () => {
+    spyOn(window, 'open').and.returnValue(null);
+    const service = TestBed.inject(PdfExportService);
+    await expectAsync(service.exportElementToPdf(document.createElement('div'), 'Relatório'))
+      .toBeRejectedWithError(/pop-ups/);
   });
 
   it('usa somente o tipo e o número no arquivo', () => {
     const service = TestBed.inject(PdfExportService);
-    expect(service['nomeArquivoComercial'](dados)).toBe('Venda 24');
-    expect(service['nomeArquivoComercial']({...dados, venda: false})).toBe('Orçamento 24');
+    expect(service['nomeArquivoComercial'](dados)).toBe('Venda 000024');
+    expect(service['nomeArquivoComercial']({...dados, venda: false})).toBe('Orçamento 000024');
     expect(service['nomeArquivoComercial']({...dados, codigo: 0})).toBe('Venda');
   });
 
@@ -185,7 +204,9 @@ describe('PDF comercial', () => {
         const blocos = host.querySelectorAll('.pdf-texto-final');
         expect(blocos.length).toBe(1);
         expect(blocos[0].textContent).toBe(esperado);
-        expect(blocos[0].nextElementSibling).toBeNull();
+        expect(host.querySelector('.pdf-assinaturas')).toBe(documento.ordem ? blocos[0].nextElementSibling : null);
+        expect(host.querySelectorAll('.pdf-assinaturas span').length).toBe(documento.ordem ? 2 : 0);
+        expect(blocos[0].querySelector('label, .pdf-section-kicker')).toBeNull();
         expect(blocos[0].previousElementSibling?.classList).toContain('pdf-commercial-closing');
       } finally {
         host.remove();
@@ -193,6 +214,20 @@ describe('PDF comercial', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({providers: [provideHttpClient(), provideHttpClientTesting()]});
     }
+  });
+
+  it('mantém as assinaturas juntas no fim da OS com várias páginas', async () => {
+    const host = await montar({...dados, venda: false, ordem: {previsto: true}}, {ORDEM_SERVICO: 'Termos e condições. '.repeat(600)});
+    try {
+      const paginas = host.querySelectorAll<HTMLElement>('.pdf-page-section');
+      expect(paginas.length).toBeGreaterThan(1);
+      const ultima = paginas[paginas.length - 1];
+      expect(ultima.lastElementChild?.classList).toContain('pdf-assinaturas');
+      expect(ultima.offsetHeight).toBeLessThanOrEqual(parseFloat(getComputedStyle(ultima).minHeight));
+      expect(host.querySelectorAll('.pdf-assinaturas').length).toBe(1);
+      expect(ultima.textContent).toContain('Assinatura do cliente');
+      expect(ultima.textContent).toContain('Assinatura do técnico');
+    } finally { host.remove(); }
   });
 
   it('não cria bloco quando o texto está vazio', async () => {

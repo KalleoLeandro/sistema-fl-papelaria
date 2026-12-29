@@ -1,8 +1,7 @@
-import { Component, computed, inject, input, model, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, model, OnInit, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { SelecaoProdutoComponent } from './selecao-produto.component';
 import { Fornecedor } from '@models/fornecedor';
 import { ProdutoService } from '@services/produto.service';
 import { CadastrarFornecedorComponent } from '../pages/fornecedores/cadastrar/cadastrar-fornecedor.component';
@@ -10,20 +9,14 @@ import { CadastrarFornecedorComponent } from '../pages/fornecedores/cadastrar/ca
 /** Seleção do fornecedor principal, com cadastro em janela para preservar o formulário aberto. */
 @Component({
   selector: 'app-fornecedor-produto',
-  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule],
+  imports: [MatButtonModule, SelecaoProdutoComponent],
   styles: [`
     :host { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-width: 0; }
-    mat-form-field { flex: 1 1 180px; min-width: 0; }
+    app-selecao-produto { flex: 1 1 180px; min-width: 0; }
     .alert { flex: 1 1 100%; }
   `],
   template: `
-    <mat-form-field appearance="fill">
-      <mat-label>Fornecedor principal</mat-label>
-      <mat-select [value]="valor() || null" (selectionChange)="valor.set($event.value)" [disabled]="bloqueado()">
-        <mat-option [value]="null">Sem fornecedor</mat-option>
-        @for (nome of opcoes(); track nome) { <mat-option [value]="nome">{{ nome }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
+    <app-selecao-produto rotulo="Fornecedor principal" [opcoes]="opcoes()" [bloqueado]="bloqueado()" [(valor)]="valor" />
     <button mat-stroked-button type="button" [disabled]="bloqueado()" (click)="cadastrar()">Novo fornecedor</button>
     @if (erro()) { <div role="alert" class="alert alert-danger">Não foi possível carregar os fornecedores.</div> }
   `
@@ -31,16 +24,12 @@ import { CadastrarFornecedorComponent } from '../pages/fornecedores/cadastrar/ca
 export class FornecedorProdutoComponent implements OnInit {
   private readonly produtos = inject(ProdutoService);
   private readonly dialog = inject(MatDialog);
+  readonly selecao = viewChild(SelecaoProdutoComponent);
   readonly valor = model<string | null>();
   readonly bloqueado = input(false);
   readonly erro = signal(false);
   private readonly lista = signal<string[]>([]);
-  // Mantém visível o nome já gravado no produto, mesmo que a lista não o contenha.
-  readonly opcoes = computed(() => {
-    const atual = this.valor();
-    return [...new Set(atual ? [...this.lista(), atual] : this.lista())]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  });
+  readonly opcoes = computed(() => [...new Set(this.lista())].sort((a, b) => a.localeCompare(b, 'pt-BR')));
 
   ngOnInit() {
     this.produtos.opcoes('fornecedores').subscribe({
@@ -57,6 +46,7 @@ export class FornecedorProdutoComponent implements OnInit {
       // O banco grava os nomes de fornecedor em maiúsculas.
       const nome = (fornecedor.nome_fantasia?.trim() || fornecedor.razao_social.trim()).toUpperCase();
       this.lista.update(nomes => [...nomes, nome]);
+      this.selecao()?.busca.set(null);
       this.valor.set(nome);
     });
   }

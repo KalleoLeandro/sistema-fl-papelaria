@@ -3,7 +3,7 @@
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="avulso-detalhes-pdf">
         <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
-            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Ordem de Serviço #{{avulso?.id}}</h6>
+            <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Ordem de Serviço #{{ avulso?.id | codigoInterno }}</h6>
             <div class="d-flex align-items-center gap-2 pdf-hide">
                 <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
                     Voltar
@@ -26,87 +26,29 @@
                 <div class="tab-content" id="myTabContent">
                     <div class="tab-pane fade show active" id="home" role="tabpanel"
                         aria-labelledby="home-tab">
-                        <div class="details-actions pdf-hide">
-                            @if (avulso?.titulo_chamado; as titulo) {
-                                <h2 class="details-actions__title">{{ titulo }}</h2>
-                            }
-                            <button mat-flat-button type="button" class="btn btn-action-edit"
+                        @if (avulso?.titulo_chamado; as titulo) {
+                            <h2 class="details-actions__title pdf-hide">{{ titulo }}</h2>
+                        }
+                        <div class="details-actions">
+                            <div class="details-client border rounded-3">
+                                <small class="d-block text-uppercase">Cliente · Código {{ avulso?.codigo_cliente | codigoInterno }}</small>
+                                @if (avulso?.codigo_cliente; as codigo) {
+                                  <a class="fw-bold text-reset" [routerLink]="[avulso?.tipo_pessoa === 'j' ? '/empresas/detalhes' : '/clientes/detalhes', codigo]">
+                                    {{ (avulso?.nome_cliente || avulso?.razao_social) | uppercase }}
+                                  </a>
+                                } @else { {{ avulso?.nome_cliente }} }
+                            </div>
+                            <button mat-flat-button type="button" class="pdf-hide btn btn-action-edit"
                                 (click)="alterarAvulso()">Alterar</button>
-                            <button mat-flat-button type="button" class="btn btn-status-change"
-                                (click)="abrirFluxoComercial()">Abrir Orçamento</button><button *ngIf="perfil !== 'USER' && avulso?.status_atendimento !== 4 && (avulso?.status_atendimento !== 6 || vendaVinculada?.id)" mat-flat-button type="button" class="btn btn-primary" (click)="abrirVenda()">{{vendaVinculada?.id ? 'Venda vinculada' : 'Itens e cobrança da OS'}}</button>
-                            <mat-form-field appearance="fill" class="status-os-field" *ngIf="avulso">
+                            <button mat-flat-button type="button" class="pdf-hide btn btn-status-change"
+                                (click)="abrirFluxoComercial()">Abrir Orçamento</button>
+                            <button *ngIf="perfil !== 'USER' && avulso?.status_atendimento !== 4 && (avulso?.status_atendimento !== 6 || vendaVinculada?.id)" mat-flat-button type="button" class="pdf-hide btn btn-primary" (click)="abrirVenda()">{{vendaVinculada?.id ? 'Venda vinculada' : 'Itens e cobrança da OS'}}</button>
+                            <mat-form-field appearance="fill" class="status-os-field pdf-hide" subscriptSizing="dynamic" *ngIf="avulso">
                                 <mat-label>Status do atendimento</mat-label>
                                 <mat-select [value]="avulso?.status_atendimento" (selectionChange)="mudarStatus($event.value); $event.source.value = avulso?.status_atendimento" [disabled]="alterandoStatus">
                                     @for(status of statusDisponiveis;track status){<mat-option [value]="status" [disabled]="status === 6 && (perfil === 'USER' || avulso?.status_atendimento !== 3)">{{status | statusAtendimento}}</mat-option>}
                                 </mat-select>
                             </mat-form-field>
-                        </div>
-                        <div class="row g-4 mt-1">
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Código</label>
-                                <h6>{{ avulso?.codigo_cliente }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label *ngIf="avulso?.tipo_pessoa == 'f'">Nome do Cliente</label>
-                                <label *ngIf="avulso?.tipo_pessoa == 'j'">Nome Fantasia</label>
-                                <h6>{{ avulso?.nome_cliente }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="avulso?.tipo_pessoa == 'j'">
-                                <label>Razao Social</label>
-                                <h6>{{ avulso?.razao_social }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>CPF/CNPJ</label>
-                                <h6>{{ avulso?.cpf_cnpj }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>IE</label>
-                                <h6>{{ avulso?.ie }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Contato</label>
-                                <h6>{{ avulso?.contato }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>CEP</label>
-                                <h6>{{ avulso?.cep }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Endereco</label>
-                                <h6>{{ avulso?.endereco }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Numero</label>
-                                <h6>{{ avulso?.numero }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Bairro</label>
-                                <h6>{{ avulso?.bairro }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Cidade</label>
-                                <h6>{{ avulso?.cidade }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>UF</label>
-                                <h6>{{ avulso?.uf }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Telefone</label>
-                                <h6>{{ avulso?.telefone }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Celular</label>
-                                <h6>{{ avulso?.celular }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Email</label>
-                                <h6>{{ avulso?.email }}</h6>
-                            </div>
-                            <div class="col-lg-3 col-md-4 col-sm-6 col-12" *ngIf="avulso?.contato">
-                                <label>Contato</label>
-                                <h6>{{ avulso?.contato }}</h6>
-                            </div>
                         </div>
                         <hr>
                         <div class="row g-4 mt-1">
@@ -176,7 +118,7 @@
                         <hr>
                         <div class="row g-4 mt-1">
                             <div class="col-lg-3 col-md-4 col-sm-6 col-12">
-                                <label>Prioridade</label><h6>{{avulso?.prioridade || 'MEDIA'}}</h6>@if(avulso?.id_chamado){<small>Origem: chamado #{{avulso?.id_chamado}}</small>}<hr><label>Executores</label>
+                                <label>Prioridade</label><h6>{{avulso?.prioridade || 'MEDIA'}}</h6>@if(avulso?.id_chamado){<small>Origem: chamado #{{ avulso?.id_chamado | codigoInterno }}</small>}<hr><label>Executores</label>
                                 @for(item of listaExecutores; track item; let i = $index){
                                 <h6>{{ item?.nome}} <small class="text-muted">({{item.principal === true || (item.principal === undefined && i === 0) ? 'Principal' : 'Secundario'}})</small></h6>
                                 }
@@ -201,7 +143,7 @@
                                 <div class="details-richtext" [innerHTML]="avulso?.observacoes_cliente"></div>
                             </div>
                         </div>
-                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.id ? 'Venda #' + venda.id : venda.status==='RASCUNHO' ? 'Itens em preparação' : 'Itens registrados na OS'}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th ordenarPor="descricao" [ordenacao]="ordenacaoTabela2">Descri&#231;&#227;o</th><th ordenarPor="quantidade" [ordenacao]="ordenacaoTabela2">Quantidade</th><th ordenarPor="valor_unitario" [ordenacao]="ordenacaoTabela2">Valor unit&#225;rio</th><th ordenarPor="valor_desconto" [ordenacao]="ordenacaoTabela2">Desconto</th><th ordenarPor="valor_total" [ordenacao]="ordenacaoTabela2">Total</th></tr></thead><tbody>@for(item of ordenacaoTabela2.ordenar(venda.itens);track $index){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}} <small *ngIf="item.percentual_desconto">({{item.percentual_desconto | number:'1.0-2'}}%)</small></td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':venda.id?'Total da venda':'Total da OS'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da OS. Atualize antes de imprimir.</p>
+                        <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.id ? 'Venda #' + (venda.id | codigoInterno) : venda.status==='RASCUNHO' ? 'Itens em preparação' : 'Itens registrados na OS'}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th ordenarPor="descricao" [ordenacao]="ordenacaoTabela2">Descri&#231;&#227;o</th><th ordenarPor="quantidade" [ordenacao]="ordenacaoTabela2">Quantidade</th><th ordenarPor="valor_unitario" [ordenacao]="ordenacaoTabela2">Valor unit&#225;rio</th><th ordenarPor="valor_desconto" [ordenacao]="ordenacaoTabela2">Desconto</th><th ordenarPor="valor_total" [ordenacao]="ordenacaoTabela2">Total</th></tr></thead><tbody>@for(item of ordenacaoTabela2.ordenar(venda.itens);track $index){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}} <small *ngIf="item.percentual_desconto">({{item.percentual_desconto | number:'1.0-2'}}%)</small></td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':venda.id?'Total da venda':'Total da OS'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da OS. Atualize antes de imprimir.</p>
 <div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
                             <div class="col-12">
                                 <label>Histórico</label>

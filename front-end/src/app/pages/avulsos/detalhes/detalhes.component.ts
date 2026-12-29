@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { mensagemErroStatus } from '../erro-status';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
@@ -7,7 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 ﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormSubmitLoaderComponent } from '@components/form-submit-loader/form-submit-loader.component';
 import { Venda } from '@models/venda';
 import { Avulso } from '@models/avulso';
@@ -22,7 +23,7 @@ import { StatusPipe } from 'app/pipes/status.pipe';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CabecalhoOrdenavelComponent, FormsModule, MatFormFieldModule, MatSelectModule, CommonModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
+  imports: [CodigoInternoPipe, RouterLink, CabecalhoOrdenavelComponent, FormsModule, MatFormFieldModule, MatSelectModule, CommonModule, StatusPipe, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -244,8 +245,8 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
       acrescimo: venda?.total_acrescimo ?? 0,
       total: venda?.total_geral ?? os.total ?? 0,
       pagamentos: []
-    }).catch(() => {
-      this.toastService.error('Nao foi possivel exportar o PDF.');
+    }).catch(erro => {
+      this.toastService.error(erro instanceof Error ? erro.message : 'Não foi possível exportar o PDF.');
     }).finally(() => {
       this.exportandoPdf = false;
     });

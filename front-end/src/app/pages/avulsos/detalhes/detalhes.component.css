@@ -24,20 +24,33 @@ textarea {
 .details-actions {
     display: flex;
     justify-content: flex-end;
-    align-items: center;
+    align-items: flex-end;
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-bottom: 0.85rem;
 }
 
-.details-actions__select {
-    min-width: 220px;
-    max-width: 280px;
+.details-client {
+    flex: 0 1 20rem;
+    min-width: min(100%, 12rem);
+    margin-right: auto;
+    padding: .45rem .8rem;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.details-client small {
+    color: var(--fl-muted);
+    font-size: .78rem;
+}
+
+.status-os-field {
+    width: min(100%, 260px);
+    margin: 0;
 }
 
 .details-actions__title {
-    flex: 1 1 14rem;
-    margin: 0;
+    margin: 0 0 .75rem;
     font-size: 1rem;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -85,13 +98,8 @@ textarea {
         justify-content: flex-start;
     }
 
-    .details-actions__title {
+    .details-client, .status-os-field {
         flex-basis: 100%;
-    }
-
-    .details-actions__select {
-        min-width: 100%;
-        max-width: 100%;
     }
 }
 
@@ -105,4 +113,4 @@ textarea {
     background: var(--fl-soft);
 }
 
-.status-os-field{width:260px}:host ::ng-deep .status-os-field .mat-mdc-form-field-subscript-wrapper{display:none}.cancel-os-overlay{position:fixed;inset:0;z-index:1100;background:#0f172a70;display:grid;place-items:center;padding:20px}.cancel-os-overlay section{width:min(100%,480px)}
+:host ::ng-deep .status-os-field .mat-mdc-form-field-subscript-wrapper{display:none}.cancel-os-overlay{position:fixed;inset:0;z-index:1100;background:#0f172a70;display:grid;place-items:center;padding:20px}.cancel-os-overlay section{width:min(100%,480px)}

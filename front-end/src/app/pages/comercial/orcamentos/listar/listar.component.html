@@ -11,7 +11,7 @@
     <div class="p-4 search-bar">
       <mat-form-field appearance="fill" class="search-field">
         <mat-label>Pesquisar</mat-label>
-        <input matInput [(ngModel)]="pesquisa" placeholder="ID, cliente, documento ou origem" (keyup.enter)="pesquisar()" />
+        <input matInput [(ngModel)]="pesquisa" placeholder="Código, cliente, documento ou origem" (keyup.enter)="pesquisar()" />
       </mat-form-field>
       <mat-form-field appearance="fill" class="search-field">
         <mat-label>Origem</mat-label>
@@ -50,7 +50,7 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">Código</th>
               <th ordenarPor="cliente_nome" [ordenacao]="ordenacaoTabela1">Cliente</th>
               <th ordenarPor="origem_tipo" [ordenacao]="ordenacaoTabela1">Origem</th>
               <th ordenarPor="total_geral" [ordenacao]="ordenacaoTabela1">Total</th>
@@ -61,7 +61,7 @@
           <tbody>
             @for (item of ordenacaoTabela1.ordenar(orcamentos().lista); track item.id) {
               <tr>
-                <td>{{ item.id }}</td>
+                <td>{{ item.id | codigoInterno }}</td>
                 <td>{{ item.cliente_nome }}</td>
                 <td>{{ item.origem_tipo }}</td>
                 <td>{{ item.total_geral | currency:'BRL':'symbol':'1.2-2' }}</td>

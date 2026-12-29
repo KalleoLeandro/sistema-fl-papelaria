@@ -1,3 +1,5 @@
+import { formatarCodigo } from '@utils/codigo';
+import { CodigoInternoPipe } from '@utils/codigo';
 ﻿import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
@@ -18,7 +20,7 @@ import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CommonModule, FormsModule, StatusPipe, QuillModule, MatButtonModule, FormSubmitLoaderComponent],
+  imports: [CodigoInternoPipe, CommonModule, FormsModule, StatusPipe, QuillModule, MatButtonModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -232,7 +234,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.exportandoPdf = true;
     this.pdfExportService.exportElementToPdf(
       elemento,
-      `Atendimento - ${this.atendimento?.id ?? 'Detalhes'}`
+      `Atendimento - ${formatarCodigo(this.atendimento?.id) || 'Detalhes'}`
     ).catch((error) => {
       console.error('Erro ao exportar PDF do atendimento:', error);
       const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';

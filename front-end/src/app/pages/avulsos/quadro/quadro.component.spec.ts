@@ -1,11 +1,30 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { Avulso } from '@models/avulso';
 import { AvulsoService } from '@services/avulso.service';
 import { ToastService } from '@services/toast.service';
 import { QuadroComponent } from './quadro.component';
+describe('Cartão da OS', () => {
+ it('abre a mesma OS nos dois links e oferece o bloqueio direto', () => {
+  const os = {id: 2, titulo_chamado: 'Reparo', nome_cliente: 'Cliente', status_atendimento: 2};
+  TestBed.configureTestingModule({providers: [provideRouter([]),
+    {provide: AvulsoService, useValue: {buscarQuadro: () => of([os])}}]});
+  const fixture = TestBed.createComponent(QuadroComponent);
+  fixture.detectChanges();
+  const card = fixture.nativeElement.querySelector('.os-card');
+  const titulo = card.querySelector('.os-card-title');
+  const cliente = card.querySelector('.os-card-company');
+  expect(titulo.getAttribute('href')).toBe('/ordens-servico/detalhes/2');
+  expect(cliente.href).toBe(titulo.href);
+  expect(parseFloat(getComputedStyle(cliente).fontSize)).toBeLessThan(parseFloat(getComputedStyle(titulo).fontSize));
+  expect(card.classList.contains('cdk-drag')).toBeTrue();
+  expect(card.querySelector('.os-lock').title).toBe('Bloquear');
+  card.querySelector('.os-lock').click();
+  expect(fixture.componentInstance.ordemParaBloquear?.id).toBe(2);
+ });
+});
 describe('Quadro de OS', () => {
  let component:QuadroComponent;
  let service:jasmine.SpyObj<AvulsoService>;

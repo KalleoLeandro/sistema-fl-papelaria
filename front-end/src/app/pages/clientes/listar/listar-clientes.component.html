@@ -78,11 +78,11 @@
               @for (item of ordenacao.ordenar(pagina().lista); track trackCliente($index, item)) {
                 <a class="book-line" [routerLink]="linkCliente(item)" [queryParams]="queryParamsCliente(item)" [routerLinkActive]="['active']">
                   @if (!listarContratos) {
-                    <span class="client-code">{{ item.id }}</span>
+                    <span class="client-code">{{ item.id | codigoInterno }}</span>
                   }
                   <span class="client-name">
                     {{ item.nome_fantasia }}
-                    @if (listarContratos) { <small class="d-block fw-normal">Código {{ item.id }}</small> }
+                    @if (listarContratos) { <small class="d-block fw-normal">Código {{ item.id | codigoInterno }}</small> }
                   </span>
                   <span class="company-name">{{ item.razao_social || '—' }}</span>
                   @if (listarContratos) {

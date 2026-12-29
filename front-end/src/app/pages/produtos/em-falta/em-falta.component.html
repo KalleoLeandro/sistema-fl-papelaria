@@ -31,7 +31,7 @@
           <tbody>
             @for (item of ordenarTabela1(produtos()); track item.codigo) {
               <tr>
-                <td>{{ item.codigo }}</td>
+                <td>{{ item.codigo | codigoInterno }}</td>
                 <td>{{ item.nome }}</td>
                 <td>{{ item.unidade_medida }}</td>
                 <td>{{ item.estoque_atual }}</td>

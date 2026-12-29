@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { DetalhesProdutoComponent } from '@components/detalhes-produto.component';
 import { CodigosProdutoComponent, normalizarCodigos } from '@components/codigos-produto.component';
 import { Component,ElementRef,ViewChild,Input,OnInit,OnDestroy,OnChanges,SimpleChanges,inject } from '@angular/core';
@@ -12,7 +13,7 @@ import { Subject,Subscription,of,timer,switchMap,catchError } from 'rxjs';
 import { CompraService } from '@services/compra.service';
 import { CompraItem,totalItemCompra } from '@models/compra';
 import { Produto } from '@models/produto';
-@Component({selector:'app-compra-item',standalone:true,imports: [DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule,FormsModule,MatAutocompleteModule,MatFormFieldModule,MatInputModule,MatButtonModule,CurrencyMaskModule],templateUrl:'./compra-item.component.html',styleUrl:'./compras.css'})
+@Component({selector:'app-compra-item',standalone:true,imports: [CodigoInternoPipe, DetalhesProdutoComponent, CodigosProdutoComponent, CommonModule,FormsModule,MatAutocompleteModule,MatFormFieldModule,MatInputModule,MatButtonModule,CurrencyMaskModule],templateUrl:'./compra-item.component.html',styleUrl:'./compras.css'})
 export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
  @Input() fornecedorPrincipal = '';
  @Input({required:true}) item!:CompraItem;@Input() bloqueado=false;
@@ -23,8 +24,11 @@ export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
  mostrarCodigo=(p:Produto|string)=>typeof p==='string'?p:p?.codigoEncontrado||p?.codigo||'';
  mostrarNome=(p:Produto|string)=>typeof p==='string'?p:p?.nome||'';
  @ViewChild(DetalhesProdutoComponent) detalhes?: DetalhesProdutoComponent;
+ @ViewChild(CodigosProdutoComponent) editorCodigos?: CodigosProdutoComponent;
  @ViewChild('nomeProduto') nomeProduto?: ElementRef<HTMLInputElement>;
  modo: 'livre' | 'consultando' | 'escolher' | 'vincular' | 'novo' | 'erro' | 'ambiguo' = 'livre';
+
+ produtoSelecionado?: Produto;
 
  get identidadeBloqueada() {
    return !!this.item.id_produto && !!normalizarCodigos(this.item.codigosAdicionais).length;
@@ -59,7 +63,11 @@ export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
  }
 
  ngOnChanges(changes: SimpleChanges) {
-   if (changes['item']) this.resetarBusca();
+   if (changes['item']) {
+     this.produtoSelecionado = undefined;
+     this.editorCodigos?.limpar();
+     this.resetarBusca();
+   }
  }
 
  private resetarBusca() {
@@ -81,6 +89,7 @@ export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
    }
    if (this.item.id_produto) Object.assign(this.item, { codigo: '', ncm: '', detalhes: undefined, descricao: '' });
    this.item[campo] = valor;
+   this.produtoSelecionado = undefined;
    this.item.id_produto = undefined;
    this.resultados = [];
    this.campo = campo;
@@ -108,6 +117,7 @@ export class CompraItemComponent implements OnInit,OnDestroy,OnChanges {
      this.item.codigosAdicionais = [...new Set([...extras, lido])];
    }
    this.resetarBusca();
+   this.produtoSelecionado = p;
    Object.assign(this.item, {
      id_produto: Number(p.codigo), ncm: p.ncm ?? '', codigo: p.codigoEncontrado || p.codigo || '', nome: p.nome,
      detalhes: undefined, descricao: p.descricao || '', unidade_medida: p.unidade_medida,

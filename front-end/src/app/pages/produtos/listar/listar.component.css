@@ -18,17 +18,13 @@
   white-space: nowrap;
 }
 
-.actions-col {
-  width: 1%;
-}
-
 .product-name {
   padding: 0;
   background: none;
   border: none;
   text-align: left;
   color: inherit;
-  cursor: zoom-in;
+  cursor: pointer;
 }
 
 .product-name i {
@@ -67,10 +63,6 @@
   height: min(220px, 40vh);
   object-fit: contain;
   border-radius: .5rem;
-}
-
-.actions-col .btn + .btn {
-  margin-left: 0.5rem;
 }
 
 .status-chip {

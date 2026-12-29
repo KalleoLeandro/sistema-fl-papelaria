@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -36,6 +38,22 @@ describe('CadastrarComponent', () => {
     form.controls['status_atendimento'].setValue(1);
     component.vinculadaChamado = true;
     expect(component.exibirInicio && component.exibirFim).toBeTrue();
+  });
+
+  it('vincula a empresa selecionada pelo código e mantém o texto da OS', () => {
+    const form = component.cadastroForm;
+    form.patchValue({descricao: 'Falha no monitor'});
+    expect(form.controls['codigo_cliente'].invalid).toBeTrue();
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({
+      afterClosed: () => of({id: -34, nome: 'Loja', documento: ''})
+    } as any);
+    component.selecionarCliente();
+    fixture.detectChanges();
+    expect(form.value.codigo_cliente).toBe(34);
+    expect(form.value.tipo_pessoa).toBe('j');
+    expect(form.value.descricao).toBe('Falha no monitor');
+    expect(fixture.nativeElement.querySelector('a[href="/empresas/detalhes/34"]').textContent).toContain('LOJA');
+    expect(fixture.nativeElement.querySelector('[formControlName="cpf_cnpj"]')).toBeNull();
   });
 
   it('should create', () => {

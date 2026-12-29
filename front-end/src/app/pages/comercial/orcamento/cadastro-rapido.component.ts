@@ -53,10 +53,16 @@ export class CadastroRapidoComponent {
   salvando = false;
   erro = '';
 
+  @ViewChild(CodigosProdutoComponent) private editorCodigos?: CodigosProdutoComponent;
+
   salvar() {
     if (this.salvando) return;
+    if (this.editorCodigos?.pendente) {
+      this.erro = 'Adicione ou apague o código de barras digitado antes de salvar.';
+      return;
+    }
     if (this.detalhesProduto?.pendente) {
-      this.erro = 'Adicione ou cancele a nova categoria ou marca antes de salvar.';
+      this.erro = 'Selecione uma opção cadastrada ou cancele a edição de categoria, marca ou fornecedor.';
       return;
     }
     const nome = this.nome.trim();

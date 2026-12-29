@@ -9,17 +9,20 @@
 <section class="kanban-column" [attr.aria-label]="status | statusAtendimento"><header><div><strong>{{status | statusAtendimento}}</strong><span class="count">{{itens(status).length}}</span></div>@if(!podeMoverPara(status)){<small>Seu perfil n&#227;o pode mover ordens para esta coluna.</small>}</header>
 <div class="kanban-list" cdkDropList [cdkDropListData]="status" [cdkDropListEnterPredicate]="podeReceber" [cdkDropListDisabled]="salvando" (cdkDropListDropped)="soltar($event,status)">
 @for(ordem of itens(status);track ordem.id){
-<article class="os-card" [attr.data-prazo]="faixaPrazo(ordem)" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando" (cdkDragStarted)="arrastandoOs = true" (cdkDragEnded)="arrastandoOs = false"><div class="os-heading"><div class="os-card-title">{{ ordem.titulo_chamado || 'Ordem de serviço' }}</div><i class="fa-solid fa-grip-vertical drag-indicator" aria-hidden="true"></i>
-@if(podeBloquear(ordem)){
-<button mat-button type="button" [matMenuTriggerFor]="acoesBloqueio" [disabled]="salvando" [attr.aria-label]="'Bloqueios da OS ' + ordem.id"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
-<mat-menu #acoesBloqueio="matMenu">
-@if(ordem.motivo_bloqueio){
-<button mat-menu-item (click)="desbloquear(ordem)">Desbloquear OS</button>
-} @else {
-<button mat-menu-item (click)="abrirBloqueio(ordem)">Bloquear OS</button>
-}
-</mat-menu>
-}</div><small>OS #{{ordem.id}} @if (ordem.data_inicio) { · {{ordem.data_inicio | date:'dd/MM/yyyy'}} }</small><a class="os-card-company" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p>
+<article class="os-card" [attr.data-prazo]="faixaPrazo(ordem)" cdkDrag [cdkDragData]="ordem" [cdkDragDisabled]="salvando" (cdkDragStarted)="arrastandoOs = true" (cdkDragEnded)="arrastandoOs = false">
+<div class="os-heading">
+  <a class="os-card-title" [routerLink]="['/ordens-servico/detalhes', ordem.id]" draggable="false">
+    {{ ordem.titulo_chamado || 'Ordem de serviço' }}
+  </a>
+  @if (podeBloquear(ordem)) {
+    @let acao = ordem.motivo_bloqueio ? 'Desbloquear' : 'Bloquear';
+    <button type="button" class="os-lock" [disabled]="salvando" [title]="acao"
+      [attr.aria-label]="acao + ' OS ' + ordem.id"
+      (click)="ordem.motivo_bloqueio ? desbloquear(ordem) : abrirBloqueio(ordem)">
+      <i class="fa-solid" [ngClass]="ordem.motivo_bloqueio ? 'fa-lock-open' : 'fa-lock'" aria-hidden="true"></i>
+    </button>
+  }
+</div><small>OS #{{ ordem.id | codigoInterno }} @if (ordem.data_inicio) { · {{ordem.data_inicio | date:'dd/MM/yyyy'}} }</small><a class="os-card-company" draggable="false" [routerLink]="['/ordens-servico/detalhes',ordem.id]">{{ordem.nome_cliente}}</a><p class="executor"><i class="fa-solid fa-user"></i> {{executores(ordem) || 'Sem executor'}}</p>
 @if(ordem.prazo_previsto){<small class="d-block">Prazo previsto {{ordem.prazo_previsto | date:'dd/MM/yyyy HH:mm'}}</small>}
 @if(ordem.motivo_bloqueio){<p class="small mt-2 mb-0 text-break"><strong>Bloqueada</strong> &middot; {{ordem.motivo_bloqueio}}</p>}
 <span class="priority-plate" [attr.data-priority]="ordem.prioridade || 'MEDIA'" role="img"
@@ -36,7 +39,7 @@
 @if(ordemParaBloquear){
 <div class="cancel-overlay"><section class="card cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="bloqueio-title">
 <div class="card-body">
-  <h5 id="bloqueio-title">Bloquear OS #{{ordemParaBloquear.id}}</h5>
+  <h5 id="bloqueio-title">Bloquear OS #{{ ordemParaBloquear.id | codigoInterno }}</h5>
   <label for="motivo-bloqueio">Motivo do bloqueio</label>
   <textarea id="motivo-bloqueio" class="form-control my-3" [(ngModel)]="motivoBloqueio" maxlength="500" rows="4"></textarea>
   <div class="board-actions">

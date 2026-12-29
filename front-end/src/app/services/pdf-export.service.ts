@@ -1,3 +1,4 @@
+import { formatarCodigo } from '@utils/codigo';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@environments/environment';
@@ -38,7 +39,8 @@ export class PdfExportService {
     empresa: Empresa,
     dataInicial: string,
     dataFinal: string,
-    relatorio: RelatorioPeriodoClientes
+    relatorio: RelatorioPeriodoClientes,
+    aba?: Window
   ): Promise<void> {
     const source = document.createElement('div');
     const groups: Array<{ title: string; singular: string; records: RegistroRelatorioCliente[]; kind: string }> = [
@@ -63,7 +65,7 @@ export class PdfExportService {
         const title = document.createElement('h2');
         title.className = 'pdf-section-title';
         title.textContent = records.length
-          ? `${group.singular} nº ${records[0].id}`
+          ? `${group.singular} nº ${formatarCodigo(records[0].id)}`
           : group.title;
         section.appendChild(title);
 
@@ -73,7 +75,7 @@ export class PdfExportService {
     });
 
     try {
-      await this.exportElementToPdf(source, `Relatório do período - ${empresa.nome_fantasia}`);
+      await this.exportElementToPdf(source, `Relatório do período - ${empresa.nome_fantasia}`, aba);
     } finally {
       source.remove();
     }
@@ -83,7 +85,7 @@ export class PdfExportService {
     const block = document.createElement('div');
     block.className = 'pdf-section-heading';
     const values = [
-      ['Número', String(record.id)],
+      ['Número', formatarCodigo(record.id)],
       ['Início', this.formatReportDateTime(record.data_inicio)],
       ['Fim', this.formatReportDateTime(record.data_fim)],
       ['Tipo de atendimento', record.tipo_atendimento || '—'],
@@ -219,7 +221,7 @@ export class PdfExportService {
   }
 
   private setPeriodHeaderData(section: HTMLElement, empresa: Empresa, dataInicial: string, dataFinal: string): void {
-    if (empresa.id) section.dataset['periodClientCode'] = String(empresa.id);
+    if (empresa.id) section.dataset['periodClientCode'] = formatarCodigo(empresa.id);
     section.dataset['periodClientName'] = empresa.nome_fantasia || 'Cliente';
     section.dataset['periodDocumentLabel'] = empresa.tipo_pessoa === 'f' ? 'CPF' : 'CNPJ';
     section.dataset['periodDocument'] = empresa.cnpj || '—';
@@ -283,20 +285,30 @@ export class PdfExportService {
     return template.innerHTML;
   }
 
+  public abrirAbaPdf(): Window {
+    const aba = window.open('', '_blank');
+    if (!aba) throw new Error('Permita pop-ups para este site e tente abrir o PDF novamente.');
+    aba.opener = null;
+    aba.document.title = 'Gerando PDF…';
+    aba.document.body.textContent = 'Gerando PDF…';
+    return aba;
+  }
+
   public exportarComercial(source: HTMLElement | null, dados: DadosComerciaisPdf): Promise<void> {
     const nome = this.nomeArquivoComercial(dados);
     return this.gerarPdf(source, nome, nome + '.pdf', dados);
   }
 
-  public exportElementToPdf(source: HTMLElement | null, title: string): Promise<void> {
-    return this.gerarPdf(source, title, this.toSafeFileName(title) + '.pdf');
+  public exportElementToPdf(source: HTMLElement | null, title: string, aba?: Window): Promise<void> {
+    return this.gerarPdf(source, title, this.toSafeFileName(title) + '.pdf', undefined, aba);
   }
 
-  private async gerarPdf(source: HTMLElement | null, title: string, arquivo: string, comercial?: DadosComerciaisPdf): Promise<void> {
+  private async gerarPdf(source: HTMLElement | null, title: string, arquivo: string, comercial?: DadosComerciaisPdf, aba?: Window): Promise<void> {
     if (!source) {
       return;
     }
 
+    const destino = aba ?? this.abrirAbaPdf();
     let renderHost: HTMLElement | null = null;
 
     try {
@@ -330,7 +342,20 @@ export class PdfExportService {
         this.addCanvasToPdf(pdf, canvas);
       }
 
-      pdf.save(arquivo);
+      if (destino.closed) return;
+      pdf.setProperties({ title });
+      const documento = destino.document;
+      const arquivoPdf = new File([pdf.output('blob')], arquivo, { type: 'application/pdf' });
+      const visor = documento.createElement('iframe');
+      visor.title = title;
+      visor.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+      // A URL pertence à aba do visualizador e é liberada quando ela fecha.
+      visor.src = documento.defaultView!.URL.createObjectURL(arquivoPdf);
+      documento.title = title;
+      documento.body.replaceChildren(visor);
+    } catch (erro) {
+      destino.close();
+      throw erro;
     } finally {
       renderHost?.remove();
     }
@@ -349,10 +374,12 @@ export class PdfExportService {
     }
     const generatedAt = new Intl.DateTimeFormat('pt-BR', {
       dateStyle: 'short',
-      timeStyle: 'short'
+      timeStyle: 'short',
+      timeZone: 'America/Sao_Paulo'
     }).format(new Date());
 
     host.className = 'pdf-render-host';
+    const titulo = comercial?.codigo ? title.replace(/ (\d+)$/, ' Nº $1') : title;
     const pageSections = Array.from(clone.querySelectorAll('.pdf-page-section')) as HTMLElement[];
 
     if (pageSections.length) {
@@ -360,33 +387,22 @@ export class PdfExportService {
       pageSections.forEach((section) => {
         section.prepend(section.classList.contains('pdf-period-report-page')
           ? this.createPeriodPdfHeader(section, logoBase64, generatedAt)
-          : this.createPdfHeader(logoBase64, title, generatedAt));
+          : this.createPdfHeader(logoBase64, titulo, generatedAt));
       });
       host.appendChild(clone);
     } else {
-      host.innerHTML = `
-      <div class="pdf-render-shell">
-        <div class="pdf-render-header">
-          <div class="pdf-render-brand">
-            ${logoBase64 ? `<img src="${logoBase64}" alt="Logo">` : `<span class="pdf-render-brand-text">GI</span>`}
-          </div>
-          <div class="pdf-render-heading">
-            <p class="pdf-render-kicker">Sistema FL Papelaria</p>
-            <h1 class="pdf-render-title">${title}</h1>
-            <p class="pdf-render-subtitle">Documento gerado em ${generatedAt}</p>
-          </div>
-        </div>
-        <div class="pdf-render-content"></div>
-      </div>
-    `;
-
-      host.querySelector('.pdf-render-content')?.appendChild(clone);
+      const shell = document.createElement('div');
+      shell.className = 'pdf-render-shell';
+      clone.classList.add('pdf-render-content');
+      shell.append(this.createPdfHeader(logoBase64, titulo, generatedAt), clone);
+      host.appendChild(shell);
     }
 
     document.body.appendChild(host);
     this.applyRenderStyles(host);
     this.rebalanceCommercialItemPages(host);
     this.adicionarTextoFinal(host, textoFinal);
+    if (comercial?.ordem) this.adicionarAssinaturas(host);
     this.normalizeColorsForCanvas(host);
     return host;
   }
@@ -467,7 +483,7 @@ export class PdfExportService {
     if (dados.ordem) this.adicionarDadosOrdem(source, firstSection);
     const configFields = this.buildFieldGridFromEntries(
       this.extractCommercialConfigEntries(source, isVenda),
-      isVenda ? 'Dados da venda' : 'Dados do orcamento'
+      isVenda ? 'Dados da venda' : 'Dados do orçamento'
     );
     if (configFields) {
       firstSection.appendChild(configFields);
@@ -545,9 +561,9 @@ export class PdfExportService {
       ['Inicio do Servico'],
       ['Fim do Servico'],
       ['Tipo de Atendimento']
-    ], 'Dados da ordem de serviço');
+    ], 'Período de execução', ['Entrada', 'Saída', 'Tipo de atendimento']);
     if (orderFields) {
-      section.appendChild(orderFields);
+      section.prepend(orderFields);
     }
 
     source.querySelectorAll('[data-os-texto]').forEach(campo => {
@@ -786,6 +802,28 @@ export class PdfExportService {
     }
   }
 
+  private adicionarAssinaturas(host: HTMLElement): void {
+    const pagina = Array.from(host.querySelectorAll<HTMLElement>('.pdf-page-section')).pop();
+    if (!pagina) return;
+    const bloco = document.createElement('div');
+    bloco.className = 'pdf-assinaturas';
+    bloco.innerHTML = '<span>Assinatura do cliente</span><span>Assinatura do técnico</span>';
+    pagina.appendChild(bloco);
+    if (!this.excedePaginaComercial(pagina)) return;
+
+    const final = document.createElement('section');
+    final.className = 'pdf-render-shell pdf-page-section';
+    const cabecalho = pagina.querySelector('.pdf-render-header');
+    if (cabecalho) final.appendChild(cabecalho.cloneNode(true));
+    pagina.after(final);
+    final.appendChild(bloco);
+    const texto = pagina.querySelector('.pdf-texto-final');
+    if (texto && pagina.querySelector('.pdf-commercial-closing')) {
+      final.insertBefore(texto, bloco);
+      if (this.excedePaginaComercial(final)) pagina.appendChild(texto);
+    }
+  }
+
   private excedePaginaComercial(section: HTMLElement): boolean {
     const limite = parseFloat(getComputedStyle(section).minHeight);
     return limite > 0 && section.offsetHeight > limite;
@@ -990,13 +1028,15 @@ export class PdfExportService {
     const formatado = documento
       .replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
       .replace(/^([A-Z0-9]{2})([A-Z0-9]{3})([A-Z0-9]{3})([A-Z0-9]{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-    campo('Código', cliente.codigo?.toString(), 1);
-    campo('Nome', cliente.nome, 8);
+    campo('Código', formatarCodigo(cliente.codigo), 1);
+    campo('Nome', cliente.nome, 12 - (cliente.codigo != null ? 1 : 0) - (formatado ? 3 : 0));
     campo('CPF/CNPJ', formatado, 3);
     campo('Endereço', cliente.endereco, 12);
-    campo('Telefone', cliente.telefone, 3);
-    campo('Celular', cliente.celular, 3);
-    campo('E-mail', cliente.email, 6);
+    const telefones = [cliente.telefone, cliente.celular].filter(v => v?.trim() && v.trim() !== '-').length;
+    const larguraTelefone = cliente.email?.trim() ? 3 : telefones === 2 ? 6 : 12;
+    campo('Telefone', cliente.telefone, larguraTelefone);
+    campo('Celular', cliente.celular, larguraTelefone);
+    campo('E-mail', cliente.email, 12 - 3 * telefones);
     campo('Contato', cliente.contato, 12);
     bloco.appendChild(grade);
     return bloco;
@@ -1846,59 +1886,37 @@ export class PdfExportService {
   private createPdfHeader(logoBase64: string, title: string, generatedAt: string): HTMLElement {
     const header = document.createElement('div');
     header.className = 'pdf-render-header';
-    header.innerHTML = `
-      <div class="pdf-render-brand">
-        ${logoBase64 ? `<img src="${logoBase64}" alt="Logo">` : `<span class="pdf-render-brand-text">GI</span>`}
-      </div>
-      <div class="pdf-render-heading">
-        <p class="pdf-render-kicker">Sistema FL Papelaria</p>
-        <h1 class="pdf-render-title">${title}</h1>
-        <p class="pdf-render-subtitle">Documento gerado em ${generatedAt}</p>
-      </div>
-    `;
-
-    return header;
-  }
-
-  private createPeriodPdfHeader(section: HTMLElement, logoBase64: string, generatedAt: string): HTMLElement {
-    const header = document.createElement('div');
-    header.className = 'pdf-render-header pdf-period-header';
-
     const brand = document.createElement('div');
     brand.className = 'pdf-render-brand';
     if (logoBase64) {
       const logo = document.createElement('img');
       logo.src = logoBase64;
-      logo.alt = 'Logo';
+      logo.alt = 'FL';
       brand.appendChild(logo);
-    } else {
-      const fallback = document.createElement('span');
-      fallback.className = 'pdf-render-brand-text';
-      fallback.textContent = 'GI';
-      brand.appendChild(fallback);
     }
+    const nome = document.createElement('strong');
+    nome.textContent = 'FL Papelaria';
+    brand.appendChild(nome);
+    const faixa = document.createElement('div');
+    faixa.className = 'pdf-faixa';
+    const titulo = document.createElement('h1');
+    titulo.className = 'pdf-render-title';
+    titulo.textContent = title;
+    const data = document.createElement('time');
+    data.textContent = generatedAt;
+    faixa.append(titulo, data);
+    header.append(brand, faixa);
+    return header;
+  }
 
-    const heading = document.createElement('div');
-    heading.className = 'pdf-render-heading pdf-period-heading';
-    const documentLine = document.createElement('p');
-    documentLine.className = 'pdf-period-document';
-    const codigo = section.dataset['periodClientCode'];
-    documentLine.textContent = (codigo ? `Código: ${codigo} · ` : '') + `${section.dataset['periodDocumentLabel']}: ${section.dataset['periodDocument']}`;
-    const clientName = document.createElement('h1');
-    clientName.className = 'pdf-render-title pdf-period-client-name';
-    clientName.textContent = section.dataset['periodClientName'] || 'Cliente';
-    const reportTitle = document.createElement('p');
-    reportTitle.className = 'pdf-period-report-title';
-    reportTitle.textContent = 'Relatório do período';
-    const interval = document.createElement('p');
-    interval.className = 'pdf-period-interval';
-    interval.textContent = section.dataset['periodInterval'] || '';
-    heading.append(documentLine, clientName, reportTitle, interval);
-
-    const metadata = document.createElement('p');
-    metadata.className = 'pdf-render-subtitle pdf-period-generated-at';
-    metadata.textContent = `Gerado em ${generatedAt}`;
-    header.append(brand, heading, metadata);
+  private createPeriodPdfHeader(section: HTMLElement, logoBase64: string, generatedAt: string): HTMLElement {
+    const header = this.createPdfHeader(logoBase64, 'Relatório do período', generatedAt);
+    const dados = section.dataset;
+    const cliente = document.createElement('div');
+    cliente.className = 'pdf-period-identificacao';
+    cliente.textContent = [dados['periodClientName'], dados['periodClientCode'] && 'Código ' + dados['periodClientCode'],
+      dados['periodDocumentLabel'] + ': ' + dados['periodDocument'], dados['periodInterval']].filter(Boolean).join(' · ');
+    header.appendChild(cliente);
     return header;
   }
 
@@ -2021,13 +2039,18 @@ export class PdfExportService {
 
     const style = document.createElement('style');
     style.textContent = `
+      /* O html2canvas mede a linha de base com uma imagem de 1 px.
+         O reset do Tailwind a coloca em outra linha e desloca o texto. */
+      body > div[style*="visibility: hidden"] > img[width="1"][height="1"] {
+        display: inline;
+      }
+
       .pdf-render-shell {
         background: #ffffff;
         color: #111827;
-        font-family: "Segoe UI", Arial, sans-serif;
-        padding: 18px 22px 22px;
-        border: 1px solid #e5e7eb;
-        border-radius: 24px;
+        font-family: Arial, sans-serif;
+        padding: 2px;
+        --regua: 1px solid #b9bec4;
         box-sizing: border-box;
       }
 
@@ -2041,99 +2064,76 @@ export class PdfExportService {
       }
 
       .pdf-render-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 24px;
-        margin-bottom: 24px;
-        padding-bottom: 18px;
-        border-bottom: 2px solid #111827;
+        margin-bottom: 10px;
+        color: #14181e;
       }
-
       .pdf-render-brand {
-        display: inline-flex;
+        display: flex;
         align-items: center;
-        justify-content: center;
-        min-width: 132px;
-        min-height: 78px;
-        padding: 12px 16px;
-        border-radius: 20px;
-        background: linear-gradient(135deg, #111827 0%, #2b3445 100%);
-      }
-
-      .pdf-render-brand img {
-        max-width: 180px;
-        max-height: 72px;
-        object-fit: contain;
-      }
-
-      .pdf-render-brand-text {
-        color: #ffffff;
-        font-size: 28px;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-      }
-
-      .pdf-render-heading {
-        flex: 1;
-        text-align: right;
-      }
-
-      .pdf-render-kicker {
-        margin: 0;
-        color: #9a6700;
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.24em;
+        gap: 12px;
+        padding: 7px 10px;
+        border: var(--regua);
+        font-size: 19px;
         text-transform: uppercase;
       }
-
+      .pdf-render-brand strong { font-weight: 700; }
+      .pdf-render-brand img { width: 62px; height: 62px; object-fit: contain; }
+      .pdf-faixa {
+        display: grid;
+        grid-template-columns: 1fr minmax(0, 4fr) 1fr;
+        align-items: center;
+        background: #e7e8ea;
+        border: var(--regua);
+        padding: 5px 7px;
+        margin-top: 9px;
+      }
       .pdf-render-title {
-        margin: 8px 0 4px;
-        color: #111827;
-        font-size: 28px;
-        line-height: 1.2;
-        font-weight: 800;
-      }
-
-      .pdf-render-subtitle {
+        grid-column: 2;
+        font: bold 16px/1.2 Arial, sans-serif;
+        text-align: center;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
         margin: 0;
-        color: #6b7280;
-        font-size: 12px;
       }
-
-      .pdf-section-heading {
-        margin: 32px 0 20px;
-        padding-top: 14px;
-        border-top: 1px solid #e5e7eb;
+      .pdf-faixa time { font-size: 12px; text-align: right; font-weight: bold; }
+      .pdf-period-identificacao { padding: 6px; border: var(--regua); font-size: 14px; }
+      .pdf-section-heading { margin: 10px 0 0; }
+      .pdf-render-shell .pdf-section-kicker {
+        background: #e7e8ea;
+        border: var(--regua);
+        padding: 4px 6px;
+        margin: 0;
+        color: #101418;
+        font: bold 12px/1.2 Arial, sans-serif;
+        text-transform: uppercase;
       }
-
-      .pdf-texto-final {
-        color: #111827;
-        font-size: 14px;
-        line-height: 1.5;
+      .pdf-render-shell .pdf-texto-final {
+        color: #111;
+        font: 12px/1.35 Arial, sans-serif;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
-
+      .pdf-assinaturas {
+        display: flex;
+        gap: 60px;
+        margin-top: 14px;
+        padding: 50px 18px 17px;
+        border: 1px solid #222;
+      }
+      .pdf-assinaturas span {
+        flex: 1;
+        text-align: center;
+        border-top: 1px solid #222;
+        font-size: 12px;
+        padding-top: 4px;
+      }
       .pdf-dados-cliente {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
-        column-gap: 14px;
       }
-
       .pdf-dados-cliente .pdf-field-static {
         min-width: 0;
         overflow-wrap: anywhere;
-      }
-
-      .pdf-section-kicker {
-        margin: 0;
-        color: #9a6700;
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
       }
 
       .pdf-section-title {
@@ -2281,53 +2281,6 @@ export class PdfExportService {
       .pdf-render-content .pdf-period-report-page .pdf-section-title {
         font-size: 24px;
         line-height: 1.3;
-      }
-
-      .pdf-render-content .pdf-period-header {
-        display: grid;
-        grid-template-columns: 170px minmax(0, 1fr) 170px;
-        align-items: center;
-      }
-
-      .pdf-render-content .pdf-period-heading {
-        text-align: center;
-      }
-
-      .pdf-render-content .pdf-period-document {
-        margin: 0 0 4px;
-        color: #6b7280 !important;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      .pdf-render-content .pdf-period-client-name {
-        margin: 2px 0 8px;
-        font-size: 30px;
-        text-align: center;
-      }
-
-      .pdf-render-content .pdf-period-report-title {
-        margin: 0;
-        color: #111827 !important;
-        font-size: 16px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-      }
-
-      .pdf-render-content .pdf-period-interval {
-        margin: 4px 0 0;
-        color: #9a6700 !important;
-        font-size: 15px;
-        font-weight: 800;
-      }
-
-      .pdf-render-content .pdf-period-generated-at {
-        align-self: end;
-        text-align: right;
-        font-size: 10px;
       }
 
       .pdf-render-content .pdf-executive-title {
@@ -2829,6 +2782,47 @@ export class PdfExportService {
         font-family: monospace;
       }
 
+      .pdf-render-content .pdf-section-heading > .row {
+        margin: 0 !important;
+        --bs-gutter-y: 0;
+      }
+      .pdf-render-content .pdf-section-heading > .row > div {
+        width: auto !important;
+        flex: 1 1 30% !important;
+        min-width: 0;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .pdf-render-content .pdf-section-heading > .row > .pdf-full-row { flex-basis: 100% !important; }
+      .pdf-render-content .pdf-section-heading :is(.pdf-field-static, .pdf-commercial-item-field),
+      .pdf-render-content .pdf-section-heading > .details-richtext {
+        border: 1px solid #c9cdd1 !important;
+        padding: 5px 6px !important;
+        margin: 0;
+        height: 100%;
+        overflow-wrap: anywhere;
+      }
+      .pdf-render-content .pdf-section-heading > .details-richtext { height: auto; }
+      .pdf-render-content .pdf-section-heading :is(h6, .details-richtext, .details-richtext p) {
+        color: #16191c;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+        margin: 0;
+      }
+      .pdf-render-content .pdf-section-heading label {
+        font: bold 11px/1.3 Arial, sans-serif;
+        letter-spacing: 0;
+        text-transform: none;
+        margin: 0 0 2px;
+      }
+      .pdf-render-content .pdf-section-heading .pdf-commercial-items { gap: 0; margin: 0; }
+      .pdf-render-content .pdf-section-heading .pdf-commercial-item-row {
+        padding: 0;
+        gap: 0;
+        border: 0;
+      }
+      .pdf-render-content .pdf-section-heading .pdf-commercial-item-field p { font-size: 12px; }
+
       .pdf-render-content .nav,
       .pdf-render-content .nav-tabs,
       .pdf-render-content .pdf-hide,
@@ -2860,7 +2854,7 @@ export class PdfExportService {
 
   private nomeArquivoComercial(dados: DadosComerciaisPdf): string {
     const tipo = dados.ordem ? 'Ordem de Serviço' : dados.venda ? 'Venda' : 'Orçamento';
-    return dados.codigo ? tipo + ' ' + dados.codigo : tipo;
+    return dados.codigo ? tipo + ' ' + formatarCodigo(dados.codigo) : tipo;
   }
 
   private toSafeFileName(value: string): string {

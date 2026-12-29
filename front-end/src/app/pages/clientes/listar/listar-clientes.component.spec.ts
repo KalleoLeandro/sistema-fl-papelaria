@@ -59,7 +59,7 @@ describe('ListarClientesComponent', () => {
 
   it('ordena pelo código antes da paginação, inclusive na pesquisa', () => {
     const botao = fixture.nativeElement.querySelector('[ordenarPor="id"] button');
-    expect(fixture.nativeElement.querySelector('.client-code').textContent.trim()).toBe('1');
+    expect(fixture.nativeElement.querySelector('.client-code').textContent.trim()).toBe('000001');
     botao.click();
     expect(empresaService.buscarEmpresasPorPagina).toHaveBeenCalledWith(1, 10, 'id');
     component.dadosPesquisa = 'Acme';

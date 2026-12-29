@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -9,7 +10,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-produtos-em-falta',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, MatButtonModule],
+  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, CurrencyPipe, MatButtonModule],
   templateUrl: './em-falta.component.html',
   styleUrl: './em-falta.component.css'
 })

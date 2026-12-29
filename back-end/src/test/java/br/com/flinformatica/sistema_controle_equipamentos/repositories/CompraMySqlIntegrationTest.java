@@ -21,7 +21,25 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.requests.*;
 import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 @EnabledIfEnvironmentVariable(named="COMPRAS_TEST_MYSQL_URL",matches=".+")
 class CompraMySqlIntegrationTest {
+ @Test void listaVaziaSemFornecedoresMesmoComProdutosImportados() {
+  jdbc.update("DELETE FROM fornecedores");
+  jdbc.update("INSERT INTO produtos(nome,fornecedor_principal) VALUES('Caneta','Antigo')");
+  var repo=new ProdutoRepository(new NamedParameterJdbcTemplate(jdbc));
+  assertTrue(repo.listarFornecedores().isEmpty());
+ }
+ @Test void rejeitaValoresNaoCadastradosNosTresCampos() {
+  for(var dados:List.of(new DetalhesProduto("Inexistente",null,null,null,null),
+      new DetalhesProduto(null,"Inexistente",null,null,null),
+      new DetalhesProduto(null,null,"Inexistente",null,null))) {
+   var entrada=compra("P01","Adaptador","3",false);
+   entrada.getItens().getFirst().setDetalhes(dados);
+   assertThrows(DefaultErrorException.class,()->confirmar(entrada));
+  }
+  assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM produtos",Integer.class));
+ }
+
  @Test void detalhesDaEntradaGeramDescricaoSemAlterarProdutosJaCadastrados() {
+  jdbc.update("INSERT INTO produto_opcoes VALUES ('CATEGORIA','INFORMÁTICA'), ('MARCA','KAPBOM')");
   var entrada=compra("P01","Adaptador","3",false);
   var item=entrada.getItens().getFirst();
   item.setDetalhes(new DetalhesProduto("INFORMÁTICA","KAPBOM",null,"00123","2111000"));
@@ -35,6 +53,7 @@ class CompraMySqlIntegrationTest {
   confirmar(compra("P01","Outro nome","2",false));
   assertEquals(produto.getDescricao(),repo.buscarPorId(id).getDescricao());
   var novos=new DetalhesProduto("PAPELARIA",null,null,null,null);
+  repo.criarOpcao(OpcaoProduto.CATEGORIA,"PAPELARIA");
   tx.executeWithoutResult(status -> repo.salvarFicha(id,new FichaProdutoRequest(novos,"Observação",List.of("ABC"),"01234567",null)));
   var atualizado=repo.buscarPorId(id);
   assertEquals("Categoria: PAPELARIA\nObservação",atualizado.getDescricao());
@@ -43,6 +62,7 @@ class CompraMySqlIntegrationTest {
  }
 
  @Test void cadastroDiretoNoCatalogoNaoGeraCompraNemFinanceiro() {
+  jdbc.update("INSERT INTO produto_opcoes VALUES ('CATEGORIA','PAPELARIA'), ('MARCA','BIC')");
   var repo=new ProdutoRepository(new NamedParameterJdbcTemplate(jdbc));
   var produto=new CadastrarProdutoRequest();
   produto.setNome("Caneta");
@@ -78,7 +98,9 @@ class CompraMySqlIntegrationTest {
   vendas.inserirItemVenda(1,vendido);
   money("10",jdbc.queryForObject(ultimo,BigDecimal.class));
   jdbc.update("UPDATE produtos SET fornecedor_principal='Antigo'");
-  assertEquals(List.of("Antigo","Loja teste"),repo.listarFornecedores());
+  assertEquals(List.of("Loja teste"),repo.listarFornecedores());
+  produto.setDetalhes(new DetalhesProduto(null,null,"Antigo",null,null));
+  assertThrows(DefaultErrorException.class, () -> tx.execute(s -> repo.cadastrar(produto,1)));
   assertEquals("BIC",repo.criarOpcao(OpcaoProduto.MARCA,"bic"));
   assertEquals("Pilot",repo.criarOpcao(OpcaoProduto.MARCA,"Pilot"));
   assertEquals("Pilot",repo.criarOpcao(OpcaoProduto.MARCA,"PILOT"));

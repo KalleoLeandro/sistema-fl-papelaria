@@ -117,7 +117,7 @@ public class AvulsoRepository {
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
 	final RowMapper<AvulsoResponse> historicoMapperPorId = (rs, rowNum) -> AvulsoResponse.builder().id(rs.getInt("id")).prioridade(rs.getString("prioridade")).id_chamado((Integer)rs.getObject("id_chamado"))
-			.titulo_chamado(tituloParaQuadro(rs.getString("titulo_chamado"), rs.getString("descricao_para_titulo")))
+			.titulo_chamado(rs.getString("titulo_chamado"))
 			.nome_cliente(rs.getString("nome_cliente"))
 			.cpf_cnpj(rs.getString("cpf_cnpj")).ie(rs.getString("ie"))
 			.razao_social(rs.getString("razao_social"))
@@ -388,7 +388,7 @@ public class AvulsoRepository {
 
 	public AvulsoResponse buscarPorId(int id) {
 		String sql = "SELECT ordens_servico.id as id, ordens_servico.prioridade,ordens_servico.id_chamado, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(ordens_servico.id_cliente, ordens_servico.id_empresa) AS codigo_cliente, ordens_servico.id_empresa, CASE WHEN ordens_servico.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
-				+ " COALESCE(ordens_servico.titulo, chamados.titulo) AS titulo_chamado, COALESCE(NULLIF(chamados.descricao, ''), ordens_servico.descricao) AS descricao_para_titulo,"
+				+ " COALESCE(ordens_servico.titulo, chamados.titulo) AS titulo_chamado,"
 				+ " empresas.ie as ie, empresas.razao_social as razao_social,ordens_servico.data_inicio as data_inicio, ordens_servico.data_fim as data_fim, ordens_servico.prazo_previsto, ordens_servico.tma_finalizado_em, ordens_servico.tma_segundos, ordens_servico.tipo_atendimento as tipo_atendimento, ordens_servico.executores as executores,"
 				+ " ordens_servico.descricao as descricao, ordens_servico.laudo_tecnico, ordens_servico.solucao_problema, ordens_servico.observacoes_cliente, ordens_servico.observacoes as observacoes, COALESCE(clientes.cep, empresas.cep) as cep, COALESCE(clientes.endereco, empresas.endereco) as endereco, COALESCE(clientes.numero, empresas.numero) as numero, COALESCE(clientes.complemento, empresas.complemento) as complemento,"
 				+ " COALESCE(clientes.bairro, empresas.bairro) as bairro, COALESCE(clientes.cidade, empresas.cidade) as cidade, COALESCE(clientes.uf, empresas.uf) as uf, COALESCE(clientes.telefone, empresas.telefone) as telefone, COALESCE(clientes.celular, empresas.celular) as celular, COALESCE(clientes.email, empresas.email) as email, ordens_servico.status_atendimento as status_atendimento,"

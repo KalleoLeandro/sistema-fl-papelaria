@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { Component,OnInit,inject } from '@angular/core';
@@ -11,7 +12,7 @@ import { CompraService } from '@services/compra.service';
 import { ToastService } from '@services/toast.service';
 import { Compra,CompraDetalhe } from '@models/compra';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-@Component({selector:'app-compras',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./compras.component.html',styleUrl:'./compras.css'})
+@Component({selector:'app-compras',standalone:true,imports:[CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./compras.component.html',styleUrl:'./compras.css'})
 export class ComprasComponent implements OnInit {
   readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.filtrar(); });
 

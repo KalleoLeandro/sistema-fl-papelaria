@@ -1,126 +1,30 @@
 ﻿<div class="container-fluid">
   <div class="card mb-4">
     <div class="card-header py-3 mb-2">
-      <h6 class="m-0 font-weight-bold text-secondary">Cadastro de Atendimentos Avulsos</h6>
+      <h6 class="m-0 font-weight-bold text-secondary">Ordem de serviço</h6>
     </div>
     <div class="col-12">
       <form [formGroup]="cadastroForm" class="app-form">
         <input type="hidden" name="id" id="id" formControlName="id">
 
-        <div class="card-header py-3 mb-2">
-          <h6 class="m-0 font-weight-bold text-secondary">Dados do Cliente</h6>
-        </div>
-
-        <div class="app-form-grid">
-          <div class="span-3">
-            <label>Tipo de Pessoa</label>
-            <mat-radio-group class="app-radio-group" [ngModel]="cadastroForm.get('tipo_pessoa')?.value" (ngModelChange)="cadastroForm.get('tipo_pessoa')?.patchValue($event); onTipoPessoaChange($event)" [ngModelOptions]="{standalone: true}">
-              <mat-radio-button value="f">Pessoa Fisica</mat-radio-button>
-              <mat-radio-button value="j">Pessoa Juridica</mat-radio-button>
-            </mat-radio-group>
-          </div>
-
-          <div class="span-1" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'"></div>
-
-          <mat-form-field appearance="fill" class="span-8 wide-client-field" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-            <mat-label>Razao Social</mat-label>
-            <input #razaoSocialTrigger="matAutocompleteTrigger" matInput type="text" formControlName="razao_social"
-              [matAutocomplete]="razaoSocialAutocomplete" (input)="pesquisarClienteAoDigitar('razao_social')">
-            <mat-autocomplete #razaoSocialAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
-              (optionSelected)="selecionarClienteAutocomplete($event, 'razao_social')">
-              <mat-option *ngFor="let cliente of clientesRazaoSocialEncontrados" [value]="cliente">
-                <strong>{{ cliente.nome }}</strong> <small>· Código {{ codigoDoCliente(cliente) }}</small>
-                <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
-                <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
-              </mat-option>
-            </mat-autocomplete>
-          </mat-form-field>
-
-          <div class="span-12"></div>
-
-          <mat-form-field appearance="fill" class="span-10 wide-client-field form-row-main">
-            <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'Nome Fantasia' : 'Nome do Cliente' }}</mat-label>
-            <input #nomeClienteTrigger="matAutocompleteTrigger" matInput type="text" formControlName="nome_cliente"
-              [matAutocomplete]="nomeClienteAutocomplete" (input)="pesquisarClienteAoDigitar('nome_cliente')">
-            <mat-autocomplete #nomeClienteAutocomplete="matAutocomplete" [displayWith]="exibirNomeCliente"
-              (optionSelected)="selecionarClienteAutocomplete($event, 'nome_cliente')">
-              <mat-option *ngFor="let cliente of clientesNomeEncontrados" [value]="cliente">
-                <strong>{{ cliente.nome }}</strong> <small>· Código {{ codigoDoCliente(cliente) }}</small>
-                <small *ngIf="cliente.documento"> — {{ cliente.documento }}</small>
-                <small *ngIf="cliente.razao_social"><br>{{ cliente.razao_social }}</small>
-              </mat-option>
-            </mat-autocomplete>
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="span-2 cpf-field form-row-side">
-            <mat-label>{{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ' : 'CPF' }}</mat-label>
-            <input matInput type="text" formControlName="cpf_cnpj" [mask]="cadastroForm.get('tipo_pessoa')?.value === 'j' ? '00.000.000/0000-00' : '000.000.000-00'" (input)="aoAlterarDocumento()" (blur)="validarDocumentoAoSair()">
-            <mat-error *ngIf="cadastroForm.controls['cpf_cnpj'].hasError('required')">Campo obrigatório</mat-error>
-            <mat-error *ngIf="cadastroForm.controls['cpf_cnpj'].hasError('documentoInvalido')">
-              {{ cadastroForm.get('tipo_pessoa')?.value === 'j' ? 'CNPJ inválido' : 'CPF inválido' }}
-            </mat-error>
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-3" *ngIf="cadastroForm.get('tipo_pessoa')?.value === 'j'">
-            <mat-label>Inscricao Estadual</mat-label>
-            <input matInput type="text" formControlName="ie">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>CEP</mat-label>
-            <input matInput type="text" formControlName="cep" mask="00.000-000" (input)="buscarCep()">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-6">
-            <mat-label>Endereco</mat-label>
-            <input matInput type="text" formControlName="endereco">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-2">
-            <mat-label>Numero</mat-label>
-            <input matInput type="number" formControlName="numero" min="0">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-4">
-            <mat-label>Complemento</mat-label>
-            <input matInput type="text" formControlName="complemento">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-4">
-            <mat-label>Bairro</mat-label>
-            <input matInput type="text" formControlName="bairro">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-4">
-            <mat-label>Cidade</mat-label>
-            <input matInput type="text" formControlName="cidade">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-2">
-            <mat-label>UF</mat-label>
-            <input matInput type="text" formControlName="uf">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Telefone</mat-label>
-            <input matInput type="text" formControlName="telefone" mask="(00) 0000-0000">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-3">
-            <mat-label>Celular</mat-label>
-            <input matInput type="text" formControlName="celular" mask="(00) 00000-0000">
-            <mat-error *ngIf="cadastroForm.controls['celular'].hasError('minDigits')">Minimo de 11 digitos</mat-error>
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-4">
-            <mat-label>Email</mat-label>
-            <input matInput type="email" formControlName="email">
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" class="app-field span-4">
-            <mat-label>Contato</mat-label>
-            <input matInput type="text" formControlName="contato">
-          </mat-form-field>
+        <div class="d-flex align-items-center justify-content-between border rounded-3 p-3 mb-3 gap-3">
+          @if (cadastroForm.value.codigo_cliente; as codigo) {
+            <div class="text-break">
+              <small class="d-block text-uppercase">Cliente · Código {{ codigo | codigoInterno }}</small>
+              <a class="fw-bold text-reset" target="_blank" rel="noopener" title="Abrir detalhes do cliente em outra aba"
+                 [routerLink]="[cadastroForm.value.tipo_pessoa === 'j' ? '/empresas/detalhes' : '/clientes/detalhes', codigo]">
+                {{ cadastroForm.value.nome_cliente | uppercase }}
+              </a>
+            </div>
+            @if (!vinculadaChamado) {
+              <button type="button" class="btn btn-outline-primary rounded-circle" aria-label="Trocar cliente" title="Trocar cliente" (click)="selecionarCliente()">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+            }
+          } @else {
+            <strong>Cliente</strong>
+            <button type="button" class="btn btn-primary" (click)="selecionarCliente()">Selecionar cliente</button>
+          }
         </div>
 
         <div class="card-header py-3 mb-2">

@@ -1,3 +1,4 @@
+import { formatarCodigo } from '@utils/codigo';
 ﻿import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -228,7 +229,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.exportandoPdf = true;
     this.pdfExportService.exportElementToPdf(
       elemento,
-      `ManutenÃ§Ã£o - ${this.manutencao?.id ?? 'Detalhes'}`
+      `ManutenÃ§Ã£o - ${formatarCodigo(this.manutencao?.id) || 'Detalhes'}`
     ).catch((error) => {
       console.error('Erro ao exportar PDF da manutencao:', error);
       const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';

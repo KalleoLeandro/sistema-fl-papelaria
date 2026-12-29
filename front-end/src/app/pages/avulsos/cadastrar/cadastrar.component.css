@@ -165,35 +165,7 @@ table.executor-table button {
   color: var(--fl-link);
 }
 
-.modal-confirm-button {
-  border-color: var(--fl-blue) !important;
-  background: var(--fl-action) !important;
-  color: #fff !important;
-  box-shadow: 0 12px 24px rgba(var(--fl-blue-rgb), 0.2);
-}
 
-.modal-confirm-button:hover,
-.modal-confirm-button:focus,
-.modal-confirm-button:active {
-  border-color: var(--fl-link) !important;
-  background: #003e91 !important;
-  color: #fff !important;
-}
-
-.modal-close-button {
-  border-color: var(--fl-muted) !important;
-  background: var(--fl-panel) !important;
-  color: var(--fl-link) !important;
-  box-shadow: none !important;
-}
-
-.modal-close-button:hover,
-.modal-close-button:focus,
-.modal-close-button:active {
-  border-color: var(--fl-link) !important;
-  background: var(--fl-soft) !important;
-  color: var(--fl-link) !important;
-}
 
 .editor-shell quill-editor,
 .app-editor-shell quill-editor {
@@ -250,12 +222,7 @@ table.executor-table button {
   color: var(--fl-link) !important;
 }
 
-button[mat-flat-button].btn-avulso-primary {
-  --mdc-filled-button-container-color: rgb(37 99 235) !important;
-  --mdc-filled-button-label-text-color: #fff !important;
-  background-color: rgb(37 99 235) !important;
-  color: #fff !important;
-}
+
 
 .wide-client-field {
   max-width: none;

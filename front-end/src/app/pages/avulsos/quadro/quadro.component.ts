@@ -1,3 +1,4 @@
+import { CodigoInternoPipe, formatarCodigo } from '@utils/codigo';
 import { mensagemErroStatus } from '../erro-status';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
@@ -8,7 +9,7 @@ import { interval } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { DragDropModule, CdkDragDrop, CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
+
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Router,RouterLink } from '@angular/router';
 import { Avulso } from '@models/avulso';
@@ -16,7 +17,7 @@ import { AvulsoService } from '@services/avulso.service';
 import { ToastService } from '@services/toast.service';
 import { StatusPipe } from 'app/pipes/status.pipe';
 @Component({ selector: 'app-quadro', standalone: true,
-    imports: [CommonModule, FormsModule, DragDropModule, MatButtonModule, MatMenuModule, RouterLink, StatusPipe],
+    imports: [CodigoInternoPipe, CommonModule, FormsModule, DragDropModule, MatButtonModule, RouterLink, StatusPipe],
     templateUrl: './quadro.component.html', styleUrl: './quadro.component.css' })
 export class QuadroComponent implements OnInit {
   private readonly acompanhar = atualizacaoDaTela();
@@ -84,7 +85,7 @@ export class QuadroComponent implements OnInit {
     });
     }
     carregar(): void { this.service.buscarQuadro().subscribe({ next: ordens => { this.ordens = ordens; this.carregando = false; this.erro = false; }, error: () => { this.carregando = false; this.erro = true; this.toast.error('Erro ao carregar o quadro.'); } }); }
-    itens(status: number): Avulso[] { const termo = this.pesquisa.trim().toLocaleLowerCase('pt-BR'); return this.ordens.filter(o => o.status_atendimento === status && (!termo || [String(o.id), o.nome_cliente, o.titulo_chamado, this.executores(o)].some(v => v?.toLocaleLowerCase('pt-BR').includes(termo)))); }
+    itens(status: number): Avulso[] { const termo = this.pesquisa.trim().toLocaleLowerCase('pt-BR'); return this.ordens.filter(o => o.status_atendimento === status && (!termo || [formatarCodigo(o.id), o.nome_cliente, o.titulo_chamado, this.executores(o)].some(v => v?.toLocaleLowerCase('pt-BR').includes(termo)))); }
     executores(o: Avulso): string { try {
         const lista = JSON.parse(o.executores || '[]');
         return Array.isArray(lista) ? (normalizarExecutores(lista).find(e => e.principal)?.nome || '') : '';

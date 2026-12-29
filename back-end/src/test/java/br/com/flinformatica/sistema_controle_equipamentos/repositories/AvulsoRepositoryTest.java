@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -108,6 +109,22 @@ class AvulsoRepositoryTest {
 		assertEquals(1, ((List<?>) result.get("lista")).size());
 	}
 
+    @SuppressWarnings("unchecked")
+    @Test
+    void naoUsaDescricaoComoTituloNosDetalhes() throws Exception {
+        ResultSet rs = mockAvulsoDetalheResultSet();
+        when(rs.getString("titulo_chamado")).thenReturn(null);
+        doAnswer(invocation -> {
+            RowMapper<AvulsoResponse> mapper = invocation.getArgument(2);
+            return mapper.mapRow(rs, 1);
+        }).when(namedParameterJdbcTemplate).queryForObject(anyString(), any(MapSqlParameterSource.class),
+                any(RowMapper.class));
+        AvulsoResponse os = repository.buscarPorId(1);
+        assertEquals(null, os.getTitulo_chamado());
+        assertEquals("Atendimento avulso", os.getDescricao());
+        verify(rs, never()).getString("descricao_para_titulo");
+    }
+
 	@SuppressWarnings("unchecked")
 	@Test
 	void deveBuscarAvulsoPorIdComSucesso() throws Exception {
@@ -186,7 +203,7 @@ class AvulsoRepositoryTest {
 		return new AtualizarAvulsoRequest(1, "Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null, "MEDIA", "Laudo", "Solução", "Nota");
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null, "MEDIA", "Laudo", "Solução", "Nota", null);
 	}
 
 	private ResultSet mockAvulsoResumoResultSet() throws Exception {
@@ -206,7 +223,6 @@ class AvulsoRepositoryTest {
 	private ResultSet mockAvulsoDetalheResultSet() throws Exception {
 		ResultSet rs = mock(ResultSet.class);
 		when(rs.getString("titulo_chamado")).thenReturn("REVISÃO DE REDE");
-		when(rs.getString("descricao_para_titulo")).thenReturn(null);
 		when(rs.getInt("id")).thenReturn(1);
         when(rs.getString("prioridade")).thenReturn("MEDIA");
 		when(rs.getString("nome_cliente")).thenReturn("Cliente Teste");

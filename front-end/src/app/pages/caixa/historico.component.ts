@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CodigoInternoPipe, CommonModule, RouterLink],
   templateUrl: './historico.component.html',
   styleUrls: ['./listar/listar.component.css', './historico.component.css']
 })

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { CadastroCriado, CadastroRapidoComponent } from './cadastro-rapido.component';
 import { OrcamentoComponent } from './orcamento.component';
 
@@ -14,14 +14,18 @@ describe('Cadastro durante a venda ou orçamento', () => {
       TestBed.configureTestingModule({ providers: [
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: {} },
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => retorno }) } },
+        { provide: MatDialog, useValue: { open: (_: unknown, config: {data: {item?: {quantidade: number}}}) => {
+          if (!config.data.item) return {afterClosed: () => retorno};
+          config.data.item.quantidade = 2;
+          return {afterClosed: () => of(true)};
+        } } },
         { provide: MAT_DIALOG_DATA, useValue: {tipo, pesquisa: 'Papel'} },
         { provide: MatDialogRef, useValue: {close: (item: CadastroCriado) => retorno.next(item)} }
       ] });
       const tela = TestBed.runInInjectionContext(() => new OrcamentoComponent());
       tela.modoPdv = tipo === 'PRODUTO';
       tela.selecionarResultadoCatalogo({tipo_item: 'SERVICO', codigo:'000001', nome:'Papel', valor:10});
-      tela.quantidadePesquisa = 2;
+
       tela.cadastrarItem(tipo);
       const cadastro = TestBed.runInInjectionContext(() => new CadastroRapidoComponent());
       cadastro.valor = 15;

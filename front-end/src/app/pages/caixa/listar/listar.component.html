@@ -1,94 +1,96 @@
 <div class="container-fluid caixa-page">
-  <div class="page-header">
-    <div>
-      <small class="eyebrow">Financeiro</small>
-      <h2>Caixa</h2>
+  <div class="card">
+    <header class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div>
+        <h6 class="m-0 text-secondary">Caixa</h6>
+        <small>Movimento do dia e fechamentos</small>
+      </div>
       <div class="d-flex gap-2 flex-wrap">
         <a routerLink="/caixa/historico" class="btn btn-outline-primary">Histórico do caixa</a>
         <app-contador />
       </div>
-    </div>
-  </div>
+    </header>
 
-  <section class="caixa-grid">
-    <article class="caixa-card destaque">
-      <div class="card-top">
-        <div>
-          <span class="card-label">Caixa do dia {{ hoje ? (fechado ? '· Fechado' : '· Aberto') : '' }}</span>
-          <h3>{{ hoje | date:'dd/MM/yyyy' }}</h3>
-        </div>
-        <button *ngIf="fechado" mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa()" (click)="reabrir()">Reabrir caixa</button>
-        <button *ngIf="hoje && !fechado" mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento()">{{ carregandoConferencia() ? 'Atualizando...' : 'Fechar caixa' }}</button>
-      </div>
-
-      <div class="caixa-total">
-        <span>Total líquido do dia</span>
-        <strong>{{ totalCaixaDia() | currency:'BRL':'symbol':'1.2-2' }}</strong>
-      </div>
-
-      <div class="totais-secundarios">
-        <div>
-          <span>Valor pago/recebido</span>
-          <strong>{{ totalRecebidoCaixaDia() | currency:'BRL':'symbol':'1.2-2' }}</strong>
-        </div>
-      </div>
-
-      <div class="resumo-list">
-        <div class="resumo-item" *ngFor="let item of resumoCaixaDia()">
+    <section class="card-body caixa-grid">
+      <article class="caixa-card destaque">
+        <div class="card-top">
           <div>
-            <span>{{ formaPagamentoLabel(item.forma_pagamento) }}</span>
-            <small>Total: {{ item.valor_total | currency:'BRL':'symbol':'1.2-2' }}</small>
+            <span class="card-label">Caixa do dia {{ hoje ? (fechado ? '· Fechado' : '· Aberto') : '' }}</span>
+            <h3>{{ hoje | date:'dd/MM/yyyy' }}</h3>
           </div>
-          <div class="resumo-item-values">
-            <small>Recebido líquido: {{ item.valor_recebido | currency:'BRL':'symbol':'1.2-2' }}</small>
-            <small *ngIf="item.valor_troco">Troco devolvido: {{ item.valor_troco | currency:'BRL':'symbol':'1.2-2' }}</small>
-          </div>
+          <button *ngIf="fechado" mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa()" (click)="reabrir()">Reabrir caixa</button>
+          <button *ngIf="hoje && !fechado" mat-flat-button type="button" class="btn btn-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento()">{{ carregandoConferencia() ? 'Atualizando...' : 'Fechar caixa' }}</button>
         </div>
-      </div>
 
-      <p class="helper-text">Os recebimentos em dinheiro já descontam o troco devolvido.</p>
-    </article>
-
-    <article class="caixa-card">
-      <section class="historico-list mb-4" *ngIf="pendentes.length">
-        <h3>Caixas pendentes em aberto</h3>
-        <div class="historico-item" *ngFor="let dia of pendentes">
-          <a routerLink="/caixa/historico" [queryParams]="{dia: dia}">{{ dia | date:'dd/MM/yyyy' }}</a>
-          <button type="button" class="btn btn-outline-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento(dia)">Conferir e fechar</button>
+        <div class="caixa-total">
+          <span>Total líquido do dia</span>
+          <strong>{{ totalCaixaDia() | currency:'BRL':'symbol':'1.2-2' }}</strong>
         </div>
-      </section>
-      <div class="card-top">
-        <div>
-          <span class="card-label">Caixas fechados</span>
-          <h3>Historico</h3>
-        </div>
-      </div>
 
-      <div class="empty-state" *ngIf="!caixasFechados().length">
-        Nenhum caixa fechado encontrado.
-      </div>
-
-      <div class="historico-list" *ngIf="caixasFechados().length">
-        <div class="historico-item" *ngFor="let caixa of caixasFechados()">
+        <div class="totais-secundarios">
           <div>
-            <a routerLink="/caixa/historico" [queryParams]="{dia: caixa.data_referencia}">{{ caixa.data_referencia | date:'dd/MM/yyyy' }}</a>
-            <span>Fechado em {{ caixa.fechado_em | date:'HH:mm' }}</span>
+            <span>Valor pago/recebido</span>
+            <strong>{{ totalRecebidoCaixaDia() | currency:'BRL':'symbol':'1.2-2' }}</strong>
           </div>
-          <div class="historico-values">
+        </div>
+
+        <div class="resumo-list">
+          <div class="resumo-item" *ngFor="let item of resumoCaixaDia()">
             <div>
-              <strong>{{ caixa.valor_total | currency:'BRL':'symbol':'1.2-2' }}</strong>
-              <small class="quebra-status" [class.sem-quebra]="!caixa.valor_quebra" [class.com-quebra]="!!caixa.valor_quebra">
-                {{ caixa.valor_quebra ? ('Quebra: ' + (caixa.valor_quebra | currency:'BRL':'symbol':'1.2-2')) : 'Sem quebra' }}
-              </small>
+              <span>{{ formaPagamentoLabel(item.forma_pagamento) }}</span>
+              <small>Total: {{ item.valor_total | currency:'BRL':'symbol':'1.2-2' }}</small>
             </div>
-            <button type="button" class="btn btn-link btn-editar-fechamento" [disabled]="fechandoCaixa()" (click)="editarFechamento(caixa)">
-              Editar
-            </button>
+            <div class="resumo-item-values">
+              <small>Recebido líquido: {{ item.valor_recebido | currency:'BRL':'symbol':'1.2-2' }}</small>
+              <small *ngIf="item.valor_troco">Troco devolvido: {{ item.valor_troco | currency:'BRL':'symbol':'1.2-2' }}</small>
+            </div>
           </div>
         </div>
-      </div>
-    </article>
-  </section>
+
+        <p class="helper-text">Os recebimentos em dinheiro já descontam o troco devolvido.</p>
+      </article>
+
+      <article class="caixa-card">
+        <section class="historico-list mb-4" *ngIf="pendentes.length">
+          <h3>Caixas pendentes em aberto</h3>
+          <div class="historico-item" *ngFor="let dia of pendentes">
+            <a routerLink="/caixa/historico" [queryParams]="{dia: dia}">{{ dia | date:'dd/MM/yyyy' }}</a>
+            <button type="button" class="btn btn-outline-primary" [disabled]="fechandoCaixa() || carregandoConferencia()" (click)="abrirModalFechamento(dia)">Conferir e fechar</button>
+          </div>
+        </section>
+        <div class="card-top">
+          <div>
+            <span class="card-label">Caixas fechados</span>
+            <h3>Historico</h3>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!caixasFechados().length">
+          Nenhum caixa fechado encontrado.
+        </div>
+
+        <div class="historico-list" *ngIf="caixasFechados().length">
+          <div class="historico-item" *ngFor="let caixa of caixasFechados()">
+            <div>
+              <a routerLink="/caixa/historico" [queryParams]="{dia: caixa.data_referencia}">{{ caixa.data_referencia | date:'dd/MM/yyyy' }}</a>
+              <span>Fechado em {{ caixa.fechado_em | date:'HH:mm' }}</span>
+            </div>
+            <div class="historico-values">
+              <div>
+                <strong>{{ caixa.valor_total | currency:'BRL':'symbol':'1.2-2' }}</strong>
+                <small class="quebra-status" [class.sem-quebra]="!caixa.valor_quebra" [class.com-quebra]="!!caixa.valor_quebra">
+                  {{ caixa.valor_quebra ? ('Quebra: ' + (caixa.valor_quebra | currency:'BRL':'symbol':'1.2-2')) : 'Sem quebra' }}
+                </small>
+              </div>
+              <button type="button" class="btn btn-link btn-editar-fechamento" [disabled]="fechandoCaixa()" (click)="editarFechamento(caixa)">
+                Editar
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </div>
 
   <div class="modal-backdrop-custom" *ngIf="modalFechamentoAberto()" (click)="fecharModalFechamento()"></div>
 

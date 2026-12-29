@@ -1,13 +1,13 @@
 <div class="container-fluid">
   <app-form-submit-loader [loading]="processando" [message]="mensagemProcessamento">
     <div class="card comercial-card" id="comercial-detalhes-pdf">
-      <div class="comercial-header">
+      <div class="card-header comercial-header">
         <div>
           <small class="eyebrow">Fluxo comercial</small>
           <h2>{{ cadastroOrcamento ? 'Novo orçamento' : tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
         </div>
         <div class="toolbar-actions">
-          <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" [disabled]="carregandoDadosCliente || consultandoCliente || processando" (click)="exportarPdf()">
+          <button *ngIf="podeExportarPdf" mat-flat-button type="button" class="btn btn-primary pdf-hide" [disabled]="carregandoDadosCliente || consultandoCliente || processando" (click)="exportarPdf()">
             Exportar PDF
           </button>
           <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-primary" (click)="novoPdv()" [disabled]="processando || carregando || !!vendaPendente">Novo PDV</button>
@@ -35,12 +35,14 @@
       } @else {
       <div *ngIf="registroAtual as dados; else loadingState" class="content-stack">
           <section class="summary-grid">
-            <article class="summary-card">
-              <span>{{ ehFluxoVenda ? 'Venda' : 'Orcamento' }}</span>
-              <strong>{{ ehFluxoVenda ? (venda?.id || 'Nova venda') : (orcamento?.id || 'Novo orcamento') }}</strong>
+            <article class="summary-card codigo-fechado" *ngIf="ehFluxoVenda
+              ? dados.status === 'FINALIZADA' || dados.status === 'CANCELADA'
+              : dados.status === 'APROVADO' || dados.status === 'REJEITADO'">
+              <span>{{ ehFluxoVenda ? 'Venda' : 'Orçamento' }}</span>
+              <strong>{{ dados.id | codigoInterno }}</strong>
             </article>
             <article class="summary-card summary-card--cliente">
-              <span>Cliente @if (codigoCliente) { <small [attr.data-codigo-cliente]="codigoCliente">· Código {{ codigoCliente }}</small> }</span>
+              <span>Cliente @if (codigoCliente) { <small [attr.data-codigo-cliente]="codigoCliente">· Código {{ codigoCliente | codigoInterno }}</small> }</span>
               @if (clienteEditavel) {
                 <button type="button" class="editar-cliente" aria-label="Alterar cliente" title="Alterar cliente"
                   [disabled]="processando || consultandoCliente" aria-haspopup="dialog"
@@ -50,8 +52,8 @@
               }
               <strong>{{ clienteNomeExibicao }}</strong>
             </article>
-            <article class="summary-card">
-              <span>{{ ehFluxoVenda ? 'Total atual' : 'Total do orcamento' }}</span>
+            <article class="summary-card resumo-total">
+              <span>{{ ehFluxoVenda ? 'Total atual' : 'Total do orçamento' }}</span>
               <strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong>
             </article>
             <article *ngIf="!ehFluxoVenda" class="summary-card">
@@ -65,7 +67,7 @@
               <article class="editor-card pdv-search-card">
                 <div class="editor-toolbar pdv-search-toolbar">
                   <div>
-                    <h3>{{ ehFluxoVenda ? 'Adicionar itens' : 'Montar orcamento' }}</h3>
+                    <h3>{{ ehFluxoVenda ? 'Adicionar itens' : 'Montar orçamento' }}</h3>
                     <p>{{ ehFluxoVenda ? 'Pesquise no catalogo para montar a venda com mais clareza.' : 'Pesquise no catalogo para montar o orcamento no mesmo fluxo da venda.' }}</p>
                   </div>
                   @if (!orcamentoBloqueado && !somenteLeitura) {
@@ -78,24 +80,16 @@
 
                 <div class="pdv-search-controls">
                   <mat-form-field appearance="fill" class="catalog-search__field">
-                    <mat-label>Pesquisar produto ou servico</mat-label>
+                    <mat-label>Pesquisar produto ou serviço</mat-label>
                     <input
                       matInput
                       [(ngModel)]="catalogoPesquisa"
                       (ngModelChange)="aoAlterarPesquisa()"
                       (keydown)="aoTeclaPesquisa($event)"
                       [disabled]="orcamentoBloqueado"
-                      placeholder="Digite nome, codigo ou descricao" />
+                      placeholder="Digite o início do nome ou o código" />
                   </mat-form-field>
 
-                  <div class="pdv-quantity-control">
-                    <span>Quantidade</span>
-                    <div class="pdv-quantity-stepper">
-                      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="alterarQuantidadePesquisa(-1)" [disabled]="orcamentoBloqueado">-</button>
-                      <input [(ngModel)]="quantidadePesquisa" type="text" inputmode="numeric" pattern="[0-9]*" (keydown)="bloquearEntradaQuantidade($event)" (ngModelChange)="aoAlterarQuantidadePesquisa()" [disabled]="orcamentoBloqueado" />
-                      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="alterarQuantidadePesquisa(1)" [disabled]="orcamentoBloqueado">+</button>
-                    </div>
-                  </div>
                 </div>
 
                 <div *ngIf="catalogoPesquisa.trim()" class="pdv-search-stage">
@@ -174,99 +168,45 @@
               <div class="pdv-cart-card__header">
                 <div>
                   <h3>Carrinho</h3>
-                  <p>{{ itens.length }} {{ itens.length === 1 ? 'item' : 'itens' }} {{ ehFluxoVenda ? 'na venda' : 'no orcamento' }}</p>
+                  <p>{{ itens.length }} {{ itens.length === 1 ? 'item' : 'itens' }} {{ ehFluxoVenda ? 'na venda' : 'no orçamento' }}</p>
                 </div>
-                <button *ngIf="itens.length && !somenteLeitura" type="button" class="btn btn-outline-danger btn-sm" (click)="limparCarrinho()" [disabled]="orcamentoBloqueado">
-                  Limpar
-                </button>
+                @if (itens.length) {
+                  <div class="cart-values">
+                    <div><span>Subtotal</span><strong>{{ subtotalItens | currency:'BRL' }}</strong></div>
+                  </div>
+                  <button *ngIf="!somenteLeitura" type="button" class="btn btn-outline-danger btn-sm" (click)="limparCarrinho()" [disabled]="orcamentoBloqueado || processando">
+                    Limpar
+                  </button>
+                  @if (!somenteLeitura && ehFluxoVenda) {
+                    <button *ngIf="origemTipo==='AVULSO' && (!venda?.id || venda?.status==='RASCUNHO')" mat-flat-button type="button" class="btn btn-primary" (click)="salvarRascunhoOs()" [disabled]="processando || orcamentoBloqueado">Salvar rascunho</button>
+                    <button mat-flat-button type="button" class="btn btn-success" (click)="finalizarVenda()" [disabled]="processando || orcamentoBloqueado">
+                      {{ origemTipo === 'AVULSO' ? 'Concluir OS' : 'Finalizar venda' }}
+                    </button>
+                  }
+                }
               </div>
 
               <div *ngIf="itens.length; else carrinhoVazio" class="pdv-cart-content">
                 <div class="pdv-cart-items">
-                  <article class="pdv-cart-item" *ngFor="let item of itens; let i = index">
-                    <div class="pdv-cart-item__body">
-                      <div class="pdv-cart-item__row">
-                        <div class="pdv-cart-item__main">
-                          <div class="pdv-cart-item__info">
-                            <strong>{{ item.descricao }}</strong>
-                            @if (itemComValoresEmEdicao !== item || somenteLeitura) {
-                              <small>{{ item.valor_unitario | currency:'BRL':'symbol':'1.2-2' }}</small>
-                            }
-                          </div>
-                        </div>
-
-                        <div class="pdv-cart-item__meta">
-                          <div class="pdv-quantity-control pdv-cart-quantity-control">
-                            <div class="pdv-quantity-stepper pdv-quantity-stepper--compact" style="height: 44px; overflow: hidden; align-items: stretch; box-sizing: border-box;">
-                              <button type="button" class="btn btn-outline-secondary btn-sm" style="height: 100%; min-height: 0; padding: 0; line-height: 1; display: flex; align-items: center; justify-content: center;" (click)="alterarQuantidadeCarrinho(item, -1)" [disabled]="orcamentoBloqueado">-</button>
-                              <input [(ngModel)]="item.quantidade" type="text" inputmode="numeric" pattern="[0-9]*" (keydown)="bloquearEntradaQuantidade($event)" (ngModelChange)="aoAlterarQuantidade(item)" [disabled]="orcamentoBloqueado" />
-                              <button type="button" class="btn btn-outline-secondary btn-sm" style="height: 100%; min-height: 0; padding: 0; line-height: 1; display: flex; align-items: center; justify-content: center;" (click)="alterarQuantidadeCarrinho(item, 1)" [disabled]="orcamentoBloqueado">+</button>
-                            </div>
-                          </div>
-
-                          <button *ngIf="!somenteLeitura" type="button" class="btn btn-sm btn-outline-danger" style="height: 44px; min-height: 44px; align-self: start; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;" (click)="removerItem(i)" [disabled]="orcamentoBloqueado">
-                            Remover
-                          </button>
-                        </div>
-                      </div>
-
-                      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        @if (!somenteLeitura && itemComValoresEmEdicao === item) {
-                          <mat-form-field appearance="fill">
-                            <mat-label>Preço unitário</mat-label>
-                            <input matInput type="text" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
-                                   [attr.aria-label]="'Preço unitário de ' + item.descricao"
-                                   [(ngModel)]="item.valor_unitario" (ngModelChange)="aoAlterarValorUnitario(item)"
-                                   [disabled]="orcamentoBloqueado || processando">
-                          </mat-form-field>
-                          <mat-form-field appearance="fill">
-                            <mat-label>Desconto do item (R$)</mat-label>
-                            <input matInput type="text" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
-                                   [attr.aria-label]="'Desconto em reais de ' + item.descricao"
-                                   [(ngModel)]="item.valor_desconto" (ngModelChange)="aoAlterarValorDesconto(item)"
-                                   [disabled]="orcamentoBloqueado || processando">
-                          </mat-form-field>
-                          @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO') {
-                            <button mat-button type="button" (click)="retirarDescontoItem(item)"
-                                    [disabled]="orcamentoBloqueado || processando || (item.desconto_definido && !item.valor_desconto && !item.percentual_desconto)">
-                              Cobrar sem desconto
-                            </button>
-                          }
-                        }
-                        <small>Desconto {{ item.valor_desconto | currency:'BRL' }} · Total {{ item.valor_total | currency:'BRL' }}</small>
-                        @if (!somenteLeitura) {
-                          @if (itemComValoresEmEdicao === item) {
-                            <button type="button" class="btn btn-sm btn-outline-secondary"
-                                    (click)="itemComValoresEmEdicao = null">
-                              Concluir edição
-                            </button>
-                          } @else {
-                            <button type="button" class="btn btn-sm btn-outline-secondary"
-                                    title="Editar preço e desconto"
-                                    [attr.aria-label]="'Editar preço e desconto de ' + item.descricao"
-                                    [disabled]="orcamentoBloqueado || processando"
-                                    (click)="itemComValoresEmEdicao = item">
-                              <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                            </button>
-                          }
-                        }
+                  <article class="linha-item" *ngFor="let item of itens; let i = index">
+                    <div>
+                      <button type="button" class="nome-item" (click)="editarItem(item)"
+                        [disabled]="somenteLeitura || orcamentoBloqueado || processando" aria-haspopup="dialog">
+                        {{ item.descricao }}
+                      </button>
+                      <small>{{ item.quantidade }} × {{ item.valor_unitario | currency:'BRL' }}
+                        @if (item.valor_desconto) { · Desconto {{ item.valor_desconto | currency:'BRL' }} }
                         @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO' && !item.desconto_definido && item.percentual_desconto === 100) {
-                          <small class="text-secondary">Desconto padrão de contrato</small>
+                          · Desconto padrão de contrato
                         }
-                      </div>
+                      </small>
                     </div>
+                    <strong>{{ item.valor_total | currency:'BRL' }}</strong>
+                    @if (!somenteLeitura && !orcamentoBloqueado) {
+                      <button type="button" class="excluir-item" title="Remover" [attr.aria-label]="'Remover ' + item.descricao"
+                        [disabled]="processando" (click)="removerItem(i)">×</button>
+                    }
                   </article>
-                </div>
-
-                <div class="totals-panel">
-                  <div><span>Subtotal dos itens</span><strong>{{ subtotalItens | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
-                  <div><span>{{ ehFluxoVenda ? 'Total da venda' : 'Total do orcamento' }}</span><strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
-                </div>
-
-                <div *ngIf="!somenteLeitura && ehFluxoVenda" class="actions"><button *ngIf="origemTipo==='AVULSO' && (!venda?.id || venda?.status==='RASCUNHO')" mat-flat-button type="button" class="btn btn-primary" (click)="salvarRascunhoOs()" [disabled]="processando || orcamentoBloqueado">Salvar rascunho</button>
-                  <button mat-flat-button type="button" class="btn btn-success" (click)="finalizarVenda()" [disabled]="orcamentoBloqueado">
-                    {{ origemTipo === 'AVULSO' ? 'Concluir OS' : 'Finalizar venda' }}
-                  </button>
                 </div>
 
                 <div *ngIf="!somenteLeitura && !ehFluxoVenda" class="actions pdv-budget-actions">
@@ -287,7 +227,7 @@
                 <section *ngIf="venda && !ehFluxoVenda && !ehOrcamentoOs" class="pdv-linked-sale">
                   <div class="editor-toolbar">
                     <h4>Venda gerada</h4>
-                    <span class="sale-code">ID {{ venda.id }}</span>
+                    <span class="sale-code">Código {{ venda.id | codigoInterno }}</span>
                   </div>
                   <div class="summary-grid">
                     <article class="summary-card">
@@ -367,7 +307,7 @@
             </thead>
             <tbody>
               <tr *ngFor="let cliente of ordenarTabela1(clientesEncontrados)">
-                <td>{{ codigoDoCliente(cliente) }}</td>
+                <td>{{ codigoDoCliente(cliente) | codigoInterno }}</td>
                 <td>{{ cliente.nome | uppercase }}</td>
                 <td>{{ cliente.documento || '-' }}</td>
                 <td>{{ cliente.celular || cliente.telefone || cliente.email || '-' }}</td>
@@ -432,4 +372,64 @@
 
 <ng-template #loadingState>
   <div class="loading-state">{{ carregando ? (ehFluxoVenda ? 'Carregando venda...' : 'Carregando orcamento...') : (ehFluxoVenda ? 'Venda indisponivel.' : 'Orcamento indisponivel.') }}</div>
+</ng-template>
+
+<ng-template #modalItem let-dados let-ref="dialogRef">
+  @let item = dados.item;
+  <form class="modal-item" (ngSubmit)="itemValido(item) && ref.close(true)">
+    <h4 id="tituloItem">{{ dados.edicao ? 'Editar item' : 'Adicionar item' }}</h4>
+    <strong>{{ item.descricao }}</strong>
+    @if (!dados.edicao) {
+      <span>{{ item.valor_unitario | currency:'BRL' }} por unidade</span>
+    }
+    <label>Quantidade
+      <input id="quantidadeItem" class="form-control" name="quantidade" type="number" min="1" step="1"
+        inputmode="numeric" required [(ngModel)]="item.quantidade" (ngModelChange)="atualizarDescontoPercentual(item)" #quantidade (focus)="quantidade.select()" />
+    </label>
+    @if (dados.edicao) {
+      <label>Preço unitário
+        <input class="form-control" name="preco" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
+          [(ngModel)]="item.valor_unitario" (ngModelChange)="atualizarDescontoPercentual(item)" />
+      </label>
+      <label>Desconto do item (R$)
+        <input class="form-control" name="desconto" inputmode="decimal" currencyMask [options]="moneyMaskOptions"
+          [(ngModel)]="item.valor_desconto" (ngModelChange)="item.desconto_definido = true; item.percentual_desconto = 0" />
+      </label>
+      @if (origemTipo === 'AVULSO' && item.tipo_item === 'SERVICO') {
+        <button type="button" class="btn btn-outline-primary" (click)="retirarDescontoItem(item)">Cobrar sem desconto</button>
+      }
+    }
+    @if (!itemValido(item)) {
+      <small role="alert">Informe uma quantidade inteira positiva e confira o preço e o desconto.</small>
+    }
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-primary" (click)="ref.close()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="!itemValido(item) || processando">
+        {{ dados.edicao ? 'Salvar' : 'Adicionar' }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<ng-template #modalLimpar let-ref="dialogRef">
+  <section class="modal-item">
+    <h4 id="tituloLimpar">Limpar carrinho?</h4>
+    <p id="avisoLimpar">Todos os itens serão removidos do carrinho. <strong>Esta ação é irreversível.</strong></p>
+    <div class="d-flex flex-wrap gap-2 justify-content-end">
+      <button type="button" id="cancelarLimpeza" class="btn btn-outline-primary" (click)="ref.close()">Cancelar</button>
+      <button type="button" class="btn btn-danger" (click)="ref.close(true)">Limpar carrinho</button>
+    </div>
+  </section>
+</ng-template>
+
+<ng-template #modalPdfVenda let-ref="dialogRef">
+  <section class="modal-item">
+    <h4 id="tituloPdfVenda">Venda {{ venda?.id | codigoInterno }} finalizada</h4>
+    <p>Deseja gerar o PDF desta venda?</p>
+    <div class="d-flex flex-wrap gap-2 justify-content-end">
+      <button type="button" id="dispensarPdf" class="btn btn-outline-primary" (click)="ref.close(false)">Não</button>
+      <button type="button" class="btn btn-primary" [disabled]="carregandoDadosCliente || consultandoCliente"
+        (click)="ref.close(true)">Gerar PDF</button>
+    </div>
+  </section>
 </ng-template>

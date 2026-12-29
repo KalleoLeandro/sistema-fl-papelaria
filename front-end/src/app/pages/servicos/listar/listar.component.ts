@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { PesquisaCatalogoComponent } from '@components/pesquisa-catalogo.component';
 import { Subscription } from 'rxjs';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
@@ -16,7 +17,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-servicos-listar',
-  imports: [PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
+  imports: [CodigoInternoPipe, PesquisaCatalogoComponent, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })

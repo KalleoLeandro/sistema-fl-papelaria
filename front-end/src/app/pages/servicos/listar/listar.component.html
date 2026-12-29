@@ -45,7 +45,7 @@
           <tbody>
             @for (item of ordenacaoTabela1.ordenar(servicos().lista); track item.codigo) {
               <tr>
-                <td>{{ item.codigo }}</td>
+                <td>{{ item.codigo | codigoInterno }}</td>
                 <td>{{ item.nome }}</td>
                 <td>{{ item.valor_padrao | currency:'BRL':'symbol':'1.2-2' }}</td>
                 <td>

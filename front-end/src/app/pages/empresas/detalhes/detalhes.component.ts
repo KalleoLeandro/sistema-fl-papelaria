@@ -1,3 +1,4 @@
+import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
@@ -26,7 +27,7 @@ import { QuillModule } from 'ngx-quill';
 
 @Component({
   selector: 'app-detalhes',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent],
+  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, RouterLink, QuillModule, StatusPipe, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, FormSubmitLoaderComponent],
   templateUrl: './detalhes.component.html',
   styleUrl: './detalhes.component.css'
 })
@@ -498,6 +499,14 @@ export class DetalhesComponent implements OnDestroy {
     const dataInicial = this.formatarDataRelatorio(this.dataInicialRelatorio);
     const dataFinal = this.formatarDataRelatorio(this.dataFinalRelatorio);
 
+    let aba: Window;
+    try {
+      aba = this.pdfExportService.abrirAbaPdf();
+    } catch (erro) {
+      this.toastService.error(erro instanceof Error ? erro.message : 'Não foi possível abrir o PDF.');
+      return;
+    }
+
     const modalElement = document.getElementById('modalRelatorioPeriodo');
     if (modalElement) {
       bootstrap.Modal.getOrCreateInstance(modalElement).hide();
@@ -505,14 +514,17 @@ export class DetalhesComponent implements OnDestroy {
     this.exportandoPdf = true;
     this.empresaService.buscarRelatorioPeriodoClientes(this.id, this.pessoaFisica ? 'f' : 'j', dataInicial, dataFinal).subscribe({
       next: relatorio => {
+        if (aba.closed) { this.exportandoPdf = false; return; }
         this.pdfExportService.exportCompanyPeriodReport(
-          this.empresa!, dataInicial, dataFinal, relatorio
+          this.empresa!, dataInicial, dataFinal, relatorio, aba
         ).catch(error => {
+          aba.close();
           console.error('Erro ao exportar relatório do período:', error);
           this.toastService.error('Não foi possível gerar o PDF do período.');
         }).finally(() => this.exportandoPdf = false);
       },
       error: error => {
+        aba.close();
         this.toastService.error(getHttpErrorMessage(error, 'Não foi possível carregar os dados do período.'));
         this.exportandoPdf = false;
       }

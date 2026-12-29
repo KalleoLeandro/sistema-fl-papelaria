@@ -34,10 +34,9 @@
         <table class="table align-middle">
           <thead>
             <tr>
-              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">ID</th>
+              <th ordenarPor="id" [ordenacao]="ordenacaoTabela1">Código</th>
               <th ordenarPor="cliente_nome" [ordenacao]="ordenacaoTabela1">Cliente</th>
               <th ordenarPor="origem_tipo" [ordenacao]="ordenacaoTabela1">Origem</th>
-              <th ordenarPor="data_venda" [ordenacao]="ordenacaoTabela1">Data da venda</th>
               <th ordenarPor="forma_pagamento" [ordenacao]="ordenacaoTabela1">Pagamento</th>
               <th ordenarPor="itens.length" [ordenacao]="ordenacaoTabela1">Itens</th>
               <th ordenarPor="status" [ordenacao]="ordenacaoTabela1">Status</th>
@@ -48,10 +47,9 @@
           <tbody>
             @for (item of ordenarTabela1(vendas().lista); track item.id) {
               <tr>
-                <td>{{ item.id }}</td>
+                <td>{{ item.id | codigoInterno }}</td>
                 <td>{{ item.cliente_nome }}</td>
                 <td>{{ item.origem_tipo }}</td>
-                <td>{{ item.data_venda | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td>{{ formaPagamentoLabel(item.forma_pagamento) }}</td>
                 <td>
                   <span class="sale-items-trigger"
@@ -72,7 +70,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="empty-state">Nenhuma venda encontrada.</td>
+                <td colspan="8" class="empty-state">Nenhuma venda encontrada.</td>
               </tr>
             }
           </tbody>
