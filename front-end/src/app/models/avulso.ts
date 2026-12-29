@@ -27,6 +27,9 @@ export interface Avulso {
     motivo_bloqueio?: string | null;
     executores: string; 
     descricao?: string;
+    laudo_tecnico?: string;
+    solucao_problema?: string;
+    observacoes_cliente?: string;
     cep?: string;
     endereco?: string;
     numero?: number;

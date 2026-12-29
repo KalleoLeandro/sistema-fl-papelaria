@@ -51,6 +51,11 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public sidebarOpened = true;
   public cadastrosExpanded = this.cadastroAtivo;
   public readonly exibirContratosNoMenu = false;
+  public get configAtivo(): boolean { return this.route.url.startsWith('/config/'); }
+  public configExpanded = this.configAtivo;
+  public readonly config = [
+    { label: 'Textos padrões de PDF', icon: 'fa-file-pdf', route: '/config/textos-pdf' }
+  ];
   public comprasExpanded = this.comprasAtivo;
   public estoqueExpanded = this.estoqueAtivo;
   public ordensExpanded = this.route.url.startsWith('/ordens-servico');
@@ -65,6 +70,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     { label: 'Agenda', icon: 'fa-calendar-days', route: 'agenda', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Cadastros', icon: 'fa-address-card', route: 'cadastros', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Compras', icon: 'fa-basket-shopping', route: 'compras', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
+    { label: 'Config', icon: 'fa-gear', route: 'config', roles: ['ADMIN', 'DEV'] },
     { label: 'Dashboard', icon: 'fa-chart-line', route: 'dashboard', roles: ['ADMIN', 'DEV', 'COMERCIAL', 'USER'] },
     { label: 'Estoque', icon: 'fa-boxes-stacked', route: 'estoque', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },
     { label: 'Financeiro', icon: 'fa-wallet', route: 'financeiro', roles: ['ADMIN', 'DEV', 'COMERCIAL'] },

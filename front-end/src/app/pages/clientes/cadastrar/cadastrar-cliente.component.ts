@@ -1,3 +1,4 @@
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -15,6 +16,9 @@ import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from 'app/utils/http-error.util';
 import { cpfCnpjValidator } from '@utils/cpf-cnpj-validator.util';
+
+export interface DadosNovoCliente { nome: string; documento: string }
+export interface ClienteCadastrado { documento: string; tipo: 'f' | 'j' }
 
 @Component({
   selector: 'app-cadastrar-cliente',
@@ -35,6 +39,10 @@ import { cpfCnpjValidator } from '@utils/cpf-cnpj-validator.util';
   styleUrl: './cadastrar-cliente.component.css'
 })
 export class CadastrarClienteComponent {
+  readonly modal = inject<MatDialogRef<CadastrarClienteComponent, ClienteCadastrado>>(MatDialogRef, { optional: true });
+  private readonly dados = inject<DadosNovoCliente>(MAT_DIALOG_DATA, { optional: true });
+  salvando = false;
+
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private activatedRoute = inject(ActivatedRoute);
@@ -73,10 +81,18 @@ export class CadastrarClienteComponent {
   private ultimoCnpjConsultado = '';
 
   constructor() {
-    const idParam = this.activatedRoute.snapshot.paramMap.get('id');
+    const idParam = this.modal ? null : this.activatedRoute.snapshot.paramMap.get('id');
     this.id = idParam ? Number(idParam) : null;
-    const tipoParam = this.activatedRoute.snapshot.queryParamMap.get('tipo');
-    this.cadastroForm.controls['tipo_pessoa'].setValue(tipoParam === 'f' ? 'f' : (this.id ? 'j' : 'f'));
+    if (this.modal && this.dados) {
+      this.cadastroForm.patchValue({
+        nome_fantasia: this.dados.nome,
+        cnpj: this.dados.documento,
+        tipo_pessoa: this.dados.documento.length > 11 ? 'j' : 'f'
+      });
+    }
+    if (this.id && this.activatedRoute.snapshot.queryParamMap.get('tipo') !== 'f') {
+      this.cadastroForm.controls['tipo_pessoa'].setValue('j');
+    }
     this.atualizarValidadoresTipoPessoa();
     this.cadastroForm.get('data_inicio')?.valueChanges.subscribe(() => {
       this.cadastroForm.get('data_fim')?.updateValueAndValidity({ emitEvent: false });
@@ -298,7 +314,17 @@ export class CadastrarClienteComponent {
   }
 
   public cadastrarAtualizarEmpresa() {
+    if (this.salvando) return;
     if (this.verificarFormularioValido()) {
+      for (const campo of ['nome_fantasia', 'razao_social']) {
+        const controle = this.cadastroForm.controls[campo];
+        if (controle.value) controle.setValue(controle.value.toUpperCase());
+      }
+      if (this.modal) {
+        this.salvando = true;
+        this.modal.disableClose = true;
+        this.cadastroForm.disable();
+      }
       this.verificarDatas();
       if (this.tipoPessoa === 'f') {
         this.salvarClientePf();
@@ -320,7 +346,7 @@ export class CadastrarClienteComponent {
             this.redirecionar();
           },
           error: (error) => {
-            this.toastService.error(getHttpErrorMessage(error, 'Erro ao cadastrar a empresa!'));
+            this.falhaCadastro(error, 'Erro ao cadastrar a empresa!');
           }
         });
     }
@@ -336,8 +362,24 @@ export class CadastrarClienteComponent {
     }
   }
 
+  private falhaCadastro(erro: unknown, mensagem: string): void {
+    if (this.modal) {
+      this.salvando = false;
+      this.modal.disableClose = false;
+      this.cadastroForm.enable();
+      this.cadastroForm.controls['id'].disable();
+      this.atualizarValidadoresContrato();
+    }
+    this.toastService.error(getHttpErrorMessage(erro, mensagem));
+  }
+
   public redirecionar() {
-    this.router.navigate([`/clientes/listar`]);
+    if (this.modal) {
+      const documento = String(this.cadastroForm.getRawValue().cnpj).replace(/\D/g, '');
+      this.modal.close({ documento, tipo: this.tipoPessoa });
+      return;
+    }
+    this.router.navigate(['/clientes/listar']);
   }
 
   public isInvalid(controlName: string): boolean {
@@ -461,7 +503,7 @@ export class CadastrarClienteComponent {
         this.toastService.success(this.id ? 'Cliente atualizado com sucesso!' : 'Cliente cadastrado com sucesso!');
         this.redirecionar();
       },
-      error: error => this.toastService.error(getHttpErrorMessage(error, 'Erro ao salvar o cliente!'))
+      error: error => this.falhaCadastro(error, 'Erro ao salvar o cliente!')
     });
   }
 

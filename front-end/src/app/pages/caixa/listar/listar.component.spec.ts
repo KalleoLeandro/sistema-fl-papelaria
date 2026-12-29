@@ -61,4 +61,27 @@ describe('Conferencia do caixa', () => {
     component.confirmarFechamento();
     expect(service.fecharCaixa).not.toHaveBeenCalled();
   });
+
+  it('usa fundos escuros e texto claro nos totais e no histórico', () => {
+    const raiz = document.documentElement;
+    const tema = raiz.getAttribute('data-tema');
+    try {
+      raiz.setAttribute('data-tema', 'escuro');
+      const fixture = TestBed.createComponent(ListarComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.caixasFechados.set([{ id: 1, data_referencia: '2026-10-25',
+        fechado_em: null, valor_total: 78, valor_quebra: 0, itens: [] }]);
+      fixture.detectChanges();
+      const estilo = (seletor: string) => getComputedStyle(fixture.nativeElement.querySelector(seletor));
+      expect(estilo('.destaque').backgroundImage).not.toContain('255, 249, 236');
+      for (const seletor of ['.card-top h3', '.caixa-total strong', '.historico-values strong']) {
+        expect(estilo(seletor).color).withContext(seletor).toBe('rgb(237, 245, 255)');
+      }
+      expect(estilo('.sem-quebra').backgroundColor).toBe('rgb(16, 59, 53)');
+      expect(estilo('.sem-quebra').color).toBe('rgb(167, 243, 208)');
+    } finally {
+      if (tema === null) raiz.removeAttribute('data-tema');
+      else raiz.setAttribute('data-tema', tema);
+    }
+  });
 });

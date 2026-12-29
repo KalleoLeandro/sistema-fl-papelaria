@@ -7,10 +7,10 @@
           <h2>{{ cadastroOrcamento ? 'Novo orçamento' : tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
         </div>
         <div class="toolbar-actions">
-          <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="exportarPdf()">
+          <button *ngIf="registroAtual" mat-flat-button type="button" class="btn btn-primary pdf-hide" [disabled]="carregandoDadosCliente || consultandoCliente || processando" (click)="exportarPdf()">
             Exportar PDF
           </button>
-          <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-outline-primary" (click)="novoPdv()" [disabled]="processando || carregando || !!vendaPendente">Novo PDV</button>
+          <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-primary" (click)="novoPdv()" [disabled]="processando || carregando || !!vendaPendente">Novo PDV</button>
           <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
         </div>
       </div>
@@ -40,7 +40,14 @@
               <strong>{{ ehFluxoVenda ? (venda?.id || 'Nova venda') : (orcamento?.id || 'Novo orcamento') }}</strong>
             </article>
             <article class="summary-card summary-card--cliente">
-              <span>Cliente</span>
+              <span>Cliente @if (codigoCliente) { <small [attr.data-codigo-cliente]="codigoCliente">· Código {{ codigoCliente }}</small> }</span>
+              @if (clienteEditavel) {
+                <button type="button" class="editar-cliente" aria-label="Alterar cliente" title="Alterar cliente"
+                  [disabled]="processando || consultandoCliente" aria-haspopup="dialog"
+                  aria-controls="modalSelecaoCliente" (click)="editarCliente()">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </button>
+              }
               <strong>{{ clienteNomeExibicao }}</strong>
             </article>
             <article class="summary-card">
@@ -119,36 +126,7 @@
                   </ng-template>
                 </div>
 
-                <details class="pdv-section pdv-cliente-section" [open]="!clienteEncontrado">
-                  <summary>
-                    <div>
-                      <strong>Cliente</strong>
-                      @if (codigoCliente) { <span class="ms-2" [attr.data-codigo-cliente]="codigoCliente">Código {{ codigoCliente }}</span> }
-                    </div>
-                  </summary>
-                  <div class="pdv-section__content form-grid">
-                    <mat-form-field appearance="fill">
-                      <mat-label>Cliente</mat-label>
-                      <input matInput [(ngModel)]="clienteNome" (ngModelChange)="aoAlterarIdentificacaoCliente()" (keyup.enter)="buscarCliente()" [disabled]="!clienteEditavel" />
-                    </mat-form-field>
-                    <mat-form-field appearance="fill">
-                      <mat-label>Documento</mat-label>
-                      <input
-                        matInput
-                        [(ngModel)]="clienteDocumento"
-                        (ngModelChange)="aoAlterarIdentificacaoCliente()"
-                        [mask]="'000.000.000-00||00.000.000/0000-00'"
-                        [disabled]="!clienteEditavel"
-                        (blur)="buscarCliente()"
-                        (keyup.enter)="buscarCliente()" />
-                    </mat-form-field>
-                    <div class="actions actions-inline cliente-actions">
-                      <button mat-flat-button type="button" class="btn btn-outline-primary" (click)="buscarCliente()" [disabled]="!clienteEditavel || consultandoCliente || (!clienteDocumento.trim() && !clienteNome.trim())">
-                        {{ consultandoCliente ? 'Consultando...' : 'Buscar por nome ou documento' }}
-                      </button>
-                    </div>
-                  </div>
-                </details>
+
 
                 <details *ngIf="!ehFluxoVenda" class="pdv-section pdv-config-section" open>
                   <summary>
@@ -339,15 +317,42 @@
   </app-form-submit-loader>
 </div>
 
-<div class="modal fade" id="modalSelecaoCliente" tabindex="-1" aria-labelledby="modalSelecaoClienteLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+<div class="modal" id="modalSelecaoCliente" (hidden.bs.modal)="encerrarEdicaoCliente()" tabindex="-1" aria-labelledby="modalSelecaoClienteLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="modalSelecaoClienteLabel">Selecionar cliente</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h5 class="modal-title" id="modalSelecaoClienteLabel">Cliente</h5>
+        <button type="button" class="btn btn-primary btn-icon-action rounded-circle p-0 d-inline-flex align-items-center justify-content-center ms-3"
+          aria-label="Cadastrar cliente" title="Cadastrar cliente" (click)="cadastrarCliente()"
+          [disabled]="!clienteEditavel || consultandoCliente || processando">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
       <div class="modal-body">
-        <p class="mb-3">Encontramos mais de um cliente. Escolha qual voce quer usar nesta venda.</p>
+        <div id="dados-cliente" class="form-grid">
+          <mat-form-field appearance="fill">
+            <mat-label>Cliente</mat-label>
+            <input #nomeCliente class="text-uppercase" matInput [(ngModel)]="nomeEmEdicao" (ngModelChange)="alterarBuscaCliente(true)" (keyup.enter)="buscarCliente()" [disabled]="!clienteEditavel || consultandoCliente" />
+          </mat-form-field>
+          <mat-form-field appearance="fill">
+            <mat-label>Documento</mat-label>
+            <input
+              matInput
+              [(ngModel)]="documentoEmEdicao"
+              (ngModelChange)="alterarBuscaCliente()"
+              [mask]="'000.000.000-00||00.000.000/0000-00'"
+              [disabled]="!clienteEditavel || consultandoCliente"
+              (keyup.enter)="buscarCliente()" />
+          </mat-form-field>
+          <div class="actions actions-inline cliente-actions">
+            <button mat-flat-button type="button" class="btn btn-primary" (click)="buscarCliente()" [disabled]="!clienteEditavel || consultandoCliente || (!documentoEmEdicao.trim() && !nomeEmEdicao.trim())">
+              {{ consultandoCliente ? 'Consultando...' : 'Buscar por nome ou documento' }}
+            </button>
+          </div>
+        </div>
+        @if (clientesEncontrados.length) {
+        <p class="my-3">Escolha o cliente que deseja usar.</p>
 
         <div class="table-responsive">
           <table class="table align-middle">
@@ -363,7 +368,7 @@
             <tbody>
               <tr *ngFor="let cliente of ordenarTabela1(clientesEncontrados)">
                 <td>{{ codigoDoCliente(cliente) }}</td>
-                <td>{{ cliente.nome }}</td>
+                <td>{{ cliente.nome | uppercase }}</td>
                 <td>{{ cliente.documento || '-' }}</td>
                 <td>{{ cliente.celular || cliente.telefone || cliente.email || '-' }}</td>
                 <td class="actions-col">
@@ -373,9 +378,11 @@
             </tbody>
           </table>
         </div>
+        }
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" [disabled]="consultandoCliente || clientesEncontrados.length > 0" (click)="concluirCliente()">Concluir</button>
       </div>
     </div>
   </div>

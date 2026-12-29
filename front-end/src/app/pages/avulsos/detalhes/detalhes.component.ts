@@ -1,3 +1,4 @@
+import { mensagemErroStatus } from '../erro-status';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { FormsModule } from '@angular/forms';
@@ -78,7 +79,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     this.alterandoStatus = true;
     this.avulsoService.moverNoQuadro(Number(this.id), status, motivo).subscribe({
       next: () => { this.alterandoStatus = false; this.cancelamentoAberto = false; this.carregarAtendimentoAvulso(); },
-      error: erro => { this.alterandoStatus = false; this.toastService.error(getHttpErrorMessage(erro,'Nao foi possivel alterar o status.')); }
+      error: erro => { this.alterandoStatus = false; this.toastService.error(mensagemErroStatus(erro)); }
     });
   }
 
@@ -174,7 +175,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   public voltar(): void {
-    this.navigationHistoryService.navigateBack('/ordens-servico/listar');
+    this.navigationHistoryService.voltarDosDetalhesOs();
   }
 
   private moverModaisParaBody(ids: string[]): void {
@@ -219,16 +220,31 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   }
 
   public exportarPdf() {
-    if (this.exportandoPdf || this.carregandoVenda || this.erroVenda) {
+    if (!this.avulso || this.exportandoPdf || this.carregandoVenda || this.erroVenda) {
       return;
     }
 
     const elemento = document.getElementById('avulso-detalhes-pdf');
     this.exportandoPdf = true;
-    this.pdfExportService.exportElementToPdf(
-      elemento,
-      `Ordem de ServiÃ§o - ${this.avulso?.id ?? 'Detalhes'}`
-    ).catch(() => {
+    const os = this.avulso;
+    const venda = this.vendaVinculada;
+    const endereco = [os.endereco, os.numero, os.complemento, os.bairro, os.cidade, os.uf,
+      os.cep ? 'CEP ' + os.cep : ''].filter(Boolean).join(', ');
+    this.pdfExportService.exportarComercial(elemento, {
+      codigo: os.id,
+      ordem: { previsto: venda?.status === 'RASCUNHO' },
+      cliente: {
+        codigo: os.codigo_cliente ?? null, nome: os.nome_cliente || os.razao_social,
+        documento: os.cpf_cnpj, endereco, contato: os.contato,
+        telefone: os.telefone, celular: os.celular, email: os.email
+      },
+      venda: false,
+      itens: venda?.itens ?? [],
+      desconto: venda?.total_desconto ?? 0,
+      acrescimo: venda?.total_acrescimo ?? 0,
+      total: venda?.total_geral ?? os.total ?? 0,
+      pagamentos: []
+    }).catch(() => {
       this.toastService.error('Nao foi possivel exportar o PDF.');
     }).finally(() => {
       this.exportandoPdf = false;

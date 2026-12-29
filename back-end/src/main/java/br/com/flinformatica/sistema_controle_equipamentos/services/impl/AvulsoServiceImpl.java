@@ -125,10 +125,12 @@ public class AvulsoServiceImpl implements AvulsoService {
         request.setTotal(atual.getTotal());
         request.setValor_deslocamento(atual.getValor_deslocamento());
 
-		boolean dataAlterada = houveAlteracaoData(atual.getData_inicio(), request.getData_inicio())
-				|| houveAlteracaoData(atual.getData_fim(), request.getData_fim());
+		request.setData_inicio(preservarSegundos(atual.getData_inicio(), request.getData_inicio()));
+		request.setData_fim(preservarSegundos(atual.getData_fim(), request.getData_fim()));
+		boolean dataAlterada = !java.util.Objects.equals(atual.getData_inicio(), request.getData_inicio())
+				|| !java.util.Objects.equals(atual.getData_fim(), request.getData_fim());
 		if (dataAlterada && isBlank(request.getJustificativa_alteracao_data())) {
-			throw new DefaultErrorException("Informe a justificativa da alteracao de horario.", HttpStatus.BAD_REQUEST);
+			throw new DefaultErrorException("Informe a justificativa da alteração de horário.", HttpStatus.BAD_REQUEST);
 		}
 		request.setObservacoes(montarHistoricoObservacoes(atual.getObservacoes(), request.getObservacoes(),
 				dataAlterada ? request.getJustificativa_alteracao_data() : null, null, null));
@@ -187,14 +189,12 @@ public class AvulsoServiceImpl implements AvulsoService {
     }
     private record ReferenciasCliente(Integer idCliente, Integer idEmpresa) {}
 
-	private boolean houveAlteracaoData(LocalDateTime atual, LocalDateTime novaData) {
-		if (atual == null && novaData == null) {
-			return false;
+	private LocalDateTime preservarSegundos(LocalDateTime atual, LocalDateTime enviada) {
+		// O formulário de edição envia apenas dd/MM/yyyy HH:mm.
+		if (atual != null && atual.withSecond(0).withNano(0).equals(enviada)) {
+			return atual;
 		}
-		if (atual == null || novaData == null) {
-			return true;
-		}
-		return !atual.equals(novaData);
+		return enviada;
 	}
 
 	private String montarHistoricoObservacoes(String historicoAtual, String novaObservacao, String justificativaAlteracaoData,

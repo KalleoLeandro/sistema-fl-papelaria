@@ -98,6 +98,9 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     executores: ['[]'],
     titulo: ['', Validators.maxLength(120)],
     descricao: ['', Validators.required],
+    laudo_tecnico: [''],
+    solucao_problema: [''],
+    observacoes_cliente: [''],
     cep: [''],
     endereco: [''],
     numero: [null, Validators.min(0)],
@@ -384,7 +387,10 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cadastroForm.controls['status_atendimento'].patchValue(response.status_atendimento);
         this.definirDataHora('inicio', response.data_inicio);
         this.definirDataHora('fim', response.data_fim);
-        this.cadastroForm.controls['descricao'].patchValue(response.descricao);
+        this.cadastroForm.controls['descricao'].patchValue(response.descricao ?? '');
+        this.cadastroForm.controls['laudo_tecnico'].patchValue(response.laudo_tecnico ?? '');
+        this.cadastroForm.controls['solucao_problema'].patchValue(response.solucao_problema ?? '');
+        this.cadastroForm.controls['observacoes_cliente'].patchValue(response.observacoes_cliente ?? '');
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['prioridade'].patchValue(response.prioridade||'MEDIA');
         this.cadastroForm.controls['executores'].patchValue(response.executores);
@@ -900,7 +906,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (this.cadastroForm.controls['descricao'].invalid) {
-      return 'Informe a descricao da ordem de servico.';
+      return 'Informe a descrição do defeito.';
     }
 
     if (this.cadastroForm.controls['celular'].hasError('minDigits')) {

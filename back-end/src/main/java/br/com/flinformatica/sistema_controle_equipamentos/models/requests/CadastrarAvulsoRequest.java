@@ -60,10 +60,12 @@ public class CadastrarAvulsoRequest {
 			String observacoes, List<PagamentoVendaRequest> pagamentos) {
 		this(nomeCliente, inicio, fim, tipoPessoa, cpfCnpj, ie, razaoSocial, tipoAtendimento, 1, executores,
 				descricao, cep, endereco, numero, complemento, bairro, cidade, uf, telefone, celular, email,
-				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos, "MEDIA", null);
+				contato, formaPagamento, deslocamento, valorDeslocamento, total, observacoes, pagamentos, "MEDIA", null, null, null, null);
 	}
  private String prioridade;
  @Size(max = 120)
  private String titulo;
+    private String laudo_tecnico;
+    private String solucao_problema;
+    private String observacoes_cliente;
 }
-

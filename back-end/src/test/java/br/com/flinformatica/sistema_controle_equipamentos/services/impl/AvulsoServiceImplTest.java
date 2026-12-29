@@ -106,6 +106,22 @@ class AvulsoServiceImplTest {
 	}
 
 	@Test
+	void deveEditarLaudoSemPerderSegundosOuExigirJustificativa() {
+		LocalDateTime inicio = LocalDateTime.of(2026, 4, 6, 8, 15, 42);
+		AtualizarAvulsoRequest request = requestAtualizacao();
+		request.setData_inicio(inicio.withSecond(0));
+		request.setLaudo_tecnico("Falha na fonte");
+		when(repository.buscarPorId(77)).thenReturn(AvulsoResponse.builder()
+				.id(77).data_inicio(inicio).build());
+
+		service.atualizar(request);
+
+		assertEquals(inicio, request.getData_inicio());
+		assertEquals(null, request.getData_fim());
+		verify(repository).atualizar(request, 12, null);
+	}
+
+	@Test
 	void deveBloquearAtualizacaoDeDataSemJustificativa() {
 		LocalDateTime inicio = LocalDateTime.of(2026, 4, 6, 8, 0);
 		AtualizarAvulsoRequest request = requestAtualizacao();

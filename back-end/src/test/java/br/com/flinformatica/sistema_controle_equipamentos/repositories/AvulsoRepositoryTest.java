@@ -124,6 +124,10 @@ class AvulsoRepositoryTest {
 		assertEquals("Cliente Teste", result.getNome_cliente());
 		assertEquals("REVISÃO DE REDE", result.getTitulo_chamado());
 		assertEquals(180.0, result.getTotal());
+        assertEquals("Laudo", result.getLaudo_tecnico());
+        assertEquals("Solução", result.getSolucao_problema());
+        assertEquals("Nota", result.getObservacoes_cliente());
+        assertEquals("Criado", result.getObservacoes());
 	}
 
 	@Test
@@ -136,7 +140,7 @@ class AvulsoRepositoryTest {
 
 		verify(namedParameterJdbcTemplate).update(eq(
 				"UPDATE ordens_servico set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
-						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes,"
+						+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, laudo_tecnico = :laudo_tecnico, solucao_problema = :solucao_problema, observacoes_cliente = :observacoes_cliente, observacoes = :observacoes,"
 						+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total,prioridade=COALESCE(:prioridade,prioridade) WHERE id = :id"),
 				any(MapSqlParameterSource.class));
 		verify(namedParameterJdbcTemplate).update(eq(
@@ -182,7 +186,7 @@ class AvulsoRepositoryTest {
 		return new AtualizarAvulsoRequest(1, "Cliente Teste", LocalDateTime.of(2026, 3, 21, 9, 0),
 				LocalDateTime.of(2026, 3, 21, 11, 0), "FISICA", "123", "ISENTO", "Cliente Teste LTDA",
 				"REMOTO", "Maria", "Atendimento avulso", "01001000", "Rua A", 10, "Casa", "Centro",
-				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null, "MEDIA");
+				"Sao Paulo", "SP", "1111-1111", "99999-9999", "cliente@teste.com", "Maria", "PIX", 1, 30.0, 180.0, "Atualizado", null, null, "MEDIA", "Laudo", "Solução", "Nota");
 	}
 
 	private ResultSet mockAvulsoResumoResultSet() throws Exception {
@@ -229,6 +233,9 @@ class AvulsoRepositoryTest {
 		when(rs.getInt("status_atendimento")).thenReturn(2);
 		when(rs.getString("motivo_cancelamento")).thenReturn(null);
 		when(rs.getString("descricao")).thenReturn("Atendimento avulso");
+        when(rs.getString("laudo_tecnico")).thenReturn("Laudo");
+        when(rs.getString("solucao_problema")).thenReturn("Solução");
+        when(rs.getString("observacoes_cliente")).thenReturn("Nota");
 		when(rs.getString("observacoes")).thenReturn("Criado");
 		when(rs.getInt("deslocamento")).thenReturn(1);
 		when(rs.getDouble("valor_deslocamento")).thenReturn(30.0);

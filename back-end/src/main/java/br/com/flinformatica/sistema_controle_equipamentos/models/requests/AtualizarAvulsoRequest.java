@@ -52,5 +52,7 @@ public class AtualizarAvulsoRequest {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private List<PagamentoVendaRequest> pagamentos;
  private String prioridade;
+    private String laudo_tecnico;
+    private String solucao_problema;
+    private String observacoes_cliente;
 }
-

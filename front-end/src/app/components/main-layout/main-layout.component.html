@@ -68,6 +68,24 @@
                                 }
                             </div>
                         }
+                      } @else if (item.route === 'config') {
+                        <button type="button" class="nav-item nav-section-toggle"
+                            [class.nav-item-active]="configAtivo"
+                            [attr.aria-expanded]="configExpanded" aria-controls="config-submenu"
+                            (click)="configExpanded = !configExpanded">
+                            <i class="fa-solid {{ item.icon }} gold-icon" aria-hidden="true"></i>
+                            <span>{{ item.label }}</span>
+                            <i class="fa-solid fa-chevron-down nav-section-chevron" [class.is-expanded]="configExpanded" aria-hidden="true"></i>
+                        </button>
+                        @if (configExpanded) {
+                            <div id="config-submenu" class="nav-submenu" role="group" aria-label="Config">
+                                @for (opcao of config; track opcao.route) {
+                                    <a [routerLink]="opcao.route" routerLinkActive="nav-submenu-active" (click)="closeSidebarOnMobile()">
+                                        <i class="fa-solid {{ opcao.icon }}" aria-hidden="true"></i><span>{{ opcao.label }}</span>
+                                    </a>
+                                }
+                            </div>
+                        }
                       } @else if (item.route === 'estoque') {
                         <button type="button" class="nav-item nav-section-toggle"
                             [class.nav-item-active]="estoqueAtivo"

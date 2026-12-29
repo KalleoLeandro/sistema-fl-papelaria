@@ -4,6 +4,13 @@ CREATE DATABASE IF NOT EXISTS sistema_fl_informatica CHARACTER SET utf8mb4 COLLA
 USE sistema_fl_informatica;
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
+CREATE TABLE IF NOT EXISTS textos_padrao_pdf (
+    tipo_documento ENUM('ORDEM_SERVICO', 'VENDA', 'ORCAMENTO') NOT NULL,
+    texto TEXT NOT NULL,
+    atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (tipo_documento)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE empresas (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_usuario_criacao INT NULL,
@@ -122,6 +129,9 @@ CREATE TABLE ordens_servico (
     data_fim DATETIME NULL,
     executores TEXT NOT NULL,
     descricao TEXT NOT NULL,
+    laudo_tecnico TEXT NULL,
+    solucao_problema TEXT NULL,
+    observacoes_cliente TEXT NULL,
     observacoes TEXT,
     valor_servico DECIMAL(10,2) DEFAULT 0.00,
     valor_orcamento DECIMAL(10,2) DEFAULT 0.00,

@@ -1,8 +1,9 @@
+import { CadastrarClienteComponent, ClienteCadastrado, DadosNovoCliente } from '../../clientes/cadastrar/cadastrar-cliente.component';
 import { MatDialog } from '@angular/material/dialog';
 import { CadastroRapidoComponent, CadastroCriado, DadosCadastro } from './cadastro-rapido.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { AfterViewInit, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,7 +23,7 @@ import { ServicoComercial } from '@models/servico-comercial';
 import { PagamentoVenda, Venda } from '@models/venda';
 import { EmpresasService } from '@services/empresas.service';
 import { ComercialService, ComandoVenda, VendaPendente, vendaPodeTerSidoGravada } from '@services/comercial.service';
-import { PdfExportService } from '@services/pdf-export.service';
+import { DadosComerciaisPdf, PdfExportService } from '@services/pdf-export.service';
 import { NavigationHistoryService } from '@services/navigation-history.service';
 import { ProdutoService } from '@services/produto.service';
 import { ServicoComercialService } from '@services/servico-comercial.service';
@@ -104,7 +105,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public itens: ItemEdicao[] = [];
   public itemComValoresEmEdicao: ItemEdicao | null = null;
   public codigoCliente: number | null = null;
-  public clienteNome = '';
+  private nomeClienteAtual = '';
+  get clienteNome(): string { return this.nomeClienteAtual; }
+  set clienteNome(nome: string) { this.nomeClienteAtual = (nome ?? '').toUpperCase(); }
   public clienteDocumento = '';
   public cep = '';
   public endereco = '';
@@ -133,6 +136,86 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public atalhosCatalogo: CatalogoPesquisaItem[] = [];
   public indiceResultadoAtivo = 0;
   public consultandoCliente = false;
+  public editandoCliente = false;
+
+  @ViewChild('nomeCliente') campoNomeCliente?: ElementRef<HTMLInputElement>;
+  nomeEmEdicao = '';
+  documentoEmEdicao = '';
+  private consultaCliente?: import('rxjs').Subscription;
+
+  editarCliente(): void {
+    if (!this.clienteEditavel || this.processando || this.consultandoCliente) return;
+    this.nomeEmEdicao = this.clienteNome;
+    this.documentoEmEdicao = this.clienteDocumento;
+    this.clientesEncontrados = [];
+    this.editandoCliente = true;
+    this.abrirModalSelecaoCliente();
+    this.campoNomeCliente?.nativeElement.focus();
+    requestAnimationFrame(() => {
+      if (this.editandoCliente) this.campoNomeCliente?.nativeElement.select();
+    });
+  }
+
+  cadastrarCliente(): void {
+    if (!this.clienteEditavel || this.consultandoCliente || this.processando) return;
+    const nome = this.nomeEmEdicao.trim().toUpperCase();
+    const documento = this.documentoEmEdicao.replace(/\D/g, '');
+    this.fecharModalSelecaoCliente();
+    this.dialog.open<CadastrarClienteComponent, DadosNovoCliente, ClienteCadastrado>(CadastrarClienteComponent, {
+      width: '1050px', maxWidth: '96vw', maxHeight: '92dvh', ariaLabel: 'Cadastro de cliente',
+      data: {
+        nome: nome === this.clienteNome.trim() ? '' : nome,
+        documento: documento === this.clienteDocumento.replace(/\D/g, '') ? '' : documento
+      }
+    }).afterClosed().pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe(cadastro => {
+      if (!cadastro) {
+        this.editandoCliente = true;
+        this.abrirModalSelecaoCliente();
+        return;
+      }
+      this.consultandoCliente = true;
+      const falha = () => {
+        this.consultandoCliente = false;
+        this.documentoEmEdicao = cadastro.documento;
+        this.editandoCliente = true;
+        this.abrirModalSelecaoCliente();
+        this.toastService.error('Cliente cadastrado. Busque pelo documento para selecioná-lo.');
+      };
+      this.consultaCliente = this.comercialService.buscarClientePorDocumento(cadastro.documento, cadastro.tipo)
+        .pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
+          next: cliente => {
+            if (!cliente) return falha();
+            this.consultandoCliente = false;
+            this.preencherClienteEncontrado(cliente, false);
+          },
+          error: falha
+        });
+    });
+  }
+
+  alterarBuscaCliente(nome = false): void {
+    if (nome && this.clienteEncontrado && this.documentoEmEdicao === this.clienteDocumento) {
+      this.documentoEmEdicao = '';
+    }
+    this.clientesEncontrados = [];
+  }
+
+  encerrarEdicaoCliente(): void {
+    this.consultaCliente?.unsubscribe();
+    this.consultandoCliente = false;
+    this.editandoCliente = false;
+    this.clientesEncontrados = [];
+  }
+
+  concluirCliente(): void {
+    if (!this.clienteEditavel || this.consultandoCliente || this.clientesEncontrados.length) return;
+    this.editandoCliente = false;
+    this.clienteNome = this.nomeEmEdicao.trim();
+    this.clienteDocumento = this.documentoEmEdicao.trim();
+    this.aoAlterarIdentificacaoCliente();
+    this.fecharModalSelecaoCliente();
+  }
+
   public clienteEncontrado = false;
   public clientesEncontrados: Cliente[] = [];
   public pagamentosEdicao: PagamentoEdicao[] = [];
@@ -255,6 +338,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       this.catalogoPesquisaTimeout = null;
     }
     this.fecharModalPagamentoVenda();
+    this.encerrarEdicaoCliente();
     this.restaurarModais();
   }
 
@@ -452,13 +536,13 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public buscarCliente(): void {
-    const termo = this.clienteDocumento?.trim() || this.clienteNome?.trim();
+    const termo = this.documentoEmEdicao.trim() || this.nomeEmEdicao.trim();
     if (!this.clienteEditavel || !termo || this.consultandoCliente) {
       return;
     }
 
     this.consultandoCliente = true;
-    this.comercialService.buscarCliente(termo).subscribe({
+    this.consultaCliente = this.comercialService.buscarCliente(termo).subscribe({
       next: (response) => {
         this.consultandoCliente = false;
         if (!response?.length) {
@@ -467,12 +551,11 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         }
 
         if (response.length === 1) {
-          this.preencherClienteEncontrado(response[0]);
+          this.selecionarClienteEncontrado(response[0]);
           return;
         }
 
         this.clientesEncontrados = response;
-        this.abrirModalSelecaoCliente();
       },
       error: (error) => {
         this.consultandoCliente = false;
@@ -505,8 +588,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  public aoAlterarIdentificacaoCliente(): void {
+  public aoAlterarIdentificacaoCliente(alterouNome = false): void {
     if (this.contextoDadosCliente && this.contextoAtualCliente() !== this.contextoDadosCliente) {
+      if (alterouNome && this.clienteEncontrado) this.clienteDocumento = '';
       this.limparDadosComplementaresCliente();
       this.contextoDadosCliente = '';
       this.codigoCliente = null;
@@ -527,9 +611,9 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     const labels: Record<string, string> = {
       PIX: 'PIX',
       BOLETO: 'Boleto',
-      CARTAO: 'Cartao credito',
-      CARTAO_CREDITO: 'Cartao credito',
-      CARTAO_DEBITO: 'Cartao debito',
+      CARTAO: 'Cartão de crédito',
+      CARTAO_CREDITO: 'Cartão de crédito',
+      CARTAO_DEBITO: 'Cartão de débito',
       DINHEIRO: 'Dinheiro',
       MULTIPLO: 'Multiplo'
     };
@@ -776,24 +860,48 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private dadosPdf(): DadosComerciaisPdf {
+    const registro = this.registroAtual;
+    const gravado = this.somenteLeitura && registro;
+    const total = gravado ? Number(registro.total_geral) : this.totalComercialAtual;
+    const desconto = gravado ? Number(registro.total_desconto || 0)
+      : this.itens.reduce((soma, i) => soma + Number(i.valor_desconto || 0), Number(this.descontoFinanceiro || 0));
+    const endereco = [this.endereco.trim(), this.numero || '', this.complemento.trim(), this.bairro.trim(), this.cidade.trim(), this.uf.trim(),
+      this.cep.trim() ? 'CEP ' + this.cep.trim() : '']
+      .filter(Boolean).join(', ');
+    const porForma = new Map<string, number>();
+    if (this.ehFluxoVenda && this.venda?.status === 'FINALIZADA') {
+      for (const pagamento of this.venda.pagamentos || []) {
+        const forma = this.formaPagamentoLabel(pagamento.forma_pagamento);
+        const centavos = Math.round(pagamento.valor_pago * 100);
+        if (centavos > 0) porForma.set(forma, (porForma.get(forma) ?? 0) + centavos);
+      }
+      const forma = this.venda.forma_pagamento;
+      if (!porForma.size && forma && forma !== 'MULTIPLO' && total > 0) {
+        porForma.set(this.formaPagamentoLabel(forma), Math.round(total * 100));
+      }
+    }
+    return {
+      cliente: {
+        codigo: this.codigoCliente, nome: this.clienteNomeExibicao, documento: this.clienteDocumento, endereco,
+        contato: this.contato, telefone: this.telefone, celular: this.celular, email: this.email
+      },
+      venda: this.ehFluxoVenda, codigo: registro?.id, itens: this.itens, desconto, total,
+      acrescimo: gravado ? Number(registro.total_acrescimo || 0) : this.acrescimoFinanceiro,
+      pagamentos: Array.from(porForma, ([forma, valor]) => ({ forma, valor: valor / 100 }))
+    };
+  }
+
   public exportarPdf(): void {
     if (this.processando) {
       return;
     }
 
     const elemento = document.getElementById('comercial-detalhes-pdf');
-    const clienteNome = this.clienteNomeExibicao;
-    const titulo = this.ehFluxoVenda
-      ? `Venda - ${this.venda?.id || 'Detalhes'}${clienteNome ? ` - ${clienteNome}` : ''}`
-      : `Orcamento - ${this.orcamento?.id || 'Detalhes'}${clienteNome ? ` - ${clienteNome}` : ''}`;
-
     this.processando = true;
     this.mensagemProcessamento = 'Exportando PDF...';
 
-    this.pdfExportService.exportElementToPdf(
-      elemento,
-      titulo
-    ).catch((error) => {
+    this.pdfExportService.exportarComercial(elemento, this.dadosPdf()).catch((error) => {
       console.error('Erro ao exportar PDF comercial:', error);
       const message = error instanceof Error ? error.message : 'Nao foi possivel exportar o PDF.';
       this.toastService.error(message);
@@ -808,6 +916,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    this.editandoCliente = false;
     this.venda = null;
     this.orcamento = null;
     this.itens = [];
@@ -873,7 +982,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get clienteNomeExibicao(): string {
-    return this.clienteNome?.trim() || this.registroAtual?.cliente_nome || 'Cliente nao informado';
+    return this.clienteNome.trim() || this.registroAtual?.cliente_nome?.toUpperCase() || 'CLIENTE NÃO INFORMADO';
   }
 
   public get orcamentoBloqueado(): boolean {
@@ -1188,9 +1297,11 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.toastService.success(venda.id ? 'Venda confirmada.' : 'OS concluída sem cobrança.');
-        this.router.navigate(venda.id_ordem_servico
-          ? ['/ordens-servico/detalhes', venda.id_ordem_servico]
-          : ['/comercial/vendas/detalhes', venda.id]);
+        if (venda.id_ordem_servico || this.origemTipo === 'AVULSO') {
+          this.router.navigate(['/ordens-servico/quadro'], { replaceUrl: true });
+          return;
+        }
+        this.router.navigate(['/comercial/vendas/detalhes', venda.id]);
       },
       error: erro => {
         this.processando = false;
@@ -1360,7 +1471,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       codigo: null,
       id_orcamento: null,
       origem_tipo: 'PDV',
-      cliente_nome: 'Consumidor final',
+      cliente_nome: 'CONSUMIDOR FINAL',
       cliente_documento: null,
       status: 'RASCUNHO',
       data_venda: new Date().toISOString(),
@@ -1529,9 +1640,10 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private preencherClienteEncontrado(cliente: Cliente, exibirMensagem = true): void {
     this.codigoCliente = codigoDoCliente(cliente);
+    if (exibirMensagem) this.editandoCliente = false;
     this.clienteEncontrado = true;
     this.clienteNome = cliente.nome || this.clienteNome;
-    this.clienteDocumento = cliente.documento || this.clienteDocumento;
+    this.clienteDocumento = cliente.documento || '';
     this.cep = cliente.cep || '';
     this.endereco = cliente.endereco || '';
     this.numero = cliente.numero ?? null;
@@ -1602,24 +1714,30 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     return pagamentos;
   }
 
+  private consultaDadosCliente?: import('rxjs').Subscription;
+
+  get carregandoDadosCliente(): boolean {
+    return this.consultaDadosCliente?.closed === false;
+  }
+
   private carregarDadosComplementaresCliente(): void {
+    this.consultaDadosCliente?.unsubscribe();
     const documento = this.clienteDocumento?.trim();
     const contexto = this.contextoAtualCliente();
     if (!documento) {
       if (this.origemTipo === 'AVULSO' || contexto !== 'CONSUMIDOR FINAL|') return;
-      this.empresasService.buscarClientePorId(6).pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
+      this.consultaDadosCliente = this.empresasService.buscarClientePorId(6).pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
         next: cliente => {
           if (this.contextoAtualCliente() !== contexto || cliente?.id !== 6 ||
               cliente.nome.trim().toUpperCase() !== 'CONSUMIDOR FINAL' || cliente.documento?.trim()) return;
-          this.codigoCliente = cliente.id;
-          this.contextoDadosCliente = contexto;
+          this.preencherClienteEncontrado(cliente, false);
         },
         error: () => this.toastService.warning('Não foi possível localizar o Consumidor Final de código 6.')
       });
       return;
     }
 
-    this.comercialService.buscarClientePorDocumento(documento).subscribe({
+    this.consultaDadosCliente = this.comercialService.buscarClientePorDocumento(documento).pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
       next: (response) => {
         if (response && this.contextoAtualCliente() === contexto) {
           this.preencherClienteEncontrado(response, false);
@@ -1727,11 +1845,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private prepararPreenchimentoManualCliente(): void {
-    this.codigoCliente = null;
-    this.clienteEncontrado = false;
     this.clientesEncontrados = [];
-    this.contextoDadosCliente = this.contextoAtualCliente();
-    this.toastService.info('Cliente nao encontrado. Voce pode preencher os dados abaixo manualmente.');
+    this.toastService.info('Cliente nao encontrado. Voce pode preencher os dados manualmente.');
   }
 
   private contextoAtualCliente(): string {

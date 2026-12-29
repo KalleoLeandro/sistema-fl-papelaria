@@ -157,3 +157,5 @@
     flex-direction: column;
   }
 }
+
+.page-heading { display: flex; align-items: center; justify-content: space-between; }

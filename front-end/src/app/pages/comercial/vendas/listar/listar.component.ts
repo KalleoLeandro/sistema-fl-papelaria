@@ -5,7 +5,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSelectChange } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -17,7 +18,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-comercial-vendas-listar',
-  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
+  imports: [CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -43,22 +44,23 @@ export class ListarComponent implements OnInit {
     { numero: 25, descricao: '25 por pagina' },
     { numero: 50, descricao: '50 por pagina' }
   ];
-  public pesquisa = '';
-  public inicio = '';
-  public fim = '';
+  private readonly calendario = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  private dia = this.calendario.format(new Date());
   public limit = 10;
   public page = 1;
   public totalPages = 0;
+
+  constructor() {
+    interval(30000).pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.dia !== this.calendario.format(new Date())) this.carregar();
+    });
+  }
 
   ngOnInit(): void {
     this.acompanhar(['vendas', 'avulso'], () => this.carregar());
 
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
     const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
-    this.pesquisa = this.activatedRoute.snapshot.queryParamMap.get('pesquisa') || '';
-    this.inicio = this.activatedRoute.snapshot.queryParamMap.get('inicio') || '';
-    this.fim = this.activatedRoute.snapshot.queryParamMap.get('fim') || '';
-
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.page = pageParam;
     }
@@ -71,23 +73,21 @@ export class ListarComponent implements OnInit {
   }
 
   public carregar(): void {
-    this.comercialService.listarVendas(this.page, this.limit, this.pesquisa, this.inicio, this.fim, ...this.ordenacaoTabela1.parametros).subscribe({
+    const hoje = this.calendario.format(new Date());
+    if (hoje !== this.dia) {
+      this.dia = hoje;
+      this.page = 1;
+      this.vendas.set({ lista: [], total: 0 });
+      this.atualizarQueryParams();
+    }
+    this.comercialService.listarVendas(this.page, this.limit, '', hoje, hoje, ...this.ordenacaoTabela1.parametros).subscribe({
       next: (response) => {
+        if (hoje !== this.dia) return;
         this.vendas.set(response);
         this.totalPages = Math.max(1, Math.ceil(response.total / this.limit));
       },
       error: () => this.toastService.error('Nao foi possivel carregar as vendas.')
     });
-  }
-
-  public pesquisar(): void {
-    if (this.inicio && this.fim && this.inicio > this.fim) {
-      this.toastService.error('A data final deve ser igual ou posterior à data inicial.');
-      return;
-    }
-    this.page = 1;
-    this.atualizarQueryParams();
-    this.carregar();
   }
 
   public abrirDetalhes(id: number): void {
@@ -176,7 +176,7 @@ export class ListarComponent implements OnInit {
   private atualizarQueryParams(): void {
     this.router.navigate([], {
       relativeTo: this.activatedRoute,
-      queryParams: { page: this.page, limit: this.limit, inicio: this.inicio || null, fim: this.fim || null, pesquisa: this.pesquisa || null },
+      queryParams: { page: this.page, limit: this.limit },
       replaceUrl: true
     });
   }

@@ -59,5 +59,7 @@ public class AvulsoResponse {
     private java.math.BigDecimal desconto_recebimento;
     private String observacoes_recebimento;
     private List<PagamentoResponse> pagamentos;
+    private String laudo_tecnico;
+    private String solucao_problema;
+    private String observacoes_cliente;
 }
-

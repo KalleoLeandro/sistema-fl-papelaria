@@ -302,6 +302,51 @@
   margin-top: 1.25rem;
 }
 
+:host-context([data-tema="escuro"]) .caixa-page {
+  color: var(--fl-ink);
+  --bs-heading-color: var(--fl-ink);
+}
+
+:host-context([data-tema="escuro"]) :is(.caixa-card, .modal-card) {
+  border-color: var(--fl-line);
+  color: var(--fl-ink);
+}
+
+:host-context([data-tema="escuro"]) .caixa-card.destaque {
+  background: linear-gradient(135deg, #203a55, var(--fl-panel) 55%, var(--fl-soft));
+}
+
+:host-context([data-tema="escuro"]) .caixa-total {
+  background: var(--fl-soft);
+  border-color: var(--fl-line);
+}
+
+:host-context([data-tema="escuro"]) .historico-item :is(a:not(.btn), .btn-editar-fechamento) {
+  color: var(--fl-link);
+}
+
+:host-context([data-tema="escuro"]) .quebra-status.sem-quebra,
+:host-context([data-tema="escuro"]) .quebra-box.sem-quebra {
+  color: #a7f3d0;
+  background: #103b35;
+  border-color: #287969;
+}
+
+:host-context([data-tema="escuro"]) .quebra-status.com-quebra {
+  color: #ffe2a3;
+  background: #503816;
+}
+
+:host-context([data-tema="escuro"]) .quebra-box.falta {
+  color: #ffc2c2;
+  background: #49252e;
+  border-color: #a64c5e;
+}
+
+:host-context([data-tema="escuro"]) .quebra-box span {
+  color: inherit;
+}
+
 @media (max-width: 768px) {
   .card-top,
   .caixa-total,

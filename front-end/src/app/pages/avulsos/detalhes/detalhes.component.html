@@ -184,15 +184,27 @@
                         </div>
                         <hr>
                         <div class="row g-4 mt-1">
-                            <div class="col-12">
-                                <label>Descricao</label>
-                                <div class="details-richtext" [innerHTML]="avulso?.descricao">{{ avulso?.descricao }}</div>
+                            <div class="col-12" data-os-texto *ngIf="avulso?.descricao">
+                                <label>Descrição do defeito</label>
+                                <div class="details-richtext" [innerHTML]="avulso?.descricao"></div>
+                            </div>
+                            <div class="col-12" data-os-texto *ngIf="avulso?.laudo_tecnico">
+                                <label>Laudo técnico</label>
+                                <div class="details-richtext" [innerHTML]="avulso?.laudo_tecnico"></div>
+                            </div>
+                            <div class="col-12" data-os-texto *ngIf="avulso?.solucao_problema">
+                                <label>Solução do problema</label>
+                                <div class="details-richtext" [innerHTML]="avulso?.solucao_problema"></div>
+                            </div>
+                            <div class="col-12" data-os-texto *ngIf="avulso?.observacoes_cliente">
+                                <label>Observações</label>
+                                <div class="details-richtext" [innerHTML]="avulso?.observacoes_cliente"></div>
                             </div>
                         </div>
                         <section *ngIf="vendaVinculada as venda" class="mt-4 os-venda-itens"><h5>Servi&#231;os e pe&#231;as</h5><p>{{venda.id ? 'Venda #' + venda.id : venda.status==='RASCUNHO' ? 'Itens em preparação' : 'Itens registrados na OS'}}</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th ordenarPor="descricao" [ordenacao]="ordenacaoTabela2">Descri&#231;&#227;o</th><th ordenarPor="quantidade" [ordenacao]="ordenacaoTabela2">Quantidade</th><th ordenarPor="valor_unitario" [ordenacao]="ordenacaoTabela2">Valor unit&#225;rio</th><th ordenarPor="valor_desconto" [ordenacao]="ordenacaoTabela2">Desconto</th><th ordenarPor="valor_total" [ordenacao]="ordenacaoTabela2">Total</th></tr></thead><tbody>@for(item of ordenacaoTabela2.ordenar(venda.itens);track $index){<tr><td>{{item.descricao}}</td><td>{{item.quantidade | number:'1.0-3'}}</td><td>{{item.valor_unitario | currency:'BRL'}}</td><td>{{item.valor_desconto | currency:'BRL'}} <small *ngIf="item.percentual_desconto">({{item.percentual_desconto | number:'1.0-2'}}%)</small></td><td>{{item.valor_total | currency:'BRL'}}</td></tr>}</tbody></table></div><p>Descontos totais: {{venda.total_desconto | currency:'BRL'}}</p><strong>{{venda.status==='RASCUNHO'?'Total previsto':venda.id?'Total da venda':'Total da OS'}}: {{venda.total_geral | currency:'BRL'}}</strong></section><p *ngIf="erroVenda" class="text-danger" role="alert">N&#227;o foi poss&#237;vel consultar os itens da OS. Atualize antes de imprimir.</p>
 <div class="row g-4 mt-2 mb-4" *ngIf="avulso?.observacoes">
                             <div class="col-12">
-                                <label>Observacoes</label>
+                                <label>Histórico</label>
                                 <div class="details-observacoes">{{ avulso?.observacoes }}</div>
                             </div>
                         </div>

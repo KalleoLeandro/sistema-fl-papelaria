@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Avulso } from '@models/avulso';
 import { AvulsoService } from '@services/avulso.service';
 import { ToastService } from '@services/toast.service';
@@ -14,6 +15,18 @@ describe('Quadro de OS', () => {
   service.buscarQuadro.and.returnValue(of([ordem]));service.buscarPorId.and.returnValue(of(ordem));service.moverNoQuadro.and.returnValue(of(undefined));
   TestBed.configureTestingModule({providers:[{provide:Router,useValue:{navigate:jasmine.createSpy()}},{provide:AvulsoService,useValue:service},{provide:ToastService,useValue:jasmine.createSpyObj('ToastService',['error','success'])}]});
   component=TestBed.runInInjectionContext(()=>new QuadroComponent());component.perfil='ADMIN';component.ngOnInit();
+ });
+ it('mostra o motivo do bloqueio ao avançar a OS', () => {
+  const message = 'Aprove ou reprove o orçamento da OS antes de avançar.';
+  service.moverNoQuadro.and.returnValue(throwError(() => new HttpErrorResponse({status: 409, error: {message}})));
+  component.mover({...ordem, status_atendimento: 1}, 5);
+  expect(TestBed.inject(ToastService).error).toHaveBeenCalledWith(message);
+  expect(component.salvando).toBeFalse();
+ });
+ it('mantém o aviso genérico para falhas do servidor', () => {
+  service.moverNoQuadro.and.returnValue(throwError(() => new HttpErrorResponse({status: 500, error: {message: 'Erro interno'}})));
+  component.mover({...ordem, status_atendimento: 1}, 5);
+  expect(TestBed.inject(ToastService).error).toHaveBeenCalledWith('Não foi possível alterar o status da OS. Tente novamente.');
  });
  it('finalizar apenas muda o status, sem cobrar',()=>{
   component.mover({...ordem,status_atendimento:2},3);

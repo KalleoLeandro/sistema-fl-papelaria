@@ -15,6 +15,12 @@
 
 :root[data-tema="escuro"] {
   color-scheme: dark;
+  --fl-prazo-verde-fundo: #11352e;
+  --fl-prazo-verde: #4ade80;
+  --fl-prazo-amarelo-fundo: #39301c;
+  --fl-prazo-amarelo: #fbbf24;
+  --fl-prazo-vermelho-fundo: #40232f;
+  --fl-prazo-vermelho: #fb7185;
   --fl-blue-rgb: 77, 186, 255;
   --fl-link: #7aceff;
   --fl-panel-rgb: 25, 38, 55;

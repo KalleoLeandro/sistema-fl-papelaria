@@ -138,6 +138,9 @@ public class AvulsoRepository {
 			.status_atendimento(rs.getInt("status_atendimento"))
 			.motivo_cancelamento(rs.getString("motivo_cancelamento"))
 			.descricao(rs.getString("descricao"))
+            .laudo_tecnico(rs.getString("laudo_tecnico"))
+            .solucao_problema(rs.getString("solucao_problema"))
+            .observacoes_cliente(rs.getString("observacoes_cliente"))
 			.observacoes(rs.getString("observacoes"))
 			.deslocamento(rs.getInt("deslocamento"))
 			.valor_deslocamento(rs.getDouble("valor_deslocamento"))
@@ -173,9 +176,9 @@ public class AvulsoRepository {
 
 	public int cadastrar(CadastrarAvulsoRequest request, Integer idUsuarioCriacao, Integer idCliente, Integer idEmpresa) {
 		KeyHolder keyHolder = new GeneratedKeyHolder();
-		String sql = "INSERT INTO ordens_servico(id_usuario_criacao, id_cliente, id_empresa, data_inicio, data_fim, tipo_atendimento, status_atendimento, executores, descricao, "
+		String sql = "INSERT INTO ordens_servico(id_usuario_criacao, id_cliente, id_empresa, data_inicio, data_fim, tipo_atendimento, status_atendimento, executores, descricao, laudo_tecnico, solucao_problema, observacoes_cliente, "
 				+ "forma_pagamento, deslocamento, valor_deslocamento, total, observacoes,prioridade,titulo) "
-				+ "values(:id_usuario_criacao, :id_cliente, :id_empresa, :data_inicio, :data_fim, :tipo_atendimento, :status_atendimento, :executores, :descricao, "
+				+ "values(:id_usuario_criacao, :id_cliente, :id_empresa, :data_inicio, :data_fim, :tipo_atendimento, :status_atendimento, :executores, :descricao, :laudo_tecnico, :solucao_problema, :observacoes_cliente, "
 				+ ":forma_pagamento, :deslocamento, :valor_deslocamento, :total, :observacoes,COALESCE(:prioridade,'MEDIA'),NULLIF(:titulo,''))";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_usuario_criacao", idUsuarioCriacao)
 				.addValue("id_cliente", idCliente).addValue("id_empresa", idEmpresa)
@@ -183,6 +186,9 @@ public class AvulsoRepository {
 				.addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("status_atendimento", statusInicial(request.getStatus_atendimento()))
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
+                .addValue("laudo_tecnico", request.getLaudo_tecnico())
+                .addValue("solucao_problema", request.getSolucao_problema())
+                .addValue("observacoes_cliente", request.getObservacoes_cliente())
 				.addValue("forma_pagamento", request.getForma_pagamento())
 				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())
 				.addValue("total", request.getTotal()).addValue("observacoes", request.getObservacoes()).addValue("prioridade",request.getPrioridade())
@@ -384,7 +390,7 @@ public class AvulsoRepository {
 		String sql = "SELECT ordens_servico.id as id, ordens_servico.prioridade,ordens_servico.id_chamado, COALESCE(clientes.nome, empresas.nome_fantasia) as nome_cliente, COALESCE(ordens_servico.id_cliente, ordens_servico.id_empresa) AS codigo_cliente, ordens_servico.id_empresa, CASE WHEN ordens_servico.id_empresa IS NOT NULL THEN 'j' ELSE 'f' END as tipo_pessoa, COALESCE(clientes.documento, empresas.cnpj) as cpf_cnpj,"
 				+ " COALESCE(ordens_servico.titulo, chamados.titulo) AS titulo_chamado, COALESCE(NULLIF(chamados.descricao, ''), ordens_servico.descricao) AS descricao_para_titulo,"
 				+ " empresas.ie as ie, empresas.razao_social as razao_social,ordens_servico.data_inicio as data_inicio, ordens_servico.data_fim as data_fim, ordens_servico.prazo_previsto, ordens_servico.tma_finalizado_em, ordens_servico.tma_segundos, ordens_servico.tipo_atendimento as tipo_atendimento, ordens_servico.executores as executores,"
-				+ " ordens_servico.descricao as descricao,ordens_servico.observacoes as observacoes, COALESCE(clientes.cep, empresas.cep) as cep, COALESCE(clientes.endereco, empresas.endereco) as endereco, COALESCE(clientes.numero, empresas.numero) as numero, COALESCE(clientes.complemento, empresas.complemento) as complemento,"
+				+ " ordens_servico.descricao as descricao, ordens_servico.laudo_tecnico, ordens_servico.solucao_problema, ordens_servico.observacoes_cliente, ordens_servico.observacoes as observacoes, COALESCE(clientes.cep, empresas.cep) as cep, COALESCE(clientes.endereco, empresas.endereco) as endereco, COALESCE(clientes.numero, empresas.numero) as numero, COALESCE(clientes.complemento, empresas.complemento) as complemento,"
 				+ " COALESCE(clientes.bairro, empresas.bairro) as bairro, COALESCE(clientes.cidade, empresas.cidade) as cidade, COALESCE(clientes.uf, empresas.uf) as uf, COALESCE(clientes.telefone, empresas.telefone) as telefone, COALESCE(clientes.celular, empresas.celular) as celular, COALESCE(clientes.email, empresas.email) as email, ordens_servico.status_atendimento as status_atendimento,"
 				+ " ordens_servico.motivo_cancelamento as motivo_cancelamento, COALESCE(clientes.contato, empresas.contato) as contato, ordens_servico.forma_pagamento as forma_pagamento, ordens_servico.deslocamento as deslocamento, ordens_servico.valor_deslocamento as valor_deslocamento, ordens_servico.total as total, ordens_servico.desconto_recebimento, ordens_servico.observacoes_recebimento "
 				+ "FROM ordens_servico LEFT JOIN clientes ON clientes.id = ordens_servico.id_cliente LEFT JOIN empresas ON empresas.id = ordens_servico.id_empresa "
@@ -408,12 +414,16 @@ public class AvulsoRepository {
 
 	public void atualizar(AtualizarAvulsoRequest request, Integer idCliente, Integer idEmpresa) {
 		String sql = "UPDATE ordens_servico set id_cliente = :id_cliente, id_empresa = :id_empresa, data_inicio = :data_inicio, data_fim = :data_fim,"
-				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, observacoes = :observacoes,"
+				+ " tipo_atendimento = :tipo_atendimento, executores = :executores, descricao = :descricao, "
+                + "laudo_tecnico = :laudo_tecnico, solucao_problema = :solucao_problema, observacoes_cliente = :observacoes_cliente, observacoes = :observacoes,"
 				+ " deslocamento = :deslocamento, valor_deslocamento = :valor_deslocamento, total = :total,prioridade=COALESCE(:prioridade,prioridade) WHERE id = :id";
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("id_cliente", idCliente)
 				.addValue("id_empresa", idEmpresa).addValue("data_inicio", request.getData_inicio())
 				.addValue("data_fim", request.getData_fim()).addValue("tipo_atendimento", request.getTipo_atendimento())
 				.addValue("executores", request.getExecutores()).addValue("descricao", request.getDescricao())
+                .addValue("laudo_tecnico", request.getLaudo_tecnico())
+                .addValue("solucao_problema", request.getSolucao_problema())
+                .addValue("observacoes_cliente", request.getObservacoes_cliente())
 				.addValue("observacoes", request.getObservacoes())
 				.addValue("forma_pagamento", request.getForma_pagamento())
 				.addValue("deslocamento", request.getDeslocamento()).addValue("valor_deslocamento", request.getValor_deslocamento())

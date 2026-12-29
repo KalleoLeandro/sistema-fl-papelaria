@@ -2,6 +2,9 @@
   <div class="card page-card">
     <div class="card-header py-3 mb-2 page-heading">
       <h2>Cadastro de Cliente</h2>
+      @if (modal) {
+        <button type="button" class="btn-close" aria-label="Fechar" [disabled]="salvando" (click)="modal.close()"></button>
+      }
     </div>
 
     <form [formGroup]="cadastroForm" class="empresa-form">
@@ -15,7 +18,7 @@
         <div class="form-grid form-grid-empresa">
           <div class="full-span client-type-field">
             <label>Tipo de Pessoa</label>
-            <mat-radio-group class="app-radio-group" [value]="tipoPessoa" [disabled]="id !== null"
+            <mat-radio-group class="app-radio-group" [value]="tipoPessoa" [disabled]="id !== null || salvando"
               (change)="aoAlterarTipoPessoa($event.value)">
               <mat-radio-button value="f">Pessoa Física</mat-radio-button>
               <mat-radio-button value="j">Pessoa Jurídica</mat-radio-button>
@@ -24,13 +27,13 @@
 
           <mat-form-field appearance="fill" class="full-span" *ngIf="tipoPessoa === 'j'">
             <mat-label>Razão Social</mat-label>
-            <input matInput type="text" formControlName="razao_social">
+            <input matInput class="text-uppercase" type="text" formControlName="razao_social">
             <mat-error *ngIf="isInvalid('razao_social')">Campo obrigatório</mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="fill" class="full-span">
             <mat-label>{{ tipoPessoa === 'j' ? 'Nome Fantasia' : 'Nome do Cliente' }}</mat-label>
-            <input matInput type="text" formControlName="nome_fantasia">
+            <input matInput class="text-uppercase" type="text" formControlName="nome_fantasia">
             <mat-error *ngIf="isInvalid('nome_fantasia')">Campo obrigatório</mat-error>
           </mat-form-field>
 
@@ -153,10 +156,10 @@
       </div>
 
       <div class="form-actions">
-        <button mat-flat-button class="primary-action" type="button" (click)="cadastrarAtualizarEmpresa()">
+        <button mat-flat-button class="primary-action" type="button" [disabled]="salvando" (click)="cadastrarAtualizarEmpresa()">
           {{ id ? 'Salvar alterações' : 'Cadastrar cliente' }}
         </button>
-        <button mat-stroked-button class="secondary-action" type="button" (click)="limparFormulario()">
+        <button mat-stroked-button class="secondary-action" type="button" [disabled]="salvando" (click)="limparFormulario()">
           {{ id ? 'Restaurar Campos' : 'Limpar Formulário' }}
         </button>
       </div>

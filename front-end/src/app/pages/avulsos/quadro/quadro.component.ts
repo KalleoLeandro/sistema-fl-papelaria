@@ -1,3 +1,4 @@
+import { mensagemErroStatus } from '../erro-status';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { normalizarExecutores } from '@components/executores/executores.component';
 import { CommonModule } from '@angular/common';
@@ -178,7 +179,12 @@ export class QuadroComponent implements OnInit {
         this.salvando = true;
         this.service.moverNoQuadro(ordem.id, status, this.motivo.trim()).subscribe({
             next: () => { this.salvando = false; this.pendente = null; this.toast.success('Ordem atualizada.'); this.carregar(); },
-            error: () => { this.salvando = false; this.pendente = null; this.toast.error('Erro ao mover a ordem. Tente novamente.'); this.carregar(); }
+            error: erro => {
+                this.salvando = false;
+                this.pendente = null;
+                this.toast.error(mensagemErroStatus(erro));
+                this.carregar();
+            }
         });
     }
 }
