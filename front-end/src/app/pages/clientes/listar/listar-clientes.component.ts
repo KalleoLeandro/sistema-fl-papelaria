@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
@@ -46,6 +47,7 @@ export class ListarClientesComponent implements OnDestroy {
     { numero: 50, descricao: '50 por página' }
   ];
 
+  private readonly preferencia = new PreferenciaPaginacao(this.listarContratos ? 'contratos' : 'clientes');
   public limit = 10;
   public totalPages = 0;
   public totalItens = 0;
@@ -59,7 +61,7 @@ export class ListarClientesComponent implements OnDestroy {
     this.acompanhar(['clientes', 'vendas', 'empresa'], () => this.carregarClientes());
 
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
-    const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    this.limit = this.preferencia.ler(this.activatedRoute.snapshot.queryParamMap.get('limit'));
     const situacao = this.activatedRoute.snapshot.queryParamMap.get('situacao');
     if (this.listarContratos && (situacao === 'encerrados' || situacao === 'ambos')) {
       this.situacaoContrato = situacao;
@@ -69,9 +71,6 @@ export class ListarClientesComponent implements OnDestroy {
       this.paginaAtual = pageParam;
     }
 
-    if (!Number.isNaN(limitParam) && this.paginacao.some(item => item.numero === limitParam)) {
-      this.limit = limitParam;
-    }
 
     this.loginService.getPerfil().subscribe({
       next: (response) => {
@@ -165,6 +164,7 @@ export class ListarClientesComponent implements OnDestroy {
   }
 
   public mudarTamanho(): void {
+    this.preferencia.salvar(this.limit);
     this.atualizarQueryParams(1);
     this.carregarPagina(1);
   }

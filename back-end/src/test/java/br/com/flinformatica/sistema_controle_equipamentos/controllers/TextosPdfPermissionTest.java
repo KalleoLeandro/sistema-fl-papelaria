@@ -27,14 +27,14 @@ class TextosPdfPermissionTest {
     @Test
     @WithMockUser(roles = "COMERCIAL")
     void comercialLeMasNaoAltera() {
-        assertEquals(3, controller.buscar().size());
+        assertEquals(5, controller.buscar().size());
         assertThrows(AccessDeniedException.class, () -> controller.salvar(Map.of()));
     }
 
     @Test
     @WithMockUser(roles = "USER")
     void usuarioLeMasNaoAltera() {
-        assertEquals(3, controller.buscar().size());
+        assertEquals(5, controller.buscar().size());
         assertThrows(AccessDeniedException.class, () -> controller.salvar(Map.of()));
     }
 

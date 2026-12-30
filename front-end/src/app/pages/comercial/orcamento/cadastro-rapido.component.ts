@@ -14,7 +14,6 @@ import { getHttpErrorMessage } from '@utils/http-error.util';
 
 export type CadastroCriado = Produto | ServicoComercial;
 export interface DadosCadastro {
-  tipo: 'PRODUTO' | 'SERVICO';
   pesquisa: string;
 }
 
@@ -39,8 +38,8 @@ export class CadastroRapidoComponent {
   private readonly produtos = inject(ProdutoService);
   private readonly servicos = inject(ServicoComercialService);
   private readonly dados = inject<DadosCadastro>(MAT_DIALOG_DATA);
-  readonly produto = this.dados.tipo === 'PRODUTO';
-  private readonly barras = this.produto && /^\d{8,14}$/.test(this.dados.pesquisa);
+  produto = true;
+  private readonly barras = /^\d{8,14}$/.test(this.dados.pesquisa);
   nome = this.barras ? '' : this.dados.pesquisa.slice(0, 120);
   codigos = this.barras ? [this.dados.pesquisa] : [];
   detalhes: DetalhesProduto = {};

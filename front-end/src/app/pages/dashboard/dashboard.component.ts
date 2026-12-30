@@ -12,7 +12,9 @@ import { FullCalendarModule } from '@fullcalendar/angular';
 import { ContratoCalendario } from '@models/contrato-calendario';
 import { DashboardService } from '@services/dashboard.service';
 import { LoginService } from '@services/login.service';
+import { dataFinanceiro } from '@models/financeiro';
 import Chart from 'chart.js/auto';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -30,8 +32,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public visaoOperacional = false;
 
   private readonly itensExecutivos = [
-    { id: 'lucroMes', nome: 'Lucro do mês' },
-    { id: 'lucroAno', nome: 'Lucro anual' },
+    { id: 'lucroMes', nome: 'Faturamento do mês' },
+    { id: 'lucroAno', nome: 'Faturamento anual' },
     { id: 'contratosEncerrando', nome: 'Contratos encerrando' },
     { id: 'chamadosCancelados', nome: 'Chamados cancelados' }
   ];
@@ -45,23 +47,31 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return [
       ...(this.isAdmin ? this.itensExecutivos : this.itensOperacionais),
       { id: 'tma', nome: 'Tempo médio das OS' },
-      { id: 'graficoPrincipal', nome: this.isAdmin ? 'Lucros por mês' : 'Chamados por mês' },
+      { id: 'graficoPrincipal', nome: this.isAdmin ? 'Faturamento por mês' : 'Chamados por mês' },
       { id: 'atendimentosTipo', nome: 'Atendimentos por tipo' },
       { id: 'vendas', nome: 'Vendas por mês' },
+      ...(this.isAdmin ? [{ id: 'faturamentoPeriodo', nome: 'Faturamento por período' }] : []),
       ...(this.isAdmin ? [{ id: 'calendario', nome: 'Calendário de contratos' }] : [])
     ];
   }
 
+  private readonly ocultosPorPadrao = ['faturamentoPeriodo'];
+
   public itemVisivel(id: string): boolean {
-    return localStorage.getItem(this.chavePreferencia(id)) !== 'oculto';
+    const preferencia = localStorage.getItem(this.chavePreferencia(id));
+    return this.ocultosPorPadrao.includes(id) ? preferencia === 'visivel' : preferencia !== 'oculto';
   }
 
   public alterarVisibilidade(id: string, visivel: boolean): void {
     const chave = this.chavePreferencia(id);
-    if (visivel) {
+    if (visivel !== this.ocultosPorPadrao.includes(id)) {
       localStorage.removeItem(chave);
     } else {
-      localStorage.setItem(chave, 'oculto');
+      localStorage.setItem(chave, visivel ? 'visivel' : 'oculto');
+    }
+
+    if (id === 'faturamentoPeriodo') {
+      this.carregarFaturamentoPeriodo();
     }
   }
 
@@ -79,6 +89,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.tipoChart?.destroy();
     this.areaChart = null;
     this.tipoChart = null;
+    this.limparFaturamentoPeriodo();
     this.carregarDashboard();
   }
 
@@ -124,6 +135,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private areaChart: Chart | null = null;
   private tipoChart: Chart | null = null;
   private vendasChart: Chart | null = null;
+  private periodoChart: Chart | null = null;
+  private consultaPeriodo?: Subscription;
+
+  public periodo = this.periodoPadrao();
+  public totalPeriodo = 0;
+  public erroPeriodo = '';
+  public carregandoPeriodo = false;
 
   public ngOnInit(): void {
     this.acompanhar([], () => this.carregarDashboard());
@@ -145,6 +163,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.areaChart?.destroy();
     this.tipoChart?.destroy();
     this.vendasChart?.destroy();
+    this.limparFaturamentoPeriodo();
   }
 
   public get isAdmin(): boolean {
@@ -177,6 +196,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private carregarMetricasAdmin(): void {
+    this.carregarFaturamentoPeriodo();
+
     this.dashboardService.retornarLucrosDoMes().subscribe({
       next: (response) => {
         this.lucroMes = response.lucro || 0;
@@ -274,6 +295,91 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.renderVendasChart(labels, valores);
       },
       error: (error: any) => console.log(error)
+    });
+  }
+
+  private periodoPadrao(): { inicio: string; fim: string } {
+    const hoje = new Date();
+    return {
+      inicio: dataFinanceiro(new Date(hoje.getFullYear(), hoje.getMonth(), 1)),
+      fim: dataFinanceiro(hoje)
+    };
+  }
+
+  public pesquisarPeriodo(inicio: string, fim: string): void {
+    if (!inicio || !fim || fim < inicio) {
+      this.limparFaturamentoPeriodo();
+      this.erroPeriodo = 'Informe uma data final igual ou posterior à inicial.';
+      return;
+    }
+    this.periodo = { inicio, fim };
+    this.carregarFaturamentoPeriodo();
+  }
+
+  private limparFaturamentoPeriodo(): void {
+    this.consultaPeriodo?.unsubscribe();
+    this.periodoChart?.destroy();
+    this.periodoChart = null;
+    this.totalPeriodo = 0;
+    this.erroPeriodo = '';
+    this.carregandoPeriodo = false;
+  }
+
+  /** Consulta somente quando o item esta ativado na visao executiva. */
+  private carregarFaturamentoPeriodo(): void {
+    if (!this.isAdmin || !this.itemVisivel('faturamentoPeriodo')) {
+      this.limparFaturamentoPeriodo();
+      return;
+    }
+
+    this.consultaPeriodo?.unsubscribe();
+    this.carregandoPeriodo = true;
+    this.erroPeriodo = '';
+    this.consultaPeriodo = this.dashboardService
+      .retornarFaturamentoPorPeriodo(this.periodo.inicio, this.periodo.fim)
+      .subscribe({
+        next: (serie) => {
+          this.carregandoPeriodo = false;
+          this.totalPeriodo = serie.reduce((total, item) => total + item.valor, 0);
+          this.renderPeriodoChart(
+            serie.map((item) => item.mes.split('-').reverse().join('/')),
+            serie.map((item) => item.valor)
+          );
+        },
+        error: () => {
+          this.limparFaturamentoPeriodo();
+          this.erroPeriodo = 'Não foi possível consultar o período. Use um intervalo de até 10 anos e tente novamente.';
+        }
+      });
+  }
+
+  private renderPeriodoChart(labels: string[], valores: number[]): void {
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    this.periodoChart?.destroy();
+    this.periodoChart = new Chart('faturamento-periodo', {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Faturamento',
+          data: valores,
+          backgroundColor: '#0067c4',
+          borderRadius: 4,
+          maxBarThickness: 40
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (item) => moeda.format(Number(item.raw)) } }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, ticks: { callback: (valor) => moeda.format(Number(valor)) } }
+        }
+      }
     });
   }
 

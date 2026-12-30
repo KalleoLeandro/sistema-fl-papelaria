@@ -2,15 +2,15 @@
 <app-form-submit-loader [loading]="exportandoPdf" message="Exportando PDF...">
 <div class="container-fluid">
     <div class="card h-100 mb-4" id="avulso-detalhes-pdf">
-        <div class="card-header py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
+        <div class="card-header flex-wrap py-3 mb-2 d-flex align-items-center justify-content-between gap-3">
             <h6 class="m-0 font-weight-bold text-secondary">Detalhes da Ordem de Serviço #{{ avulso?.id | codigoInterno }}</h6>
-            <div class="d-flex align-items-center gap-2 pdf-hide">
+            <div class="d-flex align-items-center gap-2 flex-wrap pdf-hide">
                 <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">
                     Voltar
                 </button>
-                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf()" [disabled]="carregandoVenda || erroVenda">
-                    Exportar PDF
-                </button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf('entrada')" [disabled]="!avulso || exportandoPdf">PDF · Entrada</button>
+                <button mat-flat-button type="button" class="btn btn-primary" (click)="exportarPdf('saida')" [disabled]="!avulso || exportandoPdf || !podeImprimirLaudo">PDF · Laudo técnico</button>
+                <small *ngIf="avulso && !carregandoVenda && !erroVenda && !podeImprimirLaudo">{{ avisoLaudo }}</small>
             </div>
         </div>
         <div class="col-12">
@@ -46,7 +46,7 @@
                             <mat-form-field appearance="fill" class="status-os-field pdf-hide" subscriptSizing="dynamic" *ngIf="avulso">
                                 <mat-label>Status do atendimento</mat-label>
                                 <mat-select [value]="avulso?.status_atendimento" (selectionChange)="mudarStatus($event.value); $event.source.value = avulso?.status_atendimento" [disabled]="alterandoStatus">
-                                    @for(status of statusDisponiveis;track status){<mat-option [value]="status" [disabled]="status === 6 && (perfil === 'USER' || avulso?.status_atendimento !== 3)">{{status | statusAtendimento}}</mat-option>}
+                                    @for(status of statusDisponiveis;track status){<mat-option [value]="status" [disabled]="status === 6 && (perfil === 'USER' || avulso.status_atendimento !== 3 && avulso.status_atendimento !== 4)">{{status | statusAtendimento}}</mat-option>}
                                 </mat-select>
                             </mat-form-field>
                         </div>
@@ -126,19 +126,19 @@
                         </div>
                         <hr>
                         <div class="row g-4 mt-1">
-                            <div class="col-12" data-os-texto *ngIf="avulso?.descricao">
-                                <label>Descrição do defeito</label>
+                            <div class="col-12" data-os-texto="descricao" *ngIf="avulso?.descricao">
+                                <label>Descrição da solicitação</label>
                                 <div class="details-richtext" [innerHTML]="avulso?.descricao"></div>
                             </div>
-                            <div class="col-12" data-os-texto *ngIf="avulso?.laudo_tecnico">
+                            <div class="col-12" data-os-texto="laudo" *ngIf="avulso?.laudo_tecnico">
                                 <label>Laudo técnico</label>
                                 <div class="details-richtext" [innerHTML]="avulso?.laudo_tecnico"></div>
                             </div>
-                            <div class="col-12" data-os-texto *ngIf="avulso?.solucao_problema">
+                            <div class="col-12" data-os-texto="solucao" *ngIf="avulso?.solucao_problema">
                                 <label>Solução do problema</label>
                                 <div class="details-richtext" [innerHTML]="avulso?.solucao_problema"></div>
                             </div>
-                            <div class="col-12" data-os-texto *ngIf="avulso?.observacoes_cliente">
+                            <div class="col-12" *ngIf="avulso?.observacoes_cliente">
                                 <label>Observações</label>
                                 <div class="details-richtext" [innerHTML]="avulso?.observacoes_cliente"></div>
                             </div>

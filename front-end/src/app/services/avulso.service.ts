@@ -25,6 +25,10 @@ export class AvulsoService {
   private url = `${environment.apiUrl}`;
 
   constructor() { }
+  public concluirChamadoSemCobranca(id: number): Observable<boolean> {
+    return this.httpClient.post<boolean>(this.url + '/vendas/os/' + id + '/concluir-sem-cobranca', {}, this.httpOptions);
+  }
+
   public concluir(id: number, totalEsperado: number, pagamentos: {forma_pagamento: string; valor_pago: number; data_pagamento?: string}[], desconto = 0, observacoes = ''): Observable<void> {
     return this.httpClient.put<void>(this.url + '/ordens-servico/' + id + '/concluir',
       {total_esperado: totalEsperado, pagamentos, desconto, observacoes}, this.httpOptions);

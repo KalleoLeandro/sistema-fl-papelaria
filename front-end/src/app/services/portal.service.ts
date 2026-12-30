@@ -16,7 +16,7 @@ export interface ContextoPortal {id_empresa:number;nome_fantasia:string;nome:str
 export class PortalService {
  private http=inject(HttpClient);private url=environment.apiUrl+'/portal';
  contexto(){return this.http.get<ContextoPortal>(this.url+'/contexto',{withCredentials:true});}
- listar(page:number, ordem = ''){return this.http.get<{lista:ChamadoPortal[];total:number}>(this.url+'/chamados',{withCredentials:true,params:{...(ordem ? { ordem } : {}), page,limit:25}});}
+ listar(page:number, ordem = '', limit = 25){return this.http.get<{lista:ChamadoPortal[];total:number}>(this.url+'/chamados',{withCredentials:true,params:{...(ordem ? { ordem } : {}), page,limit}});}
  buscar(id:number){return this.http.get<ChamadoPortal>(this.url+'/chamados/'+id,{withCredentials:true});}
  decidirOrcamento(chamado: number, orcamento: number, aprovado: boolean) {
   return this.http.put<ChamadoPortal>(this.url + '/chamados/' + chamado + '/orcamento/' + orcamento + '/decisao',

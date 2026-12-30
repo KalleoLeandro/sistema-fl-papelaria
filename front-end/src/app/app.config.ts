@@ -1,9 +1,10 @@
+import { TemaSistemaService } from '@services/tema-sistema.service';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
-import { ApplicationConfig, LOCALE_ID, provideEnvironmentInitializer, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, provideAppInitializer, provideEnvironmentInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE, MatDateFormats } from '@angular/material/core';
 import ptBR from '@angular/common/locales/pt';
@@ -35,6 +36,7 @@ const APP_DATE_FORMATS: MatDateFormats = {
 
 export const appConfig: ApplicationConfig = {  
   providers: [
+    provideAppInitializer(() => inject(TemaSistemaService).carregar(inject(HttpClient))),
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { floatLabel: 'always', subscriptSizing: 'dynamic' } },
     provideZoneChangeDetection({ eventCoalescing: true }),
   provideAnimationsAsync(),

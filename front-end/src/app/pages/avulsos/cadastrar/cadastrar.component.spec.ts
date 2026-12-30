@@ -12,6 +12,20 @@ describe('CadastrarComponent', () => {
   let component: CadastrarComponent;
   let fixture: ComponentFixture<CadastrarComponent>;
 
+  it('limita os quatro textos pelo conteúdo visível sem contar a formatação', () => {
+    for (const {chave} of component.camposOs) {
+      const controle = component.cadastroForm.controls[chave];
+      controle.setValue('<p><strong>' + 'a'.repeat(500) + '</strong></p>');
+      expect(controle.valid).toBeTrue();
+      controle.setValue('<p>' + 'a'.repeat(501) + '</p>');
+      expect(controle.hasError('limiteOs')).toBeTrue();
+      controle.setValue('<p>Texto</p>'.repeat(5));
+      expect(controle.hasError('limiteOs')).toBeTrue();
+      controle.setValue('<p>Texto</p>'.repeat(4));
+      expect(controle.valid).toBeTrue();
+    }
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CadastrarComponent],

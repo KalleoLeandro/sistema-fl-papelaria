@@ -59,6 +59,7 @@
 }
 
 .brand-title {
+  overflow-wrap: anywhere;
   margin-top: 0.4rem;
   color: #ffffff;
   font-size: 1rem;

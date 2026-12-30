@@ -1,3 +1,4 @@
+import { TemaSistemaService } from '@services/tema-sistema.service';
 import { TemaComponent } from '@components/tema.component';
 import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
@@ -37,6 +38,7 @@ import { atualizacaoDaTela } from '@services/atualizacoes.service';
   styleUrl: './main-layout.component.css'
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {
+  readonly identidade = inject(TemaSistemaService).atual;
   private readonly acompanhar = atualizacaoDaTela();
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
@@ -54,6 +56,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   public get configAtivo(): boolean { return this.route.url.startsWith('/config/'); }
   public configExpanded = this.configAtivo;
   public readonly config = [
+    { label: 'Temas do sistema', icon: 'fa-palette', route: '/config/temas' },
     { label: 'Textos padrões de PDF', icon: 'fa-file-pdf', route: '/config/textos-pdf' }
   ];
   public comprasExpanded = this.comprasAtivo;

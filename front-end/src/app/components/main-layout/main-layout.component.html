@@ -6,10 +6,10 @@
         [disableClose]="!isMobile">
         <div class="sidebar-panel">
             <div class="sidebar-brand">
-                <img src="fl.png" alt="" class="brand-logo">
+                <img [src]="identidade().logo || 'fl.png'" alt="" class="brand-logo">
                 <div>
-                    <p class="brand-kicker">Sistema</p>
-                    <h1 class="brand-title">FL Papelaria</h1>
+                    @if (identidade().titulo.startsWith('Sistema ')) { <p class="brand-kicker">Sistema</p> }
+                    <h1 class="brand-title">{{ identidade().titulo.startsWith('Sistema ') ? identidade().titulo.slice(8) : identidade().titulo }}</h1>
                 </div>
             </div>
 
@@ -158,7 +158,7 @@
                 </button>
 
                 <div class="toolbar-copy">
-                    <p class="toolbar-kicker">Sistema FL Papelaria</p>
+                    <p class="toolbar-kicker">{{ identidade().titulo }}</p>
                     <h2>Gestão centralizada da operação</h2>
                 </div>
 

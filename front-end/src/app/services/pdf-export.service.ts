@@ -1,3 +1,10 @@
+import { formatDate } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import { SecurityContext } from '@angular/core';
+import { normalizarExecutores } from '@components/executores/executores.component';
+import { Avulso } from '@models/avulso';
+import { Venda } from '@models/venda';
+import { TemaSistemaService } from '@services/tema-sistema.service';
 import { formatarCodigo } from '@utils/codigo';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
@@ -8,8 +15,10 @@ import { firstValueFrom } from 'rxjs';
 import { Empresa } from '@models/empresa';
 import { RegistroRelatorioCliente, RelatorioPeriodoClientes } from '@models/relatorio-periodo-clientes';
 
+export type ViaOs = 'entrada' | 'saida' | 'cliente';
+
 export interface DadosComerciaisPdf {
-  ordem?: { previsto: boolean };
+  ordem?: { via: ViaOs; deslocamento?: number; pendente?: boolean; previsto: boolean; responsavel?: string; entrada?: string; saida?: string; tipo?: string };
   codigo?: number;
   cliente: {
     codigo: number | null;
@@ -22,7 +31,7 @@ export interface DadosComerciaisPdf {
     email?: string;
   };
   venda: boolean;
-  itens: { descricao: string; valor_unitario: number; quantidade: number }[];
+  itens: { tipo_item?: string; id_produto?: number | null; codigo_servico?: number | null; valor_desconto?: number; descricao: string; valor_unitario: number; quantidade: number }[];
   desconto: number;
   acrescimo: number;
   total: number;
@@ -34,6 +43,7 @@ export interface DadosComerciaisPdf {
 })
 export class PdfExportService {
   private readonly http = inject(HttpClient);
+  private readonly identidade = inject(TemaSistemaService).atual;
 
   public async exportCompanyPeriodReport(
     empresa: Empresa,
@@ -102,7 +112,6 @@ export class PdfExportService {
     const description = this.reportRichHeading('Descrição do serviço', record.descricao);
     description.classList.add('pdf-period-description-box');
     block.appendChild(description);
-    block.appendChild(this.reportRichHeading('Observações', record.observacoes));
     return block;
   }
 
@@ -294,9 +303,60 @@ export class PdfExportService {
     return aba;
   }
 
-  public exportarComercial(source: HTMLElement | null, dados: DadosComerciaisPdf): Promise<void> {
+  private readonly sanitizer = inject(DomSanitizer);
+
+  public async exportarOrdem(os: Avulso, via: ViaOs, venda: Venda | null,
+                             formaPagamento: (forma?: string | null) => string, aba?: Window): Promise<void> {
+    const entrada = os.data_entrada || os.data_inicio;
+    if (!entrada) throw new Error('A ordem de serviço não possui data de entrada.');
+    const elemento = document.createElement('div');
+    const campos = [
+      ['descricao', 'Descrição da solicitação', os.descricao],
+      ['laudo', 'Laudo técnico', os.laudo_tecnico],
+      ['solucao', 'Solução do problema', os.solucao_problema]
+    ] as const;
+    for (const [tipo, titulo, html] of campos) {
+      if (!html || (via === 'entrada' && tipo !== 'descricao')) continue;
+      const bloco = document.createElement('div');
+      bloco.setAttribute('data-os-texto', tipo);
+      const label = document.createElement('label');
+      label.textContent = titulo;
+      const texto = document.createElement('div');
+      texto.className = 'details-richtext';
+      texto.innerHTML = this.sanitizer.sanitize(SecurityContext.HTML, html) ?? '';
+      bloco.append(label, texto);
+      elemento.appendChild(bloco);
+    }
+    const endereco = [os.endereco, os.numero, os.complemento, os.bairro, os.cidade, os.uf,
+      os.cep ? 'CEP ' + os.cep : ''].filter(Boolean).join(', ');
+    return this.exportarComercial(elemento, {
+      codigo: os.id,
+      ordem: {
+        via,
+        previsto: false,
+        responsavel: normalizarExecutores(JSON.parse(os.executores || '[]')).find(e => e.principal)?.nome,
+        entrada: formatDate(entrada, 'dd/MM/yyyy HH:mm', 'en-US'),
+        saida: via !== 'entrada' && os.data_fim ? formatDate(os.data_fim, 'dd/MM/yyyy HH:mm', 'en-US') : undefined,
+        tipo: os.tipo_atendimento
+      },
+      cliente: {
+        codigo: os.codigo_cliente ?? null, nome: os.nome_cliente || os.razao_social,
+        documento: os.cpf_cnpj, endereco, contato: os.contato,
+        telefone: os.telefone, celular: os.celular, email: os.email
+      },
+      venda: false,
+      itens: venda?.itens ?? [],
+      desconto: venda?.total_desconto ?? 0,
+      acrescimo: venda?.total_acrescimo ?? 0,
+      total: venda?.total_geral ?? 0,
+      pagamentos: venda?.pagamentos?.filter(p => p.valor_pago > 0)
+        .map(p => ({ forma: formaPagamento(p.forma_pagamento), valor: p.valor_pago })) ?? []
+    }, aba);
+  }
+
+  public exportarComercial(source: HTMLElement | null, dados: DadosComerciaisPdf, aba?: Window): Promise<void> {
     const nome = this.nomeArquivoComercial(dados);
-    return this.gerarPdf(source, nome, nome + '.pdf', dados);
+    return this.gerarPdf(source, nome, nome + '.pdf', dados, aba);
   }
 
   public exportElementToPdf(source: HTMLElement | null, title: string, aba?: Window): Promise<void> {
@@ -329,7 +389,7 @@ export class PdfExportService {
             logging: false
           });
 
-          this.addCanvasToPdf(pdf, canvas);
+          this.addCanvasToPdf(pdf, canvas, comercial?.ordem?.via === 'entrada');
         }
       } else {
         const canvas = await html2canvas(renderHost, {
@@ -363,12 +423,12 @@ export class PdfExportService {
 
   private async buildRenderHost(source: HTMLElement, title: string, comercial?: DadosComerciaisPdf): Promise<HTMLElement> {
     const clone = this.buildPdfContent(source, comercial);
-    const textoFinal = comercial ? await this.buscarTextoFinal(comercial) : '';
+    const textos = comercial ? await this.buscarTextos(comercial) : { final: '', empresa: '' };
     const host = document.createElement('div');
     let logoBase64 = '';
     try {
       const logoUrl = new URL('/fl.png', window.location.origin).href;
-      logoBase64 = await this.imageToBase64(logoUrl);
+      logoBase64 = this.identidade().logoPdf || this.identidade().logo || await this.imageToBase64(logoUrl);
     } catch {
       logoBase64 = '';
     }
@@ -378,7 +438,7 @@ export class PdfExportService {
       timeZone: 'America/Sao_Paulo'
     }).format(new Date());
 
-    host.className = 'pdf-render-host';
+    host.className = comercial?.ordem ? 'pdf-render-host pdf-os' : 'pdf-render-host';
     const titulo = comercial?.codigo ? title.replace(/ (\d+)$/, ' Nº $1') : title;
     const pageSections = Array.from(clone.querySelectorAll('.pdf-page-section')) as HTMLElement[];
 
@@ -387,22 +447,30 @@ export class PdfExportService {
       pageSections.forEach((section) => {
         section.prepend(section.classList.contains('pdf-period-report-page')
           ? this.createPeriodPdfHeader(section, logoBase64, generatedAt)
-          : this.createPdfHeader(logoBase64, titulo, generatedAt));
+          : this.createPdfHeader(logoBase64, titulo, generatedAt, comercial, textos.empresa));
       });
       host.appendChild(clone);
     } else {
       const shell = document.createElement('div');
       shell.className = 'pdf-render-shell';
       clone.classList.add('pdf-render-content');
-      shell.append(this.createPdfHeader(logoBase64, titulo, generatedAt), clone);
+      shell.append(this.createPdfHeader(logoBase64, titulo, generatedAt, comercial, textos.empresa), clone);
       host.appendChild(shell);
     }
 
     document.body.appendChild(host);
     this.applyRenderStyles(host);
     this.rebalanceCommercialItemPages(host);
-    this.adicionarTextoFinal(host, textoFinal);
-    if (comercial?.ordem) this.adicionarAssinaturas(host);
+    const ordem = comercial?.ordem;
+    if (ordem?.via === 'cliente' && textos.final.trim()) {
+      this.adicionarTextoFinal(host, 'TERMO DE GARANTIA\n' + textos.final);
+    } else {
+      this.adicionarTextoFinal(host, textos.final);
+    }
+    if (ordem) {
+      if (ordem.via === 'entrada') this.adicionarViaInterna(host, source, comercial!);
+      this.adicionarAssinaturas(host, comercial!);
+    }
     this.normalizeColorsForCanvas(host);
     return host;
   }
@@ -480,8 +548,15 @@ export class PdfExportService {
 
     firstSection.appendChild(this.dadosClientePdf(dados.cliente));
 
-    if (dados.ordem) this.adicionarDadosOrdem(source, firstSection);
-    const configFields = this.buildFieldGridFromEntries(
+    const via = dados.ordem?.via;
+    if (via && via !== 'cliente') this.adicionarDadosOrdem(source, firstSection, via);
+    if (via === 'entrada') {
+      // A entrada é dimensionada como uma única imagem na folha A4.
+      firstSection.style.minHeight = '0';
+      wrapper.appendChild(firstSection);
+      return wrapper;
+    }
+    const configFields = via ? null : this.buildFieldGridFromEntries(
       this.extractCommercialConfigEntries(source, isVenda),
       isVenda ? 'Dados da venda' : 'Dados do orçamento'
     );
@@ -490,20 +565,31 @@ export class PdfExportService {
     }
 
     const subtotais = dados.itens.map(item => Math.round(item.valor_unitario * item.quantidade * 100));
-    const itemsPages = this.paginasItens(dados, subtotais);
-    if (dados.ordem && itemsPages.length) {
-      const titulo = itemsPages[0].querySelector('.pdf-section-kicker')!;
-      titulo.textContent = 'Serviços e peças';
-    }
+    const itemsPages = via === 'cliente' ? [] : this.paginasItens(dados, subtotais);
     if (itemsPages.length) {
       const firstItemsBlock = itemsPages.shift();
       if (firstItemsBlock) {
+        if (via === 'saida') {
+          const titulo = firstItemsBlock.querySelector('.pdf-section-kicker');
+          if (titulo) titulo.textContent = 'Produtos e serviços';
+        }
         firstSection.appendChild(firstItemsBlock);
       }
     }
 
+    const valores = [];
+    if (dados.ordem) {
+      for (const [tipo, label] of [['PRODUTO', 'Produtos'], ['SERVICO', 'Serviços']]) {
+        const soma = subtotais.reduce((total, valor, i) => total + (dados.itens[i].tipo_item === tipo ? valor : 0), 0);
+        if (soma || via === 'cliente') valores.push({ label, value: this.reportCurrency(soma / 100) });
+      }
+      if (dados.ordem.deslocamento || via === 'cliente') {
+        valores.push({ label: 'Deslocamento', value: this.reportCurrency(dados.ordem.deslocamento || 0) });
+      }
+    }
     const closingBlock = this.buildFieldGridFromEntries(
       [
+        ...valores,
         { label: 'Desconto', value: this.reportCurrency(dados.desconto) },
         ...(dados.acrescimo ? [{ label: 'Acréscimo', value: this.reportCurrency(dados.acrescimo) }] : []),
         { label: dados.ordem ? (dados.ordem.previsto ? 'Total previsto' : 'Total da OS') : isVenda ? 'Total da venda' : 'Total do orçamento', value: this.reportCurrency(dados.total) }
@@ -512,7 +598,7 @@ export class PdfExportService {
     );
     if (closingBlock) {
       closingBlock.classList.add('pdf-commercial-closing');
-      if (isVenda && dados.pagamentos.length) {
+      if (isVenda && !dados.ordem && dados.pagamentos.length) {
         const tabela = document.createElement('table');
         tabela.className = 'pdf-pagamentos';
         tabela.innerHTML = '<thead><tr><th>Forma de pagamento</th><th>Valor pago</th></tr></thead>';
@@ -538,7 +624,7 @@ export class PdfExportService {
       (finalItemsPage ?? firstSection).appendChild(closingBlock);
     }
 
-    const linkedSaleFields = this.buildFieldGridFromEntries(
+    const linkedSaleFields = via ? null : this.buildFieldGridFromEntries(
       this.extractCommercialLinkedSaleEntries(source),
       'Venda gerada'
     );
@@ -553,20 +639,10 @@ export class PdfExportService {
     return wrapper;
   }
 
-  private adicionarDadosOrdem(source: HTMLElement, section: HTMLElement): void {
-    const clone = (source.querySelector('.tab-pane.active') ?? source).cloneNode(true) as HTMLElement;
-    this.prepareClone(clone);
-
-    const orderFields = this.buildFieldGridFromLabels(clone, [
-      ['Inicio do Servico'],
-      ['Fim do Servico'],
-      ['Tipo de Atendimento']
-    ], 'Período de execução', ['Entrada', 'Saída', 'Tipo de atendimento']);
-    if (orderFields) {
-      section.prepend(orderFields);
-    }
-
+  private adicionarDadosOrdem(source: HTMLElement, section: HTMLElement, via: ViaOs): void {
     source.querySelectorAll('[data-os-texto]').forEach(campo => {
+      const tipo = campo.getAttribute('data-os-texto') ?? '';
+      if (tipo !== 'descricao' && !(via === 'saida' && ['laudo', 'solucao'].includes(tipo))) return;
       const conteudo = campo.querySelector('.details-richtext');
       if (!conteudo?.textContent?.trim() && !conteudo?.querySelector('img')) return;
       const bloco = document.createElement('div');
@@ -719,7 +795,10 @@ export class PdfExportService {
 
       const itemsBlock = document.createElement('div');
       itemsBlock.className = 'pdf-section-heading';
-      itemsBlock.innerHTML = '<p class="pdf-section-kicker">Itens continuacao</p>';
+      const titulo = document.createElement('p');
+      titulo.className = 'pdf-section-kicker';
+      titulo.textContent = host.classList.contains('pdf-os') ? 'Produtos e serviços (continuação)' : 'Itens (continuação)';
+      itemsBlock.appendChild(titulo);
 
       const itemsList = document.createElement('div');
       itemsList.className = 'pdf-commercial-items';
@@ -747,12 +826,12 @@ export class PdfExportService {
     }
   }
 
-  private async buscarTextoFinal(dados: DadosComerciaisPdf): Promise<string> {
-    const tipo = dados.ordem ? 'ORDEM_SERVICO' : dados.venda ? 'VENDA' : 'ORCAMENTO';
+  private async buscarTextos(dados: DadosComerciaisPdf) {
+    const tipo = dados.ordem ? (dados.ordem.via === 'cliente' ? 'GARANTIA_OS' : 'ORDEM_SERVICO') : dados.venda ? 'VENDA' : 'ORCAMENTO';
     const textos = await firstValueFrom(this.http.get<Record<string, string>>(
       environment.apiUrl + '/config/textos-pdf', { withCredentials: true }
     ));
-    return textos[tipo] ?? '';
+    return { final: dados.ordem?.via === 'saida' ? '' : textos[tipo] ?? '', empresa: textos['EMPRESA_OS'] ?? '' };
   }
 
   private adicionarTextoFinal(host: HTMLElement, texto: string): void {
@@ -802,12 +881,43 @@ export class PdfExportService {
     }
   }
 
-  private adicionarAssinaturas(host: HTMLElement): void {
+  private adicionarViaInterna(host: HTMLElement, source: HTMLElement, dados: DadosComerciaisPdf): void {
+    const pagina = host.querySelector('.pdf-page-section');
+    if (!pagina) return;
+    const corte = document.createElement('hr');
+    corte.style.cssText = 'margin: 18px 0 12px; border: 0; border-top: 2px dotted #555; opacity: 1';
+    const interna = document.createElement('div');
+    interna.className = 'pdf-via-interna';
+    const cabecalho = pagina.querySelector('.pdf-os-header')!.cloneNode(true) as HTMLElement;
+    cabecalho.querySelector('.pdf-os-via')!.textContent = 'Entrada · Via interna';
+    interna.append(cabecalho, this.dadosClientePdf(dados.cliente));
+    this.adicionarDadosOrdem(source, interna, 'entrada');
+    pagina.append(corte, interna);
+  }
+
+  private adicionarAssinaturas(host: HTMLElement, dados: DadosComerciaisPdf): void {
     const pagina = Array.from(host.querySelectorAll<HTMLElement>('.pdf-page-section')).pop();
     if (!pagina) return;
     const bloco = document.createElement('div');
     bloco.className = 'pdf-assinaturas';
     bloco.innerHTML = '<span>Assinatura do cliente</span><span>Assinatura do técnico</span>';
+    const ordem = dados.ordem;
+    if (ordem?.via === 'cliente' || (ordem?.via === 'saida' && ordem.pendente)) {
+      const campos = document.createElement('div');
+      campos.style.cssText = 'grid-column: 1 / -1; font-size: 12px; white-space: pre-wrap';
+      const formas = dados.pagamentos.map(p => p.forma).join(', ');
+      campos.textContent = ordem.via === 'saida'
+        ? '(  ) Aprovo o orçamento       (  ) Não aprovo o orçamento       Data ____/____/________'
+        : (ordem.saida ? '' : 'Saída ____/____/________   Hora ____:____      ')
+          + 'Forma de pagamento: ' + (formas || '____________________')
+          + '\n(  ) Via do cliente       (  ) Via da empresa';
+      bloco.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; padding-top: 12px';
+      bloco.prepend(campos);
+    }
+    if (ordem?.via === 'entrada') {
+      pagina.querySelector('.pdf-via-interna')?.appendChild(bloco);
+      return;
+    }
     pagina.appendChild(bloco);
     if (!this.excedePaginaComercial(pagina)) return;
 
@@ -884,7 +994,7 @@ export class PdfExportService {
           field.appendChild(label);
         }
 
-        const value = document.createElement('p');
+        const value = document.createElement('h6');
         value.textContent = fieldData.value;
         field.appendChild(value);
         itemRow.appendChild(field);
@@ -1028,16 +1138,27 @@ export class PdfExportService {
     const formatado = documento
       .replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
       .replace(/^([A-Z0-9]{2})([A-Z0-9]{3})([A-Z0-9]{3})([A-Z0-9]{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-    campo('Código', formatarCodigo(cliente.codigo), 1);
-    campo('Nome', cliente.nome, 12 - (cliente.codigo != null ? 1 : 0) - (formatado ? 3 : 0));
+    const largura = (valor: string | undefined, colunas: number) =>
+      valor?.trim() && valor.trim() !== '-' ? colunas : 0;
+    const codigo = formatarCodigo(cliente.codigo);
+    const telefone = largura(cliente.telefone, 2);
+    const celular = largura(cliente.celular, 2);
+    campo('Código', codigo, 1);
+    const nome = (cliente.nome ?? '').trim().toLocaleLowerCase('pt-BR')
+      .replace(/\p{L}+/gu, (palavra, indice) =>
+        indice > 0 && ['da', 'das', 'de', 'do', 'dos', 'e'].includes(palavra)
+          ? palavra
+          : palavra.charAt(0).toLocaleUpperCase('pt-BR') + palavra.slice(1));
+    campo('Nome', nome, 12 - largura(codigo, 1) - largura(formatado, 3) - telefone - celular);
     campo('CPF/CNPJ', formatado, 3);
-    campo('Endereço', cliente.endereco, 12);
-    const telefones = [cliente.telefone, cliente.celular].filter(v => v?.trim() && v.trim() !== '-').length;
-    const larguraTelefone = cliente.email?.trim() ? 3 : telefones === 2 ? 6 : 12;
-    campo('Telefone', cliente.telefone, larguraTelefone);
-    campo('Celular', cliente.celular, larguraTelefone);
-    campo('E-mail', cliente.email, 12 - 3 * telefones);
-    campo('Contato', cliente.contato, 12);
+    campo('Telefone', cliente.telefone, telefone);
+    campo('Celular', cliente.celular, celular);
+
+    const contato = largura(cliente.contato, 3);
+    const email = largura(cliente.email, 4);
+    campo('Endereço', cliente.endereco, 12 - email - contato);
+    campo('E-mail', cliente.email, largura(cliente.endereco, 1) ? email : 12 - contato);
+    campo('Contato', cliente.contato, largura(cliente.endereco, 1) || email ? contato : 12);
     bloco.appendChild(grade);
     return bloco;
   }
@@ -1058,11 +1179,6 @@ export class PdfExportService {
           { label: 'Motivo da rejeicao', value: this.findControlValueByLabel(configScope, ['Motivo da rejeicao']) }
         ];
         entries.push(...simpleEntries.filter((entry) => !!entry.value && entry.value !== '-'));
-
-        const observacoes = this.findControlValueByLabel(configScope, ['Observacoes']);
-        if (observacoes && observacoes !== '-') {
-          entries.push({ label: 'Observacoes', value: observacoes, rich: true });
-        }
       }
     }
 
@@ -1083,10 +1199,21 @@ export class PdfExportService {
       .filter((entry) => !!entry.label && !!entry.value);
   }
 
+  private descricaoItemPdf(descricao: string): string {
+    const texto = (descricao ?? '').trim();
+    if (/\p{Ll}/u.test(texto)) return texto.replace(/\p{L}/u, letra => letra.toUpperCase());
+    const siglas = /^(HD|HDD|SSD|RAM|USB|CPU|GPU|PC|LCD|LED|HDMI|VGA|DVD|CD|GB|MB|TB|DDR|NVME|RGB|RJ|HP|LG|AMD|ATX|SATA|AC|DC|UPS|PDF|AUX|PVA|EVA|PVC|BIC|HB|MM|CM|ML|KG|UN)$/;
+    return texto.replace(/[\p{L}\d]+/gu, (palavra, indice) => {
+      if (/\d/.test(palavra) || siglas.test(palavra)) return palavra;
+      const minuscula = palavra.toLocaleLowerCase('pt-BR');
+      return indice === 0 ? palavra[0] + minuscula.slice(1) : minuscula;
+    });
+  }
+
   private paginasItens(dados: DadosComerciaisPdf, subtotais: number[]): HTMLElement[] {
     const isVenda = dados.venda;
     const rows = dados.itens.map((item, i) => [
-      { label: 'Item', value: item.descricao },
+      { label: 'Item', value: this.descricaoItemPdf(item.descricao) },
       { label: 'Valor unitário', value: this.reportCurrency(item.valor_unitario) },
       { label: 'Quantidade', value: item.quantidade.toLocaleString('pt-BR') },
       { label: 'Subtotal', value: this.reportCurrency(subtotais[i] / 100) }
@@ -1664,7 +1791,7 @@ export class PdfExportService {
     return columnClasses.join(' ') || 'col-lg-4 col-md-6 col-12';
   }
 
-  private addCanvasToPdf(pdf: jsPDF, canvas: HTMLCanvasElement): void {
+  private addCanvasToPdf(pdf: jsPDF, canvas: HTMLCanvasElement, folhaUnica = false): void {
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
     const margin = 10;
@@ -1675,6 +1802,13 @@ export class PdfExportService {
     const imageData = canvas.toDataURL('image/png');
     const usablePageHeight = pageHeight - margin - pageBreakBottomGap;
     const continuationTopInset = margin + pageBreakTopGap;
+
+    if (folhaUnica) {
+      const escala = Math.min(1, usablePageHeight / imageHeight);
+      const largura = printableWidth * escala;
+      pdf.addImage(imageData, 'PNG', (pageWidth - largura) / 2, margin, largura, imageHeight * escala, undefined, 'FAST');
+      return;
+    }
 
     let heightLeft = imageHeight;
     let position = margin;
@@ -1883,7 +2017,9 @@ export class PdfExportService {
     return field.value?.trim() || field.getAttribute('value')?.trim() || field.placeholder?.trim() || '-';
   }
 
-  private createPdfHeader(logoBase64: string, title: string, generatedAt: string): HTMLElement {
+  private createPdfHeader(logoBase64: string, title: string, generatedAt: string,
+                          comercial?: DadosComerciaisPdf, empresa = ''): HTMLElement {
+    const ordem = comercial?.ordem;
     const header = document.createElement('div');
     header.className = 'pdf-render-header';
     const brand = document.createElement('div');
@@ -1891,11 +2027,47 @@ export class PdfExportService {
     if (logoBase64) {
       const logo = document.createElement('img');
       logo.src = logoBase64;
-      logo.alt = 'FL';
+      logo.alt = this.identidade().tituloPdf;
       brand.appendChild(logo);
     }
     const nome = document.createElement('strong');
-    nome.textContent = 'FL Papelaria';
+    nome.textContent = this.identidade().tituloPdf;
+    if (ordem || comercial?.venda === false) {
+      header.classList.add('pdf-empresa-header', ordem ? 'pdf-os-header' : 'pdf-orcamento-header');
+      const dadosEmpresa = document.createElement('div');
+      dadosEmpresa.append(nome, document.createTextNode(empresa.trim()));
+      brand.appendChild(dadosEmpresa);
+      const atendimento = document.createElement('div');
+      atendimento.className = 'pdf-os-atendimento';
+      const numero = document.createElement('strong');
+      numero.textContent = title;
+      if (!ordem) {
+        const data = document.createElement('time');
+        data.textContent = generatedAt;
+        atendimento.append(numero, data);
+        header.append(brand, atendimento);
+        return header;
+      }
+      const via = document.createElement('div');
+      via.className = 'pdf-os-via';
+      via.textContent = ordem.via === 'entrada' ? 'Entrada · Via do cliente'
+        : ordem.via === 'saida' ? 'Laudo técnico' : 'Via do cliente';
+      atendimento.append(numero, via);
+      const linhas = [
+        ['Responsável técnico', ordem.responsavel || 'Não definido'],
+        ['Entrada', ordem.entrada || '—'],
+        ['Saída', ordem.via === 'entrada' ? undefined : ordem.saida],
+        ['Tipo de atendimento', ordem.tipo]
+      ];
+      for (const [rotulo, valor] of linhas) {
+        if (!valor) continue;
+        const linha = document.createElement('div');
+        linha.textContent = rotulo + ': ' + valor;
+        atendimento.appendChild(linha);
+      }
+      header.append(brand, atendimento);
+      return header;
+    }
     brand.appendChild(nome);
     const faixa = document.createElement('div');
     faixa.className = 'pdf-faixa';
@@ -2076,7 +2248,7 @@ export class PdfExportService {
         font-size: 19px;
         text-transform: uppercase;
       }
-      .pdf-render-brand strong { font-weight: 700; }
+      .pdf-render-brand strong { font-weight: 700; overflow-wrap: anywhere; }
       .pdf-render-brand img { width: 62px; height: 62px; object-fit: contain; }
       .pdf-faixa {
         display: grid;
@@ -2565,7 +2737,6 @@ export class PdfExportService {
         grid-template-columns: minmax(0, 1fr) 15% 11% 16%;
         gap: 10px 14px;
         padding-top: 12px;
-        border-top: 1px solid #e5e7eb;
       }
 
       .pdf-render-content .pdf-commercial-item-row:first-child {
@@ -2612,26 +2783,6 @@ export class PdfExportService {
 
       .pdf-render-content .pdf-commercial-item-field {
         min-width: 0;
-      }
-
-      .pdf-render-content .pdf-commercial-item-field label {
-        margin-top: 0;
-        margin-bottom: 4px;
-        font-size: 10px;
-        letter-spacing: 0.08em;
-      }
-
-      .pdf-render-content .pdf-commercial-item-field p {
-        margin: 0;
-        color: #111827 !important;
-        font-size: 13px;
-        font-weight: 400;
-        line-height: 1.4;
-        word-break: break-word;
-      }
-
-      .pdf-render-content .pdf-commercial-item-row-compact .pdf-commercial-item-field p {
-        padding-top: 2px;
       }
 
       .pdf-render-content hr {
@@ -2794,7 +2945,7 @@ export class PdfExportService {
         margin: 0 !important;
       }
       .pdf-render-content .pdf-section-heading > .row > .pdf-full-row { flex-basis: 100% !important; }
-      .pdf-render-content .pdf-section-heading :is(.pdf-field-static, .pdf-commercial-item-field),
+      .pdf-render-content .pdf-section-heading .pdf-field-static,
       .pdf-render-content .pdf-section-heading > .details-richtext {
         border: 1px solid #c9cdd1 !important;
         padding: 5px 6px !important;
@@ -2815,14 +2966,48 @@ export class PdfExportService {
         text-transform: none;
         margin: 0 0 2px;
       }
-      .pdf-render-content .pdf-section-heading .pdf-commercial-items { gap: 0; margin: 0; }
+      .pdf-render-content .pdf-section-heading .pdf-commercial-items {
+        gap: 0;
+        margin: 0;
+        border: 1px solid #c9cdd1;
+        border-top: 0;
+      }
+      .pdf-render-content .pdf-section-heading .pdf-commercial-item-field {
+        padding: 2px 6px;
+        overflow-wrap: anywhere;
+      }
       .pdf-render-content .pdf-section-heading .pdf-commercial-item-row {
         padding: 0;
         gap: 0;
         border: 0;
       }
-      .pdf-render-content .pdf-section-heading .pdf-commercial-item-field p { font-size: 12px; }
 
+
+      .pdf-render-host .pdf-empresa-header {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        border: var(--regua);
+        padding: 7px;
+      }
+      .pdf-empresa-header .pdf-render-brand, .pdf-os-atendimento {
+        min-width: 0;
+        font: 11px/1.35 Arial, sans-serif;
+        overflow-wrap: anywhere;
+        text-transform: none;
+        padding: 0 6px;
+        border: 0;
+      }
+      .pdf-empresa-header .pdf-render-brand div { white-space: pre-wrap; min-width: 0; }
+      .pdf-empresa-header .pdf-render-brand img { flex: none; }
+      .pdf-os-atendimento { text-align: right; }
+      .pdf-empresa-header strong { display: block; font-size: 14px; text-transform: uppercase; }
+      .pdf-os .pdf-render-content .pdf-section-heading :is(h6, .details-richtext, .details-richtext *, .pdf-section-kicker),
+      .pdf-os .pdf-render-shell :is(.pdf-texto-final, .pdf-assinaturas span) {
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+      }
+      .pdf-os .pdf-render-content .pdf-section-heading label { font-size: 10px; }
       .pdf-render-content .nav,
       .pdf-render-content .nav-tabs,
       .pdf-render-content .pdf-hide,

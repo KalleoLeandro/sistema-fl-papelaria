@@ -92,7 +92,7 @@ export class ListarComponent implements OnInit {
   public formaPagamentoLabel(forma: string | null | undefined): string {
     const labels: Record<string, string> = {
       PIX: 'PIX',
-      BOLETO: 'Boleto',
+      BOLETO: 'Outros',
       CARTAO: 'Cartao credito',
       CARTAO_CREDITO: 'Cartao credito',
       CARTAO_DEBITO: 'Cartao debito',

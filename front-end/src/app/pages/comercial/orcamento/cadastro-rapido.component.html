@@ -1,5 +1,16 @@
 <h2 mat-dialog-title>{{ produto ? 'Cadastrar produto' : 'Cadastrar serviço' }}</h2>
 <mat-dialog-content>
+  <fieldset class="d-flex gap-4 mb-3" [disabled]="salvando">
+    <legend class="visually-hidden">Tipo de cadastro</legend>
+    <label class="d-flex align-items-center gap-2">
+      <input type="radio" name="tipoCadastro" [value]="true" [(ngModel)]="produto" (ngModelChange)="erro = ''">
+      Produto
+    </label>
+    <label class="d-flex align-items-center gap-2">
+      <input type="radio" name="tipoCadastro" [value]="false" [(ngModel)]="produto" (ngModelChange)="erro = ''">
+      Serviço
+    </label>
+  </fieldset>
   <p>O cadastro fica salvo no catálogo sem gerar conta a pagar. Ao voltar, confira a quantidade e clique em Adicionar.</p>
   <mat-form-field>
     <mat-label>Nome</mat-label>

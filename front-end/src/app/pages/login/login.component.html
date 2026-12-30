@@ -3,7 +3,7 @@
     <section class="login-brand-panel">
       <div class="login-brand-copy">
         <p class="login-kicker">Gestão empresarial</p>
-        <h1>Sistema FL Papelaria</h1>
+        <h1>{{ identidade().titulo }}</h1>
         <p class="login-description">
           Gerencie contratos, chamados, ordens de servi&ccedil;o e equipamentos em uma interface mais clara e agradável.
         </p>
@@ -11,7 +11,7 @@
 
       <div class="login-highlight">
         <div class="login-logo-ring">
-          <img src="fl.png" alt="logo" class="login-logo">
+          <img [src]="identidade().logoLogin || identidade().logo || 'fl.png'" alt="logo" class="login-logo">
         </div>
         <div class="login-highlight-copy">
           <strong>Operação centralizada</strong>

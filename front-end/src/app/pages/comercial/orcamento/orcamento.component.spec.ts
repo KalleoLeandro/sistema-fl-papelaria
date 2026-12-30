@@ -21,6 +21,79 @@ describe('Consumidor Final', () => {
   });
   afterEach(() => http.verify());
 
+  it('copia itens e ajustes aprovados da OS uma vez e prioriza a venda já preparada', () => {
+    tela.modoPdv = true;
+    tela.origemTipo = 'AVULSO';
+    tela.origemId = 5;
+    const api = tela['comercialService'];
+    spyOn(api, 'contextoOs').and.returnValue(of({id: 5, nome_cliente: 'Empresa', status_atendimento: 3} as any));
+    const item = {tipo_item: 'SERVICO', codigo_servico: 9, descricao: 'Instalação', quantidade: 2,
+      valor_unitario: 50, valor_total: 90, valor_desconto: 10, percentual_desconto: 10};
+    const orcamento = {status: 'APROVADO', itens: [item], desconto_financeiro: 5, acrescimo_financeiro: 2};
+    spyOn(api, 'buscarOrcamentoPorOrigem').and.returnValue(of(orcamento as any));
+    const venda = spyOn(api, 'buscarVendaPorOs').and.returnValue(of(null));
+    tela['inicializarVendaOs']();
+    expect(tela.itens.length).toBe(1);
+    expect(tela.itens[0].desconto_definido).toBeTrue();
+    expect(tela.totalComercialAtual).toBe(87);
+    expect(tela.venda?.id_orcamento).toBeNull();
+    tela.itens[0].quantidade = 4;
+    expect(item.quantidade).toBe(2);
+    venda.and.returnValue(of({id: 0, status: 'RASCUNHO', itens: [{...item, descricao: 'Rascunho'}]} as any));
+    tela['inicializarVendaOs']();
+    expect(tela.itens.map(i => i.descricao)).toEqual(['Rascunho']);
+    venda.and.returnValue(of(null));
+    orcamento.status = 'REJEITADO';
+    tela['inicializarVendaOs']();
+    expect(tela.itens.length).toBe(0);
+  });
+
+  it('permite reabrir orçamentos aprovados e rejeitados para edição', () => {
+    for (const status of ['APROVADO', 'REJEITADO']) {
+      tela.orcamento = {id: 10, status, origem_tipo: 'AVULSO'} as any;
+      expect(tela.podeReabrirOrcamento).toBeTrue();
+      expect(tela.orcamentoBloqueado).toBeTrue();
+    }
+  });
+
+  it('cancelar a decisão ou tentar rejeitar OS sem justificativa não chama a API', () => {
+    tela.orcamento = {id: 10, status: 'ABERTO', id_ordem_servico: 5} as any;
+    const abrir = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({afterClosed: () => of(false)} as any);
+    tela.confirmarDecisao('aprovar');
+    tela.confirmarDecisao('rejeitar');
+    abrir.and.returnValue({afterClosed: () => of(true)} as any);
+    tela.confirmarDecisao('rejeitar');
+    expect(abrir).toHaveBeenCalledTimes(3);
+    expect(tela.processando).toBeFalse();
+  });
+
+  it('gera o laudo da OS com os dados da venda finalizada na aba aberta pela confirmação', async () => {
+    tela.modoPdv = true;
+    const venda = {id: 73, id_ordem_servico: 12, status: 'FINALIZADA', total_geral: 35,
+      itens: [{descricao: 'Instalação', quantidade: 1, valor_unitario: 35}]} as any;
+    const aba = {} as Window;
+    spyOn(tela['pdfExportService'], 'abrirAbaPdf').and.returnValue(aba);
+    const exportar = spyOn(tela['pdfExportService'], 'exportarComercial').and.resolveTo();
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({beforeClosed: () => of(true)} as MatDialogRef<unknown>);
+    spyOn(tela['comercialService'], 'executarVenda').and.returnValue(of(venda));
+    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    tela['enviarVendaPendente']({tipo: 'criar', chave: 'teste', dados: {itens: []}});
+    http.expectOne(req => req.url.endsWith('/ordens-servico/buscar-por-id/12')).flush({
+      id: 12, data_entrada: '2026-12-29T10:00:00', executores: '[]', nome_cliente: 'Cliente',
+      laudo_tecnico: '<p>Diagnóstico</p>', solucao_problema: 'Resolvido', observacoes_cliente: 'Interno', total: 900
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const [fonte, pdf, destino] = exportar.calls.mostRecent().args;
+    expect(destino).toBe(aba);
+    expect(pdf.codigo).toBe(12);
+    expect(pdf.ordem?.via).toBe('saida');
+    expect(pdf.total).toBe(35);
+    expect(pdf.itens).toEqual(venda.itens);
+    expect(fonte?.textContent).toContain('Diagnóstico');
+    expect(fonte?.textContent).not.toContain('Interno');
+    expect(navegar).toHaveBeenCalledWith(['/ordens-servico/quadro'], {replaceUrl: true});
+  });
+
   it('bloqueia rascunhos e gera o PDF confirmado antes de liberar o PDV', async () => {
     tela.modoPdv = true;
     tela['inicializarNovaVendaPdv']();
@@ -63,6 +136,21 @@ describe('Consumidor Final', () => {
     expect(tela.descontoFinanceiro).toBe(0);
     tela.voltar();
     expect(navegar).toHaveBeenCalledWith(['/comercial/vendas/listar'], {replaceUrl: true});
+  });
+
+  it('lista todos os produtos e serviços após o oitavo resultado no PDV e no orçamento', () => {
+    tela.produtos = Array.from({length: 38}, (_, i) => ({
+      codigo: String(i + 1), nome: 'PORTA RETRATO ' + (i + 1), ativo: true,
+      unidade_medida: 'UN', valor_venda: 10, estoque_atual: 1, estoque_minimo: 0
+    }));
+    tela.servicos = [{codigo: '000080', nome: 'Porta retrato personalizado', valor_padrao: 3, ativo: true}];
+    for (const pdv of [true, false]) {
+      tela.modoPdv = pdv;
+      const itens = tela['buscarResultadosCatalogo']('porta retr');
+      expect(itens.length).toBe(39);
+      expect(itens[37].nome).toBe('PORTA RETRATO 38');
+      expect(itens[38].tipo_item).toBe('SERVICO');
+    }
   });
 
   it('busca pelo início do nome de produtos e serviços e preserva o código de barras', () => {
@@ -279,4 +367,29 @@ it('só limpa o carrinho ao confirmar no modal', async () => {
     await fixture.whenStable();
     expect(tela.subtotalItens).toBe(confirmar ? 0 : 10);
   }
+});
+
+it('rejeita orçamento da OS sem itens somente após justificar e confirmar no modal', async () => {
+  TestBed.configureTestingModule({providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideEnvironmentNgxMask(), provideNativeDateAdapter(), provideNoopAnimations()]});
+  spyOn(OrcamentoComponent.prototype, 'ngOnInit');
+  const fixture = TestBed.createComponent(OrcamentoComponent);
+  const tela = fixture.componentInstance;
+  tela.orcamento = {id: 31, id_ordem_servico: 5, status: 'ABERTO', origem_tipo: 'AVULSO', itens: []} as any;
+  const rejeitar = spyOn(tela['comercialService'], 'rejeitarOrcamento').and.returnValue(of({...tela.orcamento, status: 'REJEITADO'} as any));
+  spyOn<any>(tela, 'carregarDadosComplementaresCliente');
+  const atualizar = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+  await atualizar();
+  fixture.nativeElement.querySelector('.pdv-budget-actions .btn-danger').click();
+  await atualizar();
+  const confirmar = document.querySelector<HTMLButtonElement>('.modal-item .btn-primary')!;
+  expect(confirmar.disabled).toBeTrue();
+  const campo = document.querySelector<HTMLTextAreaElement>('#justificativa')!;
+  campo.value = 'Cliente desistiu';
+  campo.dispatchEvent(new Event('input'));
+  await atualizar();
+  expect(rejeitar).not.toHaveBeenCalled();
+  confirmar.click();
+  await atualizar();
+  expect(rejeitar).toHaveBeenCalledWith({id_orcamento: 31, motivo: 'Cliente desistiu'});
+  expect(fixture.nativeElement.querySelector('.toolbar-actions').textContent).toContain('Reabrir e editar');
 });

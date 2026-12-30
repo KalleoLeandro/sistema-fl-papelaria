@@ -29,7 +29,8 @@ describe('DashboardComponent', () => {
       'retornarChamadosAtendidosPorMim',
       'retornarLucrosPorMes',
       'retornarQuantidadeAtendimentosPorTipo',
-      'retornarVendasPorMes'
+      'retornarVendasPorMes',
+      'retornarFaturamentoPorPeriodo'
     ]);
 
     loginServiceSpy = jasmine.createSpyObj<LoginService>('LoginService', ['getPerfil', 'persistSessionMetadata']);
@@ -46,6 +47,7 @@ describe('DashboardComponent', () => {
     dashboardServiceSpy.retornarLucrosPorMes.and.returnValue(of([]));
     dashboardServiceSpy.retornarQuantidadeAtendimentosPorTipo.and.returnValue(of([]));
     dashboardServiceSpy.retornarVendasPorMes.and.returnValue(of([]));
+    dashboardServiceSpy.retornarFaturamentoPorPeriodo.and.returnValue(of([]));
     loginServiceSpy.getPerfil.and.returnValue(of({ role: 'ADMIN' }));
 
     await TestBed.configureTestingModule({
@@ -109,6 +111,38 @@ describe('DashboardComponent', () => {
       expect(component.itemVisivel('lucroMes')).toBeFalse();
     } finally {
       component.alterarVisibilidade('lucroMes', true);
+    }
+  });
+
+  it('so consulta o faturamento por periodo depois de ativado', () => {
+    const consulta = dashboardServiceSpy.retornarFaturamentoPorPeriodo;
+    try {
+      expect(component.itemVisivel('faturamentoPeriodo')).toBeFalse();
+      expect(consulta).not.toHaveBeenCalled();
+
+      consulta.and.returnValue(of([{ mes: '2026-01-01', valor: 10 }, { mes: '2026-01-02', valor: 5.5 }]));
+      component.alterarVisibilidade('faturamentoPeriodo', true);
+      expect(component.itemVisivel('faturamentoPeriodo')).toBeTrue();
+      expect(consulta).toHaveBeenCalledOnceWith(component.periodo.inicio, component.periodo.fim);
+      expect(component.periodo.inicio.slice(-2)).toBe('01');
+      expect(component.totalPeriodo).toBe(15.5);
+
+      component.pesquisarPeriodo('2026-01-01', '2026-01-02');
+      expect(consulta).toHaveBeenCalledWith('2026-01-01', '2026-01-02');
+
+      consulta.calls.reset();
+      component.pesquisarPeriodo('2026-02-01', '2026-01-01');
+      expect(component.erroPeriodo).not.toBe('');
+      component.alternarVisao(true);
+      component.alternarVisao(false);
+      expect(consulta).toHaveBeenCalledTimes(1);
+
+      consulta.calls.reset();
+      component.alterarVisibilidade('faturamentoPeriodo', false);
+      (component as any).carregarDashboard();
+      expect(consulta).not.toHaveBeenCalled();
+    } finally {
+      component.alterarVisibilidade('faturamentoPeriodo', false);
     }
   });
 

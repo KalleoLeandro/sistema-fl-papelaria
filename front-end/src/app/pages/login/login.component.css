@@ -180,3 +180,5 @@
     padding-bottom: 1.25rem;
   }
 }
+
+.login-brand-copy h1 { overflow-wrap: anywhere; }

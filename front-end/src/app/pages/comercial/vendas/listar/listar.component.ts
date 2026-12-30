@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../../shared/preferencia-paginacao';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
@@ -11,7 +12,7 @@ import { interval } from 'rxjs';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSelectChange } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ListaPaginada } from '@models/lista-paginada';
 import { Venda } from '@models/venda';
 import { ComercialService } from '@services/comercial.service';
@@ -19,7 +20,7 @@ import { ToastService } from '@services/toast.service';
 
 @Component({
   selector: 'app-comercial-vendas-listar',
-  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
+  imports: [RouterLink, CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatTooltipModule],
   templateUrl: './listar.component.html',
   styleUrl: './listar.component.css'
 })
@@ -47,6 +48,7 @@ export class ListarComponent implements OnInit {
   ];
   private readonly calendario = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
   private dia = this.calendario.format(new Date());
+  private readonly preferencia = new PreferenciaPaginacao('comercial/vendas');
   public limit = 10;
   public page = 1;
   public totalPages = 0;
@@ -61,14 +63,11 @@ export class ListarComponent implements OnInit {
     this.acompanhar(['vendas', 'avulso'], () => this.carregar());
 
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
-    const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    this.limit = this.preferencia.ler(this.activatedRoute.snapshot.queryParamMap.get('limit'));
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.page = pageParam;
     }
 
-    if (!Number.isNaN(limitParam) && this.paginacao.some(item => item.numero === limitParam)) {
-      this.limit = limitParam;
-    }
 
     this.carregar();
   }
@@ -91,10 +90,6 @@ export class ListarComponent implements OnInit {
     });
   }
 
-  public abrirDetalhes(id: number): void {
-    this.router.navigate(['/comercial/vendas/detalhes', id]);
-  }
-
   public editarVenda(id: number): void {
     this.router.navigate(['/comercial/vendas/editar', id]);
   }
@@ -110,7 +105,7 @@ export class ListarComponent implements OnInit {
   public formaPagamentoLabel(forma: string | null | undefined): string {
     const labels: Record<string, string> = {
       PIX: 'PIX',
-      BOLETO: 'Boleto',
+      BOLETO: 'Outros',
       CARTAO: 'Cartao credito',
       CARTAO_CREDITO: 'Cartao credito',
       CARTAO_DEBITO: 'Cartao debito',
@@ -149,6 +144,7 @@ export class ListarComponent implements OnInit {
       this.limit = novoLimite;
     }
 
+    this.preferencia.salvar(this.limit);
     this.page = 1;
     this.atualizarQueryParams();
     this.carregar();

@@ -52,6 +52,8 @@ public class CorsConfig {
 						"/swagger-ui/**",
 						"/v3/api-docs/**"
                 		).permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/config/temas").permitAll()
+                .requestMatchers("/config/temas").hasAnyRole("ADMIN", "DEV")
                 .requestMatchers("/login/retorna-perfil","/login/buscar-por-token").authenticated()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/dashboard/tma-os").hasAnyRole("ADMIN","DEV","COMERCIAL","USER","CLIENTE")
                 .requestMatchers("/caixa/**").hasAnyRole("ADMIN","DEV","COMERCIAL")

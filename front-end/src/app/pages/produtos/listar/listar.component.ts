@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { OverlayModule } from '@angular/cdk/overlay';
@@ -51,6 +52,7 @@ export class ListarComponent implements OnInit {
     { numero: 25, descricao: '25 por pagina' },
     { numero: 50, descricao: '50 por pagina' }
   ];
+  private readonly preferencia = new PreferenciaPaginacao('produtos');
   public limit = 10;
   public page = 1;
   public totalPages = 0;
@@ -64,15 +66,12 @@ export class ListarComponent implements OnInit {
     this.destroyRef.onDestroy(() => this.consulta?.unsubscribe());
     this.pesquisa = this.activatedRoute.snapshot.queryParamMap.get('pesquisa') ?? '';
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
-    const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    this.limit = this.preferencia.ler(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.page = pageParam;
     }
 
-    if (!Number.isNaN(limitParam) && this.paginacao.some(item => item.numero === limitParam)) {
-      this.limit = limitParam;
-    }
 
     this.carregar();
   }
@@ -124,6 +123,7 @@ export class ListarComponent implements OnInit {
   }
 
   public mudarTamanho(): void {
+    this.preferencia.salvar(this.limit);
     this.page = 1;
     this.atualizarQueryParams();
     this.carregar();

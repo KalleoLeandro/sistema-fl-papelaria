@@ -1,3 +1,4 @@
+import { TemaSistemaService } from '@services/tema-sistema.service';
 import { TemaComponent } from '@components/tema.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
@@ -16,6 +17,7 @@ import { ToastService } from '@services/toast.service';
   styleUrl: './login.component.css'
 })
 export class LoginComponent implements OnInit {
+  readonly identidade = inject(TemaSistemaService).atual;
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private loginService = inject(LoginService);

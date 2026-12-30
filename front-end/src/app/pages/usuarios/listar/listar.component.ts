@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
@@ -27,6 +28,7 @@ export class ListarComponent {
   public id: number = 0;
   public excluir: boolean = true;
   public listaLogins = signal<ListaLoginsResponse>({ lista: [], total: 0 });
+  private readonly preferencia = new PreferenciaPaginacao('usuarios');
   public limit = 10;
   public page: number = 1;
   public totalPages: number = 0;
@@ -45,15 +47,12 @@ export class ListarComponent {
   ngOnInit(): void {
     this.acompanhar(['usuarios'], () => this.carregarLogins());
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
-    const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    this.limit = this.preferencia.ler(this.activatedRoute.snapshot.queryParamMap.get('limit'));
 
     if (!Number.isNaN(pageParam) && pageParam > 0) {
       this.page = pageParam;
     }
 
-    if (!Number.isNaN(limitParam) && this.paginacao.some(item => item.numero === limitParam)) {
-      this.limit = limitParam;
-    }
 
     this.carregarLogins();
   }
@@ -88,6 +87,7 @@ export class ListarComponent {
   }
 
   public mudarTamanho() {
+    this.preferencia.salvar(this.limit);
     this.page = 1;
     this.atualizarQueryParams();
     this.carregarLogins();

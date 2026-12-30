@@ -288,3 +288,12 @@ table.executor-table button {
     gap: 0.5rem;
   }
 }
+
+:host ::ng-deep .app-editor-shell .editor-os .ql-container {
+  min-height: 0;
+}
+:host ::ng-deep .editor-os .ql-editor {
+  line-height: 1.5;
+  height: calc(6em + 24px);
+  overflow-y: auto;
+}

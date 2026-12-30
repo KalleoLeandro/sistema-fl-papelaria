@@ -1,13 +1,19 @@
 package br.com.flinformatica.sistema_controle_equipamentos.services.impl;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.AgendaEventoDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.ContratoCalendarioDTO;
 import br.com.flinformatica.sistema_controle_equipamentos.models.dto.LucroDTO;
@@ -21,6 +27,9 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class DashboardServiceImpl implements DashboardService{
+
+	private static final int MAXIMO_DIAS_POR_DIA = 62;
+	private static final int MAXIMO_ANOS = 10;
 
 	private final DashboardRepository repository;
 	private final GoogleCalendarSync googleCalendar;
@@ -146,6 +155,34 @@ public class DashboardServiceImpl implements DashboardService{
 	@Override
 	public List<LucroDTO> retornarTotalVendasPorMes() {
 		return repository.retornarTotalVendasPorMes();
+	}
+
+	@Override
+	public List<LucroDTO> retornarFaturamentoPorPeriodo(LocalDate inicio, LocalDate fim) {
+		if (fim.isBefore(inicio)) {
+			throw new DefaultErrorException("A data final deve ser igual ou posterior a inicial.", HttpStatus.BAD_REQUEST);
+		}
+		if (!fim.isBefore(inicio.plusYears(MAXIMO_ANOS))) {
+			throw new DefaultErrorException("Selecione um periodo de ate 10 anos.", HttpStatus.BAD_REQUEST);
+		}
+
+		boolean porDia = ChronoUnit.DAYS.between(inicio, fim) < MAXIMO_DIAS_POR_DIA;
+		Map<String, Double> valores = new HashMap<>();
+		repository.retornarReceitasPorPeriodo(inicio, fim, porDia)
+				.forEach(item -> valores.put(item.getMes(), item.getValor()));
+
+		// Dias e meses sem movimento aparecem zerados para nao distorcer o grafico.
+		List<LucroDTO> serie = new ArrayList<>();
+		if (porDia) {
+			for (LocalDate dia = inicio; !dia.isAfter(fim); dia = dia.plusDays(1)) {
+				serie.add(new LucroDTO(dia.toString(), valores.getOrDefault(dia.toString(), 0.0)));
+			}
+		} else {
+			for (YearMonth mes = YearMonth.from(inicio); !mes.isAfter(YearMonth.from(fim)); mes = mes.plusMonths(1)) {
+				serie.add(new LucroDTO(mes.toString(), valores.getOrDefault(mes.toString(), 0.0)));
+			}
+		}
+		return serie;
 	}
 
 	/**

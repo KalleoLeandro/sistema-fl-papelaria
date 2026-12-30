@@ -79,6 +79,30 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   private originalDataInicio = '';
   private originalDataFim = '';
   private movedModals: Array<{ element: HTMLElement; parent: ParentNode; nextSibling: Node | null }> = [];
+  readonly camposOs = [
+    { chave: 'descricao', nome: 'Descrição da solicitação' },
+    { chave: 'laudo_tecnico', nome: 'Laudo técnico' },
+    { chave: 'solucao_problema', nome: 'Solução do problema' },
+    { chave: 'observacoes_cliente', nome: 'Observações' }
+  ] as const;
+  private readonly textosOriginais = new Map<string, string>();
+  readonly contadores: Record<string, number> = {};
+  readonly limiteTexto = 500;
+
+  private limiteOs(chave: string): ValidatorFn {
+    return controle => {
+      const html = controle.value || '';
+      const modelo = document.createElement('template');
+      modelo.innerHTML = html;
+      const blocos = Array.from(modelo.content.querySelectorAll('p,li,pre,blockquote'));
+      const texto = blocos.length ? blocos.map(el => el.textContent).join('\n') : modelo.content.textContent || '';
+      this.contadores[chave] = Array.from(texto).length;
+      if (html === this.textosOriginais.get(chave)) return null;
+      return this.contadores[chave] > this.limiteTexto || texto.split('\n').length > 4
+        ? {limiteOs: true} : null;
+    };
+  }
+
   public cadastroForm: FormGroup = this.formBuilder.group({
     id: [{ value: '', disabled: true }],
     codigo_cliente: [null, [Validators.required, Validators.min(1)]],
@@ -91,10 +115,10 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
     data_fim: [null as string | null],
     executores: ['[]'],
     titulo: ['', Validators.maxLength(120)],
-    descricao: ['', Validators.required],
-    laudo_tecnico: [''],
-    solucao_problema: [''],
-    observacoes_cliente: [''],
+    descricao: ['', [Validators.required, this.limiteOs('descricao')]],
+    laudo_tecnico: ['', this.limiteOs('laudo_tecnico')],
+    solucao_problema: ['', this.limiteOs('solucao_problema')],
+    observacoes_cliente: ['', this.limiteOs('observacoes_cliente')],
     deslocamento: [null],
     valor_deslocamento: [null],
     total: [null],
@@ -206,10 +230,11 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cadastroForm.controls['status_atendimento'].patchValue(response.status_atendimento);
         this.definirDataHora('inicio', response.data_inicio);
         this.definirDataHora('fim', response.data_fim);
-        this.cadastroForm.controls['descricao'].patchValue(response.descricao ?? '');
-        this.cadastroForm.controls['laudo_tecnico'].patchValue(response.laudo_tecnico ?? '');
-        this.cadastroForm.controls['solucao_problema'].patchValue(response.solucao_problema ?? '');
-        this.cadastroForm.controls['observacoes_cliente'].patchValue(response.observacoes_cliente ?? '');
+        for (const {chave} of this.camposOs) {
+          const html = response[chave] ?? '';
+          this.textosOriginais.set(chave, html);
+          this.cadastroForm.controls[chave].patchValue(html);
+        }
         this.cadastroForm.controls['tipo_atendimento'].patchValue(response.tipo_atendimento);
         this.cadastroForm.controls['prioridade'].patchValue(response.prioridade||'MEDIA');
         this.cadastroForm.controls['executores'].patchValue(response.executores);
@@ -572,13 +597,15 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private obterMensagemFormularioInvalido(): string {
+    const campo = this.camposOs.find(c => this.cadastroForm.controls[c.chave].hasError('limiteOs'));
+    if (campo) return campo.nome + ' excede o limite de ' + this.limiteTexto + ' caracteres ou quatro linhas.';
     if (this.cadastroForm.controls['codigo_cliente'].invalid) return 'Selecione um cliente para a ordem de serviço.';
     if (this.cadastroForm.controls['executores'].invalid) {
       return 'Selecione ao menos um executor.';
     }
 
     if (this.cadastroForm.controls['descricao'].invalid) {
-      return 'Informe a descrição do defeito.';
+      return 'Informe a descrição da solicitação.';
     }
 
     if (this.cadastroForm.controls['celular'].hasError('minDigits')) {

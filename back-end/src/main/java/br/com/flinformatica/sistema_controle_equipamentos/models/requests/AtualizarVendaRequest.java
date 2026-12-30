@@ -18,6 +18,7 @@ public class AtualizarVendaRequest {
 
 	private int id_venda;
 	private BigDecimal desconto_financeiro;
+    private BigDecimal acrescimo_financeiro;
 	private String cliente_nome;
 	private String cliente_documento;
 	private String cep;

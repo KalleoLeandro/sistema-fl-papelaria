@@ -206,8 +206,13 @@
 .pagamentos-grid {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
   gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .pagamentos-grid { grid-template-columns: 1fr; }
 }
 
 .pagamentos-grid mat-form-field {
@@ -330,7 +335,8 @@
 .pdv-search-toolbar h3,.pdv-cart-card__header h3{margin:0}
 .pdv-search-toolbar p,.pdv-cart-card__header p,.pdv-cart-empty p{margin:.35rem 0 0;color:var(--fl-muted)}
 
-.pdv-search-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+.pdv-search-controls label { color: var(--fl-link); font-weight: 700; }
+.pdv-search-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:.4rem;align-items:start}
 
 .pdv-search-stage{height:280px;overflow:hidden;margin-top:1rem;border:1px solid var(--fl-line);padding:.85rem;}
 

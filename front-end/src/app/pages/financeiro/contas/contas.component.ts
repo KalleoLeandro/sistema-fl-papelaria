@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
 import { ViewChild } from '@angular/core';
 import { CategoriaFinanceiraComponent } from '@components/categoria-financeira.component';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
@@ -49,7 +50,10 @@ export class ContasFinanceiroComponent implements OnInit {
   private readonly acompanhar = atualizacaoDaTela();
  private service=inject(FinanceiroService);private fornecedor=inject(FornecedorService);private toast=inject(ToastService);private fb=inject(FormBuilder);private route=inject(ActivatedRoute);private router=inject(Router);
  tipo=this.route.snapshot.data['tipo'] as 'PAGAR'|'RECEBER';
- periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;pesquisa=this.route.snapshot.queryParamMap?.get('pesquisa')||'';situacao='';page=1;limit=25;
+ periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;pesquisa=this.route.snapshot.queryParamMap?.get('pesquisa')||'';situacao='';page=1;
+ readonly preferencia = new PreferenciaPaginacao('contas-' + this.tipo, 25);
+ limit = this.preferencia.ler();
+
  dados:FinanceiroContas={lista:[],total:0,hoje:this.periodo.hoje,resumo:{total:0,vencidos:0,vencem_hoje:0,a_vencer:0,baixado:0}};
  categorias:Record<string,{codigo:string;nome:string}[]>={};fornecedores:Fornecedor[]=[];fornecedorPesquisa='';
  carregando=false;erro=false;processando=false;private requisicao=0;

@@ -9,36 +9,38 @@ beforeEach(() => TestBed.configureTestingModule({
 }));
 
 describe('Impressao da OS com venda vinculada', () => {
-  it('inclui os itens e o total do rascunho no documento entregue ao cliente', () => {
+  it('lista itens e totais sem formas de pagamento no laudo técnico', () => {
     const source = document.createElement('div');
     source.id = 'avulso-detalhes-pdf';
     source.innerHTML = '<div class="tab-pane active"><div><label>Tipo de Atendimento</label><h6>Oficina</h6></div><div><label>Status do Atendimento</label><h6>CONCLUÍDO</h6></div></div>';
     source.insertAdjacentHTML('beforeend', '<div><label>Histórico</label>Registro interno</div>');
-    for (const nome of ['Descrição do defeito', 'Laudo técnico', 'Solução do problema', 'Observações']) {
-      source.insertAdjacentHTML('beforeend', '<div data-os-texto><label>' + nome + '</label><div class="details-richtext"><p>Texto de ' + nome + '</p></div></div>');
+    for (const [tipo, nome] of Object.entries({descricao: 'Descrição da solicitação', laudo: 'Laudo técnico', solucao: 'Solução do problema', observacoes: 'Observações'})) {
+      source.insertAdjacentHTML('beforeend', '<div data-os-texto="' + tipo + '"><label>' + nome + '</label><div class="details-richtext"><p>Texto de ' + nome + '</p></div></div>');
     }
     const service = TestBed.inject(PdfExportService);
     const documento = service['buildPdfContent'](source, {
-      ordem: { previsto: true }, venda: false, cliente: { codigo: 451, nome: 'Cliente teste' },
-      itens: [{ descricao: 'Reparo da placa', quantidade: 2, valor_unitario: 75 }],
-      desconto: 0, acrescimo: 0, total: 150, pagamentos: []
+      ordem: { via: 'saida', previsto: true }, venda: false, cliente: { codigo: 451, nome: 'Cliente teste' },
+      itens: [{ tipo_item: 'SERVICO', descricao: 'Reparo da placa', quantidade: 2, valor_unitario: 75 }],
+      desconto: 0, acrescimo: 0, total: 150, pagamentos: [{ forma: 'PIX', valor: 150 }]
     });
     expect(documento.textContent).toContain('Código');
     expect(documento.textContent).toContain('000451');
     expect(documento.textContent).toContain('451');
-    expect(documento.textContent).toContain('Cliente teste');
+    expect(documento.textContent).toContain('Cliente Teste');
     expect(documento.textContent).toContain('Reparo da placa');
     expect(documento.textContent).toContain('Dados do cliente');
-    expect(documento.textContent).toContain('Oficina');
+    expect(documento.textContent).not.toContain('Período de execução');
     expect(documento.textContent).not.toContain('Registro interno');
-    for (const nome of ['Descrição do defeito', 'Laudo técnico', 'Solução do problema', 'Observações']) {
+    expect(documento.textContent).not.toContain('Observações');
+    for (const nome of ['Descrição da solicitação', 'Laudo técnico', 'Solução do problema']) {
       expect(documento.textContent).toContain('Texto de ' + nome);
     }
     expect(documento.textContent).not.toContain('Status do Atendimento');
     expect(documento.textContent).not.toContain('CONCLUÍDO');
-    expect(documento.querySelector('.pdf-commercial-items')?.previousElementSibling?.textContent).toBe('Serviços e peças');
+    expect(documento.textContent).toContain('Produtos e serviços');
     expect(documento.textContent).not.toContain('Venda #');
     expect(documento.querySelectorAll('.pdf-commercial-item-field').length).toBe(4);
+    expect(documento.textContent).not.toContain('PIX');
     expect(documento.textContent).toContain('Totais');
     expect(documento.textContent).not.toContain('Pagamento');
     expect(documento.textContent).not.toContain('orçamento');
@@ -91,12 +93,23 @@ describe('PDF comercial', () => {
     try {
       service['applyRenderStyles'](host);
       const campos = Array.from(bloco.querySelectorAll<HTMLElement>('.pdf-field-static'));
-      expect(campos.map(c => c.style.gridColumn)).toEqual([1,8,3,12,3,3,6,12].map(n => 'span ' + n));
+      expect(campos.map(c => c.style.gridColumn)).toEqual([1,4,3,2,2,5,4,3].map(n => 'span ' + n));
+      expect(new Set(campos.map(c => c.offsetTop)).size).toBe(2);
+      expect(campos[4].offsetTop).toBe(campos[0].offsetTop);
+      expect(campos[6].offsetTop).toBe(campos[5].offsetTop);
       for (const campo of campos) expect(campo.scrollWidth).toBeLessThanOrEqual(campo.clientWidth + 1);
       expect(campos[0].querySelector('label')!.offsetHeight).toBe(campos[1].querySelector('label')!.offsetHeight);
     } finally {
       host.remove();
     }
+  });
+
+  it('capitaliza o nome apenas no PDF e mantém as preposições em minúsculas', () => {
+    const service = TestBed.inject(PdfExportService);
+    const cliente = { codigo: 1, nome: 'JOÃO DA SILVA E SÁ' };
+    expect(service['dadosClientePdf'](cliente).textContent).toContain('João da Silva e Sá');
+    expect(cliente.nome).toBe('JOÃO DA SILVA E SÁ');
+    expect(service['dadosClientePdf'](dados.cliente).textContent).toContain('Consumidor Final');
   });
 
   it('exibe Totais sem formas de pagamento no orçamento', () => {
@@ -183,20 +196,167 @@ describe('PDF comercial', () => {
     expect(service['nomeArquivoComercial']({...dados, codigo: 0})).toBe('Venda');
   });
 
-  const montar = async (documento: DadosComerciaisPdf, texto: Record<string, string>) => {
+  const montar = async (documento: DadosComerciaisPdf, texto: Record<string, string>, source = document.createElement('div')) => {
     const service = TestBed.inject(PdfExportService);
-    spyOn<any>(service, 'imageToBase64').and.resolveTo('');
-    const render = service['buildRenderHost'](document.createElement('div'), 'Documento', documento);
+    if (!jasmine.isSpy(service['imageToBase64'])) spyOn<any>(service, 'imageToBase64').and.resolveTo('');
+    const render = service['buildRenderHost'](source, service['nomeArquivoComercial'](documento), documento);
     TestBed.inject(HttpTestingController).expectOne(environment.apiUrl + '/config/textos-pdf').flush(texto);
     return render;
   };
 
+  it('capitaliza a descrição dos itens sem alterar siglas e códigos', () => {
+    const service = TestBed.inject(PdfExportService);
+    expect(service['descricaoItemPdf']('INSTALAÇÃO DE HD / SSD')).toBe('Instalação de HD / SSD');
+    expect(service['descricaoItemPdf']('PENTE DE MEMÓRIA RAM DDR4')).toBe('Pente de memória RAM DDR4');
+  });
+
+  it('mantém os itens sem grade interna e com a fonte dos campos do documento', async () => {
+    for (const documento of [{...dados, venda: false}, dados, {...dados, venda: false, ordem: {via: 'saida' as const, previsto: false}}]) {
+      const host = await montar({...documento, cliente: {...dados.cliente, endereco: 'Rua Central'}, itens: [...dados.itens, ...dados.itens]}, {});
+      try {
+        const tipografia = (el: Element) => {
+          const estilo = getComputedStyle(el);
+          return [estilo.fontSize, estilo.fontFamily, estilo.fontWeight, estilo.lineHeight, estilo.color];
+        };
+        const cliente = host.querySelectorAll('.pdf-dados-cliente h6');
+        const nome = tipografia(cliente[1]);
+        expect(tipografia(cliente[2])).toEqual(nome);
+        const campos = host.querySelectorAll('.pdf-commercial-item-field');
+        expect(campos.length).toBe(8);
+        campos.forEach(campo => {
+          expect(getComputedStyle(campo).borderWidth).toBe('0px');
+          expect(getComputedStyle(campo).paddingTop).toBe('2px');
+          expect(tipografia(campo.querySelector('h6')!)).toEqual(nome);
+        });
+        expect(getComputedStyle(host.querySelector('.pdf-commercial-item-row-compact')!).borderTopWidth).toBe('0px');
+      } finally { host.remove(); }
+    }
+  });
+
+  it('repete empresa, número e data no cabeçalho do orçamento sem os campos da OS', async () => {
+    const host = await montar({...dados, venda: false}, {
+      EMPRESA_OS: 'CNPJ 123\nRua Central', ORCAMENTO: 'Condições comerciais. '.repeat(600)
+    });
+    try {
+      const paginas = host.querySelectorAll('.pdf-page-section');
+      expect(paginas.length).toBeGreaterThan(1);
+      paginas.forEach(pagina => {
+        const header = pagina.querySelector('.pdf-orcamento-header')!;
+        expect(header.textContent).toContain('Rua Central');
+        expect(header.textContent).toContain('Orçamento Nº 000024');
+        expect(header.querySelector('time')?.textContent).toBeTruthy();
+        expect(header.textContent).not.toContain('Responsável técnico');
+      });
+    } finally { host.remove(); }
+  });
+
+  it('emite as duas vias de entrada com cabeçalho completo na mesma folha', async () => {
+    const source = document.createElement('div');
+    source.innerHTML = '<div data-os-texto="descricao"><label>Solicitação</label><div class="details-richtext">Limpeza</div></div>';
+    const host = await montar({...dados, venda: false, ordem: {
+      via: 'entrada', previsto: false, entrada: '01/01/2026 10:20', saida: '02/01/2026'
+    }}, {EMPRESA_OS: 'Rua Central', ORDEM_SERVICO: 'Condições', GARANTIA_OS: 'Garantia exclusiva'}, source);
+    try {
+      expect(host.textContent).toContain('Via interna');
+      expect(host.querySelector('.pdf-os-header')?.textContent).toContain('Via do cliente');
+      const interna = host.querySelector('hr + .pdf-via-interna')!;
+      expect(host.querySelectorAll('.pdf-os-header').length).toBe(2);
+      const cabecalho = interna.querySelector('.pdf-os-header')!;
+      expect(cabecalho.textContent).toContain('Entrada · Via interna');
+      expect(cabecalho.textContent).toContain('Rua Central');
+      expect(cabecalho.textContent).toContain('01/01/2026 10:20');
+      expect(interna.querySelector('.pdf-texto-final')).toBeNull();
+      expect(interna.textContent).not.toContain('Condições');
+      expect(interna.textContent).toContain('000024');
+      expect(host.querySelectorAll('.pdf-dados-cliente').length).toBe(2);
+      expect(host.textContent?.match(/Limpeza/g)?.length).toBe(2);
+      expect(host.querySelectorAll('.pdf-page-section').length).toBe(1);
+      expect(host.querySelector('.pdf-texto-final + hr')).not.toBeNull();
+      expect(interna.lastElementChild?.classList).toContain('pdf-assinaturas');
+      expect(interna.querySelectorAll('.pdf-assinaturas span').length).toBe(2);
+      expect(host.textContent).not.toContain('02/01/2026');
+      expect(host.textContent).not.toContain('Garantia exclusiva');
+      expect(host.querySelectorAll('.pdf-texto-final').length).toBe(1);
+      expect(host.querySelectorAll('.pdf-assinaturas').length).toBe(1);
+      expect(host.querySelector('.pdf-commercial-closing, .pdf-commercial-items')).toBeNull();
+    } finally { host.remove(); }
+  });
+
+  it('lista produtos e serviços apenas no laudo técnico, com os subtotais registrados', async () => {
+    for (const via of ['entrada', 'saida', 'cliente'] as const) {
+      const host = await montar({...dados, venda: false, ordem: {via, previsto: false}, total: 125,
+        itens: [
+          {tipo_item: 'PRODUTO', descricao: 'Cabo USB', quantidade: 2, valor_unitario: 12.5},
+          {tipo_item: 'SERVICO', descricao: 'Formatação', quantidade: 1, valor_unitario: 100}
+        ]}, {GARANTIA_OS: 'Garantia da loja'});
+      try {
+        const linhas = host.querySelectorAll('.pdf-commercial-item-row');
+        expect(linhas.length).toBe(via === 'saida' ? 2 : 0);
+        if (via === 'saida') {
+          expect(host.textContent).toContain('Produtos e serviços');
+          expect(linhas[0].textContent).toContain('Cabo USB');
+          expect(linhas[0].textContent).toContain('25,00');
+          expect(linhas[1].textContent).toContain('Formatação');
+          expect(host.textContent).not.toContain('Garantia da loja');
+        }
+      } finally { host.remove(); }
+    }
+  });
+
+  it('mostra a forma de pagamento apenas na via do cliente da OS', async () => {
+    for (const via of ['entrada', 'saida', 'cliente'] as const) {
+      const host = await montar({...dados, venda: false, ordem: {via, previsto: false},
+        pagamentos: [{ forma: 'PIX', valor: 150 }]}, {});
+      try {
+        expect(host.textContent?.includes('Forma de pagamento')).toBe(via === 'cliente');
+        expect(host.textContent?.includes('PIX')).toBe(via === 'cliente');
+      } finally { host.remove(); }
+    }
+  });
+
+  it('omite a situação nos cabeçalhos de todas as vias da OS', async () => {
+    for (const via of ['entrada', 'saida', 'cliente'] as const) {
+      const ordem = { via, previsto: false, status: 'EM ATENDIMENTO', responsavel: 'Ana' };
+      const host = await montar({...dados, venda: false, ordem}, {});
+      try {
+        const headers = host.querySelectorAll('.pdf-os-header');
+        expect(headers.length).toBeGreaterThan(0);
+        headers.forEach(header => {
+          expect(header.textContent).toContain('Responsável técnico: Ana');
+          expect(header.textContent).not.toContain('Situação');
+          expect(header.textContent).not.toContain('EM ATENDIMENTO');
+        });
+      } finally { host.remove(); }
+    }
+  });
+
+  it('divide o cabeçalho da OS e só imprime a saída quando informada', async () => {
+    for (const saida of [undefined, '29/12/2026 14:30']) {
+      const host = await montar({...dados, venda: false, ordem: {
+        via: 'saida', previsto: false, responsavel: 'Ana', entrada: '28/12/2026 10:00', saida, tipo: 'Oficina'
+      }}, {EMPRESA_OS: 'CNPJ 123\nRua Central'});
+      try {
+        const cabecalho = host.querySelector<HTMLElement>('.pdf-os-header')!;
+        const empresa = cabecalho.querySelector<HTMLElement>('.pdf-render-brand')!;
+        const atendimento = cabecalho.querySelector<HTMLElement>('.pdf-os-atendimento')!;
+        expect(empresa.textContent).toContain('Rua Central');
+        expect(empresa.offsetWidth).toBeLessThanOrEqual(cabecalho.offsetWidth / 2);
+        expect(atendimento.textContent).toContain('Ordem de Serviço Nº 000024');
+        expect(atendimento.querySelector('.pdf-os-via')?.textContent).toBe('Laudo técnico');
+        expect(atendimento.textContent).toContain('Responsável técnico: Ana');
+        expect(atendimento.textContent).toContain('Entrada: 28/12/2026 10:00');
+        expect(atendimento.textContent?.includes('Saída:')).toBe(!!saida);
+        expect(atendimento.textContent).toContain('Oficina');
+      } finally { host.remove(); }
+    }
+  });
+
   it('acrescenta ao final o texto do tipo de documento', async () => {
-    const textos = {ORDEM_SERVICO: 'Texto OS', VENDA: 'Texto venda', ORCAMENTO: 'Linha 1\n\n<b>Linha 2</b>'};
+    const textos = {GARANTIA_OS: 'Texto OS', VENDA: 'Texto venda', ORCAMENTO: 'Linha 1\n\n<b>Linha 2</b>'};
     const casos: [DadosComerciaisPdf, string][] = [
       [dados, textos.VENDA],
       [{...dados, venda: false}, textos.ORCAMENTO],
-      [{...dados, venda: false, ordem: {previsto: false}}, textos.ORDEM_SERVICO]
+      [{...dados, venda: false, ordem: {via: 'cliente', previsto: false}}, 'TERMO DE GARANTIA\n' + textos.GARANTIA_OS]
     ];
     for (const [documento, esperado] of casos) {
       const host = await montar(documento, textos);
@@ -217,7 +377,7 @@ describe('PDF comercial', () => {
   });
 
   it('mantém as assinaturas juntas no fim da OS com várias páginas', async () => {
-    const host = await montar({...dados, venda: false, ordem: {previsto: true}}, {ORDEM_SERVICO: 'Termos e condições. '.repeat(600)});
+    const host = await montar({...dados, venda: false, ordem: {via: 'cliente', previsto: true}}, {GARANTIA_OS: 'Termos e condições. '.repeat(600)});
     try {
       const paginas = host.querySelectorAll<HTMLElement>('.pdf-page-section');
       expect(paginas.length).toBeGreaterThan(1);

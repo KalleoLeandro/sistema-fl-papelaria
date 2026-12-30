@@ -369,3 +369,47 @@
 .panel-card[hidden] {
   display: none !important;
 }
+
+.period-header,
+.period-filters {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.period-filters {
+  display: flex;
+  align-items: center;
+}
+
+.period-filters input {
+  margin-inline-start: 0.3rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--fl-line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--fl-ink);
+}
+
+.period-search {
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--fl-blue);
+  color: #fff;
+  font-weight: 600;
+}
+
+.period-search:disabled {
+  opacity: 0.6;
+}
+
+.period-total {
+  margin: 0.35rem 0 0;
+  color: var(--fl-muted);
+}
+
+.period-error {
+  margin: 0;
+  padding: 0.75rem 1.25rem 0;
+  color: #b91c1c;
+}

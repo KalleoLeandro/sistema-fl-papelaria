@@ -23,8 +23,10 @@ import br.com.flinformatica.sistema_controle_equipamentos.models.response.CaixaR
 
 public interface FluxoComercialService {
  VendaResponse salvarRascunhoOs(int id,CriarVendaRequest request);
+ void retomarOrcamentoOs(int os, boolean aprovar);
  OrcamentoResponse aprovarOrcamentoOs(int id);
  VendaResponse buscarVendaPorOs(int id);
+ boolean concluirChamadoSemCobranca(int id);
 
 	OrcamentoResponse buscarOrcamentoPorId(int id);
 

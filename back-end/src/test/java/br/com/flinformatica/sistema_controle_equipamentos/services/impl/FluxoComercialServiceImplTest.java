@@ -49,6 +49,16 @@ import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoSe
 
 @ExtendWith(MockitoExtension.class)
 class FluxoComercialServiceImplTest {
+    @Test
+    void rejeicaoDeOsExigeJustificativa() {
+        var pedido = new RejeitarOrcamentoRequest();
+        pedido.setId_orcamento(30);
+        pedido.setMotivo("   ");
+        when(repository.buscarOrcamentoPorId(30)).thenReturn(OrcamentoResponse.builder()
+                .id(30).status("ABERTO").id_ordem_servico(7).build());
+        assertThrows(DefaultErrorException.class, () -> service.rejeitarOrcamento(pedido));
+        verify(repository, org.mockito.Mockito.never()).finalizarOsPorRejeicao(eq(7), eq(30), org.mockito.ArgumentMatchers.anyString());
+    }
 
 	@Mock
 	private FluxoComercialRepository repository;
@@ -318,7 +328,8 @@ class FluxoComercialServiceImplTest {
 				OrcamentoResponse.builder().id(30).status("REJEITADO").build());
 
 		assertEquals("REJEITADO", service.rejeitarOrcamento(rejeitar).getStatus());
-		verify(repository).rejeitarOrcamento(eq(30), contains("Cliente desistiu"));
+		verify(repository).finalizarOsPorRejeicao(7, 30, "Cliente desistiu");
+        verify(repository).rejeitarOrcamento(eq(30), contains("Cliente desistiu"));
 		verify(notificacaoService).notificarAlteracao("ORCAMENTO", 30, "rejeitou");
 
 		ReabrirOrcamentoRequest reabrir = new ReabrirOrcamentoRequest();

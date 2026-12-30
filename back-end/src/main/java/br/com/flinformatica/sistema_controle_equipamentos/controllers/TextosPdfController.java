@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TextosPdfController {
     private final JdbcTemplate jdbc;
-    public enum Tipo { ORDEM_SERVICO, VENDA, ORCAMENTO }
+    public enum Tipo { ORDEM_SERVICO, VENDA, ORCAMENTO, EMPRESA_OS, GARANTIA_OS }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','DEV','COMERCIAL','USER')")
@@ -35,11 +35,13 @@ public class TextosPdfController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void salvar(@RequestBody Map<String, String> textos) {
         if (textos.size() != Tipo.values().length)
-            throw new DefaultErrorException("Informe os três tipos de documento.", HttpStatus.BAD_REQUEST);
+            throw new DefaultErrorException("Informe todos os textos de PDF.", HttpStatus.BAD_REQUEST);
         for (Tipo tipo : Tipo.values()) {
             String texto = textos.get(tipo.name());
             if (texto == null || texto.getBytes(StandardCharsets.UTF_8).length > 65535)
                 throw new DefaultErrorException("Texto ausente ou acima de 65.535 bytes para " + tipo, HttpStatus.BAD_REQUEST);
+            if (tipo == Tipo.EMPRESA_OS && (texto.length() > 300 || texto.lines().count() > 6))
+                throw new DefaultErrorException("Use até 300 caracteres e seis linhas nos dados da empresa.", HttpStatus.BAD_REQUEST);
             jdbc.update("""
                 INSERT INTO textos_padrao_pdf (tipo_documento, texto) VALUES (?, ?)
                 ON DUPLICATE KEY UPDATE texto = ?

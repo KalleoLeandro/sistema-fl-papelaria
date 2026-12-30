@@ -237,7 +237,7 @@ body :focus-visible { outline: 2px solid var(--fl-blue); outline-offset: 3px; }
 
 body :is(.btn:where(:not(.btn-link)), .mat-mdc-unelevated-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .login-button) {
   --fl-btn-bg: var(--fl-action);
-  --fl-btn-fg: #fff;
+  --fl-btn-fg: var(--fl-action-text, #fff);
   --fl-btn-border: transparent;
   --fl-btn-hover: var(--fl-action-hover);
   background: var(--fl-btn-bg) !important;
@@ -256,8 +256,9 @@ body :is(.mat-mdc-outlined-button, .btn-secondary, .btn-light, .btn-dark,
 }
 body :is(.btn-danger, .btn-action-delete, .btn-outline-danger, .mat-warn) {
   --fl-btn-bg: var(--fl-action-danger);
-  --fl-btn-fg: #fff;
-  --fl-btn-hover: #91162a;
+  --fl-btn-fg: var(--fl-danger-label, #fff);
+  --fl-btn-hover: color-mix(in srgb, var(--fl-action-danger), black 20%);
+  --fl-btn-hover-text: var(--fl-danger-label, #fff);
 }
 body .btn.btn-outline-danger {
   --fl-btn-bg: var(--fl-action-secondary);
@@ -267,7 +268,7 @@ body .btn.btn-outline-danger {
 
 body :is(.btn:where(:not(.btn-link)), .mat-mdc-unelevated-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .login-button):is(:hover, :active, :focus-visible) {
   background: var(--fl-btn-hover) !important;
-  color: #fff !important;
+  color: var(--fl-btn-hover-text, var(--fl-action-text, #fff)) !important;
 }
 body :is(.btn, .mat-mdc-button-base):focus-visible {
   outline: 3px solid var(--fl-link);

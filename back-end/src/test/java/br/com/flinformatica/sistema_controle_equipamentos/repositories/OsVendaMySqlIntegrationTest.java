@@ -121,7 +121,7 @@ class OsVendaMySqlIntegrationTest {
     assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10",BigDecimal.class)));
     assertEquals(paga.getId(),tx.execute(s->service.criarVenda(rascunho)).getId());
     assertEquals(0,new BigDecimal("2").compareTo(jdbc.queryForObject("SELECT estoque_atual FROM produtos WHERE codigo=10",BigDecimal.class)));
-    var osService=new br.com.flinformatica.sistema_controle_equipamentos.services.impl.AvulsoServiceImpl(new AvulsoRepository(named),usuario,mock(ClienteService.class),mock(EmpresaRepository.class),mock(NotificacaoService.class),mock(AtualizacoesService.class));
+    var osService=new br.com.flinformatica.sistema_controle_equipamentos.services.impl.AvulsoServiceImpl(new AvulsoRepository(named),usuario,mock(ClienteService.class),mock(EmpresaRepository.class),mock(NotificacaoService.class),mock(AtualizacoesService.class),service);
     assertThrows(DefaultErrorException.class, () -> tx.executeWithoutResult(s -> osService.alterarStatus(5, 2, "")));
     perfil("USER");
     assertThrows(DefaultErrorException.class, () -> tx.executeWithoutResult(s -> osService.alterarStatus(5, 4, "Cancelar paga")));
@@ -140,8 +140,12 @@ class OsVendaMySqlIntegrationTest {
     jdbc.update("INSERT INTO orcamentos(id,origem_tipo,id_ordem_servico,cliente_nome,status) VALUES(60,'AVULSO',6,'Cliente teste','ABERTO')");
     var rejeitar = new RejeitarOrcamentoRequest();
     rejeitar.setId_orcamento(60);
+    assertThrows(DefaultErrorException.class, () -> tx.execute(s -> service.rejeitarOrcamento(rejeitar)));
+    assertEquals(2, jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=6", Integer.class));
     rejeitar.setMotivo("Cliente reprovou");
     assertEquals("REJEITADO", tx.execute(s -> service.rejeitarOrcamento(rejeitar)).getStatus());
+    assertEquals(3, jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=6", Integer.class));
+    assertTrue(jdbc.queryForObject("SELECT observacoes FROM ordens_servico WHERE id=6", String.class).contains("Cliente reprovou"));
     var cancelar=venda(6);cancelar.setPagamentos(null);var cancelada=tx.execute(s->service.salvarRascunhoOs(6,cancelar));
     tx.executeWithoutResult(s->osService.alterarStatus(6,4,"Cliente desistiu"));
     assertEquals(0,cancelada.getId());assertNull(repository.buscarVendaPorOs(6));assertEquals(1,repository.buscarPreparacaoOs(6).getItens().size());
@@ -247,6 +251,35 @@ class OsVendaMySqlIntegrationTest {
     assertEquals(new BigDecimal("120.00"),vendaExcecao.getTotal_geral());
     assertEquals(new BigDecimal("0.00"),vendaExcecao.getItens().getFirst().getValor_desconto());
     assertEquals(new BigDecimal("150.00"),jdbc.queryForObject("SELECT valor_padrao FROM servicos WHERE codigo=80",BigDecimal.class));
+    jdbc.update("INSERT INTO chamados(id,id_empresa,descricao,data_inicio,data_fim,solicitante) VALUES(90,21,'Teste',NOW(),NOW(),'Cliente')");
+    jdbc.update("INSERT INTO ordens_servico(id,id_chamado,id_empresa,status_atendimento,total,executores,descricao) VALUES(90,90,21,3,0,'[]','Teste')");
+    jdbc.update("INSERT INTO orcamentos(id,origem_tipo,id_ordem_servico,cliente_nome,status,total_geral) VALUES(90,'AVULSO',90,'Empresa','APROVADO',20)");
+    jdbc.update("INSERT INTO orcamento_itens(id_orcamento,tipo_item,descricao,quantidade,valor_unitario,valor_total,ordem) VALUES(90,'SERVICO','Servico',1,20,20,1)");
+    assertEquals(Boolean.FALSE, tx.execute(s -> service.concluirChamadoSemCobranca(90)));
+    assertEquals(3, jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=90",Integer.class));
+    jdbc.update("UPDATE orcamentos SET desconto_financeiro=20,total_geral=0 WHERE id=90");
+    assertEquals(Boolean.TRUE,tx.execute(s -> service.concluirChamadoSemCobranca(90)));
+    assertEquals(6, jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=90",Integer.class));
+    assertNull(repository.buscarVendaPorOs(90));
+    assertThrows(DefaultErrorException.class,()->tx.execute(s->service.concluirChamadoSemCobranca(3)));
+    jdbc.update("INSERT INTO ordens_servico(id,id_cliente,status_atendimento,total,executores,descricao) VALUES(92,1,4,0,'[]','Retomada')");
+    jdbc.update("INSERT INTO orcamentos(id,origem_tipo,id_ordem_servico,cliente_nome,status,total_geral) VALUES(92,'AVULSO',92,'Cliente','REJEITADO',45)");
+    for (int destino : List.of(1,5)) {
+        tx.executeWithoutResult(s -> osService.moverNoQuadro(92,destino,""));
+        assertEquals("REABERTO",repository.buscarOrcamentoPorId(92).getStatus());
+        tx.executeWithoutResult(s -> osService.moverNoQuadro(92,4,"Cancelar"));
+        jdbc.update("UPDATE orcamentos SET status='APROVADO',aprovado_em=NOW() WHERE id=92");
+    }
+    assertThrows(DefaultErrorException.class, () -> tx.executeWithoutResult(s -> osService.moverNoQuadro(92,3,"")));
+    assertEquals(4,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=92",Integer.class));
+    jdbc.update("INSERT INTO orcamento_itens(id_orcamento,tipo_item,descricao,quantidade,valor_unitario,valor_total,ordem) VALUES(92,'SERVICO','Servico',1,45,45,1)");
+    jdbc.update("UPDATE orcamentos SET status='REJEITADO' WHERE id=92");
+    tx.executeWithoutResult(s -> osService.moverNoQuadro(92,3,""));
+    var retomado = repository.buscarOrcamentoPorId(92);
+    assertEquals("APROVADO",retomado.getStatus());
+    assertEquals(1,retomado.getItens().size());
+    assertEquals(new BigDecimal("45.00"),retomado.getTotal_geral());
+    assertNull(repository.buscarVendaPorOs(92));
     int quantidadeVendas=jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class);
     jdbc.execute("CREATE TRIGGER falhar_conclusao BEFORE UPDATE ON ordens_servico FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='falha atomica'");
     assertThrows(Exception.class,()->tx.execute(s->service.criarVenda(venda(3))));assertEquals(quantidadeVendas,jdbc.queryForObject("SELECT COUNT(*) FROM vendas",Integer.class));assertEquals(3,jdbc.queryForObject("SELECT status_atendimento FROM ordens_servico WHERE id=3",Integer.class));

@@ -1,0 +1,102 @@
+<div class="container-fluid">
+  <section class="card">
+    <header class="card-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h6 class="mb-1">Temas do sistema</h6>
+        <small>As alterações valem para todos os usuários após salvar e recarregar a página.</small>
+      </div>
+      @if (alterado) { <span role="status">Alterações não salvas</span> }
+    </header>
+    @if (temas.falha()) {
+      <div class="card-body" role="alert">
+        Não foi possível carregar a configuração.
+        <button class="btn btn-primary" [disabled]="carregando" (click)="tentarNovamente()">Tentar novamente</button>
+      </div>
+    } @else {
+      <fieldset class="card-body" [disabled]="salvando || carregando">
+        <h5>Identidade visual</h5>
+        <div class="titulos">
+          <label>Título do sistema
+            <input class="form-control" maxlength="80" [(ngModel)]="form.titulo">
+          </label>
+          <label>Título no cabeçalho dos PDFs
+            <input class="form-control" maxlength="80" [(ngModel)]="form.tituloPdf">
+          </label>
+        </div>
+        <p class="dica" id="orientacao-logos">
+          Recomendamos uma logo quadrada de <strong>512 × 512 px (1:1)</strong>, de preferência em PNG com fundo transparente.
+          Imagens retangulares mantêm a proporção e podem deixar espaço livre nas laterais ou acima e abaixo.<br>
+          Formatos aceitos: PNG, JPEG ou WebP de até 5 MB. O login e os PDFs usam a logo do sistema até você escolher outra.
+        </p>
+        <div class="logos">
+          @for (logo of logos; track logo.id) {
+            <div class="logo">
+              <img [src]="form[logo.id] || form.logo || 'fl.png'" [alt]="logo.nome">
+              <div>
+                <strong>{{ logo.nome }}</strong>
+                <input hidden type="file" #arquivo accept="image/png,image/jpeg,image/webp" (change)="imagem(logo.id, arquivo)">
+                <button class="btn btn-outline-primary btn-sm" (click)="arquivo.click()" aria-describedby="orientacao-logos" [attr.aria-label]="'Escolher logo de ' + logo.nome">Escolher imagem</button>
+                @if (form[logo.id]) {
+                  <button class="btn btn-link btn-sm" (click)="form[logo.id] = ''" [attr.aria-label]="'Remover logo de ' + logo.nome">Remover</button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <div class="barra">
+          <h5>Cores</h5>
+          <div class="d-flex gap-2">
+            <button class="btn" [class]="modo === 'claro' ? 'btn-primary' : 'btn-outline-primary'" [attr.aria-pressed]="modo === 'claro'" (click)="modo = 'claro'">Claro</button>
+            <button class="btn" [class]="modo === 'escuro' ? 'btn-primary' : 'btn-outline-primary'" [attr.aria-pressed]="modo === 'escuro'" (click)="modo = 'escuro'">Escuro</button>
+          </div>
+          <button class="btn btn-link" (click)="form[modo] = {}">Restaurar cores deste modo</button>
+        </div>
+        @let p = paleta;
+        <div class="personalizar">
+          <div>
+            @for (grupo of grupos; track grupo.nome) {
+              <h6>{{ grupo.nome }}</h6>
+              <div class="cores">
+                @for (cor of grupo.campos; track cor) {
+                  <label class="cor">
+                    <input type="color" [value]="p[cor]" (input)="alterar(cor, $any($event.target).value)">
+                    <span>{{ cores[cor] }}<small>{{ p[cor] }}</small></span>
+                  </label>
+                }
+              </div>
+            }
+          </div>
+          <aside>
+            <h6>Prévia do modo {{ modo }}</h6>
+            <div class="preview" [style.background]="p.fundo" [style.color]="p.texto" [style.borderColor]="p.borda">
+              <div class="menu" [style.background]="'linear-gradient(160deg,'+p.menu+','+p.menuFim+')'" [style.color]="p.menuTexto">
+                <img [src]="form.logo || 'fl.png'" alt="">
+                <strong>{{ form.titulo }}</strong>
+                <span><i class="fa-solid fa-cart-shopping" [style.color]="p.menuDestaque"></i> Vendas</span>
+                <span><i class="fa-solid fa-gear" [style.color]="p.menuDestaque"></i> Config</span>
+              </div>
+              <div class="amostra" [style.background]="p.painel" [style.borderColor]="p.borda">
+                <b [style.background]="'linear-gradient(90deg,'+p.cabecalho+','+p.cabecalhoFim+')'">Vendas do dia</b>
+                <div class="conteudo">
+                  <strong [style.color]="p.link">Cliente</strong>
+                  <div class="campo" [style.background]="p.suave" [style.borderColor]="p.destaque">Consumidor final</div>
+                  <small [style.color]="p.muted">Código 000006</small>
+                  <span [style.background]="'linear-gradient(120deg,'+p.botao+','+p.botaoFim+')'" [style.color]="p.botaoTexto">Nova venda</span>
+                  <span [style.background]="p.secundario" [style.color]="p.secundarioTexto">Voltar</span>
+                  <span [style.background]="p.perigo" [style.color]="p.perigoTexto">Excluir</span>
+                </div>
+              </div>
+            </div>
+            <h6>Cabeçalho do PDF</h6>
+            <div class="pdf"><img [src]="form.logoPdf || form.logo || 'fl.png'" alt="">{{ form.tituloPdf }}</div>
+          </aside>
+        </div>
+        <div class="barra">
+          <button class="btn btn-link me-auto" (click)="restaurar()">Restaurar padrão do sistema</button>
+          <button class="btn btn-outline-primary" [disabled]="!alterado" (click)="cancelar()">Cancelar</button>
+          <button class="btn btn-primary" [disabled]="!alterado" (click)="salvar()">{{ salvando ? 'Salvando…' : 'Salvar para todos' }}</button>
+        </div>
+      </fieldset>
+    }
+  </section>
+</div>

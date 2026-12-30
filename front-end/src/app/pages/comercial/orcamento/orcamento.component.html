@@ -7,8 +7,12 @@
           <h2>{{ cadastroOrcamento ? 'Novo orçamento' : tituloTela }}</h2><small *ngIf="venda?.status==='RASCUNHO' && origemTipo==='AVULSO'">Itens e valores previstos para a OS</small><small *ngIf="venda?.status==='CANCELADA'">Venda cancelada &middot; hist&#243;rico preservado</small>
         </div>
         <div class="toolbar-actions">
-          <button *ngIf="podeExportarPdf" mat-flat-button type="button" class="btn btn-primary pdf-hide" [disabled]="carregandoDadosCliente || consultandoCliente || processando" (click)="exportarPdf()">
-            Exportar PDF
+          <button *ngIf="podeReabrirOrcamento" mat-flat-button type="button" class="btn btn-primary pdf-hide"
+            [disabled]="processando || carregando" (click)="reabrirOrcamento()">Reabrir e editar</button>
+          <button *ngIf="somenteLeitura && !ehFluxoVenda && orcamento && !podeReabrirOrcamento && orcamento.origem_tipo !== 'PDV'"
+            mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="editarOrcamento()">Editar orçamento</button>
+          <button *ngIf="podeExportarPdf" mat-flat-button type="button" class="btn btn-primary pdf-hide" [disabled]="processando || (!osDoLaudo && (carregandoDadosCliente || consultandoCliente))" (click)="exportarPdf()">
+            {{ osDoLaudo ? "Gerar comprovante" : "Exportar PDF" }}
           </button>
           <button *ngIf="modoPdv && !somenteLeitura && origemTipo!=='AVULSO'" mat-flat-button type="button" class="btn btn-primary" (click)="novoPdv()" [disabled]="processando || carregando || !!vendaPendente">Novo PDV</button>
           <button mat-flat-button type="button" class="btn btn-light" (click)="voltar()">Voltar</button>
@@ -70,18 +74,21 @@
                     <h3>{{ ehFluxoVenda ? 'Adicionar itens' : 'Montar orçamento' }}</h3>
                     <p>{{ ehFluxoVenda ? 'Pesquise no catalogo para montar a venda com mais clareza.' : 'Pesquise no catalogo para montar o orcamento no mesmo fluxo da venda.' }}</p>
                   </div>
-                  @if (!orcamentoBloqueado && !somenteLeitura) {
-                    <div class="d-flex gap-2 flex-wrap">
-                      <button type="button" class="btn btn-outline-primary" [disabled]="processando" (click)="cadastrarItem('PRODUTO')">+ Produto</button>
-                      <button type="button" class="btn btn-outline-primary" [disabled]="processando" (click)="cadastrarItem('SERVICO')">+ Serviço</button>
-                    </div>
-                  }
                 </div>
 
                 <div class="pdv-search-controls">
+                  <div class="d-flex align-items-center gap-2">
+                    <label for="pesquisa-catalogo" class="mb-0">Pesquisar produto ou serviço</label>
+                    @if (!orcamentoBloqueado && !somenteLeitura) {
+                      <button type="button" class="btn btn-primary btn-icon-action rounded-circle p-0 d-inline-flex align-items-center justify-content-center"
+                        aria-label="Cadastrar produto ou serviço" title="Cadastrar produto ou serviço"
+                        [disabled]="processando" (click)="cadastrarItem()">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
                   <mat-form-field appearance="fill" class="catalog-search__field">
-                    <mat-label>Pesquisar produto ou serviço</mat-label>
-                    <input
+                    <input id="pesquisa-catalogo"
                       matInput
                       [(ngModel)]="catalogoPesquisa"
                       (ngModelChange)="aoAlterarPesquisa()"
@@ -152,13 +159,10 @@
                       <input matInput [(ngModel)]="acrescimoFinanceiro" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="recalcularResumo()" [disabled]="orcamentoBloqueado" />
                     </mat-form-field>
                     <mat-form-field appearance="fill" class="full">
-                      <mat-label>Observacoes</mat-label>
+                      <mat-label>Observações</mat-label>
                       <textarea matInput [(ngModel)]="observacoes" rows="4" [disabled]="orcamentoBloqueado"></textarea>
                     </mat-form-field>
-                    <mat-form-field appearance="fill" class="full">
-                      <mat-label>Motivo da rejeicao</mat-label>
-                      <textarea matInput [(ngModel)]="motivoRejeicao" rows="3" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'"></textarea>
-                    </mat-form-field>
+
                   </div>
                 </details>
               </article>
@@ -209,20 +213,7 @@
                   </article>
                 </div>
 
-                <div *ngIf="!somenteLeitura && !ehFluxoVenda" class="actions pdv-budget-actions">
-                  <button mat-flat-button type="button" class="btn btn-primary" (click)="salvarOrcamento()" [disabled]="orcamentoBloqueado">
-                    Salvar orcamento
-                  </button>
-                  <button *ngIf="podeReabrirOrcamento" mat-flat-button type="button" class="btn btn-outline-secondary" (click)="reabrirOrcamento()">
-                    Reabrir orcamento
-                  </button>
-                  <button mat-flat-button type="button" class="btn btn-danger" (click)="rejeitarOrcamento()" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'">
-                    {{ dados.status === 'REJEITADO' ? 'Orcamento rejeitado' : 'Rejeitar orcamento' }}
-                  </button>
-                  <button mat-flat-button type="button" class="btn btn-success" (click)="aprovarOrcamento()" [disabled]="dados.status === 'APROVADO' || dados.status === 'REJEITADO'">
-                    {{ dados.status === 'APROVADO' ? 'Orçamento aprovado' : ehOrcamentoOs ? 'Aprovar orçamento' : 'Ir para venda' }}
-                  </button>
-                </div>
+
 
                 <section *ngIf="venda && !ehFluxoVenda && !ehOrcamentoOs" class="pdv-linked-sale">
                   <div class="editor-toolbar">
@@ -249,6 +240,15 @@
                   <p>{{ ehFluxoVenda ? 'Pesquise um item ou toque em um atalho para comecar a venda.' : 'Pesquise um item para comecar a montar o orcamento.' }}</p>
                 </div>
               </ng-template>
+              @if (!somenteLeitura && !ehFluxoVenda && !orcamentoBloqueado) {
+                <div class="actions pdv-budget-actions">
+                  <button mat-flat-button type="button" class="btn btn-primary" (click)="salvarOrcamento()" [disabled]="processando">Salvar orçamento</button>
+                  <button mat-flat-button type="button" class="btn btn-danger" (click)="confirmarDecisao('rejeitar')" [disabled]="processando">Rejeitar orçamento</button>
+                  <button mat-flat-button type="button" class="btn btn-success" (click)="confirmarDecisao('aprovar')" [disabled]="processando || !itens.length">
+                    {{ ehOrcamentoOs ? 'Aprovar orçamento' : 'Ir para venda' }}
+                  </button>
+                </div>
+              }
             </aside>
           </section>
       </div>
@@ -337,28 +337,35 @@
       </div>
       <div class="modal-body">
         <div class="pagamentos-grid">
-          <mat-form-field appearance="fill" *ngFor="let pagamento of pagamentosEdicao">
-            <mat-label>{{ formaPagamentoLabel(pagamento.forma_pagamento) }}</mat-label>
-            <input matInput [(ngModel)]="pagamento.valor_informado" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="aoAlterarValorPagamento()" [disabled]="orcamentoBloqueado || processando" />
-          </mat-form-field>
-
-          <mat-form-field appearance="fill">
-            <mat-label>Desconto</mat-label>
-            <input matInput [(ngModel)]="descontoFinanceiro" type="text" currencyMask [options]="moneyMaskOptions" (ngModelChange)="recalcularResumo()" [disabled]="orcamentoBloqueado || processando" />
-          </mat-form-field>
+          <div>
+            <mat-form-field appearance="fill" *ngFor="let pagamento of pagamentosEdicao">
+              <mat-label>{{ formaPagamentoLabel(pagamento.forma_pagamento) }}</mat-label>
+              <input matInput [(valorReais)]="pagamento.valor_informado" type="text" (valorReaisChange)="aoAlterarValorPagamento()" [disabled]="orcamentoBloqueado || processando" />
+            </mat-form-field>
+            <mat-form-field appearance="fill">
+              <mat-label>Desconto</mat-label>
+              <input matInput [(valorReais)]="descontoFinanceiro" type="text" (valorReaisChange)="recalcularResumo()" [disabled]="orcamentoBloqueado || processando" />
+            </mat-form-field>
+          </div>
+          <div>
+            <div class="totals-panel pagamentos-totais">
+              <div><span>Total da venda</span><strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+              <div><span>Total informado</span><strong>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+              <div><span>Saldo</span><strong>{{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+              <div><span>Troco</span><strong>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
+            </div>
+            <label class="d-flex align-items-center gap-2 my-3">
+              <input type="checkbox" class="form-check-input m-0" [(ngModel)]="exibirObservacoesPagamento">
+              Exibir observações
+            </label>
+            @if (exibirObservacoesPagamento) {
+              <mat-form-field appearance="fill">
+                <mat-label>Observações</mat-label>
+                <textarea matInput [(ngModel)]="observacoes" rows="3" [disabled]="orcamentoBloqueado || processando"></textarea>
+              </mat-form-field>
+            }
+          </div>
         </div>
-
-        <div class="totals-panel pagamentos-totais">
-          <div><span>Total da venda</span><strong>{{ totalComercialAtual | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
-          <div><span>Total informado</span><strong>{{ totalPagoInformado | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
-          <div><span>Saldo</span><strong>{{ saldoPagamento | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
-          <div><span>Troco</span><strong>{{ trocoPagamento | currency:'BRL':'symbol':'1.2-2' }}</strong></div>
-        </div>
-
-        <mat-form-field appearance="fill" class="full-width">
-          <mat-label>Observacoes</mat-label>
-          <textarea matInput [(ngModel)]="observacoes" rows="3" [disabled]="orcamentoBloqueado || processando"></textarea>
-        </mat-form-field>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="fecharModalPagamentoVenda()" [disabled]="processando">Cancelar</button>
@@ -411,6 +418,26 @@
   </form>
 </ng-template>
 
+<ng-template #modalDecisao let-ref="dialogRef">
+  <section class="modal-item">
+    <h4 id="tituloDecisao">{{ decisao === 'rejeitar' ? 'Rejeitar orçamento?' : ehOrcamentoOs ? 'Aprovar orçamento?' : 'Prosseguir para a venda?' }}</h4>
+    @if (decisao === 'rejeitar') {
+      @if (ehOrcamentoOs) {
+        <p>A rejeição finalizará a ordem de serviço vinculada e registrará a justificativa no histórico.</p>
+      }
+      <label for="justificativa" class="form-label">Justificativa {{ ehOrcamentoOs ? '(obrigatória)' : '(opcional)' }}</label>
+      <textarea id="justificativa" class="form-control mb-3" rows="3" [(ngModel)]="motivoRejeicao" [required]="ehOrcamentoOs"></textarea>
+    }
+    <div class="d-flex gap-2 justify-content-end">
+      <button id="cancelarDecisao" type="button" class="btn btn-outline-primary" (click)="ref.close()">Cancelar</button>
+      <button type="button" class="btn btn-primary" (click)="ref.close(true)"
+        [disabled]="decisao === 'rejeitar' && ehOrcamentoOs && !motivoRejeicao.trim()">
+        {{ decisao === 'rejeitar' ? 'Confirmar rejeição' : ehOrcamentoOs ? 'Confirmar aprovação' : 'Continuar' }}
+      </button>
+    </div>
+  </section>
+</ng-template>
+
 <ng-template #modalLimpar let-ref="dialogRef">
   <section class="modal-item">
     <h4 id="tituloLimpar">Limpar carrinho?</h4>
@@ -425,11 +452,11 @@
 <ng-template #modalPdfVenda let-ref="dialogRef">
   <section class="modal-item">
     <h4 id="tituloPdfVenda">Venda {{ venda?.id | codigoInterno }} finalizada</h4>
-    <p>Deseja gerar o PDF desta venda?</p>
+    <p>{{ osDoLaudo ? 'Deseja gerar o laudo técnico da OS?' : 'Deseja gerar o PDF desta venda?' }}</p>
     <div class="d-flex flex-wrap gap-2 justify-content-end">
       <button type="button" id="dispensarPdf" class="btn btn-outline-primary" (click)="ref.close(false)">Não</button>
-      <button type="button" class="btn btn-primary" [disabled]="carregandoDadosCliente || consultandoCliente"
-        (click)="ref.close(true)">Gerar PDF</button>
+      <button type="button" class="btn btn-primary" [disabled]="!osDoLaudo && (carregandoDadosCliente || consultandoCliente)"
+        (click)="ref.close(true)">{{ osDoLaudo ? 'Gerar laudo técnico' : 'Gerar PDF' }}</button>
     </div>
   </section>
 </ng-template>

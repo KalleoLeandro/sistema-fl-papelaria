@@ -2,6 +2,7 @@ package br.com.flinformatica.sistema_controle_equipamentos.repositories;
 
 
 import java.util.List;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.springframework.dao.DataAccessException;
@@ -21,6 +22,19 @@ import lombok.RequiredArgsConstructor;
 @Repository
 @RequiredArgsConstructor
 public class DashboardRepository {
+
+	/**
+	 * Vendas e contas a receber, por data de competencia. A view financeiro_documentos
+	 * ja descarta a OS que virou venda, evitando somar a mesma receita duas vezes.
+	 * Aportes ficam de fora, como na DRE, por nao serem receita.
+	 */
+	private static final String RECEITAS = """
+			FROM financeiro_documentos d
+			LEFT JOIN financeiro_categorias c ON c.codigo=d.categoria
+			WHERE d.tipo='RECEBER' AND NOT d.cancelado
+			  AND COALESCE(c.grupo,d.categoria)<>'APORTE'
+			  AND d.competencia BETWEEN\s""";
+	private static final String RECEITAS_ATE_HOJE = RECEITAS + "DATE_FORMAT(CURDATE(), '%s') AND CURDATE() ";
 
 	private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 	
@@ -71,20 +85,7 @@ public class DashboardRepository {
 	 * @return resultado da operacao.
 	 */
 	public double retornarLucrosDoMes() {
-		String sql =
-			    "SELECT " +
-				" (SELECT COALESCE(SUM(valor_servico),0) FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
-			    	    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
-			    	    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) + " +
-
-				" (SELECT COALESCE(SUM(valor_servico),0) FROM ordens_servico " +
-			    	    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
-			    	    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) + " +
-
-			    	    " (SELECT COALESCE(SUM(valor_servico),0) FROM manutencao " +
-			    	    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-%m-01') " +
-			    	    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) " +
-			    	    " AS total_geral";		
+		String sql = "SELECT COALESCE(SUM(d.valor),0) " + RECEITAS_ATE_HOJE.formatted("%Y-%m-01");
 
 		try {
 			Double valor = namedParameterJdbcTemplate.queryForObject(
@@ -106,20 +107,7 @@ public class DashboardRepository {
 	 * @return resultado da operacao.
 	 */
 	public double retornarLucrosDoAno() {
-		String sql =
-				"SELECT " +
-				" (SELECT COALESCE(SUM(valor_servico),0) FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
-					    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
-					    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01')) + " +
-
-					    " (SELECT COALESCE(SUM(valor_servico),0) FROM ordens_servico " +
-					    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
-					    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01')) + " +
-
-					    " (SELECT COALESCE(SUM(valor_servico),0) FROM manutencao " +
-					    "   WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
-					    "   AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01')) " +
-					    " AS total_geral";		
+		String sql = "SELECT COALESCE(SUM(d.valor),0) " + RECEITAS_ATE_HOJE.formatted("%Y-01-01");
 
 		try {
 			Double valor = namedParameterJdbcTemplate.queryForObject(
@@ -307,23 +295,9 @@ public class DashboardRepository {
 			    "        WHEN 11 THEN 'novembro' " +
 			    "        WHEN 12 THEN 'dezembro' " +
 			    "    END AS mes, " +
-			    "    SUM(valor_servico) AS valor " +
+			    "    SUM(valor) AS valor " +
 			    "FROM ( " +
-			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM (SELECT base.* FROM chamados base WHERE NOT EXISTS (SELECT 1 FROM ordens_servico os WHERE os.id_chamado=base.id)) chamados " +
-			    "    WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
-			    "      AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
-
-			    "    UNION ALL " +
-
-			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM manutencao " +
-			    "    WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
-			    "      AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
-
-			    "    UNION ALL " +
-
-			    "    SELECT MONTH(data_fim) AS mes_num, valor_servico FROM ordens_servico " +
-			    "    WHERE data_fim >= DATE_FORMAT(NOW(), '%Y-01-01') " +
-			    "      AND data_fim < DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 YEAR), '%Y-01-01') " +
+			    "    SELECT MONTH(d.competencia) AS mes_num, d.valor " + RECEITAS_ATE_HOJE.formatted("%Y-01-01") +
 			    ") t " +
 			    "GROUP BY mes_num " +
 			    "ORDER BY mes_num";
@@ -337,6 +311,22 @@ public class DashboardRepository {
 		}
 	}
 	
+	/**
+	 * Soma as receitas do intervalo por dia (yyyy-MM-dd) ou por mes (yyyy-MM).
+	 */
+	public List<LucroDTO> retornarReceitasPorPeriodo(LocalDate inicio, LocalDate fim, boolean porDia) {
+		String sql = "SELECT DATE_FORMAT(d.competencia, :formato) AS mes, SUM(d.valor) AS valor "
+				+ RECEITAS + ":inicio AND :fim GROUP BY mes ORDER BY mes";
+		MapSqlParameterSource params = new MapSqlParameterSource("inicio", inicio)
+				.addValue("fim", fim)
+				.addValue("formato", porDia ? "%Y-%m-%d" : "%Y-%m");
+		try {
+			return namedParameterJdbcTemplate.query(sql, params, lucroMapper);
+		} catch (DataAccessException e) {
+			throw new DefaultErrorException("Erro ao consultar o faturamento do periodo.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
 	/**
 	 * Executa o metodo retornarQuantidadeAtendimentoPorTipo.
 	 * @return resultado da operacao.

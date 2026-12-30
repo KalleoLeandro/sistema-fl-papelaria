@@ -105,22 +105,19 @@
           <mat-form-field appearance="fill" class="app-field span-4"><mat-label>Prioridade</mat-label><mat-select formControlName="prioridade"><mat-option value="BAIXA">Baixa</mat-option><mat-option value="MEDIA">M&#233;dia</mat-option><mat-option value="ALTA">Alta</mat-option></mat-select></mat-form-field>
           <div class="span-12"><app-executores [value]="listaExecutores()" [usuarios]="executores()" [edicao]="!!id" (valueChange)="receberExecutores($event)"></app-executores></div>
 
-          <div class="span-12 app-editor-shell">
-            <label>Descrição do defeito</label>
-            <quill-editor formControlName="descricao" [modules]="quillConfig" class="editor-250" placeholder="Descrição do defeito"></quill-editor>
-          </div>
-          <div class="span-12 app-editor-shell">
-            <label>Laudo técnico</label>
-            <quill-editor formControlName="laudo_tecnico" [modules]="quillConfig" class="editor-250" placeholder="Laudo técnico"></quill-editor>
-          </div>
-          <div class="span-12 app-editor-shell">
-            <label>Solução do problema</label>
-            <quill-editor formControlName="solucao_problema" [modules]="quillConfig" class="editor-250" placeholder="Solução do problema"></quill-editor>
-          </div>
-          <div class="span-12 app-editor-shell">
-            <label>Observações</label>
-            <quill-editor formControlName="observacoes_cliente" [modules]="quillConfig" class="editor-250" placeholder="Observações"></quill-editor>
-          </div>
+          @for (campo of camposOs; track campo.chave) {
+            <div class="span-12 app-editor-shell">
+              <label>{{ campo.nome }}</label>
+              <quill-editor [formControlName]="campo.chave" [modules]="quillConfig"
+                class="editor-os" [placeholder]="campo.nome"></quill-editor>
+              <small [class.text-danger]="cadastroForm.controls[campo.chave].hasError('limiteOs')">
+                {{ contadores[campo.chave] }}/{{ limiteTexto }} caracteres · Até 4 linhas
+                @if (cadastroForm.controls[campo.chave].hasError('limiteOs')) {
+                  <strong role="alert">Reduza o texto para salvar.</strong>
+                }
+              </small>
+            </div>
+          }
 
           <div class="span-12">
             <label>Histórico</label>

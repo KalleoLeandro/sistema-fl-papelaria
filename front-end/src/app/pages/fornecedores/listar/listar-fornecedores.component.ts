@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
@@ -25,7 +26,9 @@ export class ListarFornecedoresComponent implements OnInit {
  podeCadastrar = ['ADMIN','DEV','COMERCIAL','USER'].includes(sessionStorage.getItem('perfil') || 'USER');
  pagina: ListaFornecedores = {lista:[],total:0};
  page = Math.max(1, Number(this.route.snapshot.queryParamMap.get('page')) || 1);
- limit = [10,25,50].includes(Number(this.route.snapshot.queryParamMap.get('limit'))) ? Number(this.route.snapshot.queryParamMap.get('limit')) : 25;
+ readonly preferencia = new PreferenciaPaginacao('fornecedores', 25);
+ limit = this.preferencia.ler(this.route.snapshot.queryParamMap.get('limit'));
+
  pesquisa = this.route.snapshot.queryParamMap.get('pesquisa') || '';
  carregando = false;
  erro = false;

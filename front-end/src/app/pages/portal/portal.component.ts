@@ -1,3 +1,6 @@
+import { PreferenciaPaginacao } from '../../shared/preferencia-paginacao';
+import { MatSelectModule } from '@angular/material/select';
+import { TemaSistemaService } from '@services/tema-sistema.service';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { TemaComponent } from '@components/tema.component';
 import { TmaOsComponent } from '@components/tma-os/tma-os.component';
@@ -16,14 +19,17 @@ import { LoginService } from '@services/login.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { Imagem } from '@models/imagem';
 import { StatusPipe } from 'app/pipes/status.pipe';
-@Component({selector:'app-portal',standalone:true,imports: [CodigoInternoPipe, TemaComponent, TmaOsComponent, CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
+@Component({selector:'app-portal',standalone:true,imports:[MatSelectModule, CodigoInternoPipe, TemaComponent, TmaOsComponent, CabecalhoOrdenavelComponent, CommonModule,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,StatusPipe],templateUrl:'./portal.component.html',styleUrl:'./portal.component.css'})
 export class PortalComponent implements OnInit {
+  readonly identidade = inject(TemaSistemaService).atual;
   readonly ordenacaoTabela1 = new OrdenacaoTabela(() => { this.page = 1; this.carregar(); });
 
 
 
  private readonly acompanhar = atualizacaoDaTela();
  private service=inject(PortalService);private login=inject(LoginService);private router=inject(Router);private req=0;
+ readonly preferencia = new PreferenciaPaginacao('portal-chamados', 25);
+ limit = this.preferencia.ler();
  contexto:ContextoPortal|null=null;chamados:ChamadoPortal[]=[];total=0;page=1;carregando=false;processando=false;erro='';formAberto=false;titulo='';descricao='';selecionado:ChamadoPortal|null=null;chave=this.novaChave();
  arquivos:File[]=[];imagens:Imagem[]=[];chamadoPendente:ChamadoPortal|null=null;
  ngOnInit() {
@@ -31,7 +37,7 @@ export class PortalComponent implements OnInit {
   this.acompanhar(['chamados'], () => this.carregar(false), () => !this.processando && !this.carregando, 'portal');
  }
  get podeAbrir(){return !!this.contexto?.pode_abrir;}
- carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page, ...this.ordenacaoTabela1.parametros)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.atualizarSelecionado(atual.id, req);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
+ carregar(indicar=true){const req=++this.req;if(indicar)this.carregando=true;forkJoin({contexto:this.service.contexto(),dados:this.service.listar(this.page, this.ordenacaoTabela1.parametros[0], this.limit)}).subscribe({next:r=>{if(req!==this.req)return;this.contexto=r.contexto;this.chamados=r.dados.lista;this.total=r.dados.total;this.erro='';this.carregando=false;if(this.selecionado){const atual=this.chamados.find(c=>c.id===this.selecionado?.id);if(atual){this.atualizarSelecionado(atual.id, req);}}},error:e=>{if(req!==this.req)return;this.carregando=false;this.erro=getHttpErrorMessage(e,'Nao foi possivel consultar os chamados.');}});}
  async abrir(){
   if(this.processando||(!this.chamadoPendente&&!this.podeAbrir)||!this.descricao.trim())return;
   this.processando=true;this.erro='';
@@ -76,7 +82,7 @@ export class PortalComponent implements OnInit {
  carregarImagens(c:ChamadoPortal){this.service.imagens(c.id).subscribe({next:imagens=>{if(this.selecionado?.id===c.id)this.imagens=imagens;},error:e=>this.erro=getHttpErrorMessage(e,'Nao foi possivel carregar as imagens.')});}
  urlImagem(imagem:Imagem){return this.selecionado?this.service.urlImagem(this.selecionado.id,imagem.id):'';}
 
- pagina(page:number){if(page<1||page>Math.ceil(this.total/25))return;this.page=page;this.carregar();}
+ pagina(page:number){if(page<1||page>Math.ceil(this.total/this.limit))return;this.page=page;this.carregar();}
  executores(c:ChamadoPortal){try{const lista=JSON.parse(c.executores||'[]');return lista.some((e:any)=>typeof e.principal==='boolean')?(lista.find((e:any)=>e.principal)?.nome||'Aguardando atribuicao'):(lista[0]?.nome||'Aguardando atribuicao');}catch{return 'Aguardando atribuicao';}}
  sair(){this.login.logout().subscribe({next:()=>this.encerrar(),error:()=>this.encerrar()});}
  private encerrar(){this.login.clearSessionMetadata();this.router.navigate(['/login']);}

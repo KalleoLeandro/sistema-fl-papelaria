@@ -87,6 +87,32 @@ class DashboardServiceImplTest {
 	}
 
 	@Test
+	void devePreencherDiasEMesesSemFaturamento() {
+		var inicio = java.time.LocalDate.of(2026, 1, 30);
+		var fimDiario = java.time.LocalDate.of(2026, 2, 1);
+		when(dashboardRepository.retornarReceitasPorPeriodo(inicio, fimDiario, true))
+				.thenReturn(List.of(new LucroDTO("2026-01-31", 50.0)));
+		assertEquals(List.of(new LucroDTO("2026-01-30", 0.0), new LucroDTO("2026-01-31", 50.0), new LucroDTO("2026-02-01", 0.0)),
+				service.retornarFaturamentoPorPeriodo(inicio, fimDiario));
+
+		// 62 dias ainda e diario; 63 passa a mensal.
+		assertEquals(62, service.retornarFaturamentoPorPeriodo(inicio, inicio.plusDays(61)).size());
+		var fimMensal = inicio.plusDays(62);
+		when(dashboardRepository.retornarReceitasPorPeriodo(inicio, fimMensal, false))
+				.thenReturn(List.of(new LucroDTO("2026-03", 80.0)));
+		assertEquals(List.of(new LucroDTO("2026-01", 0.0), new LucroDTO("2026-02", 0.0), new LucroDTO("2026-03", 80.0), new LucroDTO("2026-04", 0.0)),
+				service.retornarFaturamentoPorPeriodo(inicio, fimMensal));
+	}
+
+	@Test
+	void deveRecusarPeriodoInvalido() {
+		var inicio = java.time.LocalDate.of(2026, 1, 1);
+		var erro = br.com.flinformatica.sistema_controle_equipamentos.exceptions.DefaultErrorException.class;
+		org.junit.jupiter.api.Assertions.assertThrows(erro, () -> service.retornarFaturamentoPorPeriodo(inicio, inicio.minusDays(1)));
+		org.junit.jupiter.api.Assertions.assertThrows(erro, () -> service.retornarFaturamentoPorPeriodo(inicio, inicio.plusYears(10)));
+	}
+
+	@Test
 	void deveUsarPrincipalQuandoNaoEncontrarExecutor() {
 		when(dashboardRepository.retornarTotalChamadosMesPorExecutor("joao")).thenReturn(8);
 		when(loginRepository.buscarPorLogin("joao")).thenThrow(new RuntimeException("falha"));

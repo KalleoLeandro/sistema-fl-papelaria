@@ -72,7 +72,7 @@
 
       <div class="d-flex flex-column justify-content-between w-100 p-4 list-pagination-bar">
         <select class="form-control" style="height: 50px; width: 265px;" [(ngModel)]="limit" name="limit" (change)="mudarTamanho()">
-          <option *ngFor="let item of paginacao; let i = index" [value]="item.numero">{{item.descricao}}</option>
+          <option *ngFor="let item of paginacao; let i = index" [ngValue]="item.numero">{{item.descricao}}</option>
         </select>
         <nav aria-label="Paginacao" class="mt-5 list-pagination-nav">
           <small class="text-secondary">

@@ -126,6 +126,14 @@ public class FluxoComercialRepository {
         namedParameterJdbcTemplate.update("UPDATE ordens_servico SET status_atendimento=6,status_alterado_em=NOW() WHERE id=:id AND status_atendimento=3",new MapSqlParameterSource("id",id));
     }
 
+    public Integer empresaDoChamado(int os) {
+        return namedParameterJdbcTemplate.queryForObject("""
+                SELECT c.id_empresa FROM ordens_servico a
+                LEFT JOIN chamados c ON c.id = a.id_chamado AND c.id_empresa = a.id_empresa
+                WHERE a.id = :id
+                """, new MapSqlParameterSource("id", os), Integer.class);
+    }
+
     public boolean servicosCobertosPorContrato(int os) {
         return Boolean.TRUE.equals(namedParameterJdbcTemplate.queryForObject("""
                 SELECT EXISTS (
@@ -710,7 +718,21 @@ public class FluxoComercialRepository {
 		}
 	}
 
-	public void rejeitarOrcamento(int idOrcamento, String observacoes) {
+	public void finalizarOsPorRejeicao(int os, int orcamento, String motivo) {
+        // A mudança de status aciona o mesmo gatilho de encerramento do quadro.
+        namedParameterJdbcTemplate.update("""
+            UPDATE ordens_servico
+            SET status_alterado_em = IF(status_atendimento = 3, status_alterado_em, :agora),
+                status_atendimento = 3,
+                observacoes = CONCAT_WS(CHAR(10), NULLIF(observacoes, ''),
+                    CONCAT('[', DATE_FORMAT(:agora, '%d/%m/%Y %H:%i'), '] OS finalizada. Orçamento ',
+                           :orcamento, ' rejeitado. Justificativa: ', :motivo))
+            WHERE id = :os AND status_atendimento IN (1,2,3,5)
+            """, new MapSqlParameterSource("os", os).addValue("orcamento", orcamento)
+                .addValue("motivo", motivo).addValue("agora", LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"))));
+    }
+
+    public void rejeitarOrcamento(int idOrcamento, String observacoes) {
 		String sql = """
 				UPDATE orcamentos
 				SET status = 'REJEITADO',

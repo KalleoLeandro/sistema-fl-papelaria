@@ -1,0 +1,38 @@
+.card-header { padding: 1.15rem 1.4rem; }
+.card-body { min-width: 0; padding: clamp(.8rem,2vw,1.5rem); }
+.titulos, .logos, .cores, .personalizar { display: grid; gap: 1rem; }
+.titulos { grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); }
+.titulos input { margin-top: .4rem; }
+.dica, .cor small, .card-header small { color: var(--fl-muted); }
+.dica { margin: 1rem 0 .6rem; font-size: .88rem; }
+.logos { grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
+.logo, .barra, .cor, .pdf { display: flex; align-items: center; gap: .8rem; }
+.logo, .cor { border-radius: .8rem; border: 1px solid var(--fl-line); padding: .75rem; }
+.logo strong { display: block; margin-bottom: .4rem; }
+img { width: 3rem; height: 3rem; object-fit: contain; }
+.logo img { width: 4rem; height: 4rem; }
+.barra { margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--fl-line); flex-wrap: wrap; }
+.barra h5 { margin: 0; }
+.personalizar { grid-template-columns: minmax(0,1.25fr) minmax(22rem,1fr); gap: 2rem; }
+.personalizar h6 { margin: 1.4rem 0 .75rem; }
+.cores { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .65rem; }
+.cor { margin: 0; font-size: .88rem; cursor: pointer; }
+.cor input { cursor: pointer; width: 2.6rem; height: 2.6rem; padding: 0; border: 0; background: transparent; flex: none; }
+.cor small { display: block; font-weight: 400; font-family: monospace; text-transform: uppercase; }
+aside { position: sticky; top: 1rem; align-self: start; min-width: 0; }
+.preview { display: grid; grid-template-columns: 32% 1fr; border: 1px solid; border-radius: 1rem; overflow: hidden; font-size: .85rem; }
+.menu, .conteudo { padding: .9rem; display: flex; flex-direction: column; gap: .75rem; overflow-wrap: anywhere; }
+.menu i { margin-right: .25rem; }
+.amostra { margin: .85rem; border: 1px solid; border-radius: .55rem; overflow: hidden; }
+.amostra b { display: block; padding: .9rem; }
+.campo { border: 1px solid; border-radius: .5rem; padding: .45rem; }
+.conteudo span { padding: .5rem; font-weight: 700; text-align: center; border-radius: 2rem; }
+.pdf { padding: .6rem; border: 1px solid #bcc4cf; background: white; color: #172133; font-weight: bold; text-transform: uppercase; overflow-wrap: anywhere; }
+@media(max-width:1050px) {
+  .personalizar { grid-template-columns: 1fr; gap: .5rem; }
+  aside { position: static; grid-row: 1; }
+}
+@media(max-width:480px) {
+  .preview { grid-template-columns: 1fr; }
+  .menu { flex-direction: row; flex-wrap: wrap; align-items: center; }
+}

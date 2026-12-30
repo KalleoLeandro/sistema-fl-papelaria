@@ -1,10 +1,13 @@
 package br.com.flinformatica.sistema_controle_equipamentos.controllers;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -173,6 +176,15 @@ public class DashboardController {
 			@ApiResponse(responseCode = "500", description = "Erro interno", content = @Content(mediaType = "application/json", schema = @Schema(implementation = DefaultErrorResponse.class))) })
 	public ResponseEntity<List<LucroDTO>> retornarVendasPorMes(){		
 		return ResponseEntity.status(HttpStatus.OK).body(dashboardService.retornarTotalVendasPorMes());
+	}
+
+	@GetMapping("/retornar-faturamento-periodo")
+	@PreAuthorize("hasRole('ADMIN')")
+	@Operation(summary = "Retorna faturamento por periodo", description = "Soma vendas e contas a receber por dia, ou por mes em periodos acima de 62 dias.")
+	public ResponseEntity<List<LucroDTO>> retornarFaturamentoPorPeriodo(
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
+		return ResponseEntity.ok(dashboardService.retornarFaturamentoPorPeriodo(inicio, fim));
 	}
 
 	/**

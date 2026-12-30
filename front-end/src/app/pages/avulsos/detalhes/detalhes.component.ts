@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmarRetomadaComponent } from '../confirmar-retomada.component';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { mensagemErroStatus } from '../erro-status';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
@@ -15,7 +17,7 @@ import { Avulso } from '@models/avulso';
 import { AvulsoService, BloqueioOs } from '@services/avulso.service';
 import { ComercialService } from '@services/comercial.service';
 import { NavigationHistoryService } from '@services/navigation-history.service';
-import { PdfExportService } from '@services/pdf-export.service';
+import { PdfExportService, ViaOs } from '@services/pdf-export.service';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { StatusPipe } from 'app/pipes/status.pipe';
@@ -63,23 +65,56 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
 
   public cancelamentoAberto = false;
   public motivoCancelamento = '';
+  private dialog = inject(MatDialog);
   public alterandoStatus = false;
   public readonly statusDisponiveis = [5, 1, 2, 3, 6, 4];
   public mudarStatus(status: number): void {
     if (!this.avulso || this.alterandoStatus || status === this.avulso.status_atendimento) return;
+    if (this.avulso.status_atendimento === 4 && (status === 3 || status === 6)) {
+      if (status === 6 && this.perfil === 'USER') return;
+      this.dialog.open(ConfirmarRetomadaComponent, {data: status, width: '440px'}).afterClosed().subscribe(ok => {
+        if (ok === true && this.avulso?.status_atendimento === 4) this.gravarStatus(3, '', status === 6);
+      });
+      return;
+    }
     if (status === 6) {
       if (this.perfil === 'USER' || this.avulso.status_atendimento !== 3) return;
-      this.router.navigate(['/comercial/pdv'],{queryParams:{origemTipo:'AVULSO',origemId:this.id}});
+      if (!this.avulso.id_chamado) {
+        this.abrirVenda();
+        return;
+      }
+      this.alterandoStatus = true;
+      this.avulsoService.concluirChamadoSemCobranca(this.avulso.id).subscribe({
+        next: concluida => {
+          this.alterandoStatus = false;
+          if (!concluida) return this.abrirVenda();
+          this.toastService.success('OS concluída sem cobrança.');
+          this.router.navigate(['/ordens-servico/quadro']);
+        },
+        error: erro => {
+          this.alterandoStatus = false;
+          this.toastService.error(mensagemErroStatus(erro));
+        }
+      });
       return;
     }
     if (status === 4) { this.motivoCancelamento = ''; this.cancelamentoAberto = true; return; }
     this.gravarStatus(status, '');
   }
-  public gravarStatus(status: number, motivo: string): void {
+  public gravarStatus(status: number, motivo: string, concluir = false): void {
     if (this.alterandoStatus || status === 6 || (status === 4 && !motivo.trim())) return;
     this.alterandoStatus = true;
     this.avulsoService.moverNoQuadro(Number(this.id), status, motivo).subscribe({
-      next: () => { this.alterandoStatus = false; this.cancelamentoAberto = false; this.carregarAtendimentoAvulso(); },
+      next: () => {
+        this.alterandoStatus = false;
+        this.cancelamentoAberto = false;
+        if (concluir && this.avulso) {
+          this.avulso.status_atendimento = 3;
+          this.mudarStatus(6);
+          return;
+        }
+        this.carregarAtendimentoAvulso();
+      },
       error: erro => { this.alterandoStatus = false; this.toastService.error(mensagemErroStatus(erro)); }
     });
   }
@@ -210,7 +245,7 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
   public formaPagamentoLabel(forma: string | null | undefined): string {
     const labels: Record<string, string> = {
       PIX: 'PIX',
-      BOLETO: 'Boleto',
+      BOLETO: 'Outros',
       CARTAO: 'Cartao credito',
       CARTAO_CREDITO: 'Cartao credito',
       CARTAO_DEBITO: 'Cartao debito',
@@ -220,32 +255,36 @@ export class DetalhesComponent implements AfterViewInit, OnDestroy {
     return labels[(forma || '').toUpperCase()] || forma || '-';
   }
 
-  public exportarPdf() {
-    if (!this.avulso || this.exportandoPdf || this.carregandoVenda || this.erroVenda) {
+  public get vendaFinalizada(): Venda | null {
+    const venda = this.vendaVinculada;
+    return !this.carregandoVenda && !this.erroVenda && venda && venda.id > 0 && venda.status === 'FINALIZADA'
+      ? venda : null;
+  }
+
+  public get podeImprimirLaudo(): boolean {
+    if (!this.avulso || this.carregandoVenda || this.erroVenda) return false;
+    if (this.vendaFinalizada) return true;
+    const os = this.avulso;
+    const preparo = this.vendaVinculada;
+    return [3, 6].includes(os.status_atendimento) && os.total === 0
+      && (!preparo || (!preparo.id && preparo.total_geral === 0
+        && ['RASCUNHO', 'FINALIZADA'].includes(preparo.status)));
+  }
+
+  public readonly avisoLaudo = 'Finalize a venda ou, para OS sem cobrança, finalize o atendimento.';
+
+  public exportarPdf(via: ViaOs) {
+    if (!this.avulso || this.exportandoPdf || (via !== 'entrada' && (this.carregandoVenda || this.erroVenda))) {
       return;
     }
 
-    const elemento = document.getElementById('avulso-detalhes-pdf');
+    const venda = via === 'entrada' ? null : this.vendaFinalizada;
+    if (via !== 'entrada' && !this.podeImprimirLaudo) {
+      this.toastService.warning(this.avisoLaudo);
+      return;
+    }
     this.exportandoPdf = true;
-    const os = this.avulso;
-    const venda = this.vendaVinculada;
-    const endereco = [os.endereco, os.numero, os.complemento, os.bairro, os.cidade, os.uf,
-      os.cep ? 'CEP ' + os.cep : ''].filter(Boolean).join(', ');
-    this.pdfExportService.exportarComercial(elemento, {
-      codigo: os.id,
-      ordem: { previsto: venda?.status === 'RASCUNHO' },
-      cliente: {
-        codigo: os.codigo_cliente ?? null, nome: os.nome_cliente || os.razao_social,
-        documento: os.cpf_cnpj, endereco, contato: os.contato,
-        telefone: os.telefone, celular: os.celular, email: os.email
-      },
-      venda: false,
-      itens: venda?.itens ?? [],
-      desconto: venda?.total_desconto ?? 0,
-      acrescimo: venda?.total_acrescimo ?? 0,
-      total: venda?.total_geral ?? os.total ?? 0,
-      pagamentos: []
-    }).catch(erro => {
+    this.pdfExportService.exportarOrdem(this.avulso, via, venda, forma => this.formaPagamentoLabel(forma)).catch(erro => {
       this.toastService.error(erro instanceof Error ? erro.message : 'Não foi possível exportar o PDF.');
     }).finally(() => {
       this.exportandoPdf = false;

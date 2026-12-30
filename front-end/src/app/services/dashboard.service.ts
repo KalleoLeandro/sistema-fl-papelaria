@@ -52,6 +52,10 @@ export class DashboardService {
     return this.httpClient.get<any>(`${this.url}/dashboard/retornar-vendas-por-mes`, this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public retornarFaturamentoPorPeriodo(inicio: string, fim: string): Observable<{ mes: string; valor: number }[]> {
+    return this.httpClient.get<{ mes: string; valor: number }[]>(`${this.url}/dashboard/retornar-faturamento-periodo`, { ...this.httpOptions, params: { inicio, fim } }).pipe(catchError(this.handleError));
+  }
+
   public retornarContratosCalendario(_token?: string): Observable<any> {
     return this.httpClient.get<any>(`${this.url}/dashboard/retornar-contratos-calendario`, this.httpOptions).pipe(catchError(this.handleError));
   }

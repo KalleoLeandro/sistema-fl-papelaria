@@ -1,3 +1,4 @@
+import { ValorReaisDirective } from './valor-reais.directive';
 import { CodigoInternoPipe, formatarCodigo } from '@utils/codigo';
 import { CadastrarClienteComponent, ClienteCadastrado, DadosNovoCliente } from '../../clientes/cadastrar/cadastrar-cliente.component';
 import { MatDialog } from '@angular/material/dialog';
@@ -32,7 +33,7 @@ import { ToastService } from '@services/toast.service';
 import { UtilsService } from '@services/utils.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
-import { catchError, forkJoin, from, of, throwError } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, from, of, throwError } from 'rxjs';
 
 declare const bootstrap: any;
 
@@ -55,7 +56,7 @@ interface PagamentoEdicao {
 
 @Component({
   selector: 'app-comercial-orcamento',
-  imports: [CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
+  imports: [ValorReaisDirective, CodigoInternoPipe, CabecalhoOrdenavelComponent, CommonModule, FormsModule, CurrencyPipe, CurrencyMaskModule, NgxMaskDirective, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormSubmitLoaderComponent],
   templateUrl: './orcamento.component.html',
   styleUrl: './orcamento.component.css'
 })
@@ -105,6 +106,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public servicos: ServicoComercial[] = [];
   public itens: ItemEdicao[] = [];
   @ViewChild('modalPdfVenda') modalPdfVenda!: TemplateRef<unknown>;
+  @ViewChild('modalDecisao') modalDecisao!: TemplateRef<unknown>;
+  public decisao: 'aprovar' | 'rejeitar' = 'aprovar';
   @ViewChild('modalLimpar') modalLimpar!: TemplateRef<unknown>;
   @ViewChild('modalItem') modalItem!: TemplateRef<unknown>;
   public codigoCliente: number | null = null;
@@ -222,7 +225,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public clientesEncontrados: Cliente[] = [];
   public pagamentosEdicao: PagamentoEdicao[] = [];
   public modalPagamentoVendaAberto = false;
-  public readonly formasPagamentoDisponiveis = ['PIX', 'BOLETO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'DINHEIRO'];
+  public exibirObservacoesPagamento = false;
+  public readonly formasPagamentoDisponiveis = ['DINHEIRO', 'PIX', 'CARTAO_DEBITO', 'CARTAO_CREDITO', 'BOLETO'];
   public readonly moneyMaskOptions = { prefix: 'R$ ', thousands: '.', decimal: ',', align: 'left', allowNegative: false };
 
   ngOnInit(): void {
@@ -369,10 +373,10 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  cadastrarItem(tipo: DadosCadastro['tipo']) {
+  cadastrarItem() {
     if (this.orcamentoBloqueado || this.somenteLeitura || this.processando) return;
     this.dialog.open<CadastroRapidoComponent, DadosCadastro, CadastroCriado>(CadastroRapidoComponent, {
-      width: '720px', maxWidth: '96vw', data: { tipo, pesquisa: this.catalogoPesquisa.trim() }
+      width: '720px', maxWidth: '96vw', data: { pesquisa: this.catalogoPesquisa.trim() }
     }).afterClosed().pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe(item => {
       if (item) this.exibirCadastro(item);
     });
@@ -631,7 +635,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public formaPagamentoLabel(forma: string | null | undefined): string {
     const labels: Record<string, string> = {
       PIX: 'PIX',
-      BOLETO: 'Boleto',
+      BOLETO: 'Outros',
       CARTAO: 'Cartão de crédito',
       CARTAO_CREDITO: 'Cartão de crédito',
       CARTAO_DEBITO: 'Cartão de débito',
@@ -747,7 +751,21 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.origemTipo === 'AVULSO' || !!this.orcamento?.id_ordem_servico;
   }
 
-  public aprovarOrcamento(): void {
+  public confirmarDecisao(acao: 'aprovar' | 'rejeitar'): void {
+    if (!this.orcamento || this.processando || this.orcamentoBloqueado || this.ehFluxoVenda) return;
+    const id = this.orcamento.id;
+    this.decisao = acao;
+    this.motivoRejeicao = '';
+    this.dialog.open(this.modalDecisao, {
+      width: '460px', ariaLabelledBy: 'tituloDecisao', autoFocus: acao === 'rejeitar' ? '#justificativa' : '#cancelarDecisao'
+    }).afterClosed().subscribe(confirmado => {
+      if (confirmado !== true || this.orcamento?.id !== id || this.orcamentoBloqueado || this.processando) return;
+      if (acao === 'aprovar') this.aprovarOrcamento();
+      else if (!this.ehOrcamentoOs || this.motivoRejeicao.trim()) this.rejeitarOrcamento();
+    });
+  }
+
+  private aprovarOrcamento(): void {
     if (!this.orcamento || this.processando) {
       return;
     }
@@ -800,7 +818,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  public rejeitarOrcamento(): void {
+  private rejeitarOrcamento(): void {
     if (!this.orcamento || this.processando || this.orcamento.status === 'REJEITADO' || this.modoPdv) {
       return;
     }
@@ -809,11 +827,11 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.mensagemProcessamento = 'Rejeitando orcamento...';
     this.comercialService.rejeitarOrcamento({
       id_orcamento: this.orcamento.id,
-      motivo: this.motivoRejeicao
+      motivo: this.motivoRejeicao.trim()
     }).subscribe({
       next: (response) => {
         this.processando = false;
-        this.toastService.success('Orcamento rejeitado com sucesso.');
+        this.toastService.success(this.ehOrcamentoOs ? 'Orçamento rejeitado e OS finalizada.' : 'Orçamento rejeitado.');
         this.preencherOrcamento(response);
       },
       error: (error) => {
@@ -830,6 +848,12 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  public editarOrcamento(): void {
+    if (this.orcamento && !this.ehFluxoVenda) {
+      this.router.navigate(['/comercial/orcamentos/editar', this.orcamento.id]);
+    }
+  }
+
   public reabrirOrcamento(): void {
     if (!this.orcamento || this.processando || !this.podeReabrirOrcamento) {
       return;
@@ -842,7 +866,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }).subscribe({
       next: (response) => {
         this.processando = false;
-        this.toastService.success('Orcamento reaberto com sucesso.');
+        this.toastService.success('Orçamento reaberto para edição.');
+        if (this.somenteLeitura) return this.editarOrcamento();
         this.preencherOrcamento(response);
       },
       error: (error) => {
@@ -918,14 +943,32 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     return !!this.venda?.id && this.venda.status === 'FINALIZADA' && this.somenteLeitura;
   }
 
+  public get osDoLaudo(): number | null {
+    if (!this.ehFluxoVenda || this.venda?.status !== 'FINALIZADA') return null;
+    return this.venda.id_ordem_servico || (this.origemTipo === 'AVULSO' && this.origemId > 0 ? this.origemId : null);
+  }
+
   public async exportarPdf(): Promise<void> {
-    if (!this.podeExportarPdf || this.processando || this.carregandoDadosCliente || this.consultandoCliente) return;
+    const osId = this.osDoLaudo;
+    if (!this.podeExportarPdf || this.processando || (!osId && (this.carregandoDadosCliente || this.consultandoCliente))) return;
 
     const elemento = document.getElementById('comercial-detalhes-pdf');
     this.processando = true;
     this.mensagemProcessamento = 'Exportando PDF...';
     try {
-      await this.pdfExportService.exportarComercial(elemento, this.dadosPdf());
+      if (osId && this.venda) {
+        const venda = this.venda;
+        const aba = this.pdfExportService.abrirAbaPdf();
+        try {
+          const os = await firstValueFrom(this.comercialService.contextoOs(osId));
+          await this.pdfExportService.exportarOrdem(os, 'saida', venda, forma => this.formaPagamentoLabel(forma), aba);
+        } catch (erro) {
+          if (!aba.closed) aba.close();
+          throw new Error(getHttpErrorMessage(erro, 'Não foi possível gerar o laudo técnico. Tente novamente nos detalhes da OS.'));
+        }
+      } else {
+        await this.pdfExportService.exportarComercial(elemento, this.dadosPdf());
+      }
     } catch (error) {
       console.error('Erro ao exportar PDF comercial:', error);
       this.toastService.error(error instanceof Error ? error.message : 'Não foi possível exportar o PDF.');
@@ -995,8 +1038,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get podeReabrirOrcamento(): boolean {
-    return !this.modoPdv
-      && this.orcamento?.status === 'REJEITADO'
+    return !this.ehFluxoVenda
+      && (this.orcamento?.status === 'REJEITADO' || this.orcamento?.status === 'APROVADO')
       && this.orcamento?.origem_tipo !== 'PDV';
   }
 
@@ -1359,20 +1402,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.carregando = true;
     this.comercialService.buscarOrcamentoPorId(id).subscribe({
       next: (response) => {
-        if (this.modoEdicao && this.detalheTipo !== 'venda' && (response.status === 'APROVADO' || response.status === 'REJEITADO')) {
-          this.comercialService.reabrirOrcamento({ id_orcamento: response.id }).subscribe({
-            next: (orcamentoReaberto) => {
-              this.preencherOrcamento(orcamentoReaberto);
-              this.carregando = false;
-            },
-            error: (error) => {
-              this.carregando = false;
-              this.toastService.error(getHttpErrorMessage(error, 'Nao foi possivel reabrir o orçamento para edicao.'));
-            }
-          });
-          return;
-        }
-
         this.preencherOrcamento(response);
         this.carregando = false;
       },
@@ -1460,6 +1489,15 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         this.inicializarNovaVendaPdv();
         this.venda!.origem_tipo = 'AVULSO';
+        this.venda!.id_ordem_servico = os.id;
+        if (orcamento?.status === 'APROVADO') {
+          // A venda é independente do orçamento e usa os valores aprovados, inclusive descontos explícitos.
+          this.itens = orcamento.itens.map((item, index) => ({
+            ...item, chave: 'os-' + os.id + '-' + index, ordem: index + 1, desconto_definido: true
+          }));
+          this.descontoFinanceiro = Number(orcamento.desconto_financeiro || 0);
+          this.acrescimoFinanceiro = Number(orcamento.acrescimo_financeiro || 0);
+        }
         this.clienteNome = os.nome_cliente;
         this.clienteDocumento = os.cpf_cnpj || '';
         this.venda!.cliente_nome = this.clienteNome;
@@ -1671,6 +1709,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   private montarPayloadVenda() {
     const formaPagamento = this.determinarFormaPagamentoPrincipal();
     return {
+      ...(this.origemTipo === 'AVULSO' ? {acrescimo_financeiro: Number(this.acrescimoFinanceiro || 0)} : {}),
       desconto_financeiro: Number(this.descontoFinanceiro || 0),
       cliente_nome: this.clienteNome,
       cliente_documento: this.clienteDocumento,
@@ -1773,6 +1812,11 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public abrirModalPagamentoVenda(): void {
+    if (this.venda?.status !== 'FINALIZADA') {
+      this.inicializarPagamentosEdicao('DINHEIRO', this.totalComercialAtual);
+      this.aoAlterarValorPagamento();
+    }
+    this.exibirObservacoesPagamento = false;
     this.modalPagamentoVendaAberto = true;
     document.body.classList.add('modal-open');
   }
@@ -1830,7 +1874,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     const dinheiro = this.pagamentosEdicao.filter(p => p.forma_pagamento === 'DINHEIRO')
       .reduce((total, p) => total + Math.round(Number(p.valor_informado || 0) * 100), 0);
     if (Math.round(this.trocoPagamento * 100) > dinheiro) {
-      if (exibirToast) this.toastService.warning('O troco deve sair do dinheiro recebido. Ajuste os pagamentos em PIX, cartão ou boleto.');
+      if (exibirToast) this.toastService.warning('O troco deve sair do dinheiro recebido. Ajuste os valores das demais formas de pagamento.');
       return false;
     }
 
@@ -1993,14 +2037,6 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           valor: Number(produto.valor_venda || 0)
         });
       }
-
-      if (produtos.length >= 8) {
-        break;
-      }
-    }
-
-    if (produtos.length >= 8) {
-      return produtos;
     }
 
     const servicos: CatalogoPesquisaItem[] = [];
@@ -2017,12 +2053,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           valor: Number(servico.valor_padrao || 0)
         });
       }
-
-      if (produtos.length + servicos.length >= 8) {
-        break;
-      }
     }
 
-    return [...produtos, ...servicos].slice(0, 8);
+    return [...produtos, ...servicos];
   }
 }

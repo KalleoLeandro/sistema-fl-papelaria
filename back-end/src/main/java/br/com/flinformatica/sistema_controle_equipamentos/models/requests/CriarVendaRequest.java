@@ -19,6 +19,7 @@ public class CriarVendaRequest {
 	private String origem_tipo;
 	private Integer id_ordem_servico;
 	private BigDecimal desconto_financeiro;
+    private BigDecimal acrescimo_financeiro;
 	private String cliente_nome;
 	private String cliente_documento;
 	private String cep;

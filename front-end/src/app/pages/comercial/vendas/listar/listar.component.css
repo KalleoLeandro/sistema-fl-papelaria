@@ -22,8 +22,36 @@
   margin: 0;
 }
 
-.actions-col {
+.venda-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.table tr > :is(th, td):not([colspan]) {
   white-space: nowrap;
+  padding-inline: 0.75rem;
+}
+
+.table tr > :first-child:not([colspan]),
+.table .actions-col {
+  width: 1%;
+}
+
+.table tr > :nth-child(2) {
+  width: 20rem;
+}
+
+.table .actions-col {
+  text-align: center;
 }
 
 .sale-items-trigger {

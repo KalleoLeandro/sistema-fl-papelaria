@@ -1,3 +1,5 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
+import { MatSelectModule } from '@angular/material/select';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
 import { CommonModule } from '@angular/common';
@@ -11,7 +13,7 @@ import { FinanceiroFluxo,FinanceiroDre,periodoFinanceiro,linkFinanceiro } from '
 import { FinanceiroService } from '@services/financeiro.service';
 import { ToastService } from '@services/toast.service';
 import { getHttpErrorMessage } from '@utils/http-error.util';
-@Component({selector:'app-financeiro-relatorios',standalone:true,imports:[CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./relatorios.component.html',styleUrl:'../financeiro.css'})
+@Component({selector:'app-financeiro-relatorios',standalone:true,imports:[MatSelectModule, CabecalhoOrdenavelComponent, CommonModule,FormsModule,RouterLink,MatButtonModule,MatFormFieldModule,MatInputModule],templateUrl:'./relatorios.component.html',styleUrl:'../financeiro.css'})
 export class RelatoriosFinanceiroComponent implements OnInit {
   readonly ordenacaoTabela1 = new OrdenacaoTabela();
   readonly ordenacaoTabela2 = new OrdenacaoTabela(() => { this.filtrar(); });
@@ -27,7 +29,10 @@ export class RelatoriosFinanceiroComponent implements OnInit {
   private readonly acompanhar = atualizacaoDaTela();
  private service=inject(FinanceiroService);private toast=inject(ToastService);private route=inject(ActivatedRoute);
  modo=this.route.snapshot.data['modo'] as 'fluxo'|'dre';periodo=periodoFinanceiro();inicio=this.periodo.inicio;fim=this.periodo.fim;
- carregando=false;erro=false;fluxo:FinanceiroFluxo|null=null;dre:FinanceiroDre|null=null;aba:'diario'|'movimentos'='diario';page=1;limit=25;private requisicao=0;
+ carregando=false;erro=false;fluxo:FinanceiroFluxo|null=null;dre:FinanceiroDre|null=null;aba:'diario'|'movimentos'='diario';page=1;
+ readonly preferencia = new PreferenciaPaginacao('relatorios', 25);
+ limit = this.preferencia.ler();
+ private requisicao=0;
  linkOrigem=linkFinanceiro;
  get titulo(){return this.modo==='dre'?'DRE gerencial':'Fluxo de caixa';}
  ngOnInit(){

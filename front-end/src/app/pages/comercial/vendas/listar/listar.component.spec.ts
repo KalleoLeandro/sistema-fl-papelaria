@@ -34,3 +34,24 @@ describe('Vendas do dia', () => {
     fixture.destroy();
   }));
 });
+
+it('abre a venda pelo código e cliente e oferece lápis somente para vendas editáveis', () => {
+  const lista = ['FINALIZADA', 'CANCELADA'].map((status, i) => ({
+    id: i + 1, cliente_nome: 'Cliente', status, itens: [], total_geral: 10
+  }));
+  TestBed.configureTestingModule({imports: [ListarComponent], providers: [
+    provideRouter([]),
+    {provide: AtualizacoesService, useValue: {equipe: NEVER}},
+    {provide: ComercialService, useValue: {listarVendas: () => of({lista, total: 2})}}
+  ]});
+  const fixture = TestBed.createComponent(ListarComponent);
+  const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+  fixture.detectChanges();
+  const tabela = fixture.nativeElement as HTMLElement;
+  expect(tabela.querySelectorAll('a[href="/comercial/vendas/detalhes/1"]').length).toBe(2);
+  expect(tabela.querySelectorAll('a[href="/comercial/vendas/detalhes/2"]').length).toBe(2);
+  expect(tabela.querySelectorAll('.actions-col button').length).toBe(1);
+  tabela.querySelector<HTMLElement>('.actions-col .fa-pen')!.click();
+  expect(navegar).toHaveBeenCalledWith(['/comercial/vendas/editar', 1]);
+  fixture.destroy();
+});

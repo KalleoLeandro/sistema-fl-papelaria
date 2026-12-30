@@ -25,6 +25,7 @@ public class AvulsoResponse {
     private Integer codigo_cliente;
     private String prioridade;
 	private String nome_cliente;	
+	private LocalDateTime data_entrada;
 	private LocalDateTime data_inicio;	
     private LocalDateTime data_fim;
     private LocalDateTime prazo_previsto;

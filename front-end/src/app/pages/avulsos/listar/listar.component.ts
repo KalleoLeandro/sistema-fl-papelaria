@@ -1,3 +1,4 @@
+import { PreferenciaPaginacao } from '../../../shared/preferencia-paginacao';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../shared/ordenacao-tabela';
 import { atualizacaoDaTela } from '@services/atualizacoes.service';
@@ -43,6 +44,7 @@ export class ListarComponent implements OnInit {
   public id = 0;
   public excluir = true;
   public listaAvulsos = signal<ListaAvulsoResponse>({ lista: [], total: 0 });
+  private readonly preferencia = new PreferenciaPaginacao('avulsos');
   public limit = 10;
   public page = 1;
   public totalPages = 0;
@@ -68,7 +70,7 @@ export class ListarComponent implements OnInit {
     this.acompanhar(['avulso', 'atendimento', 'vendas', 'portal'], () => this.carregarHistoricoAvulsos());
 
     const pageParam = Number(this.activatedRoute.snapshot.queryParamMap.get('page'));
-    const limitParam = Number(this.activatedRoute.snapshot.queryParamMap.get('limit'));
+    this.limit = this.preferencia.ler(this.activatedRoute.snapshot.queryParamMap.get('limit'));
     this.inicio = this.activatedRoute.snapshot.queryParamMap.get('inicio') || '';
     this.fim = this.activatedRoute.snapshot.queryParamMap.get('fim') || '';
 
@@ -76,9 +78,6 @@ export class ListarComponent implements OnInit {
       this.page = pageParam;
     }
 
-    if (!Number.isNaN(limitParam) && this.paginacao.some(item => item.numero === limitParam)) {
-      this.limit = limitParam;
-    }
 
     this.carregarHistoricoAvulsos();
   }
@@ -127,6 +126,7 @@ export class ListarComponent implements OnInit {
   }
 
   public mudarTamanho() {
+    this.preferencia.salvar(this.limit);
     this.page = 1;
     this.atualizarQueryParams();
     this.carregarHistoricoAvulsos();

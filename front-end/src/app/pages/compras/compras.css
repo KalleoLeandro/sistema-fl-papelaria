@@ -32,3 +32,5 @@
 }
 .barcode-choice p { margin: .25rem 0 .75rem; }
 .barcode-choice button { height: auto; min-height: 40px; white-space: normal; }
+
+.purchase-pagination { flex-wrap: wrap; }

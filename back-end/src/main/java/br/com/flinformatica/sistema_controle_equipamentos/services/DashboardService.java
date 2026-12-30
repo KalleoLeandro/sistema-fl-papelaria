@@ -69,6 +69,11 @@ public interface DashboardService {
 	public List<LucroDTO> retornarTotalVendasPorMes();
 
 	/**
+	 * Faturamento do intervalo, por dia ou por mes conforme a duracao.
+	 */
+	public List<LucroDTO> retornarFaturamentoPorPeriodo(java.time.LocalDate inicio, java.time.LocalDate fim);
+
+	/**
 	 * Executa o metodo retornarContratosCalendario.
 	 * @return resultado da operacao.
 	 */

@@ -14,6 +14,10 @@ export const routes: Routes = [
     {
         path: '', loadComponent: () => import("@pages/main/main.component").then(c => c.MainComponent), canActivate: [authGuard], children: [
             {
+                path: 'config/temas', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV'] },
+                loadComponent: () => import('@pages/config/temas.component').then(c => c.TemasComponent)
+            },
+            {
                 path: 'config/textos-pdf', canActivate: [roleGuard], data: { roles: ['ADMIN', 'DEV'] },
                 loadComponent: () => import('@pages/config/textos-pdf.component').then(c => c.TextosPdfComponent)
             },

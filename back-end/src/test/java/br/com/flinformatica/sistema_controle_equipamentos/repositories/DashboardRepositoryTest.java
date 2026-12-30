@@ -3,6 +3,7 @@ package br.com.flinformatica.sistema_controle_equipamentos.repositories;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -60,6 +61,24 @@ class DashboardRepositoryTest {
 		assertEquals(7, repository.retornarTotalChamadosMesPorExecutor("Maria"));
 		assertEquals(3, repository.retornarTotalChamadosAtrasadosPorExecutor("Maria"));
 		assertEquals(4, repository.retornarTotalChamadosFinalizadosPorExecutor("Maria"));
+	}
+
+	@Test
+	void deveSomarVendasEContasAReceberDoInicioDoPeriodoAteHoje() {
+		var sql = org.mockito.ArgumentCaptor.forClass(String.class);
+		when(namedParameterJdbcTemplate.queryForObject(sql.capture(), any(MapSqlParameterSource.class), eq(Double.class)))
+				.thenReturn(1.0);
+
+		repository.retornarLucrosDoMes();
+		repository.retornarLucrosDoAno();
+
+		List<String> inicios = List.of("'%Y-%m-01'", "'%Y-01-01'");
+		for (int i = 0; i < inicios.size(); i++) {
+			String consulta = sql.getAllValues().get(i);
+			assertTrue(consulta.contains("FROM financeiro_documentos"));
+			assertTrue(consulta.contains("d.tipo='RECEBER' AND NOT d.cancelado"));
+			assertTrue(consulta.contains("BETWEEN DATE_FORMAT(CURDATE(), " + inicios.get(i) + ") AND CURDATE()"));
+		}
 	}
 
 	@SuppressWarnings("unchecked")

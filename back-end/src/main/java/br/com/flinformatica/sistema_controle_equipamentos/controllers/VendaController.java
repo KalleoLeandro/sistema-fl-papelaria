@@ -44,6 +44,11 @@ public class VendaController {
 	@GetMapping("/por-os/{id}")
  public ResponseEntity<VendaResponse> buscarPorOs(@PathVariable int id){return ResponseEntity.ok(fluxoComercialService.buscarVendaPorOs(id));}
 
+ @PostMapping("/os/{id}/concluir-sem-cobranca")
+ public ResponseEntity<Boolean> concluirChamadoSemCobranca(@PathVariable int id) {
+     return ResponseEntity.ok(fluxoComercialService.concluirChamadoSemCobranca(id));
+ }
+
  @PostMapping("/os/{id}/rascunho")
  public ResponseEntity<VendaResponse> salvarRascunho(@PathVariable int id,
          @RequestHeader(VendaOperacaoService.CABECALHO) String chave,

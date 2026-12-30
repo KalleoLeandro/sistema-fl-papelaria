@@ -28,6 +28,7 @@ import br.com.flinformatica.sistema_controle_equipamentos.services.AvulsoService
 import br.com.flinformatica.sistema_controle_equipamentos.services.ClienteService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.CurrentUserService;
 import br.com.flinformatica.sistema_controle_equipamentos.services.NotificacaoService;
+import br.com.flinformatica.sistema_controle_equipamentos.services.FluxoComercialService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -42,6 +43,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 	private final EmpresaRepository empresaRepository;
 	private final NotificacaoService notificacaoService;
     private final AtualizacoesService atualizacoes;
+    private final FluxoComercialService comercial;
 
 	/**
 	 * Executa o metodo cadastrar.
@@ -317,6 +319,7 @@ public class AvulsoServiceImpl implements AvulsoService {
 		AvulsoResponse atual = repository.buscarPorId(id);
         int anterior = atual.getStatus_atendimento();
         if (status == anterior) return;
+        boolean retomada = anterior == 4 && (status == 1 || status == 5 || status == 3);
 
         if (status == 4) {
             if (anterior == 6 || repository.possuiVendaFinalizada(id) || repository.possuiRecebimentoHistorico(id)) {
@@ -330,12 +333,13 @@ public class AvulsoServiceImpl implements AvulsoService {
                     (anterior == 4 && (repository.possuiVendaVinculada(id) || repository.possuiRecebimentoHistorico(id)))) {
                 throw new DefaultErrorException("A OS possui historico financeiro e nao pode voltar ao atendimento.", HttpStatus.CONFLICT);
             }
-            if (repository.possuiOrcamentoPendente(id)) {
+            if (!retomada && repository.possuiOrcamentoPendente(id)) {
                 throw new DefaultErrorException("Aprove ou reprove o orcamento da OS antes de avancar.", HttpStatus.CONFLICT);
             }
         }
         String observacoes = montarHistoricoObservacoes(atual.getObservacoes(), null, null, null, status);
 		repository.alterarStatus(id, status, motivo_cancelamento, observacoes);
+        if (retomada) comercial.retomarOrcamentoOs(id, status == 3);
 		notificacaoService.notificarAlteracao("AVULSO", id, "alterou o status de");
         sinalizarChamado(atual);
 	}

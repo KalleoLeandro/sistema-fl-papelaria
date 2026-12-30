@@ -21,7 +21,7 @@ export class HistoricoComponent {
 
   readonly pagamentos: Record<string, string> = {
     CARTAO: 'Crédito', CARTAO_CREDITO: 'Crédito', CARTAO_DEBITO: 'Débito',
-    DINHEIRO: 'Dinheiro', MULTIPLO: 'Múltiplo', PIX: 'Pix', BOLETO: 'Boleto'
+    DINHEIRO: 'Dinheiro', MULTIPLO: 'Múltiplo', PIX: 'Pix', BOLETO: 'Outros'
   };
 
   readonly consulta = inject(ActivatedRoute).queryParamMap.pipe(
