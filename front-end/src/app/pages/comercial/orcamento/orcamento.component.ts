@@ -105,6 +105,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   public produtos: Produto[] = [];
   public servicos: ServicoComercial[] = [];
   public itens: ItemEdicao[] = [];
+  @ViewChild('modalCaixaPendente') modalCaixaPendente!: TemplateRef<unknown>;
   @ViewChild('modalPdfVenda') modalPdfVenda!: TemplateRef<unknown>;
   @ViewChild('modalDecisao') modalDecisao!: TemplateRef<unknown>;
   public decisao: 'aprovar' | 'rejeitar' = 'aprovar';
@@ -292,6 +293,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (this.cadastroOrcamento) {
+      if (vendaId > 0) this.carregarCopiaVenda(vendaId);
       return;
     }
 
@@ -301,6 +303,38 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.carregarOrcamento();
+  }
+
+  public clonarVenda(): void {
+    if (!this.venda?.id || this.processando) return;
+    this.router.navigate(['/comercial/orcamentos/cadastrar'], { queryParams: { vendaId: this.venda.id } });
+  }
+
+  private carregarCopiaVenda(id: number): void {
+    this.cadastroOrcamento = false;
+    this.carregando = true;
+    this.origemTipo = 'LIVRE';
+    this.origemId = 0;
+    this.comercialService.buscarVendaPorId(id).pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
+      next: venda => {
+        const itens = venda.itens.map(({id, ...item}) => ({ ...item, desconto_definido: true }));
+        const descontoItens = itens.reduce((soma, item) => soma + Number(item.valor_desconto || 0), 0);
+        this.preencherOrcamento({
+          id: 0, origem_tipo: 'LIVRE', status: 'RASCUNHO',
+          cliente_nome: venda.cliente_nome, cliente_documento: venda.cliente_documento,
+          subtotal: venda.subtotal, total_geral: venda.total_geral,
+          total_desconto: venda.total_desconto, total_acrescimo: venda.total_acrescimo,
+          desconto_financeiro: Number(Math.max(0, venda.total_desconto - descontoItens).toFixed(2)),
+          acrescimo_financeiro: venda.total_acrescimo, observacoes: venda.observacoes, itens
+        });
+        this.carregando = false;
+      },
+      error: erro => {
+        this.carregando = false;
+        this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível copiar a venda.'));
+        this.router.navigate(['/comercial/vendas/detalhes', id], { replaceUrl: true });
+      }
+    });
   }
 
   public iniciarOrcamento(): void {
@@ -710,7 +744,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       this.toastService.warning('Para finalizar uma venda, informe um valor a cobrar.');
       return;
     }
-    this.abrirModalPagamentoVenda();
+    this.verificarCaixaAntesDoPagamento();
   }
 
   public confirmarFinalizacaoVenda(): void {
@@ -939,7 +973,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get podeExportarPdf(): boolean {
-    if (!this.ehFluxoVenda) return !!this.orcamento;
+    if (!this.ehFluxoVenda) return !!this.orcamento?.id;
     return !!this.venda?.id && this.venda.status === 'FINALIZADA' && this.somenteLeitura;
   }
 
@@ -1061,7 +1095,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return 'Editar orçamento';
     }
 
-    return 'Orçamento';
+    return this.orcamento?.id === 0 ? 'Novo orçamento' : 'Orçamento';
   }
 
   public get descricaoTela(): string {
@@ -1245,10 +1279,14 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.orcamento?.id) {
-      this.comercialService.atualizarItens(this.montarPayloadOrcamento()).subscribe({
+    if (this.orcamento) {
+      const novo = !this.orcamento.id;
+      const dados = this.montarPayloadOrcamento();
+      const salvar = novo ? this.comercialService.criarOrcamentoComItens(dados) : this.comercialService.atualizarItens(dados);
+      salvar.subscribe({
         next: (response) => {
           this.preencherOrcamento(response);
+          if (novo) this.router.navigate(['/comercial/orcamentos/editar', response.id], { replaceUrl: true });
           onSuccess();
         },
         error: (error) => onError(error)
@@ -1318,7 +1356,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           this.toastService.success('Rascunho salvo.');
           if (operacao.abrirPagamento) {
             if (Number(venda.total_geral) > 0) {
-              this.abrirModalPagamentoVenda();
+              this.verificarCaixaAntesDoPagamento();
             } else {
               this.registrarVenda({ tipo: 'criar', dados: { ...operacao.dados, pagamentos: [] } });
             }
@@ -1354,7 +1392,7 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.limparVendaPendente();
-        this.toastService.error(getHttpErrorMessage(erro, 'Não foi possível concluir a operação da venda.'));
+        this.informarErroVenda(erro, 'Não foi possível concluir a operação da venda.');
       }
     });
   }
@@ -1809,6 +1847,34 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+  }
+
+  private verificarCaixaAntesDoPagamento(): void {
+    this.processando = true;
+    this.mensagemProcessamento = 'Verificando caixa...';
+    this.comercialService.validarPendenciasCaixa().pipe(takeUntilDestroyed(this.cicloDeVida)).subscribe({
+      next: () => {
+        this.processando = false;
+        this.abrirModalPagamentoVenda();
+      },
+      error: erro => {
+        this.processando = false;
+        this.informarErroVenda(erro, 'Não foi possível verificar o caixa. Tente novamente.');
+      }
+    });
+  }
+
+  private informarErroVenda(erro: unknown, fallback: string): void {
+    const mensagem = getHttpErrorMessage(erro, fallback);
+    if (!mensagem.startsWith('Caixa pendente.')) {
+      this.toastService.error(mensagem);
+      return;
+    }
+    this.fecharModalPagamentoVenda();
+    this.dialog.open(this.modalCaixaPendente, {
+      data: mensagem.slice('Caixa pendente.'.length).trim(),
+      width: '460px', maxWidth: '95vw', ariaLabelledBy: 'tituloCaixaPendente'
+    });
   }
 
   public abrirModalPagamentoVenda(): void {

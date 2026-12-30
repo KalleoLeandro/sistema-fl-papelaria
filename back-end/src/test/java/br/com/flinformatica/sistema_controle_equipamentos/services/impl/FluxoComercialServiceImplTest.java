@@ -158,7 +158,24 @@ class FluxoComercialServiceImplTest {
 	}
 
 	@Test
-	void deveAtualizarItensCalculandoTotaisECodigo() {
+	void deveCriarOrcamentoLivreComItensSemAtualizarOriginal() {
+        var request = requestItens();
+        request.setId_orcamento(70);
+        request.setCliente_nome("Ana");
+        var origem = OrigemComercialDTO.builder().origemTipo("LIVRE").clienteNome("Ana").build();
+        var novo = OrcamentoResponse.builder().id(71).origem_tipo("LIVRE").status("ABERTO").build();
+        when(currentUserService.buscarIdUsuarioAtual()).thenReturn(3);
+        when(repository.inserirOrcamento(eq(null), eq(origem), contains("Nova observacao"), eq(3))).thenReturn(71);
+        when(repository.buscarOrcamentoPorId(71)).thenReturn(novo);
+
+        assertEquals(71, service.criarOrcamentoComItens(request).getId());
+        verify(repository).inserirItemOrcamento(eq(71), org.mockito.ArgumentMatchers.any());
+        verify(repository, never()).removerItensOrcamento(70);
+        verify(repository, never()).bloquearOs(anyInt());
+    }
+
+    @Test
+    void deveAtualizarItensCalculandoTotaisECodigo() {
 		AtualizarItensOrcamentoRequest request = requestItens();
 		request.setId_orcamento(70);
 		request.setDesconto_financeiro(new BigDecimal("5.00"));
@@ -255,7 +272,22 @@ class FluxoComercialServiceImplTest {
 	}
 
 	@Test
-	void deveCriarVendaDiretaEAtualizarVenda() {
+	void deveBloquearVendaEnquantoHouverCaixaAnteriorPendente() {
+        var criar = new CriarVendaRequest();
+        criar.setCliente_nome("Ana");
+        criar.setForma_pagamento("DINHEIRO");
+        criar.setItens(List.of(itemRequest()));
+        criar.setPagamentos(List.of(new PagamentoVendaRequest(null, "DINHEIRO", new BigDecimal("95"), null)));
+        when(currentUserService.buscarIdUsuarioAtual()).thenReturn(2);
+        when(repository.caixasPendentes(org.mockito.ArgumentMatchers.any(LocalDate.class)))
+                .thenReturn(List.of(LocalDate.of(2025, 1, 2)));
+
+        var erro = assertThrows(DefaultErrorException.class, () -> service.criarVenda(criar));
+        assertTrue(erro.getMessage().contains("Finalize o caixa de 02/01/2025"));
+    }
+
+    @Test
+    void deveCriarVendaDiretaEAtualizarVenda() {
 		CriarVendaRequest criar = new CriarVendaRequest();
 		criar.setCliente_nome("  Ana  ");
 		criar.setCliente_documento("123");

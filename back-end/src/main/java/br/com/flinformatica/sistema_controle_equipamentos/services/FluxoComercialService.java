@@ -36,6 +36,8 @@ public interface FluxoComercialService {
 
 	OrcamentoResponse criarOrcamento(CriarOrcamentoRequest request);
 
+    OrcamentoResponse criarOrcamentoComItens(AtualizarItensOrcamentoRequest request);
+
 	OrcamentoResponse criarOrcamentoPdv(CriarOrcamentoPdvRequest request);
 
 	OrcamentoResponse atualizarItens(AtualizarItensOrcamentoRequest request);
@@ -60,6 +62,7 @@ public interface FluxoComercialService {
     HistoricoCaixaResponse historicoCaixa(LocalDate dia);
 
     CaixaResumoDiaResponse buscarResumoCaixaDia();
+    void validarPendenciasCaixa();
     List<CaixaResumoPagamentoResponse> conferirPendente(LocalDate dia);
     void reabrirCaixa(LocalDate dia);
 

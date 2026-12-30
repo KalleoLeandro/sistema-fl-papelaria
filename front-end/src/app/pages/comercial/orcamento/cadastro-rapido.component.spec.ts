@@ -30,6 +30,29 @@ describe('Cadastro durante a venda ou orçamento', () => {
     expect(fixture.componentInstance.nome).toBe('Papel');
   });
 
+  it('avisa sobre caixa pendente e só libera o pagamento depois da regularização', () => {
+    const open = jasmine.createSpy('open');
+    TestBed.configureTestingModule({ providers: [
+      provideHttpClient(), provideHttpClientTesting(),
+      { provide: ActivatedRoute, useValue: {} },
+      { provide: MatDialog, useValue: { open } }
+    ] });
+    const tela = TestBed.runInInjectionContext(() => new OrcamentoComponent());
+    const http = TestBed.inject(HttpTestingController);
+    const verificar = () => {
+      tela['verificarCaixaAntesDoPagamento']();
+      return http.expectOne(req => req.url.endsWith('/caixa/validar-pendencias'));
+    };
+    verificar().flush({ message: 'Caixa pendente. Finalize o caixa de 28/12/2026 antes de realizar uma nova venda.' },
+      { status: 409, statusText: 'Conflict' });
+    expect(open.calls.mostRecent().args[1].data).toContain('28/12/2026');
+    expect(tela.modalPagamentoVendaAberto).toBeFalse();
+    expect(tela.processando).toBeFalse();
+    verificar().flush(null);
+    expect(tela.modalPagamentoVendaAberto).toBeTrue();
+    tela.fecharModalPagamentoVenda();
+  });
+
   it('reinicia o fechamento com o total em dinheiro a cada abertura', () => {
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(), provideHttpClientTesting(),

@@ -46,6 +46,11 @@ public class CaixaController {
         return fluxoComercialService.historicoCaixa(dia);
     }
 
+    @GetMapping("/validar-pendencias")
+    public void validarPendencias() {
+        fluxoComercialService.validarPendenciasCaixa();
+    }
+
     @GetMapping("/resumo-dia")
 	@Operation(summary = "Retorna o resumo do caixa do dia")
 	public ResponseEntity<CaixaResumoDiaResponse> resumoDia() {

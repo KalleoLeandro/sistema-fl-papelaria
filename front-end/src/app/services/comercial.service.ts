@@ -234,6 +234,10 @@ export class ComercialService {
     return this.httpClient.post<Orcamento>(`${this.url}/orcamentos/criar`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
 
+  public criarOrcamentoComItens(payload: AtualizarOrcamentoPayload): Observable<Orcamento> {
+    return this.httpClient.post<Orcamento>(this.url + '/orcamentos/criar-com-itens', payload, this.httpOptions);
+  }
+
   public atualizarItens(payload: AtualizarOrcamentoPayload): Observable<Orcamento> {
     return this.httpClient.put<Orcamento>(`${this.url}/orcamentos/atualizar-itens`, payload, this.httpOptions).pipe(catchError(this.handleError));
   }
@@ -307,6 +311,10 @@ export class ComercialService {
 
   public historicoCaixa(dia: string): Observable<HistoricoCaixa> {
     return this.httpClient.get<HistoricoCaixa>(this.url + '/caixa/historico/' + dia, this.httpOptions).pipe(catchError(this.handleError));
+  }
+
+  public validarPendenciasCaixa(): Observable<void> {
+    return this.httpClient.get<void>(this.url + '/caixa/validar-pendencias', this.httpOptions);
   }
 
   public buscarResumoCaixaDia(): Observable<CaixaResumoDia> {

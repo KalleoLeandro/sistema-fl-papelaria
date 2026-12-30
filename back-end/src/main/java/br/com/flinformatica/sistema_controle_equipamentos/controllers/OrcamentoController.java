@@ -55,7 +55,12 @@ public class OrcamentoController {
 		return ResponseEntity.status(HttpStatus.OK).body(fluxoComercialService.listarOrcamentosPorPagina(limit, page, pesquisa, origemTipo, new PeriodoListagem(inicio, fim)));
 	}
 
-	@PostMapping("/criar")
+	@PostMapping("/criar-com-itens")
+    public ResponseEntity<OrcamentoResponse> criarComItens(@RequestBody AtualizarItensOrcamentoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(fluxoComercialService.criarOrcamentoComItens(request));
+    }
+
+    @PostMapping("/criar")
 	@Operation(summary = "Cria um orcamento livre ou vinculado a uma origem")
 	public ResponseEntity<OrcamentoResponse> criar(@RequestBody(required = false) CriarOrcamentoRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(fluxoComercialService.criarOrcamento(request));

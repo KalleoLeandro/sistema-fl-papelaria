@@ -235,7 +235,22 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
 
 	@Override
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public OrcamentoResponse atualizarItens(AtualizarItensOrcamentoRequest request) {
+	public OrcamentoResponse criarOrcamentoComItens(AtualizarItensOrcamentoRequest request) {
+        if (request.getItens() == null || request.getItens().isEmpty() || request.getItens().stream().anyMatch(java.util.Objects::isNull)) {
+            throw new DefaultErrorException("Informe os itens do orçamento.", HttpStatus.BAD_REQUEST);
+        }
+        var novo = new CriarOrcamentoRequest();
+        novo.setOrigem_tipo("LIVRE");
+        novo.setCliente_nome(request.getCliente_nome());
+        novo.setCliente_documento(request.getCliente_documento());
+        novo.setObservacoes(request.getObservacoes());
+        request.setId_orcamento(criarOrcamento(novo).getId());
+        return atualizarItens(request);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public OrcamentoResponse atualizarItens(AtualizarItensOrcamentoRequest request) {
         OrcamentoResponse orcamento = bloquearOrcamentoParaAlteracao(request.getId_orcamento());
 		validarOrcamentoEditavel(orcamento);
 
@@ -785,7 +800,23 @@ public class FluxoComercialServiceImpl implements FluxoComercialService {
         var agora = agoraCaixa();
         if (repository.bloquearCaixa(agora.toLocalDate(),currentUserService.buscarIdUsuarioAtual(),agora))
             throw new DefaultErrorException("Caixa fechado. Reabra o caixa de hoje para realizar vendas.",HttpStatus.CONFLICT);
+        validarPendenciasCaixa(agora.toLocalDate());
         return agora;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void validarPendenciasCaixa() {
+        validarPendenciasCaixa(agoraCaixa().toLocalDate());
+    }
+
+    private void validarPendenciasCaixa(LocalDate hoje) {
+        var pendentes = repository.caixasPendentes(hoje);
+        if (!pendentes.isEmpty()) {
+            var dia = pendentes.get(0).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            throw new DefaultErrorException("Caixa pendente. Finalize o caixa de " + dia
+                    + " antes de realizar uma nova venda.", HttpStatus.CONFLICT);
+        }
     }
 
     @Override

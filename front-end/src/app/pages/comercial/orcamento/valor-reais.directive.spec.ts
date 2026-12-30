@@ -16,7 +16,8 @@ describe('Valor em reais no fechamento', () => {
     const fixture = TestBed.createComponent(CampoTeste);
     fixture.detectChanges();
     const campo: HTMLInputElement = fixture.nativeElement.querySelector('input');
-    campo.focus();
+    spyOn(campo, 'select');
+    campo.dispatchEvent(new FocusEvent('focus'));
     const digitar = (valor: string) => {
       campo.value = valor;
       campo.dispatchEvent(new Event('input'));
@@ -29,7 +30,7 @@ describe('Valor em reais no fechamento', () => {
     expect(fixture.componentInstance.valor).toBe(0.5);
     digitar('0,05');
     expect(fixture.componentInstance.valor).toBe(0.05);
-    campo.blur();
+    campo.dispatchEvent(new FocusEvent('blur'));
     expect(campo.value).toContain('0,05');
   });
 });

@@ -11,6 +11,10 @@
             [disabled]="processando || carregando" (click)="reabrirOrcamento()">Reabrir e editar</button>
           <button *ngIf="somenteLeitura && !ehFluxoVenda && orcamento && !podeReabrirOrcamento && orcamento.origem_tipo !== 'PDV'"
             mat-flat-button type="button" class="btn btn-primary pdf-hide" (click)="editarOrcamento()">Editar orçamento</button>
+          <button *ngIf="somenteLeitura && ehFluxoVenda && venda?.id" mat-flat-button type="button"
+            class="btn btn-primary pdf-hide" [disabled]="processando || carregando" (click)="clonarVenda()">
+            Clonar para orçamento
+          </button>
           <button *ngIf="podeExportarPdf" mat-flat-button type="button" class="btn btn-primary pdf-hide" [disabled]="processando || (!osDoLaudo && (carregandoDadosCliente || consultandoCliente))" (click)="exportarPdf()">
             {{ osDoLaudo ? "Gerar comprovante" : "Exportar PDF" }}
           </button>
@@ -243,8 +247,8 @@
               @if (!somenteLeitura && !ehFluxoVenda && !orcamentoBloqueado) {
                 <div class="actions pdv-budget-actions">
                   <button mat-flat-button type="button" class="btn btn-primary" (click)="salvarOrcamento()" [disabled]="processando">Salvar orçamento</button>
-                  <button mat-flat-button type="button" class="btn btn-danger" (click)="confirmarDecisao('rejeitar')" [disabled]="processando">Rejeitar orçamento</button>
-                  <button mat-flat-button type="button" class="btn btn-success" (click)="confirmarDecisao('aprovar')" [disabled]="processando || !itens.length">
+                  <button *ngIf="orcamento?.id" mat-flat-button type="button" class="btn btn-danger" (click)="confirmarDecisao('rejeitar')" [disabled]="processando">Rejeitar orçamento</button>
+                  <button *ngIf="orcamento?.id" mat-flat-button type="button" class="btn btn-success" (click)="confirmarDecisao('aprovar')" [disabled]="processando || !itens.length">
                     {{ ehOrcamentoOs ? 'Aprovar orçamento' : 'Ir para venda' }}
                   </button>
                 </div>
@@ -445,6 +449,17 @@
     <div class="d-flex flex-wrap gap-2 justify-content-end">
       <button type="button" id="cancelarLimpeza" class="btn btn-outline-primary" (click)="ref.close()">Cancelar</button>
       <button type="button" class="btn btn-danger" (click)="ref.close(true)">Limpar carrinho</button>
+    </div>
+  </section>
+</ng-template>
+
+<ng-template #modalCaixaPendente let-mensagem let-ref="dialogRef">
+  <section class="modal-item">
+    <h4 id="tituloCaixaPendente">Caixa pendente</h4>
+    <p>{{ mensagem }}</p>
+    <div class="d-flex flex-wrap gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-primary" (click)="ref.close()">Voltar à venda</button>
+      <a class="btn btn-primary" href="/caixa/listar" target="_blank" (click)="ref.close()">Abrir caixa em outra aba</a>
     </div>
   </section>
 </ng-template>
