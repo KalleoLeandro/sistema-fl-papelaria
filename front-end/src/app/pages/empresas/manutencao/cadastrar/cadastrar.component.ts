@@ -1,3 +1,4 @@
+import { TIPOS_ATENDIMENTO } from '../../../../shared/tipos-atendimento';
 import { CabecalhoOrdenavelComponent, OrdenacaoTabela } from '../../../../shared/ordenacao-tabela';
 import { ExecutoresComponent,normalizarExecutores } from '@components/executores/executores.component';
 ﻿import { CommonModule } from '@angular/common';
@@ -41,7 +42,7 @@ export class CadastrarComponent implements AfterViewInit, OnDestroy {
 
   public idManutencao: number | null;
   public idEquipamento: number | null;
-  public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
+  public readonly tipo_atendimento = TIPOS_ATENDIMENTO;
   public readonly statusAtendimento = [
     { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
     { id: 5, descricao: 'AGENDADO' },

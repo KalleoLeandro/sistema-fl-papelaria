@@ -343,7 +343,7 @@ public class DashboardRepository {
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM ordens_servico " +
 			    ") t " +
-			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
+			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL', 'BALCÃO') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +
 			    "ORDER BY tipo";
 		
@@ -471,7 +471,7 @@ public class DashboardRepository {
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM ordens_servico WHERE JSON_SEARCH(IF(JSON_VALID(executores), executores, JSON_ARRAY()), 'one', :executor, NULL, '$[*].nome') IS NOT NULL " +
 			    ") t " +
-			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
+			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL', 'BALCÃO') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +
 			    "ORDER BY tipo";
 

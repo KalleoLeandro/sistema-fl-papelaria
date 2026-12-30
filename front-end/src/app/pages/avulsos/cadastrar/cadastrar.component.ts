@@ -1,3 +1,4 @@
+import { TIPOS_ATENDIMENTO } from '../../../shared/tipos-atendimento';
 import { CodigoInternoPipe } from '@utils/codigo';
 import { ExecutoresComponent,normalizarExecutores } from '@components/executores/executores.component';
 ﻿import { CommonModule } from '@angular/common';
@@ -56,7 +57,7 @@ export class CadastrarComponent implements OnInit, AfterViewInit, OnDestroy {
 
   public id: number | null = null;
   private formBuilder = inject(FormBuilder);
-  public tipo_atendimento: string[] = ['Remoto', 'Presencial'];
+  public readonly tipo_atendimento = TIPOS_ATENDIMENTO;
   public readonly statusAtendimento = [
     { id: 1, descricao: 'AGUARDANDO ATENDIMENTO' },
     { id: 5, descricao: 'AGENDADO' },

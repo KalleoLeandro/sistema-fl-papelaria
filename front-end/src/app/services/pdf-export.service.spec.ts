@@ -282,18 +282,19 @@ describe('PDF comercial', () => {
       expect(cabecalho.textContent).toContain('Entrada · Via interna');
       expect(cabecalho.textContent).toContain('Rua Central');
       expect(cabecalho.textContent).toContain('01/01/2026 10:20');
-      expect(interna.querySelector('.pdf-texto-final')).toBeNull();
-      expect(interna.textContent).not.toContain('Condições');
+      expect(interna.querySelector('.pdf-texto-final + .pdf-assinaturas')).not.toBeNull();
+      expect(interna.querySelector('.pdf-texto-final')?.textContent).toBe('Condições');
       expect(interna.textContent).toContain('000024');
       expect(host.querySelectorAll('.pdf-dados-cliente').length).toBe(2);
       expect(host.textContent?.match(/Limpeza/g)?.length).toBe(2);
       expect(host.querySelectorAll('.pdf-page-section').length).toBe(1);
       expect(host.querySelector('.pdf-texto-final + hr')).not.toBeNull();
       expect(interna.lastElementChild?.classList).toContain('pdf-assinaturas');
-      expect(interna.querySelectorAll('.pdf-assinaturas span').length).toBe(2);
+      expect(interna.querySelectorAll('.pdf-assinaturas span').length).toBe(1);
+      expect(interna.querySelector('.pdf-assinaturas')?.textContent).toBe('Assinatura do cliente');
       expect(host.textContent).not.toContain('02/01/2026');
       expect(host.textContent).not.toContain('Garantia exclusiva');
-      expect(host.querySelectorAll('.pdf-texto-final').length).toBe(1);
+      expect(host.querySelectorAll('.pdf-texto-final').length).toBe(2);
       expect(host.querySelectorAll('.pdf-assinaturas').length).toBe(1);
       expect(host.querySelector('.pdf-commercial-closing, .pdf-commercial-items')).toBeNull();
     } finally { host.remove(); }
@@ -350,7 +351,7 @@ describe('PDF comercial', () => {
   it('divide o cabeçalho da OS e só imprime a saída quando informada', async () => {
     for (const saida of [undefined, '29/12/2026 14:30']) {
       const host = await montar({...dados, venda: false, ordem: {
-        via: 'saida', previsto: false, responsavel: 'Ana', entrada: '28/12/2026 10:00', saida, tipo: 'Oficina'
+        via: 'saida', previsto: false, pendente: !saida, responsavel: 'Ana', entrada: '28/12/2026 10:00', saida, tipo: 'Oficina'
       }}, {EMPRESA_OS: 'CNPJ 123\nRua Central'});
       try {
         const cabecalho = host.querySelector<HTMLElement>('.pdf-os-header')!;
@@ -364,6 +365,11 @@ describe('PDF comercial', () => {
         expect(atendimento.textContent).toContain('Entrada: 28/12/2026 10:00');
         expect(atendimento.textContent?.includes('Saída:')).toBe(!!saida);
         expect(atendimento.textContent).toContain('Oficina');
+        const bloco = host.querySelector<HTMLElement>('.pdf-assinaturas')!;
+        expect(bloco.querySelectorAll('span').length).toBe(1);
+        expect(bloco.querySelector('span')?.textContent).toBe('Assinatura do cliente');
+        expect(getComputedStyle(bloco).borderTopWidth).toBe('0px');
+        expect(bloco.textContent?.includes('Aprovo o orçamento')).toBe(!saida);
       } finally { host.remove(); }
     }
   });

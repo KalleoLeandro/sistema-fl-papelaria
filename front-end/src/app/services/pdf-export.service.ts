@@ -463,13 +463,14 @@ export class PdfExportService {
     this.applyRenderStyles(host);
     this.rebalanceCommercialItemPages(host);
     const ordem = comercial?.ordem;
-    if (ordem?.via === 'cliente' && textos.final.trim()) {
+    if (ordem?.via === 'entrada') {
+      this.adicionarViaInterna(host, source, comercial!, textos.final.trim());
+    } else if (ordem?.via === 'cliente' && textos.final.trim()) {
       this.adicionarTextoFinal(host, 'TERMO DE GARANTIA\n' + textos.final);
     } else {
       this.adicionarTextoFinal(host, textos.final);
     }
     if (ordem) {
-      if (ordem.via === 'entrada') this.adicionarViaInterna(host, source, comercial!);
       this.adicionarAssinaturas(host, comercial!);
     }
     this.normalizeColorsForCanvas(host);
@@ -882,7 +883,7 @@ export class PdfExportService {
     }
   }
 
-  private adicionarViaInterna(host: HTMLElement, source: HTMLElement, dados: DadosComerciaisPdf): void {
+  private adicionarViaInterna(host: HTMLElement, source: HTMLElement, dados: DadosComerciaisPdf, texto: string): void {
     const pagina = host.querySelector('.pdf-page-section');
     if (!pagina) return;
     const corte = document.createElement('hr');
@@ -893,6 +894,13 @@ export class PdfExportService {
     cabecalho.querySelector('.pdf-os-via')!.textContent = 'Entrada · Via interna';
     interna.append(cabecalho, this.dadosClientePdf(dados.cliente));
     this.adicionarDadosOrdem(source, interna, 'entrada');
+    if (texto) {
+      const condicoes = document.createElement('div');
+      condicoes.className = 'pdf-section-heading pdf-texto-final';
+      condicoes.textContent = texto;
+      pagina.appendChild(condicoes);
+      interna.appendChild(condicoes.cloneNode(true));
+    }
     pagina.append(corte, interna);
   }
 
@@ -901,8 +909,13 @@ export class PdfExportService {
     if (!pagina) return;
     const bloco = document.createElement('div');
     bloco.className = 'pdf-assinaturas';
-    bloco.innerHTML = '<span>Assinatura do cliente</span><span>Assinatura do técnico</span>';
     const ordem = dados.ordem;
+    bloco.innerHTML = '<span>Assinatura do cliente</span>';
+    if (ordem?.via === 'cliente') {
+      bloco.insertAdjacentHTML('beforeend', '<span>Assinatura do técnico</span>');
+    } else {
+      bloco.classList.add('pdf-assinatura-unica');
+    }
     if (ordem?.via === 'cliente' || (ordem?.via === 'saida' && ordem.pendente)) {
       const campos = document.createElement('div');
       campos.style.cssText = 'grid-column: 1 / -1; font-size: 12px; white-space: pre-wrap';
@@ -912,7 +925,9 @@ export class PdfExportService {
         : (ordem.saida ? '' : 'Saída ____/____/________   Hora ____:____      ')
           + 'Forma de pagamento: ' + (formas || '____________________')
           + '\n(  ) Via do cliente       (  ) Via da empresa';
-      bloco.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; padding-top: 12px';
+      if (ordem.via === 'cliente') {
+        bloco.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; padding-top: 12px';
+      }
       bloco.prepend(campos);
     }
     if (ordem?.via === 'entrada') {
@@ -2304,6 +2319,18 @@ export class PdfExportService {
         margin-top: 14px;
         padding: 50px 18px 17px;
         border: 1px solid #222;
+      }
+      .pdf-assinaturas.pdf-assinatura-unica {
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .pdf-assinatura-unica > div { padding-top: 12px; }
+      .pdf-assinatura-unica > span {
+        display: block;
+        width: 50%;
+        margin: 40px auto 0;
       }
       .pdf-assinaturas span {
         flex: 1;

@@ -109,7 +109,7 @@ class DashboardRepositoryTest {
 			    "    UNION ALL " +
 			    "    SELECT tipo_atendimento FROM ordens_servico " +
 			    ") t " +
-			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL') " +
+			    "WHERE UPPER(TRIM(tipo_atendimento)) IN ('REMOTO', 'PRESENCIAL', 'BALCÃO') " +
 			    "GROUP BY TRIM(tipo_atendimento) " +
 			    "ORDER BY tipo"), any(RowMapper.class));
 
