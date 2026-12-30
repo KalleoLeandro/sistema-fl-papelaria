@@ -23,7 +23,7 @@ type Textos = Record<'ORDEM_SERVICO' | 'VENDA' | 'ORCAMENTO' | 'EMPRESA_OS' | 'G
             <p>Configure o cabeçalho da OS e do orçamento e os textos finais dos documentos. Deixe o campo vazio para remover o texto.</p>
             <form #form="ngForm" (ngSubmit)="salvar()">
               <div class="mb-4">
-                <label class="form-label fw-bold" for="empresa-os">Dados da empresa no cabeçalho da OS e do orçamento</label>
+                <label class="form-label fw-bold" for="empresa-os">Dados da empresa no cabeçalho da OS, venda e do orçamento</label>
                 <textarea class="form-control" rows="5" id="empresa-os" name="empresaOs" maxlength="300"
                   placeholder="CNPJ, endereço, telefone e e-mail" [(ngModel)]="textos.EMPRESA_OS" [readonly]="salvando"></textarea>
                 <small>Até 300 caracteres e 6 linhas, abaixo do título da empresa, à esquerda.</small>

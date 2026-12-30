@@ -966,7 +966,8 @@ export class OrcamentoComponent implements OnInit, AfterViewInit, OnDestroy {
         codigo: this.codigoCliente, nome: this.clienteNomeExibicao, documento: this.clienteDocumento, endereco,
         contato: this.contato, telefone: this.telefone, celular: this.celular, email: this.email
       },
-      venda: this.ehFluxoVenda, codigo: registro?.id, itens: gravado ? registro.itens : this.itens, desconto, total,
+      venda: this.ehFluxoVenda, dataVenda: this.venda?.data_venda,
+      codigo: registro?.id, itens: gravado ? registro.itens : this.itens, desconto, total,
       acrescimo: gravado ? Number(registro.total_acrescimo || 0) : this.acrescimoFinanceiro,
       pagamentos: Array.from(porForma, ([forma, valor]) => ({ forma, valor: valor / 100 }))
     };

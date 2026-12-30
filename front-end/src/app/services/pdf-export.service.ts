@@ -31,6 +31,7 @@ export interface DadosComerciaisPdf {
     email?: string;
   };
   venda: boolean;
+  dataVenda?: string;
   itens: { tipo_item?: string; id_produto?: number | null; codigo_servico?: number | null; valor_desconto?: number; descricao: string; valor_unitario: number; quantidade: number }[];
   desconto: number;
   acrescimo: number;
@@ -2032,8 +2033,8 @@ export class PdfExportService {
     }
     const nome = document.createElement('strong');
     nome.textContent = this.identidade().tituloPdf;
-    if (ordem || comercial?.venda === false) {
-      header.classList.add('pdf-empresa-header', ordem ? 'pdf-os-header' : 'pdf-orcamento-header');
+    if (comercial) {
+      header.classList.add('pdf-empresa-header', ordem ? 'pdf-os-header' : comercial.venda ? 'pdf-venda-header' : 'pdf-orcamento-header');
       const dadosEmpresa = document.createElement('div');
       dadosEmpresa.append(nome, document.createTextNode(empresa.trim()));
       brand.appendChild(dadosEmpresa);
@@ -2043,7 +2044,7 @@ export class PdfExportService {
       numero.textContent = title;
       if (!ordem) {
         const data = document.createElement('time');
-        data.textContent = generatedAt;
+        data.textContent = comercial.venda ? this.formatarDataVenda(comercial.dataVenda) : generatedAt;
         atendimento.append(numero, data);
         header.append(brand, atendimento);
         return header;
@@ -2079,6 +2080,18 @@ export class PdfExportService {
     faixa.append(titulo, data);
     header.append(brand, faixa);
     return header;
+  }
+
+  private formatarDataVenda(valor?: string): string {
+    if (!valor) return 'Data da venda indisponível';
+    // O LocalDateTime do servidor já representa a hora de São Paulo.
+    const local = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(valor);
+    if (local) return `${local[3]}/${local[2]}/${local[1]}, ${local[4]}`;
+    const instante = new Date(valor);
+    if (Number.isNaN(instante.getTime())) return 'Data da venda indisponível';
+    return new Intl.DateTimeFormat('pt-BR', {
+      dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo'
+    }).format(instante);
   }
 
   private createPeriodPdfHeader(section: HTMLElement, logoBase64: string, generatedAt: string): HTMLElement {

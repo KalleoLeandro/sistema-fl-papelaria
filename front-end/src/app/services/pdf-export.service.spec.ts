@@ -8,6 +8,23 @@ beforeEach(() => TestBed.configureTestingModule({
   providers: [provideHttpClient(), provideHttpClientTesting()]
 }));
 
+it('usa a data da compra na reimpressão e a de emissão no orçamento', () => {
+  const service = TestBed.inject(PdfExportService);
+  const dados: DadosComerciaisPdf = {
+    venda: true, dataVenda: '2026-12-27T21:37:12.123456', cliente: { codigo: 6, nome: 'Cliente' },
+    itens: [], desconto: 0, acrescimo: 0, total: 0, pagamentos: []
+  };
+  const empresa = 'CNPJ 00.000.000/0001-00\nRua da Papelaria, 10';
+  const cabecalho = () => service['createPdfHeader']('', 'Documento', '30/12/2026, 12:00', dados, empresa);
+  const horario = () => cabecalho().querySelector('time')?.textContent;
+  expect(cabecalho().querySelector('.pdf-render-brand')?.textContent).toContain(empresa);
+  expect(horario()).toBe('27/12/2026, 21:37');
+  dados.dataVenda = '2026-12-28T00:37:12Z';
+  expect(horario()).toBe('27/12/2026, 21:37');
+  dados.venda = false;
+  expect(horario()).toBe('30/12/2026, 12:00');
+});
+
 describe('Impressao da OS com venda vinculada', () => {
   it('lista itens e totais sem formas de pagamento no laudo técnico', () => {
     const source = document.createElement('div');
